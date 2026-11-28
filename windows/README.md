@@ -656,7 +656,8 @@ windows/
   src-tauri/           Rust backend: window, named pipe, Claude API, pollers
     src/voice/         "OK Peika": the session, Windows' recogniser, and the free-speech
                        engine (its download, the microphone, the voice detector)
-  hook/                peika-hook.exe, the Claude Code relay
+  hook/                peika-hook.exe, the Claude Code relay; built with the `relay` profile into
+                       target/relay/ (`cargo build --profile relay -p peika-hook`)
   scripts/             icon generator
 ```
 

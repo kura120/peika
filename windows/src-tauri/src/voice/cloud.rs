@@ -307,7 +307,7 @@ mod tests {
     /// with, started exactly as `voice_cloud` starts it. It counts against
     /// that plan, so it runs only when asked for:
     ///
-    ///   cargo build --release -p peika-hook
+    ///   cargo build --profile relay -p peika-hook
     ///   cargo test -p peika voice::cloud::tests::claude_code_answers_a_voice_turn -- --ignored --nocapture
     ///
     /// What it shows: Claude Code takes the command line (the MCP server as
@@ -324,8 +324,8 @@ mod tests {
     #[ignore = "starts Claude Code: a turn on the user's plan"]
     fn claude_code_answers_a_voice_turn() {
         let exe = claude_code::installed().expect("Claude Code is not installed");
-        let relay = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/release").join(crate::platform::HOOK_EXE);
-        assert!(relay.is_file(), "build the relay first: cargo build --release -p peika-hook");
+        let relay = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/relay").join(crate::platform::HOOK_EXE);
+        assert!(relay.is_file(), "build the relay first: cargo build --profile relay -p peika-hook");
         let running = mcp::endpoint().begin().expect("a turn");
         let parts = message("You are being tested. Call no tool.", &[], "Answer with the single word: ready");
         let started = Instant::now();

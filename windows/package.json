@@ -12,8 +12,8 @@
     "scan": "node scripts/scan-src.mjs",
     "icons":"node scripts/gen-icons.mjs",
     "tauri": "tauri",
-    "predev": "cargo build --release -p peika-hook",
-    "prebuild": "cargo build --release -p peika-hook",
+    "predev": "cargo build --profile relay -p peika-hook",
+    "prebuild": "cargo build --profile relay -p peika-hook",
     "pack": "tauri build && node scripts/pack.mjs"
   },
   "devDependencies": {

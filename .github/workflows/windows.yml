@@ -99,6 +99,17 @@ jobs:
           path: windows/release/Peika-Windows-${{ steps.pack.outputs.version }}.msi
           retention-days: 3
 
+      # The two binaries are built into two folders (the relay has a profile of
+      # its own) and an artifact keeps the folders of its files, so they are put
+      # side by side first. `Stop` fails the step when either is missing.
+      - name: Put the portable pair together
+        if: github.event_name == 'workflow_dispatch' || env.PUBLISH == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force release/portable | Out-Null
+          Copy-Item target/release/peika.exe, target/relay/peika-hook.exe -Destination release/portable
+
       # The unsigned NSIS installer is what Defender false-positives on, so the
       # bare binaries go up as well. hooks.rs already falls back to looking for
       # peika-hook.exe next to peika.exe, which is exactly this layout, so the
@@ -108,8 +119,8 @@ jobs:
         with:
           name: Peika-Windows-portable
           path: |
-            windows/target/release/peika.exe
-            windows/target/release/peika-hook.exe
+            windows/release/portable/peika.exe
+            windows/release/portable/peika-hook.exe
           retention-days: 3
 
       - name: Publish the release

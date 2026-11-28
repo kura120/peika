@@ -15,7 +15,7 @@ npm test                   # TypeScript tests
 cargo test --workspace     # Rust tests
 ```
 
-The app bundles the hook relay, so build it first: `cargo build --release -p peika-hook`. `npm run dev` and `npm run build` do this for you. Run it yourself before `cargo test` on a fresh checkout.
+The app bundles the hook relay, so build it first: `cargo build --profile relay -p peika-hook`. `npm run dev` and `npm run build` do this for you. Run it yourself before `cargo test` on a fresh checkout.
 
 `npm run dev` alone serves the front end in a browser; the character, outfits and states are at `/dev/mascot-preview.html`.
 

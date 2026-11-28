@@ -48,7 +48,7 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "resources": { "../target/release/peika-hook.exe": "peika-hook.exe" },
+    "resources": { "../target/relay/peika-hook.exe": "peika-hook.exe" },
     "copyright": "© Louis Raille",
     "category": "DeveloperTool",
     "shortDescription": "Peika lives at the top of your screen",

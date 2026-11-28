@@ -14,7 +14,7 @@ cd windows && npm install && npm run tauri dev
 npm test && npx tsc --noEmit
 cargo test --workspace
 ```
-The Rust build needs `cargo build --release -p peika-hook` first (`npm run predev` does it).
+The Rust build needs `cargo build --profile relay -p peika-hook` first (`npm run predev` does it).
 
 ## Rules
 - The character is drawn in code (`Canvas`), no Rive/Lottie/images. No third-party dependencies unless truly unavoidable.

@@ -7,14 +7,20 @@ version = "0.4.0"
 edition = "2021"
 license = "MIT"
 
-# Release profile shared by the app and the hook relay: the hook must start fast
-# (Claude Code spawns it on every event), so we optimise for size and speed.
+# The app. It unwinds on a panic, so a part that panics ends alone and not the
+# whole process (src-tauri/src/edge.rs keeps a panic out of the system).
 [profile.release]
 opt-level = "s"
 lto = true
 codegen-units = 1
-panic = "abort"
 strip = true
+
+# The hook relay: `cargo build --profile relay -p peika-hook`, into target/relay.
+# It must start fast (Claude Code spawns it on every event) and stays tiny, so
+# it aborts on a panic. `panic` belongs to a whole profile, hence one of its own.
+[profile.relay]
+inherits = "release"
+panic = "abort"
 
 # Lints shown as a report: every one is a warning, none fails a build. Each
 # crate opts in with `[lints] workspace = true`. They become errors later,
