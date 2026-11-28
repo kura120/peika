@@ -40,3 +40,49 @@ export const TEXT = {
     "Red: failed",
   ],
 } as const;
+
+/** English strings of the island's three states. */
+export const ISLAND_TEXT = {
+  name: "Peika",
+  openIsland: "Open Peika",
+  closeIsland: "Close Peika",
+  whileOut: "While you were out: ",
+  nothingWaiting: "Nothing is waiting for you",
+  settings: "Settings",
+  needsYou: "Needs you",
+  done: "Done",
+  working: "Working",
+  failed: "Failed",
+  sessionsLabel: "Sessions",
+  noDetail: "No details yet.",
+  noSessions: "No agents are running.",
+  failedAsk: "Peika could not do that. Try again.",
+  open: "Open",
+  terminal: "Terminal",
+  tellIt: "Tell it…",
+  askLabel: "Ask Peika",
+  placeholder: "Ask, or tell Peika what to do",
+  send: "Send",
+  mic: "Talk",
+  removeTarget: "Send to Peika instead",
+  showMe: "Show me",
+  pin: "Pin",
+  haveItFixed: "Have it fixed",
+  answerLabel: "Peika's answer",
+  toPrefix: "To ",
+} as const;
+
+/** Only the preview page uses these. */
+export const ISLAND_PREVIEW_TEXT = {
+  title: "Island preview",
+  states: ["Closed", "Request", "Open"],
+  stateLabel: "Island state",
+  standInCaption: "Drawn by Peika itself, not by the theme",
+  standInTitle: "Peika's own window",
+  command: "npm run build --workspace web",
+  controlsLabel: "Stand-in controls",
+  addSession: "Add a session",
+  cycleState: "Change a state",
+  resolve: "Resolve the request",
+  sharing: "Shared-window chip",
+} as const;

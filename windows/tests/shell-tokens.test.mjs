@@ -67,13 +67,14 @@ test("dark has a colour for every light colour, and a forced light panel is poss
   assert.match(css, /\[data-theme="light"\]/);
 });
 
-test("no file in src/shell reaches for the network, storage, markup strings or other folders", () => {
+test("no file in src/shell reaches for the network, storage, markup strings or folders other than its own and the contract", () => {
   const banned = ["innerHTML", "insertAdjacentHTML", "fetch(", "localStorage", "@import", "url(http"];
   for (const file of readdirSync(shellDir)) {
     const text = readFileSync(join(shellDir, file), "utf8");
     for (const word of banned) assert.ok(!text.includes(word), `${file} contains ${word}`);
     for (const m of text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
-      assert.ok(m[1].startsWith("./"), `${file} imports ${m[1]}`);
+      // The island's files may also read the contract, through its index only.
+      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index", `${file} imports ${m[1]}`);
     }
   }
 });

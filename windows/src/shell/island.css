@@ -1,0 +1,191 @@
+/* The island's three states. Colours and radii come from tokens.css; the
+   controls' own looks from controls.css. The island hangs from the top edge:
+   a border on the left, right and bottom, none on top. */
+
+.pk-island {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: var(--r-island);
+  box-shadow: var(--shadow-island);
+  vertical-align: top;
+}
+.pk-island-open { width: 700px; }
+.pk-island-request { background: var(--amber-tint); }
+
+.pk-dot-island { flex: none; display: block; overflow: visible; }
+
+/* Closed: the island is one button. */
+.pk-island-hit {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pk-island-hit:focus-visible { outline: 2px solid var(--iris); outline-offset: -2px; }
+.pk-closed-quiet { padding: 10px 22px 12px; }
+.pk-closed-working { padding: 10px 16px 12px; gap: 12px; }
+.pk-closed-finished { padding: 7px 14px 9px; gap: 8px; font-size: 13px; white-space: nowrap; }
+.pk-closed-agents { display: flex; align-items: center; gap: 5px; }
+
+/* Request: one quiet row. Its button opens the island and answers nothing. */
+.pk-request-wrap { display: contents; }
+.pk-request {
+  gap: 8px;
+  padding: 10px 14px;
+  color: var(--amber-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.pk-request-text { min-width: 0; overflow-wrap: anywhere; }
+
+/* Open */
+.pk-open { display: block; }
+.pk-open button { font-family: inherit; }
+.pk-open-bar { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; }
+.pk-spacer { flex: 1; }
+.pk-open-recap {
+  min-width: 0;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.pk-open-recap:focus-visible,
+.pk-open-row:focus-visible { outline: 2px solid var(--iris); outline-offset: 2px; }
+.pk-open-recap-done { color: var(--text); }
+.pk-open-recap-needs { color: var(--amber-text); font-weight: 600; }
+
+.pk-open-body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  border-top: 1px solid var(--divider);
+}
+.pk-open-body > * { min-width: 0; }
+.pk-open-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-right: 1px solid var(--divider);
+}
+.pk-open-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.pk-open-row:hover { background: var(--row-selected); }
+.pk-open-row.is-selected { background: var(--row-selected); }
+.pk-open-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pk-open-row-title { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.pk-open-row-agent { font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+.pk-open-status { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.pk-open-status-needs { color: var(--amber-text); font-weight: 600; }
+.pk-open-status-muted { color: var(--text-muted); }
+.pk-open-status-failed { color: var(--red); }
+.pk-open-status svg { width: 12px; height: 12px; }
+.pk-open-rule { height: 1px; margin: 6px 10px; background: var(--divider); }
+.pk-open-watch { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-left: -4px; }
+.pk-open-watch > svg { flex: none; width: 16px; height: 16px; color: var(--text-muted); }
+.pk-open-watch-title { font-size: 14px; }
+
+.pk-open-detail { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.pk-open-answer { padding: 14px 16px 16px; }
+.pk-open-sentence { margin: 0; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.pk-open-muted { color: var(--text-muted); }
+.pk-open-question { margin: 0; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+.pk-open-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.pk-open-actions .pk-btn svg { width: 13px; height: 13px; }
+
+.pk-open-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 9px 18px;
+  border-top: 1px solid var(--divider);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+/* These have no ask yet, so they are disabled, but they stay readable. */
+.pk-open-stripbtn.pk-btn,
+.pk-open-stripbtn.pk-btn:disabled {
+  height: auto;
+  padding: 0;
+  border: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--amber-text);
+  opacity: 1;
+  cursor: default;
+}
+
+.pk-open-linewrap { margin: 0 10px 12px; }
+.pk-open-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 8px;
+  background: var(--field);
+  border-radius: var(--r-line);
+}
+.pk-open-line:focus-within { outline: 2px solid var(--iris); outline-offset: 2px; }
+.pk-open-chipslot { display: contents; }
+.pk-open-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+}
+.pk-open-input::placeholder { color: var(--text-muted); opacity: 1; }
+.pk-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 17px;
+  background: var(--iris);
+  color: var(--surface);
+  cursor: pointer;
+}
+.pk-send:hover:not(:disabled) { background: var(--iris-hover); }
+.pk-send:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.pk-send:disabled { opacity: .5; cursor: default; }
+.pk-chip.pk-chip-to {
+  flex: none;
+  background: color-mix(in srgb, var(--agent, var(--iris)) 18%, var(--surface));
+}
+.pk-open-error { margin-top: 6px; font-size: 12.5px; color: var(--red); overflow-wrap: anywhere; }
