@@ -38,15 +38,15 @@
 .pk-closed-finished { padding: 7px 14px 9px; gap: 8px; font-size: 13px; white-space: nowrap; }
 .pk-closed-agents { display: flex; align-items: center; gap: 5px; }
 
-/* Request: one quiet row. Nothing in it answers. */
+/* Request: one quiet row. Its button opens the island and answers nothing. */
+.pk-request-wrap { display: contents; }
 .pk-request {
-  display: flex;
-  align-items: center;
   gap: 8px;
   padding: 10px 14px;
   color: var(--amber-text);
   font-size: 13.5px;
   font-weight: 600;
+  text-align: left;
 }
 .pk-request-text { min-width: 0; overflow-wrap: anywhere; }
 

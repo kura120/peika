@@ -80,7 +80,7 @@ export function mountIsland(root: HTMLElement, host: ThemeHost, options: IslandO
     if (request) {
       stopTimer();
       island.className = "pk-island pk-island-request pk-text";
-      island.replaceChildren(drawRequest(request, snap.sessions));
+      island.replaceChildren(drawRequest(request, snap.sessions, open));
       return;
     }
     const finished = snap.waiting.find((item) => item.kind === "finished" && !seen.has(item.id));

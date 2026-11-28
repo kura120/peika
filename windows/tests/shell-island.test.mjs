@@ -136,15 +136,25 @@ test("closed, with something finished, shows its text for a moment", () => {
   stop();
 });
 
-test("a request shows one quiet row with the session's name and the summary, and no button", () => {
-  const { host } = watched();
+test("a request shows one quiet row; its only button opens the island and the request stays", () => {
+  const { host, asks } = watched();
   const root = makeRoot();
   const stop = mountIsland(root, host);
-  const row = withClass(root, "pk-request");
-  assert.equal(row.length, 1);
-  assert.equal(row[0].textContent, "web · Codex wants to run a command");
-  assert.equal(row[0].find("button").length, 0);
-  assert.equal(root.find("button").length, 0);
+  assert.equal(withClass(root, "pk-request").length, 1);
+  assert.equal(withClass(root, "pk-request-text")[0].textContent, "web · Codex wants to run a command");
+  const status = root.find("SPAN").filter((s) => s.getAttribute("role") === "status");
+  assert.equal(status.length, 1);
+  assert.equal(status[0].textContent, "web · Codex wants to run a command");
+  const buttons = root.find("button");
+  assert.equal(buttons.length, 1);
+  assert.match(buttons[0].textContent, /^Open Peika/);
+  buttons[0].fire("click");
+  assert.equal(withClass(root, "pk-open").length, 1);
+  assert.ok(asks.every((a) => a.type === "show" || a.type === "resize"));
+  assert.equal(host.snapshot().requests.length, 1);
+  for (const fn of root.listeners.get("keydown")) fn({ key: "Escape" });
+  assert.equal(withClass(root, "pk-request").length, 1);
+  assert.equal(withClass(root, "pk-open").length, 0);
   stop();
 });
 
