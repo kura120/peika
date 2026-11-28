@@ -37,6 +37,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 
 use super::logic::FlowKey;
 use super::KeyEvent;
+use crate::edge::guarded;
 
 const VK_ESCAPE: u32 = 0x1B;
 const VK_V: u16 = 0x56;
@@ -99,16 +100,23 @@ fn send(event: KeyEvent) {
 }
 
 unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 {
-        let info = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
-        // Our own Ctrl+V, and other programs' synthetic keys, are not the user's.
-        if info.flags.0 & LLKHF_INJECTED.0 == 0 {
-            let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
-            let up = matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP);
-            on_key(info.vkCode, down, up);
+    // After a panic the key goes on to the next hook all the same: the call
+    // below is outside, so the user's keyboard never stalls.
+    guarded("the keyboard hook", (), || {
+        if code >= 0 {
+            // SAFETY: for a code of 0 or more, Windows hands a low-level
+            // keyboard hook a KBDLLHOOKSTRUCT that is valid during the call.
+            let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+            // Our own Ctrl+V, and other programs' synthetic keys, are not the user's.
+            if info.flags.0 & LLKHF_INJECTED.0 == 0 {
+                let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+                let up = matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP);
+                on_key(info.vkCode, down, up);
+            }
         }
-    }
-    CallNextHookEx(None, code, wparam, lparam)
+    });
+    // SAFETY: the arguments are the ones Windows called this hook with.
+    unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
 fn on_key(vk: u32, down: bool, up: bool) {
