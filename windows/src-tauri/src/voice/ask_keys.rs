@@ -65,8 +65,10 @@ pub fn hold<R: Runtime>(app: &AppHandle<R>, numbers: usize, enter: bool) {
         return;
     }
     grab(app, *held, false);
-    grab(app, wanted, true);
+    // Noted before they are taken: whatever a panic leaves held is let go of
+    // the next time.
     *held = wanted;
+    grab(app, wanted, true);
 }
 
 /// shortcuts::apply lets go of every key it finds registered: the question's

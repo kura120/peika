@@ -495,9 +495,10 @@ pub struct ToastBoot {
 /// The toast page is listening.
 #[tauri::command]
 pub fn toast_ready(toasts: State<Arc<Toasts>>) -> ToastBoot {
+    let keys = key_labels();
     let mut inner = toasts.inner.locked();
     inner.ready = true;
-    ToastBoot { backlog: std::mem::take(&mut inner.backlog), keys: key_labels() }
+    ToastBoot { backlog: std::mem::take(&mut inner.backlog), keys }
 }
 
 /// A page shows a toast. Returns its id.

@@ -669,8 +669,9 @@ fn spawn_poll(app: AppHandle, d: Arc<Desktop>) {
             {
                 let mut i = d.inner.locked();
                 if i.ignoring != Some(!accept) {
-                    i.ignoring = Some(!accept);
+                    // Noted once it is applied: a panic in between is tried again.
                     let _ = win.set_ignore_cursor_events(!accept);
+                    i.ignoring = Some(!accept);
                 }
             }
             if (local.0 - last.0).abs() >= 1.0 || (local.1 - last.1).abs() >= 1.0 {

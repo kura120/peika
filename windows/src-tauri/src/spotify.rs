@@ -196,9 +196,17 @@ impl PlayerState {
         self.anchor(0.0, now_ms);
     }
 
-    /// Applies Player properties (GetAll, or a PropertiesChanged). The
-    /// metadata goes first and the position last, whatever order they came in.
+    /// Applies Player properties (GetAll, or a PropertiesChanged), all of them
+    /// or, after a panic, none: they come from outside, and the state is shared.
     pub fn apply(&mut self, props: &[(String, Value)], now_ms: f64) -> Applied {
+        let mut next = self.clone();
+        let applied = next.apply_each(props, now_ms);
+        *self = next;
+        applied
+    }
+
+    /// The metadata goes first and the position last, whatever order they came in.
+    fn apply_each(&mut self, props: &[(String, Value)], now_ms: f64) -> Applied {
         let mut applied = Applied::default();
         let rank = |k: &str| match k {
             "Metadata" => 0,
@@ -760,9 +768,10 @@ mod windows {
             if s.active == on {
                 return;
             }
+            let state = PlayerState { installed: installed(), ..PlayerState::default() };
             s.active = on;
             s.generation += 1;
-            s.state = PlayerState { installed: installed(), ..PlayerState::default() };
+            s.state = state;
             s.art = None;
             (s.listener.take(), s.generation)
         };
@@ -1283,10 +1292,11 @@ mod linux {
             if s.active == on {
                 return;
             }
+            let state = PlayerState { installed: installed(), ..PlayerState::default() };
             s.active = on;
             s.generation += 1;
             s.owner = None;
-            s.state = PlayerState { installed: installed(), ..PlayerState::default() };
+            s.state = state;
             s.listener.take()
         };
         if on {
@@ -1488,14 +1498,16 @@ mod linux {
         out.state(&state);
     }
 
-    /// Runs `f` on the control connection, made (again) when needed.
+    /// Runs `f` on the control connection, made (again) when needed. It is out
+    /// of its slot meanwhile: one a panic stopped in the middle of a call is not
+    /// used again.
     fn with_control<R>(f: impl FnOnce(&Connection) -> Result<R, dbus::Error>) -> Option<R> {
         let mut slot = CONTROL.locked();
-        if slot.as_ref().is_none_or(|c| !c.channel().is_connected()) {
-            *slot = Connection::new_session().ok();
-        }
-        let conn = slot.as_ref()?;
-        f(conn).ok()
+        let kept = slot.take().filter(|c| c.channel().is_connected());
+        let conn = kept.or_else(|| Connection::new_session().ok())?;
+        let done = f(&conn).ok();
+        *slot = Some(conn);
+        done
     }
 
     pub fn refresh(out: &Out) -> Option<PlayerState> {
