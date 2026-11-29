@@ -359,6 +359,17 @@ impl Accepted {
     }
 }
 
+/// Closes an instance that listened. Disconnected first: when a hook connects
+/// just as it is dropped, the I/O driver begins a read once the connect is done,
+/// and that read keeps the instance open, with nobody to serve it, for as long
+/// as the hook waits.
+#[cfg(windows)]
+fn let_go(server: Option<NamedPipeServer>) {
+    if let Some(server) = server {
+        let _ = server.disconnect();
+    }
+}
+
 /// The instance an accept loop listens on: back in the door when the loop ends,
 /// however it ends, unless the relay is stopping.
 #[cfg(windows)]
@@ -376,7 +387,7 @@ impl Drop for Listening<'_> {
             // it: nothing is put back behind its back.
             if self.door.stopping.is_set() {
                 drop(kept);
-                drop(server);
+                let_go(Some(server));
             } else {
                 *kept = Some(server);
             }
@@ -397,7 +408,10 @@ impl Door {
         loop {
             let first = match step(tried, self.live.load(Ordering::SeqCst)) {
                 Step::Serve => return server,
-                Step::GiveUp => return None,
+                Step::GiveUp => {
+                    let_go(server);
+                    return None;
+                }
                 Step::MakeFirst => true,
                 Step::Join => false,
             };
@@ -437,7 +451,7 @@ impl Door {
                 errors += 1;
                 if errors == CONNECT_ERRORS {
                     // It will not listen any more: nobody is to wait on it.
-                    listening.server = None;
+                    let_go(listening.server.take());
                 } else {
                     tokio::time::sleep(Duration::from_millis(200)).await;
                 }
@@ -459,7 +473,7 @@ impl Door {
     fn stop_taking(&self) {
         self.stopping.set();
         let dropped = self.kept.locked().take();
-        drop(dropped);
+        let_go(dropped);
     }
 
     /// Frees what a dead accept loop left, before the part is down for `down`.
@@ -470,7 +484,7 @@ impl Door {
             (if keep { None } else { kept.take() }, down)
         };
         // Whoever connected to it finds it closed, and asks in the terminal.
-        drop(dropped);
+        let_go(dropped);
         down
     }
 }
@@ -856,8 +870,11 @@ pub fn answer_question(app: &AppHandle, request_id: &str, answers: &HashMap<Stri
 mod tests {
     use super::*;
 
+    /// Within a time limit: a test that waits for ever fails.
+    #[allow(clippy::unwrap_used, clippy::expect_used)]
     fn block_on<F: std::future::Future>(f: F) -> F::Output {
-        tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(f)
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        runtime.block_on(async { tokio::time::timeout(Duration::from_secs(20), f).await.expect("it ends") })
     }
 
     /// What `send` would write in the log.
@@ -1162,16 +1179,11 @@ mod tests {
             Reply::Decision(decision.into())
         }
 
-        /// With timers, unlike `block_on`.
-        fn run<F: Future>(f: F) -> F::Output {
-            tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(f)
-        }
-
         #[test]
         fn an_answer_takes_the_entry_out_before_the_relay_can_read_it() {
             let question = json!({ "answers": { "Which?": "This" } }).to_string();
             for decision in ["allow", "deny", "always", question.as_str()] {
-                run(async {
+                block_on(async {
                     let desk = Desk::new();
                     let mut asked = desk.asks("3-1", "s").await;
                     assert_eq!(desk.counts(), (1, 0, 0));
@@ -1238,13 +1250,13 @@ mod tests {
                 assert!(sent(&desk.pending, "3-2", click(), false).is_empty());
                 assert_eq!(desk.counts(), (1, 1, 1));
             };
-            run(ask(&desk.pending, &Stopping::new(), &mut relay, "3-2", entry, show, |_| ()));
+            block_on(ask(&desk.pending, &Stopping::new(), &mut relay, "3-2", entry, show, |_| ()));
             assert_eq!(relay.seen, Some((0, 0, 2)));
         }
 
         #[test]
         fn a_request_declined_before_the_ack_is_never_listed() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let asked = desk.asks("3-3", "s").await;
                 desk.says(&asked, Reply::Decline);
@@ -1255,7 +1267,7 @@ mod tests {
 
         #[test]
         fn a_request_declined_after_the_ack_leaves() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let asked = desk.asks("3-4", "s").await;
                 assert_eq!(desk.acks(&asked), Changed::Yes);
@@ -1269,7 +1281,7 @@ mod tests {
 
         #[test]
         fn a_click_that_beats_the_ack_is_never_listed() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let asked = desk.asks("3-5", "s").await;
                 desk.says(&asked, click());
@@ -1280,7 +1292,7 @@ mod tests {
 
         #[test]
         fn a_request_the_island_never_acknowledged_is_never_listed() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let started = Instant::now();
                 let asked = desk.asks("3-6", "s").await;
@@ -1295,7 +1307,7 @@ mod tests {
         /// The end `ask` comes to when the time is up too: 108 s are not waited for.
         #[test]
         fn a_request_that_ends_without_a_decision_leaves() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let asked = desk.asks("3-7", "s").await;
                 assert_eq!(desk.acks(&asked), Changed::Yes);
@@ -1307,7 +1319,7 @@ mod tests {
 
         #[test]
         fn a_relay_that_hung_up_is_not_seen_until_its_request_ends() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let Asked { id, far, task } = desk.asks("3-8", "s").await;
                 assert_eq!(desk.requests.acked(id), Changed::Yes);
@@ -1324,7 +1336,7 @@ mod tests {
 
         #[test]
         fn a_connection_that_panics_while_it_waits_takes_its_entry_along() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let mut asked = desk.asks_with("3-9", "s", |_| panic!("at the decision")).await;
                 assert_eq!(desk.acks(&asked), Changed::Yes);
@@ -1341,7 +1353,7 @@ mod tests {
 
         #[test]
         fn a_connection_whose_task_is_dropped_takes_its_entry_along() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let asked = desk.asks("3-10", "s").await;
                 assert_eq!(desk.acks(&asked), Changed::Yes);
@@ -1354,7 +1366,7 @@ mod tests {
 
         #[test]
         fn the_stop_takes_every_entry_out() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let first = desk.asks("3-11", "s").await;
                 let second = desk.asks("3-12", "t").await;
@@ -1373,7 +1385,7 @@ mod tests {
             let (mut near, _far) = tokio::io::duplex(64);
             let entry = desk.requests.arrive(None, "3-13", &request("s"));
             assert_eq!(desk.counts(), (1, 0, 0));
-            run(ask(&desk.pending, &stopping, &mut near, "3-13", entry, || panic!("shown"), |line| panic!("{line}")));
+            block_on(ask(&desk.pending, &stopping, &mut near, "3-13", entry, || panic!("shown"), |line| panic!("{line}")));
             assert_eq!(desk.counts(), (0, 0, 0));
         }
 
@@ -1397,7 +1409,7 @@ mod tests {
 
         #[test]
         fn of_two_that_wait_one_that_leaves_changes_nothing_for_the_other() {
-            run(async {
+            block_on(async {
                 let (desk, mut table) = (Desk::new(), table());
                 let first = desk.asks("3-14", "s").await;
                 let second = desk.asks("3-15", "s").await;
@@ -1418,7 +1430,7 @@ mod tests {
 
         #[test]
         fn a_request_flips_its_own_session_only() {
-            run(async {
+            block_on(async {
                 let (desk, mut table) = (Desk::new(), table());
                 let first = desk.asks("3-16", "s").await;
                 let second = desk.asks("3-17", "t").await;
@@ -1438,7 +1450,7 @@ mod tests {
 
         #[test]
         fn a_request_the_full_queue_does_not_hold_is_answered_all_the_same() {
-            run(async {
+            block_on(async {
                 let desk = Desk::new();
                 let held: Vec<_> =
                     (0..16).filter_map(|n| desk.requests.arrive(None, &format!("4-{n}"), &request("s"))).collect();
@@ -1532,7 +1544,7 @@ mod tests {
         // End of file, and nothing that could be taken for an answer.
         assert_eq!(closed.expect("closed"), (0, Vec::new()));
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)).as_deref(), Ok("relay connection: a panic"));
-        assert!(rx.recv().is_err(), "one line");
+        assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Err(std::sync::mpsc::RecvTimeoutError::Disconnected), "one line");
     }
 }
 
@@ -1555,8 +1567,35 @@ mod pipe_tests {
     const BUSY: i32 = 231;
     const SOON: Duration = Duration::from_secs(1);
 
+    /// How long anything may take here.
+    const LIMIT: Duration = Duration::from_secs(10);
+
+    #[allow(clippy::expect_used)]
     fn block_on<F: Future>(f: F) -> F::Output {
-        tauri::async_runtime::block_on(f)
+        tauri::async_runtime::block_on(async { tokio::time::timeout(2 * LIMIT, f).await.expect("it ends") })
+    }
+
+    /// Blocking I/O on a thread of its own: if it does not end it is left there,
+    /// and the test fails.
+    #[track_caller]
+    fn within<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+        let (done, ended) = std::sync::mpsc::channel();
+        std::thread::spawn(move || drop(done.send(work())));
+        match ended.recv_timeout(LIMIT) {
+            Ok(worked) => worked,
+            Err(why) => panic!("it does not end: {why}"),
+        }
+    }
+
+    /// The next `N` bytes, or None when there are no more.
+    #[track_caller]
+    #[allow(clippy::unwrap_used)]
+    fn reads<const N: usize>(client: &File) -> Option<[u8; N]> {
+        let mut client = client.try_clone().unwrap();
+        within(move || {
+            let mut said = [0u8; N];
+            client.read_exact(&mut said).is_ok().then_some(said)
+        })
     }
 
     fn unique() -> String {
@@ -1581,12 +1620,18 @@ mod pipe_tests {
     }
 
     /// How long the other end took to close; it must have said nothing.
+    #[track_caller]
+    #[allow(clippy::unwrap_used)]
     fn closes(client: &mut File) -> Duration {
-        let started = Instant::now();
-        let mut said = Vec::new();
-        let _ = client.read_to_end(&mut said);
+        let mut client = client.try_clone().unwrap();
+        let (took, said) = within(move || {
+            let started = Instant::now();
+            let mut said = Vec::new();
+            let _ = client.read_to_end(&mut said);
+            (started.elapsed(), said)
+        });
         assert!(said.is_empty());
-        started.elapsed()
+        took
     }
 
     fn refused(name: &str) -> Option<i32> {
@@ -1676,6 +1721,38 @@ mod pipe_tests {
             waits.join().unwrap();
             assert!(started.elapsed() < SOON);
             until(|| refused(&door.name) == Some(NOT_FOUND));
+        }
+    }
+
+    /// The connect ends between the hook's and the drop: many times, since the
+    /// moment is short.
+    #[test]
+    #[allow(clippy::expect_used)]
+    fn who_connects_just_as_an_instance_is_let_go_of_finds_it_closed() {
+        for n in 0..300 {
+            let door = Door::new(unique());
+            let server = block_on(async {
+                let server = door.open().expect("made first");
+                // An accept loop that was stopped while it listened.
+                tokio::select! {
+                    biased;
+                    _ = server.connect() => panic!("nobody has connected"),
+                    () = std::future::ready(()) => {}
+                }
+                server
+            });
+            *door.kept.locked() = Some(server);
+            let mut client = connect(&door.name).expect("listening");
+            match n % 3 {
+                0 => door.stop_taking(),
+                1 => assert_eq!(door.release(None), None),
+                _ => {
+                    let server = door.kept.locked().take();
+                    door.stopping.set();
+                    drop(Listening { door: &door, server });
+                }
+            }
+            assert!(closes(&mut client) < SOON);
         }
     }
 
@@ -1827,8 +1904,7 @@ mod pipe_tests {
 
     fn served(client: &mut File) -> bool {
         client.write_all(b"{}\n").unwrap();
-        let mut said = [0u8; 7];
-        client.read_exact(&mut said).is_ok() && &said == b"served\n"
+        reads(client).is_some_and(|said| &said == b"served\n")
     }
 
     #[test]
@@ -1866,7 +1942,7 @@ mod pipe_tests {
     fn a_request_that_waits_is_answered_while_the_listener_is_down() {
         let (trial, parts) = trial(0);
         trial.keep.store(true, Ordering::SeqCst);
-        let mut waits = connected(&trial.door.name);
+        let waits = connected(&trial.door.name);
         until(|| trial.waiting.locked().len() == 1);
         trial.keep.store(false, Ordering::SeqCst);
         trial.panics.store(2, Ordering::SeqCst);
@@ -1881,9 +1957,7 @@ mod pipe_tests {
             accepted.pipe.write_all(b"allow\n").await.unwrap();
             accepted.pipe.flush().await.unwrap();
         });
-        let mut said = [0u8; 6];
-        waits.read_exact(&mut said).unwrap();
-        assert_eq!(&said, b"allow\n");
+        assert_eq!(reads(&waits).as_ref(), Some(b"allow\n"));
         // Still held when the part starts again: an instance is added to our own pipe.
         std::thread::sleep(Duration::from_millis(4500));
         assert!(served(&mut connected(&trial.door.name)));
@@ -1989,7 +2063,7 @@ mod pipe_tests {
             let parts = Supervised::new(desk.clone(), vec![part], Schedule { waits, quiet: 600 * SOON }, |_| {});
             parts.want(supervisor::RELAY, true);
 
-            let mut waiting = desk.hook();
+            let waiting = desk.hook();
             assert_eq!(desk.counts(), (1, 1));
             desk.panics.store(2, Ordering::SeqCst);
             assert!(closes(&mut connected(&desk.door.name)) < SOON);
@@ -2000,10 +2074,12 @@ mod pipe_tests {
             assert_eq!(desk.counts(), (1, 1));
 
             let id = desk.ids.locked()[0].clone();
+            // A relay reads all the while: what it has not read when the
+            // connection ends is lost.
+            let reader = std::thread::spawn(move || reads(&waiting));
+            std::thread::sleep(Duration::from_millis(200));
             send_with(&desk.pending, &id, Reply::Decision("allow".into()), false, |line| panic!("{line}"));
-            let mut said = [0u8; 6];
-            waiting.read_exact(&mut said).unwrap();
-            assert_eq!(&said, b"allow\n");
+            assert_eq!(reader.join().unwrap().as_ref(), Some(b"allow\n"));
             assert_eq!(desk.counts(), (0, 0));
             parts.close();
         }
