@@ -6,16 +6,18 @@ use std::path::Path;
 use std::time::Duration;
 
 use ::windows::core::HSTRING;
-use ::windows::Win32::Foundation::{GENERIC_WRITE, HANDLE, HWND, POINT};
+use ::windows::Win32::Foundation::{GlobalFree, GENERIC_WRITE, HANDLE, HWND, POINT};
 use ::windows::Win32::Graphics::Gdi::{
-    BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject,
-    BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, SRCCOPY,
+    BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush, GetDC, ReleaseDC,
+    SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, SRCCOPY,
 };
 use ::windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA, IWICImagingFactory,
     WICBitmapEncoderNoCache,
 };
-use ::windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
+use ::windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+};
 use ::windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
 use ::windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -98,6 +100,8 @@ pub fn grab(left: i32, top: i32, width: i32, height: i32) -> Option<Frame> {
                 let previous = SelectObject(memory, bitmap.into());
                 // CAPTUREBLT: layered windows (menus, tooltips) come too.
                 let copied = BitBlt(memory, 0, 0, width, height, Some(screen), left, top, SRCCOPY | CAPTUREBLT).is_ok();
+                // GDI may still be drawing: the pixels are read behind its back.
+                let _ = GdiFlush();
                 let len = width as usize * height as usize * 4;
                 let mut pixels = std::slice::from_raw_parts(bits as *const u8, len).to_vec();
                 for alpha in pixels.iter_mut().skip(3).step_by(4) {
@@ -115,16 +119,36 @@ pub fn grab(left: i32, top: i32, width: i32, height: i32) -> Option<Frame> {
     }
 }
 
+/// COM on this thread, for as long as it lives.
+struct Com(bool);
+
+impl Com {
+    fn init() -> Self {
+        // SAFETY: the call takes no pointer; `Drop` makes the matching one, if this succeeded.
+        Self(unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok())
+    }
+}
+
+impl Drop for Com {
+    fn drop(&mut self) {
+        if self.0 {
+            // SAFETY: this thread's `CoInitializeEx` succeeded, in `init`, and this is the matching call, made once, on that
+            // thread (a `Com` is a local that is never sent), after the interfaces made under it.
+            unsafe { CoUninitialize() };
+        }
+    }
+}
+
 /// Writes `frame` as a PNG at `path`.
 pub fn write_png(frame: &Frame, path: &Path) -> Result<(), String> {
     let err = |what: &'static str| move |e: ::windows::core::Error| format!("{what}: {:#010x}", e.code().0);
-    // SAFETY: COM is initialised on this thread first (`CoInitializeEx`; a refusal because the thread already has an apartment
-    // leaves that apartment usable, and WIC works in either). Every interface (`factory`, `stream`, `encoder`, `target`) is
-    // created, used and dropped inside this block on this one thread. The `HSTRING` and the GUIDs are temporaries that outlive
+    // SAFETY: COM is initialised on this thread first (`Com`; a refusal because the thread already has an apartment leaves that
+    // apartment usable, and WIC works in either). Every interface (`factory`, `stream`, `encoder`, `target`, `options`) is
+    // created, used and dropped inside this block on this one thread, before `_com`, which was made first. The `HSTRING` and the GUIDs are temporaries that outlive
     // their calls (the null passed to `CreateEncoder` is its optional vendor GUID), and `WritePixels` takes `frame.bgra` as a
     // slice, so WIC is told the buffer's real length and checks it against stride times height.
     unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let _com = Com::init();
         let factory: IWICImagingFactory =
             CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER).map_err(err("imaging"))?;
         let stream = factory.CreateStream().map_err(err("stream"))?;
@@ -168,21 +192,28 @@ pub fn to_clipboard(frame: &Frame) -> Result<(), String> {
     let head = std::mem::size_of::<BITMAPINFOHEADER>();
     // SAFETY: `GlobalAlloc` sizes the block `head + rows.len()` and the lock is checked non-null, so the two copies (`head` bytes
     // from the local `header`, then `rows.len()` bytes after them) stay inside it and cannot overlap their sources, which are
-    // other allocations. The block is unlocked before the clipboard takes it, and is handed to `SetClipboardData` only once;
-    // on success the clipboard owns it, and we do not touch it afterwards.
+    // other allocations. The block is unlocked before the clipboard takes it, and is handed to `SetClipboardData` only once:
+    // on success the clipboard owns it, and we do not touch it afterwards; on any failure it is still ours and is freed once.
     unsafe {
         let memory = GlobalAlloc(GMEM_MOVEABLE, head + rows.len()).map_err(|_| "out of memory")?;
         let at = GlobalLock(memory) as *mut u8;
         if at.is_null() {
+            let _ = GlobalFree(Some(memory));
             return Err("out of memory".into());
         }
         std::ptr::copy_nonoverlapping(&header as *const BITMAPINFOHEADER as *const u8, at, head);
         std::ptr::copy_nonoverlapping(rows.as_ptr(), at.add(head), rows.len());
         let _ = GlobalUnlock(memory);
-        OpenClipboard(None).map_err(|_| "the clipboard is busy")?;
+        if OpenClipboard(None).is_err() {
+            let _ = GlobalFree(Some(memory));
+            return Err("the clipboard is busy".into());
+        }
         let _ = EmptyClipboard();
         // Once set, the clipboard owns the memory.
         let set = SetClipboardData(DIB, Some(HANDLE(memory.0)));
+        if set.is_err() {
+            let _ = GlobalFree(Some(memory));
+        }
         let _ = CloseClipboard();
         set.map(|_| ()).map_err(|_| "the clipboard refused the image".into())
     }
