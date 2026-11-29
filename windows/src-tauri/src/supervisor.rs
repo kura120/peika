@@ -1,11 +1,15 @@
 // The background parts of the app, started, watched and restarted in one place.
 //
 // A part is a long-running thread or task: the relay listener (pipe.rs), the
-// voice listener (voice/mod.rs). One that panics, or ends when nobody asked it
-// to, is started again after 1, 5 and 30 seconds; after that it is Failed, for
-// one of three fixed reasons, and says so to the user. One that was turned off,
-// or ends because the app is closing, is Stopped. After 10 minutes of running
-// the count of tries starts over: worked out at the next end, not by a timer.
+// voice listener (voice/mod.rs), Flow (flow/mod.rs), the cursor polls of the
+// island and of desktop Peika (island.rs, desktop.rs), the Spotify listener
+// (spotify.rs), and the voice that speaks (voice/speak.rs: it starts again at its
+// next sentence, by a rule of its own). One that panics, or ends when nobody
+// asked it to, is started again after 1, 5 and 30 seconds; after that it is
+// Failed, for one of three fixed reasons, and says so to the user where it has a
+// place to. One that was turned off, or ends because the app is closing, is
+// Stopped. After 10 minutes of running the count of tries starts over: worked
+// out at the next end, not by a timer.
 //
 // `Core` is the rules of one part: no thread, no clock, no app. Around it, one
 // thread makes every start, so two never cross. It is blocked on its channel
@@ -28,6 +32,11 @@ use crate::lock::MutexExt;
 /// The names of the parts: in the log, and for `trip`.
 pub const RELAY: &str = "relay";
 pub const VOICE: &str = "voice";
+pub const FLOW: &str = "flow";
+pub const ISLAND: &str = "island";
+pub const DESKTOP: &str = "desktop";
+pub const SPOTIFY: &str = "spotify";
+pub const SPEAKER: &str = "speaker";
 /// Not a part but a one-shot job: for `trip` only.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub const DICTATION: &str = "dictation";
@@ -1017,5 +1026,20 @@ mod tests {
         assert!(!fuse.blows("voice", Point::Work));
         let fuse = Fuse::parse("relay:4");
         assert_eq!((0..6).filter(|_| fuse.blows("relay", Point::Start)).count(), 4);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn every_part_can_be_tripped_at_its_start_and_at_work() {
+        use super::debug::Fuse;
+        const ALL: [&str; 7] = [RELAY, VOICE, FLOW, ISLAND, DESKTOP, SPOTIFY, SPEAKER];
+        for name in ALL {
+            let (start, work) = (Fuse::parse(name), Fuse::parse(&format!("{name}@work")));
+            for other in ALL.iter().filter(|other| **other != name) {
+                assert!(!start.blows(other, Point::Start) && !work.blows(other, Point::Work));
+            }
+            assert!(!start.blows(name, Point::Work) && !work.blows(name, Point::Start));
+            assert!(start.blows(name, Point::Start) && work.blows(name, Point::Work));
+        }
     }
 }

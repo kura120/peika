@@ -30,9 +30,10 @@ use ::windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, IsWindow,
-    PostThreadMessageW, SetForegroundWindow, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
-    LLKHF_INJECTED, MSG, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, IsWindow, PeekMessageW,
+    PostThreadMessageW, SetForegroundWindow, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HHOOK,
+    KBDLLHOOKSTRUCT, LLKHF_INJECTED, MSG, PM_NOREMOVE, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN,
+    WM_SYSKEYUP,
 };
 
 use super::logic::FlowKey;
@@ -144,7 +145,21 @@ fn on_key(vk: u32, down: bool, up: bool) {
     }
 }
 
-/// The hook's thread; it ends when dropped.
+/// The hook while it is installed: taken away however its thread ends.
+struct Hooked(HHOOK);
+
+impl Drop for Hooked {
+    fn drop(&mut self) {
+        // SAFETY: the hook was installed by this thread, and is removed once.
+        unsafe {
+            let _ = UnhookWindowsHookEx(self.0);
+        }
+        // Read by nobody when the hook was told to end.
+        send(KeyEvent::Lost);
+    }
+}
+
+/// The hook's thread; it ends when dropped, and the hook is gone by then.
 pub struct KeyListener {
     thread_id: u32,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -163,11 +178,15 @@ impl Drop for KeyListener {
     }
 }
 
+/// Installs the hook. There is one at a time: the caller has dropped the last
+/// `KeyListener`, and two calls never cross (flow/mod.rs holds its lock).
 pub fn listen(key: FlowKey, sink: Sink) -> Result<KeyListener, String> {
     set_key(key);
     ACTIVE.store(false, Ordering::Relaxed);
     *SINK.locked() = Some(sink);
-    let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<u32, String>>();
+    // Handed over, or not at all: a hook that comes too late, when nobody waits
+    // for it any more, is taken away again.
+    let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel::<Result<u32, String>>(0);
     let thread = std::thread::Builder::new()
         .name("peika-flow-keys".into())
         .spawn(move || unsafe {
@@ -179,13 +198,19 @@ pub fn listen(key: FlowKey, sink: Sink) -> Result<KeyListener, String> {
                     return;
                 }
             };
-            let _ = ready_tx.send(Ok(GetCurrentThreadId()));
             let mut msg = MSG::default();
-            while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            // The thread has its message queue from here on: WM_QUIT finds it.
+            let _ = PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE);
+            if ready_tx.send(Ok(GetCurrentThreadId())).is_err() {
+                let _ = UnhookWindowsHookEx(handle);
+                return;
+            }
+            let _hooked = Hooked(handle);
+            // 0 is WM_QUIT, -1 an error.
+            while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
-            let _ = UnhookWindowsHookEx(handle);
         })
         .map_err(|e| e.to_string())?;
     match ready_rx.recv_timeout(Duration::from_secs(3)) {
