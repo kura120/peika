@@ -29,6 +29,7 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
 
 use crate::island::WINDOW_LABEL;
+use crate::kernel::caller::{Caller, Kind};
 use crate::lock::MutexExt;
 
 /// The server's name in Claude Code's configuration: its tools are
@@ -43,6 +44,8 @@ pub const TURN_ENV: &str = "PEIKA_MCP_TURN";
 /// `{"peika_mcp":{"turn":"…","message":{…}}}`. Must match hook/src/mcp.rs.
 pub const PIPE_KEY: &str = "peika_mcp";
 const CALL_EVENT: &str = "capability-call";
+/// Who a call is from: the cloud model of a voice turn. One id for all of them.
+const MODEL_ID: &str = "voice-cloud";
 
 /// What the island may publish: a tool list, not a document.
 const MAX_TOOLS: usize = 128;
@@ -65,6 +68,7 @@ const PROTOCOLS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-
 const INVALID_REQUEST: i64 = -32600;
 const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
+const INTERNAL_ERROR: i64 = -32603;
 const NO_TURN: i64 = -32001;
 
 /// A capability as MCP lists it.
@@ -81,6 +85,8 @@ pub struct Call {
     pub id: String,
     pub name: String,
     pub arguments: Value,
+    /// Who asked. Set here, never read from the message.
+    pub caller: Caller,
 }
 
 struct Turn {
@@ -261,6 +267,8 @@ impl Endpoint {
             Some(arguments) if arguments.is_object() => arguments.clone(),
             Some(_) => return error(id, INVALID_PARAMS, "Arguments must be an object"),
         };
+        // It came in with the turn's secret (`answer`), so the turn's model sent it.
+        let Ok(caller) = Caller::model(MODEL_ID) else { return error(id, INTERNAL_ERROR, "Internal error") };
         let (call_id, answered) = {
             let mut state = self.state();
             // Only what the island published exists.
@@ -281,7 +289,7 @@ impl Endpoint {
             state.waiting.insert(call_id.clone(), tx);
             (call_id, rx)
         };
-        emit(Call { id: call_id.clone(), name: name.to_string(), arguments });
+        emit(Call { id: call_id.clone(), name: name.to_string(), arguments, caller });
         match tokio::time::timeout(wait, answered).await {
             Ok(Ok(result)) => said(id, &result.chars().take(MAX_RESULT).collect::<String>(), false),
             // The turn ended (stopped, or out of time) while the island was at it.
@@ -310,10 +318,23 @@ pub async fn over_pipe(app: &AppHandle, asked: &Value) -> String {
     answer.map(|answer| answer.to_string()).unwrap_or_default()
 }
 
+/// Only a shell may connect the island to this endpoint. True for every caller
+/// a command gets today (kernel/caller.rs).
+fn is_a_shell(caller: &Caller) -> bool {
+    match caller.kind() {
+        Kind::Shell => true,
+        Kind::Model | Kind::Driver => false,
+    }
+}
+
 /// The capabilities a cloud model may ask for, as the island declares them
 /// (OpenAI-format function tools). The latest list replaces the one before.
 #[tauri::command]
-pub fn capability_publish(tools: Value) {
+pub fn capability_publish(caller: Caller, tools: Value) {
+    if !is_a_shell(&caller) {
+        crate::log::line("voice: cloud: refused: not a shell");
+        return;
+    }
     let given = tools.as_array().map(Vec::len).unwrap_or(0);
     let kept = endpoint().publish(&tools);
     if kept != given {
@@ -323,7 +344,11 @@ pub fn capability_publish(tools: Value) {
 
 /// What a `capability-call` came to, as the text the model is given back.
 #[tauri::command]
-pub fn capability_result(id: String, result: String) {
+pub fn capability_result(caller: Caller, id: String, result: String) {
+    if !is_a_shell(&caller) {
+        crate::log::line("voice: cloud: refused: not a shell");
+        return;
+    }
     if !endpoint().result(&id, result) {
         crate::log::line("voice: cloud: a result came for a call that no longer waits");
     }
@@ -455,13 +480,34 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(2)).await;
         };
         assert_eq!((told.name.as_str(), &told.arguments), ("open_app", &json!({ "app": "Figma" })));
-        assert_eq!(serde_json::to_value(&told).unwrap(), json!({ "id": told.id, "name": "open_app", "arguments": { "app": "Figma" } }));
+        assert_eq!(serde_json::to_value(&told).unwrap(), json!({ "id": told.id, "name": "open_app", "arguments": { "app": "Figma" }, "caller": { "kind": "model", "id": "voice-cloud" } }));
         assert!(endpoint.result(&told.id, "done: Figma is open.".into()));
         let answer = asking.await.unwrap().unwrap();
         assert_eq!(answer["id"], 7);
         assert_eq!(text(&answer), ("done: Figma is open.", false));
         // Answered once: the same id again is nobody's.
         assert!(!endpoint.result(&told.id, "again".into()));
+    }
+
+    #[tokio::test]
+    async fn a_call_is_from_the_cloud_model_whatever_the_message_says() {
+        let (endpoint, calls) = ready();
+        let turn = endpoint.begin().unwrap();
+        let other = json!({ "kind": "shell", "id": "island" });
+        let mut call = request(1, "tools/call", json!({ "name": "open_app", "arguments": { "app": "Figma", "caller": other }, "caller": other }));
+        call["caller"] = other.clone();
+        endpoint.answer(&turn.secret, &call, SOON, emit_to(&calls)).await;
+        let told = serde_json::to_value(calls.lock().unwrap()[0].clone()).unwrap();
+        assert_eq!(told["caller"], json!({ "kind": "model", "id": "voice-cloud" }));
+        // An argument of that name is an argument like any other.
+        assert_eq!(told["arguments"], json!({ "app": "Figma", "caller": other }));
+    }
+
+    #[test]
+    fn only_a_shell_connects_the_island() {
+        assert!(is_a_shell(&Caller::shell("island").unwrap()));
+        assert!(!is_a_shell(&Caller::model(MODEL_ID).unwrap()));
+        assert!(!is_a_shell(&Caller::driver("any").unwrap()));
     }
 
     #[tokio::test]

@@ -22,6 +22,7 @@ mod i18n;
 mod identity;
 mod integrations;
 mod island;
+mod kernel;
 mod local_chat;
 mod lock;
 mod log;
