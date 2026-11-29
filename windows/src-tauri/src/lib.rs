@@ -1089,6 +1089,11 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             tray::build(&handle)?;
+            let parts = vec![
+                pipe::part(),
+                voice::part(),
+            ];
+            supervisor::start(&handle, parts);
             // The Peika window and the capture overlay are made when first
             // needed (create_settings_window, capture::start). Desktop Peika
             // and the toasts must answer at once, so theirs are made now.
@@ -1121,7 +1126,6 @@ pub fn run() {
 
             log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
             hooks::ensure_hook_exe(&handle);
-            supervisor::start(&handle, vec![pipe::part(), voice::part()]);
             pipe::start();
             integrations::start(handle.clone());
             spotify::sync(&handle, &loaded.active_integrations);
