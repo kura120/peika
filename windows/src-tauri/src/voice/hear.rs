@@ -14,7 +14,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use std::collections::BTreeSet;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use reqwest::Url;
@@ -25,6 +25,7 @@ use crate::speech::vad;
 use crate::local_chat::{self, Server};
 use crate::net;
 use crate::settings::Settings;
+use crate::supervisor::Busy;
 
 /// What `voice.hearingModel` says when the model server is to hear. Not one
 /// of `engine::HEARING_MODELS`: nothing is downloaded for it.
@@ -195,14 +196,12 @@ static WARMING: AtomicBool = AtomicBool::new(false);
 /// user's — when the listener starts and each time Peika is woken; the
 /// sentence that follows too soon is the bundled model's.
 pub fn warm(ear: Ear) {
-    if WARMING.swap(true, Ordering::Relaxed) {
-        return;
-    }
+    let Some(warming) = Busy::take(&WARMING) else { return };
     tauri::async_runtime::spawn(async move {
+        let _warming = warming;
         if let Err(why) = one_word(&ear).await {
             crate::log::line(format!("voice: the model server is not ready to hear: {why}"));
         }
-        WARMING.store(false, Ordering::Relaxed);
     });
 }
 
@@ -418,5 +417,16 @@ mod tests {
                 assert!(last.to_lowercase().contains(word), "{word:?} not in {last:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_warm_up_that_panics_does_not_keep_the_next_one_away() {
+        let panicked = std::thread::spawn(|| {
+            let _warming = Busy::take(&WARMING).expect("no other");
+            assert!(Busy::take(&WARMING).is_none());
+            panic!("while it warms up");
+        });
+        assert!(panicked.join().is_err());
+        assert!(Busy::take(&WARMING).is_some());
     }
 }

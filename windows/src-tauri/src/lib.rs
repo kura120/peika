@@ -829,15 +829,15 @@ fn close_when_unused(win: WebviewWindow, generation: u64) {
 pub fn show_window(app: &AppHandle, page: Option<&str>) {
     let Some(win) = app.get_webview_window("settings") else {
         *SETTINGS_FIRST_PAGE.locked() = page.map(str::to_string);
-        if SETTINGS_MAKING.swap(true, Ordering::SeqCst) {
-            return;
-        }
+        let Some(making) = supervisor::Busy::take(&SETTINGS_MAKING) else { return };
         // Made off the event loop: WebView2 deadlocks a window built inside a
         // synchronous handler, and the tray's menu and a second launch are those.
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
-            let made = create_settings_window(&app);
-            SETTINGS_MAKING.store(false, Ordering::SeqCst);
+            let made = {
+                let _making = making;
+                create_settings_window(&app)
+            };
             if made.is_some() {
                 show_window(&app, None);
             }
@@ -1167,6 +1167,23 @@ mod tests {
         assert!(diff_file("").is_none());
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod settings_making_tests {
+    use super::SETTINGS_MAKING;
+    use crate::supervisor::Busy;
+
+    #[test]
+    fn a_window_that_panics_as_it_is_made_can_be_made_again() {
+        let panicked = std::thread::spawn(|| {
+            let _making = Busy::take(&SETTINGS_MAKING).expect("no other");
+            assert!(Busy::take(&SETTINGS_MAKING).is_none());
+            panic!("while it is made");
+        });
+        assert!(panicked.join().is_err());
+        assert!(Busy::take(&SETTINGS_MAKING).is_some());
     }
 }
 
