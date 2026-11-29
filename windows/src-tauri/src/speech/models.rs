@@ -16,8 +16,10 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
+
+use crate::lock::MutexExt;
 
 /// How long the model stays loaded after its last use.
 const KEPT_FOR: Duration = Duration::from_secs(120);
@@ -43,8 +45,9 @@ impl<T: Send + 'static> Holder<T> {
         Self { kept: Mutex::new(None), generation: AtomicU64::new(0), keep, let_go }
     }
 
+    #[track_caller]
     fn kept(&self) -> MutexGuard<'_, Option<Held<T>>> {
-        self.kept.lock().unwrap_or_else(PoisonError::into_inner)
+        self.kept.locked()
     }
 
     /// The kept item if it is `which`, else one loaded now. A load that fails

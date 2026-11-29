@@ -20,6 +20,7 @@ use serde_json::{json, Value};
 use tauri::AppHandle;
 
 use crate::i18n::{t, tf};
+use crate::lock::MutexExt;
 use crate::settings::Settings;
 use crate::{local_chat, net, toast};
 
@@ -137,7 +138,7 @@ pub(super) fn tell_if_elsewhere(app: &AppHandle, server: &local_chat::Server) {
         return;
     }
     let address = url.as_str().trim_end_matches('/').to_string();
-    if WARNED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(address.clone()) {
+    if WARNED.locked().insert(address.clone()) {
         toast::warn(
             app,
             t("What you say goes to another computer"),

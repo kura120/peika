@@ -37,6 +37,7 @@ use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 use tokio::sync::mpsc;
 
 use crate::island::WINDOW_LABEL;
+use crate::lock::MutexExt;
 use crate::log;
 use crate::session_window;
 
@@ -251,7 +252,7 @@ async fn handle(app: AppHandle, mut pipe: impl Relay) {
     let (tx, mut rx) = mpsc::channel::<Reply>(4);
     {
         let pending = app.state::<Pending>();
-        pending.0.lock().unwrap().insert(id.clone(), tx);
+        pending.0.locked().insert(id.clone(), tx);
     }
     crate::recap::note_request(&app, &id, &payload);
     payload["request_id"] = json!(id);
@@ -259,7 +260,7 @@ async fn handle(app: AppHandle, mut pipe: impl Relay) {
     let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
 
     let decision = wait_for_decision(&id, &mut rx).await;
-    app.state::<Pending>().0.lock().unwrap().remove(&id);
+    app.state::<Pending>().0.locked().remove(&id);
 
     // No decision: say nothing at all. peika-hook then writes nothing to stdout
     // and Claude Code asks in the terminal, exactly as if Peika were closed.
@@ -338,7 +339,7 @@ fn loggable(decision: &str) -> &str {
 fn send(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) {
     let sender = {
         let pending = app.state::<Pending>();
-        let mut map = pending.0.lock().unwrap();
+        let mut map = pending.0.locked();
         if keep { map.get(request_id).cloned() } else { map.remove(request_id) }
     };
     match sender {

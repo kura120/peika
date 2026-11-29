@@ -13,6 +13,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
+use crate::lock::MutexExt;
+
 /// What listens, besides voice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 // Flow dictation and the Notetaker are the ones that will claim it.
@@ -47,7 +49,7 @@ impl Lease {
 
 impl Drop for Lease {
     fn drop(&mut self) {
-        let mut leases = LEASES.lock().unwrap_or_else(|e| e.into_inner());
+        let mut leases = LEASES.locked();
         leases.retain(|(id, _)| *id != self.id);
         GENERATION.fetch_add(1, Ordering::SeqCst);
     }
@@ -57,14 +59,14 @@ impl Drop for Lease {
 #[cfg_attr(not(test), allow(dead_code))]
 pub fn claim(owner: Owner) -> Lease {
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
-    LEASES.lock().unwrap_or_else(|e| e.into_inner()).push((id, owner));
+    LEASES.locked().push((id, owner));
     GENERATION.fetch_add(1, Ordering::SeqCst);
     Lease { id, owner }
 }
 
 /// Someone other than voice listens: voice holds off until they are done.
 pub fn voice_stands_aside() -> bool {
-    !LEASES.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    !LEASES.locked().is_empty()
 }
 
 /// Changes with every claim and release, for whoever must notice one.

@@ -29,6 +29,7 @@ use serde_json::json;
 use tauri::{AppHandle, State};
 
 use super::{brain, mcp};
+use crate::lock::MutexExt;
 use crate::settings::Settings;
 use crate::{chat, claude_code};
 
@@ -146,7 +147,7 @@ pub async fn voice_cloud(
     said: String,
     history: Option<Vec<brain::Turn>>,
 ) -> Result<Option<Said>, String> {
-    let settings = shared.settings.lock().unwrap().clone();
+    let settings = shared.settings.locked().clone();
     let nothing = |why: &str| {
         crate::log::line(format!("voice: cloud: not asked: {why}"));
         Ok(None)

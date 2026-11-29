@@ -11,7 +11,7 @@ use std::io::Write;
 use std::path::Path;
 use std::sync::Mutex;
 
-use crate::{platform, settings};
+use crate::{lock, platform, settings};
 
 const LOG: &str = "peika.log";
 /// The previous log, kept after a rotation (replaced by the next one).
@@ -35,9 +35,8 @@ pub fn line(message: impl AsRef<str>) {
         message.as_ref()
     );
     let dir = settings::local_dir();
-    let mut writer = WRITER
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // Recovered without a word: the line would be written under this very lock.
+    let mut writer = lock::locked_with(&WRITER, |_| {});
     write_line(&mut writer, &dir, LIMIT, &text);
 }
 

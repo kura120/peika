@@ -9,6 +9,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::lock::MutexExt;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct App {
     pub name: String,
@@ -368,7 +370,7 @@ static LISTED: std::sync::Mutex<Option<(std::time::Instant, std::sync::Arc<Vec<A
 
 /// `installed`, read again only when the last reading is a while old.
 pub fn installed_lately() -> std::sync::Arc<Vec<App>> {
-    let mut listed = LISTED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut listed = LISTED.locked();
     match listed.as_ref() {
         Some((at, apps)) if at.elapsed() < LISTED_FOR => apps.clone(),
         _ => {

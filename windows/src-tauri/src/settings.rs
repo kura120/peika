@@ -6,7 +6,9 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
+
+use crate::lock::MutexExt;
 
 /// The format of settings.json this build writes. A file with no `version` is
 /// version 0, from before there was one; `migrate` brings it up one step at a
@@ -373,8 +375,9 @@ const MAX_COPIES_PER_SECOND: u32 = 100;
 /// must not quietly replace them — see `keep_what_was_not_loaded`.
 static NOT_LOADED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
+#[track_caller]
 fn not_loaded() -> MutexGuard<'static, Vec<PathBuf>> {
-    NOT_LOADED.lock().unwrap_or_else(PoisonError::into_inner)
+    NOT_LOADED.locked()
 }
 
 /// One line in peika.log. Tests must never write to the real one.

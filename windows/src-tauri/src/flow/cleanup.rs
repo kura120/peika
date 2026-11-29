@@ -28,6 +28,7 @@ use tauri::{AppHandle, Manager};
 use super::pill;
 use super::text;
 use crate::chat;
+use crate::lock::MutexExt;
 use crate::settings::{FlowPref, Settings};
 use crate::{claude, claude_code, local_chat, net, openai_compat, secrets};
 
@@ -297,7 +298,7 @@ where
 /// the paste is: it waits for the answer, at most `TIMEOUT`.
 pub fn step(app: &AppHandle, id: u64, said: &str) -> (String, Option<Why>) {
     let Some(shared) = app.try_state::<crate::Shared>() else { return (said.to_string(), None) };
-    let settings = shared.settings.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let settings = shared.settings.locked().clone();
     let Some(mode) = Mode::from_pref(&settings.flow) else { return (said.to_string(), None) };
     if said.trim().is_empty() {
         return (said.to_string(), None);

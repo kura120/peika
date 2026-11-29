@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcut, Modifiers, Shortcut};
 
 use crate::island::WINDOW_LABEL;
+use crate::lock::MutexExt;
 
 /// What the island is told: "1"…"9", or "enter".
 const EVENT: &str = "voice-ask-key";
@@ -59,7 +60,7 @@ fn grab<R: Runtime>(app: &AppHandle<R>, held: Held, on: bool) {
 /// none and no Enter lets go of them all.
 pub fn hold<R: Runtime>(app: &AppHandle<R>, numbers: usize, enter: bool) {
     let wanted = Held { numbers: numbers.min(DIGITS.len()), enter };
-    let mut held = HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut held = HELD.locked();
     if *held == wanted {
         return;
     }
@@ -71,13 +72,13 @@ pub fn hold<R: Runtime>(app: &AppHandle<R>, numbers: usize, enter: bool) {
 /// shortcuts::apply lets go of every key it finds registered: the question's
 /// are taken back if one is still on screen.
 pub fn reclaim<R: Runtime>(app: &AppHandle<R>) {
-    let held = *HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let held = *HELD.locked();
     grab(app, held, true);
 }
 
 /// A key press from the global-shortcut plugin. True when it was one of ours.
 pub fn on_shortcut<R: Runtime>(app: &AppHandle<R>, shortcut: &Shortcut) -> bool {
-    let held = *HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let held = *HELD.locked();
     let pressed = DIGITS
         .iter()
         .take(held.numbers)

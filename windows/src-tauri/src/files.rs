@@ -7,6 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use serde::Serialize;
 
+use crate::lock::MutexExt;
 use crate::settings;
 
 const KEEP_FOR: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -38,7 +39,7 @@ static DROPPED: std::sync::Mutex<Vec<(String, std::time::Instant)>> = std::sync:
 
 /// Records paths that came from a real drop.
 pub fn allow_dropped<I: IntoIterator<Item = String>>(paths: I) {
-    let mut list = DROPPED.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list = DROPPED.locked();
     let now = std::time::Instant::now();
     list.retain(|(_, at)| now.duration_since(*at) < DROP_VALID_FOR);
     for p in paths {
@@ -50,7 +51,7 @@ pub fn allow_dropped<I: IntoIterator<Item = String>>(paths: I) {
 
 /// True (once) when `path` was delivered by a drop in the last couple of minutes.
 fn take_dropped(path: &str) -> bool {
-    let mut list = DROPPED.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list = DROPPED.locked();
     let now = std::time::Instant::now();
     list.retain(|(_, at)| now.duration_since(*at) < DROP_VALID_FOR);
     match list.iter().position(|(p, _)| p == path) {

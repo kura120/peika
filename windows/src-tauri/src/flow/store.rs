@@ -12,6 +12,8 @@ use std::sync::{Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+use crate::lock::MutexExt;
+
 /// The history never keeps more than this many dictations.
 pub const MAX_ENTRIES: usize = 500;
 /// How many days `flow_stats` returns.
@@ -248,13 +250,13 @@ static STORE: Mutex<Option<Store>> = Mutex::new(None);
 
 /// Runs `f` on the store, loaded from disk the first time it is needed.
 fn with_store<T>(f: impl FnOnce(&mut Store) -> T) -> T {
-    let mut guard: MutexGuard<Option<Store>> = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut guard: MutexGuard<Option<Store>> = STORE.locked();
     f(guard.get_or_insert_with(|| Store::load_from(Store::folder())))
 }
 
 fn keeps_history(app: &AppHandle) -> bool {
     app.try_state::<crate::Shared>()
-        .map(|shared| shared.settings.lock().unwrap_or_else(|e| e.into_inner()).flow.keep_history)
+        .map(|shared| shared.settings.locked().flow.keep_history)
         .unwrap_or(true)
 }
 
@@ -273,7 +275,7 @@ pub fn record(app: &AppHandle, text: &str, front: Option<isize>, seconds: f64) {
 /// history is off.
 #[tauri::command]
 pub fn flow_history(shared: tauri::State<'_, crate::Shared>) -> Vec<Entry> {
-    let keep = shared.settings.lock().unwrap_or_else(|e| e.into_inner()).flow.keep_history;
+    let keep = shared.settings.locked().flow.keep_history;
     with_store(|s| {
         if keep {
             s.history()
