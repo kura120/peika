@@ -48,6 +48,7 @@ export const ISLAND_TEXT = {
   closeIsland: "Close Peika",
   whileOut: "While you were out:",
   listSeparator: ",",
+  workingCount: "Working: {count}",
   nothingWaiting: "Nothing is waiting for you",
   settings: "Settings",
   needsYou: "Needs you",

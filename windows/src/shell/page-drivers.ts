@@ -6,7 +6,7 @@
 
 import type { DriverRow, Snapshot, ThemeHost } from "../contract/index";
 import { createAskTracker, focusAfterRebuild } from "./ask-state";
-import { el } from "./closed";
+import { data, el } from "./closed";
 import { switchControl } from "./controls";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
@@ -33,7 +33,7 @@ function sentences(title: string, items: readonly string[], nothing: string): HT
     return block;
   }
   const list = el("ul", "pk-win-drv-list");
-  list.append(...items.slice(0, MAX_SENTENCES).map((text) => el("li", "pk-win-drv-line", text)));
+  list.append(...items.slice(0, MAX_SENTENCES).map((text) => data("li", "pk-win-drv-line", text)));
   block.append(list);
   return block;
 }
@@ -70,7 +70,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words
 
     const head = el("div", "pk-win-drv-head");
     const who = el("div", "pk-win-drv-who");
-    who.append(el("h2", "pk-win-drv-name", driver.name));
+    who.append(data("h2", "pk-win-drv-name", driver.name));
     const meta = el("div", "pk-win-drv-meta");
     meta.append(el("span", "pk-win-tag", KIND[driver.kind]), origin, status);
     who.append(meta);
@@ -80,7 +80,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words
     body.append(sentences(T.needs, driver.needs, T.nothing), sentences(T.adds, driver.adds, T.nothing));
     node.append(head, body);
     if (state?.kind === "waiting") node.append(el("p", "pk-win-drv-note", T.waiting));
-    else if (state?.kind === "failed") node.append(el("p", "pk-win-drv-note pk-win-perm-error", state.reason));
+    else if (state?.kind === "failed") node.append(data("p", "pk-win-drv-note pk-win-perm-error", state.reason));
     return node;
   }
 

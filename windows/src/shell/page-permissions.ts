@@ -6,7 +6,7 @@
 
 import type { PermissionGroup, PermissionLevel, Snapshot, ThemeHost } from "../contract/index";
 import { createAskTracker, focusAfterRebuild } from "./ask-state";
-import { el } from "./closed";
+import { data, el } from "./closed";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
 import type { Words } from "./words";
@@ -55,7 +55,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words
     }
     node.append(label, choices);
     if (state?.kind === "waiting") node.append(el("span", "pk-win-perm-note", T.waiting));
-    else if (state?.kind === "failed") node.append(el("span", "pk-win-perm-note pk-win-perm-error", state.reason));
+    else if (state?.kind === "failed") node.append(data("span", "pk-win-perm-note pk-win-perm-error", state.reason));
     else if (current === null) node.append(el("span", "pk-win-perm-note", T.firstTime));
     return node;
   }
@@ -72,7 +72,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words
     root.replaceChildren(
       ...models.map((model) => {
         const block = el("section", "pk-win-block");
-        block.append(el("h2", "pk-win-block-title", model.name), ...GROUPS.map((group) => row(model.id, model.name, group)));
+        block.append(data("h2", "pk-win-block-title", model.name), ...GROUPS.map((group) => row(model.id, model.name, group)));
         return block;
       }),
     );

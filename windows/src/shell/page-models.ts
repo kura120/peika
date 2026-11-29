@@ -4,7 +4,7 @@
 
 import type { ModelRow, Snapshot, ThemeHost } from "../contract/index";
 import { smallDot } from "./controls";
-import { el, safeColor } from "./closed";
+import { data, el, safeColor } from "./closed";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
 import type { Words } from "./words";
@@ -17,7 +17,7 @@ function row(model: ModelRow): HTMLElement {
   const item = el("li", "pk-win-row");
   const mark = smallDot("default");
   mark.style.background = safeColor(model.color);
-  item.append(mark, el("span", "pk-win-row-name", model.name), el("span", "pk-win-row-sub", model.job));
+  item.append(mark, data("span", "pk-win-row-name", model.name), data("span", "pk-win-row-sub", model.job));
   return item;
 }
 

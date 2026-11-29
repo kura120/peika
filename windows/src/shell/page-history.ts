@@ -5,7 +5,7 @@
 import type { HistoryEntry, Snapshot, ThemeHost } from "../contract/index";
 import { createAskTracker, focusAfterRebuild } from "./ask-state";
 import { button } from "./controls";
-import { el } from "./closed";
+import { bdi, data, el } from "./closed";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
 import type { Words } from "./words";
@@ -34,6 +34,13 @@ export function newestFirst(entries: readonly HistoryEntry[]): HistoryEntry[] {
 }
 
 
+/** "A model · name": the name comes from data and is set apart. */
+function whoLine(kind: string, name: string): HTMLElement {
+  const line = el("span", "pk-win-hrow-who", kind);
+  if (name) line.append(" · ", bdi(name));
+  return line;
+}
+
 function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words["window"]): PageView {
   const T = words.history;
   const WHO: Record<HistoryEntry["who"]["kind"], string> = T.who;
@@ -61,7 +68,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words
     const who = nameOf(entry);
 
     const head = el("div", "pk-win-hrow-head");
-    head.append(el("span", "pk-win-hrow-time", when(entry.at)), el("span", "pk-win-hrow-who", who ? `${WHO[entry.who.kind]} · ${who}` : WHO[entry.who.kind]));
+    head.append(el("span", "pk-win-hrow-time", when(entry.at)), whoLine(WHO[entry.who.kind], who));
     const actions = el("div", "pk-win-hrow-actions");
     if (entry.undoable) {
       const undo = button(T.undo, { disabled: busy, onClick: () => tracker.start(entry.id, true, { type: "undo", entryId: entry.id }, `${entry.id}:undo`) });
@@ -74,9 +81,9 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words
     keyed.set(`${entry.id}:forget`, forget);
     actions.append(forget);
 
-    item.append(head, el("div", "pk-win-hrow-result", entry.result), actions);
+    item.append(head, data("div", "pk-win-hrow-result", entry.result), actions);
     if (state?.kind === "waiting") item.append(el("p", "pk-win-hrow-note", T.waiting));
-    else if (state?.kind === "failed") item.append(el("p", "pk-win-hrow-note pk-win-perm-error", state.reason));
+    else if (state?.kind === "failed") item.append(data("p", "pk-win-hrow-note pk-win-perm-error", state.reason));
     return item;
   }
 

@@ -27,6 +27,7 @@ const { PILL_TEXT, PILL_MESSAGES, pillMessage } = await import("../src/shell/pil
 const { CAPTURE_TEXT } = await import("../src/shell/capture-text.ts");
 const { mountIsland } = await import("../src/shell/island.ts");
 const { orderSessions } = await import("../src/shell/open.ts");
+const { drawClosed } = await import("../src/shell/closed.ts");
 const { mountWindow } = await import("../src/shell/window.ts");
 const { drawPillCard } = await import("../src/shell/pill-card.ts");
 const { drawCaptureCard } = await import("../src/shell/capture-card.ts");
@@ -111,8 +112,12 @@ test("every value has the placeholders of its key", () => {
 
 /** Where the theme says another word than the app, and why. */
 const OVERRIDES = {
-  Done: { fr: "the app's \"Valider\" is a button; a session that is done is \"Terminé\"" },
   "Draw on it": { id: "the app's \"Gambar di atasnya\" is 17 characters; the capture card's four buttons take 16" },
+  Done: { fr: "the app's \"Valider\" is a button; a session that is done is \"Terminé\"", "pt-BR": "the app's \"Concluir\" is a command; a state is \"Concluído\"", bn: "the app's \"হয়েছে\" is a verb form; a state is \"সম্পন্ন\"" },
+  Failed: { ru: "the app's \"Ошибка\" is a noun; a state is \"Не удалось\"" },
+  "That window runs as administrator, so Peika cannot type into it. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
+  "Peika could not go back to the window you were in. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
+  "Windows refused the keystroke. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
   Ask: { "zh-Hans": "the permission level is 询问 (ask me first); the app's 提问 is the chat's Ask button" },
 };
 
@@ -308,16 +313,12 @@ function makeRoot() {
 
 function makeHost() {
   const standIn = createStandIn();
-  let state = { ...standIn.snapshot() };
-  const listeners = new Set();
   return {
     version: standIn.version,
-    snapshot: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    snapshot: () => standIn.snapshot(),
+    subscribe: (listener) => standIn.subscribe(listener),
     ask: () => Promise.resolve({ ok: true }),
+    controls: standIn.controls,
   };
 }
 
@@ -556,5 +557,105 @@ test("after the returned function runs, nothing is left, in every language", () 
     } finally {
       leaks.clear();
     }
+  }
+});
+
+// ---------------------------------------------------------------- bidi, tone
+
+test("French speaks to the user as tu, with the straight apostrophe, in every text of the theme", () => {
+  for (const key of ENGLISH) {
+    const fr = WORDS[key].fr;
+    assert.ok(!/\b(?:vous|votre|vos)\b|[a-zé]ez\b|ez-/i.test(fr.replace(/\b(?:Réglages|Sessions|Modèles|Permissions|Pages|Extensions|Pilotes|Prêt|Vérifié|Arrêté|Échoué|Intégré|Ajouté|Annuler|Répondez)\b/g, "")), `${JSON.stringify(fr)} is formal`);
+    if (!APP[key]) assert.ok(!fr.includes("\u2019"), `${JSON.stringify(fr)} has a curly apostrophe`);
+  }
+  assert.equal(WORDS["Peika could not do that. Try again."].fr, "Peika n'a pas pu le faire. Réessaie.");
+});
+
+test("a count of working agents is one text, filled", () => {
+  for (const code of LOCALES) {
+    const snap = { ...makeHost().snapshot(), waiting: [] };
+    const node = drawClosed(snap, null, () => {}, shellWords(code).island);
+    const hidden = node.find("span").filter((n) => n.classList.contains("pk-hidden")).map((n) => n.textContent);
+    const expected = translate("Working: {count}", code, { count: snap.sessions.filter((r) => r.state === "working").length });
+    assert.ok(hidden.includes(expected), `${code}: ${hidden}`);
+  }
+  assert.equal(translate("Working: {count}", "en", { count: 2 }), "Working: 2");
+});
+
+/** The texts of the bdi elements under `root`, and the text nodes of `root` outside any bdi, joined. */
+function isolated(root) {
+  const inside = root.find("bdi").map((n) => n.textContent);
+  const outside = [];
+  const walk = (node, inBdi) => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        if (!inBdi) outside.push(c.data);
+      } else walk(c, inBdi || c.tagName === "BDI");
+    }
+  };
+  walk(root, false);
+  return { inside, outside: outside.join("|") };
+}
+
+test("text that comes from data is set apart in a bdi, in every language", () => {
+  const data = { title: "1 review", agent: "Codex 2", detail: "Waits for 3 files", summary: "runs npm 4" };
+  for (const code of LOCALES) {
+    const host = makeHost();
+    host.controls.addSession({ id: "s-bidi", title: data.title, agent: { id: "x", name: data.agent, color: "#123456" }, state: "needs-you", detail: data.detail });
+    const root = makeRoot();
+    const stop = mountIsland(root, host, { open: true, locale: code });
+    // The first row is the new one (it needs the user and was added last, so look at all of them).
+    const rows = withClass(root, "pk-open-row");
+    const mine = rows.find((r) => r.textContent.includes(data.title));
+    const found = isolated(mine).inside;
+    assert.ok(found.includes(data.title) && found.includes(data.agent), `${code}: row ${found}`);
+    mine.fire("click");
+    assert.ok(isolated(withClass(root, "pk-open-detail")[0]).inside.includes(data.detail), `${code}: detail`);
+    // The recap items and the watched lines are data too.
+    const bar = isolated(withClass(root, "pk-open-bar")[0]);
+    for (const item of host.snapshot().waiting.filter((i) => i.kind !== "watch")) assert.ok(bar.inside.includes(item.text), `${code}: recap ${item.text}`);
+    for (const item of host.snapshot().waiting.filter((i) => i.kind === "watch")) {
+      assert.ok(isolated(withClass(root, "pk-open-list")[0]).inside.includes(item.text), `${code}: watch ${item.text}`);
+    }
+    // The chip is one filled text; title and agent are set apart on their own.
+    withClass(root, "pk-open-actions")[0].find("button")[2].fire("click");
+    const chip = isolated(withClass(root, "pk-chip-to")[0]);
+    assert.deepEqual(chip.inside, [data.title, data.agent], `${code}: chip`);
+    stop();
+  }
+  // The request line: the session's name and the summary, each on its own.
+  for (const code of ["ar", "en"]) {
+    const host = makeHost();
+    const root = makeRoot();
+    const stop = mountIsland(root, host, { locale: code });
+    const request = host.snapshot().requests[0];
+    const line = isolated(withClass(root, "pk-request-text")[0]);
+    assert.ok(line.inside.includes(request.summary), `${code}: ${line.inside}`);
+    assert.equal(line.inside.length, 2);
+    assert.equal(line.outside, " · ");
+    stop();
+  }
+});
+
+test("the window sets data apart too: names, jobs, needs, adds and what was done", () => {
+  for (const code of ["ar", "en", "ru"]) {
+    const host = makeHost();
+    const snap = host.snapshot();
+    const root = makeRoot();
+    const stop = mountWindow(root, host, { locale: code }).dispose;
+    const items = withClass(root, "pk-win-item");
+    const page = () => withClass(root, "pk-win-page")[0];
+    const inside = () => isolated(page()).inside;
+    for (const model of snap.models) assert.ok(inside().includes(model.name) && inside().includes(model.job), `${code}: model ${model.name}`);
+    items[1].fire("click");
+    for (const model of snap.models) assert.ok(inside().includes(model.name), `${code}: permissions ${model.name}`);
+    items[2].fire("click");
+    for (const driver of snap.drivers) {
+      assert.ok(inside().includes(driver.name), `${code}: driver ${driver.name}`);
+      for (const line of [...driver.needs, ...driver.adds]) assert.ok(inside().includes(line), `${code}: ${line}`);
+    }
+    items[3].fire("click");
+    for (const entry of snap.history) assert.ok(inside().includes(entry.result), `${code}: history ${entry.result}`);
+    stop();
   }
 });

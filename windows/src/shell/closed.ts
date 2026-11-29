@@ -4,6 +4,7 @@
 import type { Snapshot, WaitingItem } from "../contract/index";
 import { smallDot } from "./controls";
 import { dot, type DotState } from "./dot";
+import { fill } from "./locale";
 import type { Words } from "./words";
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -11,6 +12,31 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: st
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/** Text that comes from data, set apart so it reads in its own direction whatever the block around it reads. */
+export function bdi(text: string): HTMLElement {
+  return el("bdi", undefined, text);
+}
+
+/** An element whose text comes from data: the text is set apart, the element keeps the theme's direction. */
+export function data<K extends keyof HTMLElementTagNameMap>(tag: K, className: string | undefined, text: string): HTMLElementTagNameMap[K] {
+  const node = el(tag, className);
+  node.append(bdi(text));
+  return node;
+}
+
+/** A template whose {placeholders} are filled by data, each filled part set apart. */
+export function filled(template: string, vars: Readonly<Record<string, string>>): (Node | string)[] {
+  const parts: (Node | string)[] = [];
+  let at = 0;
+  for (const m of template.matchAll(/\{(\w+)\}/g)) {
+    if (m.index > at) parts.push(template.slice(at, m.index));
+    parts.push(Object.hasOwn(vars, m[1]!) ? bdi(vars[m[1]!]!) : m[0]);
+    at = m.index + m[0].length;
+  }
+  if (at < template.length) parts.push(template.slice(at));
+  return parts;
 }
 
 /** An agent's colour is data: only a plain hex colour is used, anything else falls back. */
@@ -42,7 +68,9 @@ export function drawClosed(snapshot: Snapshot, finished: WaitingItem | null, onO
   node.append(el("span", "pk-hidden", words.openIsland), sizedDot(islandDotState(snapshot)));
 
   if (finished) {
-    node.append(el("span", "pk-closed-text", finished.text));
+    const text = el("span", "pk-closed-text");
+    text.append(bdi(finished.text));
+    node.append(text);
   } else if (working.length > 0) {
     const row = el("span", "pk-closed-agents");
     for (const session of working) {
@@ -50,7 +78,7 @@ export function drawClosed(snapshot: Snapshot, finished: WaitingItem | null, onO
       mark.style.background = safeColor(session.agent.color);
       row.append(mark);
     }
-    row.append(el("span", "pk-hidden", `${working.length} ${words.working.toLowerCase()}`));
+    row.append(el("span", "pk-hidden", fill(words.workingCount, { count: working.length })));
     node.append(row);
   }
   return node;
