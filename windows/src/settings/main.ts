@@ -83,13 +83,13 @@ interface Change {
 const HOOKS_CHANGE: Change = {
   preview: Bridge.hooksPreview,
   apply: Bridge.hooksApply,
-  get installText() { return t("This is exactly what will change in your settings.json. Your own hooks are left untouched."); },
-  get removeText() { return t("This removes Peika's entries only. Your own hooks are left untouched."); },
+  get installText() { return t("This is exactly what will change in your settings.json. Everything else in the file is left untouched."); },
+  get removeText() { return t("This removes Peika's entries only. Everything else stays."); },
   get installButton() { return t("Back up and write"); },
   get removeButton() { return t("Back up and remove"); },
   done: (backup) => backup
-    ? t("Done. Previous settings saved as {backup}. Open a new Claude Code session to pick the hooks up.", { backup })
-    : t("Done. Open a new Claude Code session to pick the hooks up."),
+    ? t("Done. Previous settings saved as {backup}. Open a new Claude Code session to finish connecting.", { backup })
+    : t("Done. Open a new Claude Code session to finish connecting."),
 };
 
 const STATUS_LINE_CHANGE: Change = {
@@ -191,8 +191,8 @@ function claudeSection(status: HookStatus): HTMLElement {
       h("div", {
         class: "hint",
         text: status.installed
-          ? t("Peika is hooked into your Claude Code sessions. Tool calls, questions and permission requests show up in the island, and you can answer them there.")
-          : t("Install the hooks to see your Claude Code sessions in the island and approve permissions without leaving what you are doing."),
+          ? t("Claude Code is connected. Tool calls, questions and permission requests show up in the island, and you can answer them there.")
+          : t("Connect Claude Code to see its sessions in the island and approve permissions without leaving what you are doing."),
       }),
       h("div", { class: "row" },
         h("label", { text: "settings.json" }),
@@ -222,7 +222,7 @@ function claudeSection(status: HookStatus): HTMLElement {
     const actions = h("div", { class: "row" });
     const install = h("button", {
       class: "primary",
-      text: status.installed ? t("Reinstall hooks…") : t("Install hooks…"),
+      text: status.installed ? t("Reconnect Claude Code…") : t("Connect Claude Code…"),
       onclick: () => void reviewChange(body, HOOKS_CHANGE, true, redraw, () => void rebuild()),
     });
     // Writing hook commands that point at a relay which isn't there would give
@@ -235,7 +235,7 @@ function claudeSection(status: HookStatus): HTMLElement {
     if (status.installed) {
       actions.append(h("button", {
         class: "danger",
-        text: t("Uninstall hooks…"),
+        text: t("Disconnect Claude Code…"),
         onclick: () => void reviewChange(body, HOOKS_CHANGE, false, redraw, () => void rebuild()),
       }));
     }
@@ -442,7 +442,7 @@ function activePillsSection(connected: Record<string, boolean>): HTMLElement {
   /** Why a pill would show nothing yet, as on the Mac's row. */
   function hint(def: PillDefinition): string | null {
     if (isComingSoon(def.id)) return t("Coming soon");
-    if (def.connect.kind === "hooks" && !connected[def.id]) return t("Hooks not installed");
+    if (def.connect.kind === "hooks" && !connected[def.id]) return t("Not connected");
     if (def.connect.kind === "key" && !connected[def.id]) return t("Key not configured");
     if (def.connect.kind === "server" && !settings[def.connect.field]) return t("Not connected");
     return null;

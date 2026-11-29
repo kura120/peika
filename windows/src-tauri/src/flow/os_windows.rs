@@ -229,7 +229,7 @@ pub fn listen(key: FlowKey, sink: Sink) -> Result<KeyListener, String> {
         }
         Err(_) => {
             *SINK.locked() = None;
-            Err("the keyboard hook did not start".into())
+            Err("the key listener did not start".into())
         }
     }
 }

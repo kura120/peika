@@ -231,7 +231,7 @@ impl Agent {
             }
             // Plugins are whole files (see `plugin`), never merged into JSON.
             (Agent::OpenCode | Agent::Amp | Agent::Hermes, _) => {
-                Box::new(|_| Err(crate::i18n::t("This agent takes a plugin, not hook entries.")))
+                Box::new(|_| Err(crate::i18n::t("This agent connects through a plugin instead.")))
             }
         }
     }
@@ -294,12 +294,12 @@ impl Agent {
     fn note(self) -> String {
         use crate::i18n::t;
         match self {
-            Agent::Gemini => t("Start a new Gemini CLI session to pick the hooks up."),
-            Agent::Antigravity => t("Start a new Antigravity conversation to pick the hooks up."),
-            Agent::Cursor => t("Restart Cursor to pick the hooks up."),
-            Agent::Codex => t("Codex runs new hooks only once you trust them: start Codex and review them once with /hooks."),
-            Agent::Copilot => t("Start a new Copilot CLI session to pick the hooks up."),
-            Agent::Muse => t("Start a new Muse Code session to pick the hooks up."),
+            Agent::Gemini => t("Start a new Gemini CLI session to finish connecting."),
+            Agent::Antigravity => t("Start a new Antigravity conversation to finish connecting."),
+            Agent::Cursor => t("Restart Cursor to finish connecting."),
+            Agent::Codex => t("Codex connects only once you trust Peika: start Codex and review it once with /hooks."),
+            Agent::Copilot => t("Start a new Copilot CLI session to finish connecting."),
+            Agent::Muse => t("Start a new Muse Code session to finish connecting."),
             Agent::OpenCode => t("Restart OpenCode to load the plugin."),
             Agent::Amp => t("Restart Amp to load the plugin."),
             Agent::Hermes => t("Turn it on once with `hermes plugins enable peika`, then start a new Hermes session."),
@@ -550,7 +550,7 @@ fn antigravity_is_ours(group: &Value) -> bool {
 fn antigravity_install(root: &Value, block: &Value) -> Result<Value, String> {
     let mut root = root.as_object().cloned().unwrap_or_default();
     if root.get("peika").is_some_and(|g| !antigravity_is_ours(g)) {
-        return Err(crate::i18n::t("A hook group named \"peika\" that Peika did not write is already there — Peika has not touched it."));
+        return Err(crate::i18n::t("An entry named \"peika\" that Peika did not write is already there — Peika has not touched it."));
     }
     root.insert("peika".into(), block.clone());
     Ok(Value::Object(root))
