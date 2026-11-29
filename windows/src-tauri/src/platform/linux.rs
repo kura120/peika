@@ -225,11 +225,13 @@ fn is_private_dir(dir: &Path) -> bool {
 /// shared place like /tmp. Must match `socket_path()` in hook/src/unix.rs
 /// exactly.
 pub fn relay_socket_path() -> Option<PathBuf> {
-    // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
     let dir = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() })));
+        .unwrap_or_else(|| {
+            // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
+            PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() }))
+        });
     is_private_dir(&dir).then(|| dir.join("peika.sock"))
 }
 
