@@ -5,6 +5,7 @@
 // set them to Allow.
 
 import type { PermissionGroup, PermissionLevel, Snapshot, ThemeHost } from "../contract/index";
+import { createAskTracker, focusAfterRebuild } from "./ask-state";
 import { el } from "./closed";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
@@ -16,50 +17,23 @@ const T = WINDOW_TEXT.permissions;
 const GROUPS: readonly PermissionGroup[] = ["see-screen", "type-and-click", "read-memory", "your-folders"];
 const LEVELS: readonly PermissionLevel[] = ["allow", "ask", "never"];
 
-/** How long "Waiting for your click" stays if the snapshot does not change. */
-export const WAITING_MS = 60_000;
-
-type RowState = { kind: "pending" } | { kind: "waiting"; from: PermissionLevel | null } | { kind: "failed"; reason: string };
-
 function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
-  const states = new Map<string, RowState>();
-  const timers = new Map<string, () => void>();
   const keyed = new Map<string, HTMLElement>();
   const root = el("div", "pk-win-perms");
   parent.append(el("p", "pk-win-note pk-win-note-top", T.always), root);
 
-  const forget = (key: string): void => {
-    states.delete(key);
-    timers.get(key)?.();
-    timers.delete(key);
-  };
-
   const levelOf = (modelId: string, group: PermissionGroup): PermissionLevel | null =>
     host.snapshot().permissions.find((row) => row.modelId === modelId && row.group === group)?.level ?? null;
 
+  const tracker = createAskTracker<PermissionLevel | null>((request) => host.ask(request), own, T.failed, (focusKey) => draw(focusKey));
   const ask = (modelId: string, group: PermissionGroup, level: PermissionLevel): void => {
     const key = `${modelId}:${group}`;
-    if (states.get(key)?.kind === "pending") return;
-    forget(key);
-    const from = levelOf(modelId, group);
-    states.set(key, { kind: "pending" });
-    draw(`${key}:${level}`);
-    const done = (next: RowState | null): void => {
-      if (own.disposed) return;
-      forget(key);
-      if (next) states.set(key, next);
-      if (next?.kind === "waiting") timers.set(key, own.timeout(() => { timers.delete(key); states.delete(key); draw(); }, WAITING_MS));
-      draw(`${key}:${level}`);
-    };
-    host.ask({ type: "set-permission", modelId, group, level }).then(
-      (result) => done(!result.ok ? { kind: "failed", reason: result.reason } : result.waitingForClick ? { kind: "waiting", from } : null),
-      () => done({ kind: "failed", reason: T.failed }),
-    );
+    tracker.start(key, levelOf(modelId, group), { type: "set-permission", modelId, group, level }, `${key}:${level}`);
   };
 
   function row(modelId: string, modelName: string, group: PermissionGroup): HTMLElement {
     const key = `${modelId}:${group}`;
-    const state = states.get(key);
+    const state = tracker.get(key);
     const current = levelOf(modelId, group);
     const node = el("div", "pk-win-perm");
     const label = el("span", "pk-win-perm-label", T.groups[group]);
@@ -83,19 +57,9 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     return node;
   }
 
-  /**
-   * Rebuilds the page. Focus goes back to the control that had it; to the clicked
-   * button (`focusKey`) only if focus is on nothing, or in that row, so a user who
-   * moved on is left where they are.
-   */
+  /** Rebuilds the page; focus goes back as `focusAfterRebuild` says. */
   function draw(focusKey?: string): void {
-    const active = (document as { activeElement?: Element | null }).activeElement ?? null;
-    let had: string | null = null;
-    if (active) for (const [k, v] of keyed) if (v === active) had = k;
-    const rowKey = focusKey?.slice(0, focusKey.lastIndexOf(":"));
-    let key: string | null = null;
-    if (had) key = rowKey && had.startsWith(`${rowKey}:`) ? (focusKey ?? had) : had;
-    else if (focusKey && (!active || active === document.body)) key = focusKey;
+    const key = focusAfterRebuild(keyed, focusKey);
     keyed.clear();
     const models = host.snapshot().models;
     if (models.length === 0) {
@@ -115,13 +79,12 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
 
   return {
     update(change: Partial<Snapshot>): void {
+      // A note ends for the rows whose level is not the one it was asked from.
       if (change.permissions !== undefined) {
-        // A note ends for the rows whose level is not the one it was asked from.
-        for (const [key, state] of [...states]) {
-          if (state.kind !== "waiting") continue;
+        tracker.settle((key) => {
           const at = key.lastIndexOf(":");
-          if (levelOf(key.slice(0, at), key.slice(at + 1) as PermissionGroup) !== state.from) forget(key);
-        }
+          return levelOf(key.slice(0, at), key.slice(at + 1) as PermissionGroup);
+        });
       }
       if (change.models !== undefined || change.permissions !== undefined) draw();
     },

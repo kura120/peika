@@ -123,3 +123,21 @@
 .pk-win-seg-btn[aria-checked="true"] { background: var(--iris-tint); color: var(--iris-tint-text); font-weight: 600; }
 .pk-win-seg-btn:focus-visible { outline: 2px solid var(--iris); outline-offset: 1px; }
 .pk-win-seg-btn:disabled { opacity: .5; cursor: default; }
+
+/* Drivers */
+.pk-win-drivers { display: flex; flex-direction: column; gap: 12px; }
+.pk-win-drv { min-width: 0; padding: 14px 16px; border: 1px solid var(--divider); border-radius: var(--r-card); }
+.pk-win-drv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
+.pk-win-drv-head .pk-switch { flex: none; margin-top: 2px; }
+.pk-win-drv-who { flex: 1 1 0; min-width: 0; }
+.pk-win-drv-name { margin: 0; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-win-drv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 12.5px; color: var(--text-muted); }
+.pk-win-drv-state { display: inline-flex; align-items: center; gap: 6px; }
+.pk-win-tag { padding: 1px 8px; border-radius: 10px; background: var(--chip); color: var(--text-muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.pk-win-tag-strong { background: var(--amber-tint); color: var(--amber-text); font-weight: 600; }
+.pk-win-drv-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin-top: 12px; }
+.pk-win-drv-lines { min-width: 0; }
+.pk-win-drv-sub { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.pk-win-drv-list { margin: 0; padding-left: 16px; }
+.pk-win-drv-line { overflow-wrap: anywhere; }
+.pk-win-drv-none { margin: 0; color: var(--text-muted); }

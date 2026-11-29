@@ -171,8 +171,8 @@ test("dispose leaves the root empty and nothing alive; choosing a page then disp
   }
 });
 
-test("the registry lists Models, then Permissions", () => {
-  assert.deepEqual(PAGES.map((p) => p.id), ["models", "permissions"]);
+test("the registry lists Models, Permissions, then Drivers", () => {
+  assert.deepEqual(PAGES.map((p) => p.id), ["models", "permissions", "drivers"]);
 });
 
 test("Models: a row per model with the name and the job as text", () => {
@@ -401,6 +401,101 @@ test("Permissions: focus goes back to the clicked button only if the user has no
     proto.focus = realFocus;
     delete document.activeElement;
   }
+});
+
+// ---- Drivers ----
+
+const cards = (root) => withClass(root, "pk-win-drv");
+const switchOf = (card) => withClass(card, "pk-switch")[0];
+const openDrivers = (host) => {
+  const root = makeRoot();
+  return { root, win: mountWindow(root, host, { page: "drivers" }) };
+};
+const drvNote = (card) => withClass(card, "pk-win-perm-note").map((n) => n.textContent);
+
+test("Drivers: three cards with the plain words for kind, origin and state", () => {
+  const { root, win } = openDrivers(makeHost());
+  assert.equal(cards(root).length, 3);
+  const tags = cards(root).map((c) => withClass(c, "pk-win-tag").map((t) => t.textContent));
+  assert.deepEqual(tags, [["Service", "Built in"], ["Model", "Verified"], ["Agent", "Added by you"]]);
+  assert.deepEqual(cards(root).map((c) => withClass(c, "pk-win-drv-state")[0].textContent), ["Running", "Stopped", "Stopped"]);
+  const strong = withClass(root, "pk-win-tag-strong");
+  assert.deepEqual(strong.map((t) => t.textContent), ["Added by you"]);
+  assert.deepEqual(cards(root).map((c) => switchOf(c).getAttribute("aria-checked")), ["true", "true", "false"]);
+  assert.ok(root.textContent.includes("What it needs") && root.textContent.includes("What it adds"));
+  assert.ok(cards(root)[0].textContent.includes("Nothing."));
+  assert.ok(cards(root)[1].textContent.includes("Uses the microphone."));
+  assert.equal(root.find("button").filter((b) => b.classList.contains("pk-btn")).length, 0);
+  win.dispose();
+});
+
+test("Drivers: a click asks once with the opposite, the switch follows the snapshot", async () => {
+  const host = permHost({ ok: true, waitingForClick: true });
+  const { root, win } = openDrivers(host);
+  switchOf(cards(root)[2]).fire("click");
+  assert.ok(switchOf(cards(root)[2]).disabled, "disabled while pending");
+  await settle();
+  assert.deepEqual(host.asks, [{ type: "set-driver", id: "d-helper", on: true }]);
+  assert.equal(switchOf(cards(root)[2]).getAttribute("aria-checked"), "false");
+  assert.deepEqual(drvNote(cards(root)[2]), ["Waiting for your click in Peika's window."]);
+  host.change({ drivers: host.snapshot().drivers.map((d) => (d.id === "d-helper" ? { ...d, on: true } : d)) });
+  assert.equal(switchOf(cards(root)[2]).getAttribute("aria-checked"), "true");
+  assert.deepEqual(drvNote(cards(root)[2]), []);
+  // Turning off asks for off.
+  host.asks.length = 0;
+  switchOf(cards(root)[0]).fire("click");
+  assert.deepEqual(host.asks, [{ type: "set-driver", id: "d-notes", on: false }]);
+  win.dispose();
+});
+
+test("Drivers: a refusal shows its reason; dispose leaves nothing alive", async () => {
+  const leaks = watchLeaks();
+  try {
+    const host = permHost({ ok: false, reason: "no" });
+    const { root, win } = openDrivers(host);
+    switchOf(cards(root)[1]).fire("click");
+    await settle();
+    assert.deepEqual(drvNote(cards(root)[1]), ["no"]);
+    const waiting = permHost({ ok: true, waitingForClick: true });
+    const second = openDrivers(waiting);
+    switchOf(cards(second.root)[1]).fire("click");
+    await settle();
+    assert.equal(leaks.counts().timers, 1);
+    second.win.dispose();
+    win.dispose();
+    leaks.assertNone("drivers");
+  } finally {
+    leaks.clear();
+    leaks.restore();
+  }
+});
+
+test("Drivers: markup in a name or a sentence is text, and no id or kind string is shown", () => {
+  const host = makeHost();
+  const evil = "<img src=x onerror=alert(1)>";
+  host.change({ drivers: [{ id: "d-secret-id", name: evil, kind: "service", origin: "verified", on: true, state: "failed", needs: [evil], adds: [evil] }] });
+  const { root, win } = openDrivers(host);
+  assert.equal(root.find("img").length, 0);
+  assert.deepEqual(withClass(root, "pk-win-drv-name").map((n) => n.textContent), [evil]);
+  assert.equal(withClass(root, "pk-win-drv-line").length, 2);
+  assert.ok(!root.textContent.includes("d-secret-id"));
+  win.dispose();
+  const plain = makeHost();
+  const again = openDrivers(plain);
+  for (const id of ["d-notes", "d-voice", "d-helper", "built-in", "added-by-you", "service"]) assert.ok(!again.root.textContent.includes(id), id);
+  again.win.dispose();
+});
+
+test("Drivers: at most 20 sentences each, and a message when there are none", () => {
+  const host = makeHost();
+  const many = Array.from({ length: 30 }, (_, i) => `Line ${i}`);
+  host.change({ drivers: [{ id: "d", name: "Big", kind: "agent", origin: "built-in", on: false, state: "stopped", needs: many, adds: many }] });
+  const { root, win } = openDrivers(host);
+  assert.equal(withClass(root, "pk-win-drv-line").length, 40);
+  host.change({ drivers: [] });
+  assert.ok(root.textContent.includes("No drivers yet."));
+  assert.equal(cards(root).length, 0);
+  win.dispose();
 });
 
 const srcDir = fileURLToPath(new URL("../src/shell/", import.meta.url));
