@@ -100,23 +100,18 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (screen_changed, autostart_changed, shortcuts_changed) = {
-        let mut current = shared.settings.locked();
-        let screen_changed = current.screen != settings.screen;
-        let autostart_changed = current.autostart != settings.autostart;
-        let shortcuts_changed = current.shortcuts != settings.shortcuts;
+    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed) = (false, false, false);
+    let settings = settings::update(&shared.settings, |current| {
+        screen_changed = current.screen != settings.screen;
+        autostart_changed = current.autostart != settings.autostart;
+        shortcuts_changed = current.shortcuts != settings.shortcuts;
         // Where Peika sits on the desktop is desktop.rs's to say, not a webview's.
-        let mut settings = settings.clone();
+        let mut settings = settings;
         settings.desktop_peika = current.desktop_peika.clone();
         // Nor what a newer build wrote that the page does not carry.
-        settings.keep_unknown_from(&current);
+        settings.keep_unknown_from(current);
         *current = settings;
-        (screen_changed, autostart_changed, shortcuts_changed)
-    };
-    let settings = shared.settings.locked().clone();
-    if let Err(err) = settings::save(&settings) {
-        log::line(format!("could not save settings: {err}"));
-    }
+    });
     if autostart_changed {
         let manager = app.autolaunch();
         let result = if settings.autostart { manager.enable() } else { manager.disable() };
@@ -409,14 +404,7 @@ fn hooks_apply(
     // The fingerprint comes from the preview the user actually looked at, so a
     // settings.json that changed in between is refused rather than overwritten.
     let backup = hooks::write(install, &fingerprint)?;
-    let updated = {
-        let mut current = shared.settings.locked();
-        current.hooks_installed = install;
-        if let Err(err) = settings::save(&current) {
-            log::line(format!("could not save settings: {err}"));
-        }
-        current.clone()
-    };
+    let updated = settings::update(&shared.settings, |s| s.hooks_installed = install);
     let _ = app.emit("settings-changed", updated);
     Ok(backup)
 }
@@ -462,18 +450,13 @@ fn status_line_apply(
     fingerprint: String,
 ) -> Result<String, String> {
     let backup = hooks::status_line_write(install, &fingerprint)?;
-    let updated = {
-        let mut current = shared.settings.locked();
-        current.plan_relay_installed = install;
+    let updated = settings::update(&shared.settings, |s| {
+        s.plan_relay_installed = install;
         // As on the Mac: taking the relay out turns the pill off with it.
         if !install {
-            current.show_plan_in_notch = false;
+            s.show_plan_in_notch = false;
         }
-        if let Err(err) = settings::save(&current) {
-            log::line(format!("could not save settings: {err}"));
-        }
-        current.clone()
-    };
+    });
     let _ = app.emit("settings-changed", updated);
     Ok(backup)
 }

@@ -366,6 +366,34 @@ pub fn save(settings: &Settings) -> std::io::Result<()> {
     save_to(&settings_path(), settings)
 }
 
+/// Changes the settings the app holds, writes them to disk, and returns them as
+/// they now are.
+///
+/// `change` works on a copy, which is put in place only once it is done: a panic
+/// in it leaves the old settings in memory and nothing written. The lock is held
+/// while the file is written, so two changes never reach the disk in the wrong
+/// order.
+#[track_caller]
+pub fn update(held: &Mutex<Settings>, change: impl FnOnce(&mut Settings)) -> Settings {
+    update_with(held, change, save)
+}
+
+#[track_caller]
+fn update_with(
+    held: &Mutex<Settings>,
+    change: impl FnOnce(&mut Settings),
+    save: impl FnOnce(&Settings) -> std::io::Result<()>,
+) -> Settings {
+    let mut current = held.locked();
+    let mut next = current.clone();
+    change(&mut next);
+    if let Err(err) = save(&next) {
+        note(format!("could not save settings: {err}"));
+    }
+    *current = next.clone();
+    next
+}
+
 /// How many copies `set_aside` can make within one second before it gives up.
 const MAX_COPIES_PER_SECOND: u32 = 100;
 
@@ -631,6 +659,70 @@ fn save_to(path: &Path, settings: &Settings) -> std::io::Result<()> {
 mod tests {
     use super::*;
     use serde_json::{json, Value};
+
+    #[test]
+    fn an_update_is_written_then_held_and_returned() {
+        let held = Mutex::new(Settings::default());
+        let mut written = None;
+        let now = update_with(
+            &held,
+            |s| s.hooks_installed = true,
+            |s| {
+                // The lock is held while the file is written.
+                assert!(held.try_lock().is_err());
+                written = Some(s.hooks_installed);
+                Ok(())
+            },
+        );
+        assert!(now.hooks_installed && held.locked().hooks_installed);
+        assert_eq!(written, Some(true));
+    }
+
+    #[test]
+    fn an_update_that_cannot_be_written_is_held_all_the_same() {
+        let held = Mutex::new(Settings::default());
+        let now = update_with(&held, |s| s.hooks_installed = true, |_| Err(ErrorKind::PermissionDenied.into()));
+        assert!(now.hooks_installed && held.locked().hooks_installed);
+    }
+
+    #[test]
+    fn a_panic_midway_in_an_update_leaves_the_old_settings_and_writes_nothing() {
+        let held = std::sync::Arc::new(Mutex::new(Settings::default()));
+        let before = held.locked().desktop_peika.on_desktop;
+        let written = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (theirs, saved) = (held.clone(), written.clone());
+        let panicked = std::thread::spawn(move || {
+            update_with(
+                &theirs,
+                |s| {
+                    s.desktop_peika.on_desktop = !before;
+                    s.hooks_installed = true;
+                    panic!("midway");
+                },
+                |_| {
+                    saved.store(true, std::sync::atomic::Ordering::SeqCst);
+                    Ok(())
+                },
+            );
+        });
+        assert!(panicked.join().is_err());
+        assert!(!written.load(std::sync::atomic::Ordering::SeqCst));
+        assert_eq!(held.locked().desktop_peika.on_desktop, before);
+        assert!(!held.locked().hooks_installed);
+        // And the next one goes through.
+        assert!(update_with(&held, |s| s.hooks_installed = true, |_| Ok(())).hooks_installed);
+        assert!(held.locked().hooks_installed);
+    }
+
+    #[test]
+    fn a_panic_while_an_update_is_written_leaves_the_old_settings() {
+        let held = std::sync::Arc::new(Mutex::new(Settings::default()));
+        let theirs = held.clone();
+        let panicked =
+            std::thread::spawn(move || update_with(&theirs, |s| s.hooks_installed = true, |_| panic!("the disk")));
+        assert!(panicked.join().is_err());
+        assert!(!held.locked().hooks_installed);
+    }
 
     /// A settings.json in which no value is the default one.
     // Two #: the colours in it are written "#RRGGBB".

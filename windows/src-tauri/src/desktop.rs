@@ -553,14 +553,7 @@ async fn fly(app: &AppHandle, d: &Desktop, to: (f64, f64), ms: u64, ease: fn(f64
 /// Saves what changed about him in the preferences.
 fn remember(app: &AppHandle, change: impl FnOnce(&mut settings::DesktopPeikaPref)) {
     let Some(shared) = app.try_state::<crate::Shared>() else { return };
-    let snapshot = {
-        let mut s = shared.settings.locked();
-        change(&mut s.desktop_peika);
-        s.clone()
-    };
-    if let Err(err) = settings::save(&snapshot) {
-        crate::log::line(format!("could not save settings: {err}"));
-    }
+    settings::update(&shared.settings, |s| change(&mut s.desktop_peika));
 }
 
 fn remember_spot(app: &AppHandle, d: &Desktop, pos: (f64, f64), on_desktop: bool) {
