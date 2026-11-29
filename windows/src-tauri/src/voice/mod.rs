@@ -1394,6 +1394,8 @@ fn system_hold() -> bool {
     use windows::Win32::System::StationsAndDesktops::{
         CloseDesktop, OpenInputDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_SWITCHDESKTOP,
     };
+    // SAFETY: `OpenInputDesktop` takes no pointer; the handle it returns is ours, and is closed once, right away, without being used. `power`
+    // is a local `SYSTEM_POWER_STATUS` that outlives the `GetSystemPowerStatus` call, which only writes through the pointer.
     unsafe {
         // The input desktop cannot be opened while the lock screen has it.
         let locked = match OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_SWITCHDESKTOP) {

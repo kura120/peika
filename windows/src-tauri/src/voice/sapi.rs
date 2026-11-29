@@ -34,6 +34,9 @@ struct Com;
 
 impl Drop for Com {
     fn drop(&mut self) {
+        // SAFETY: a `Com` exists only after this thread's `CoInitializeEx` succeeded in `open_on`, and it is the last field of `Recogniser`,
+        // so every interface is already released when it drops; this is the matching call, made once. The recogniser is opened
+        // and dropped by the listener thread that owns it (mod.rs `listen`), so it is the same thread.
         unsafe { CoUninitialize() };
     }
 }
@@ -70,6 +73,11 @@ impl Recogniser {
 
     /// `recording`: a WAV file to listen to instead of the microphone (tests).
     pub(super) fn open_on(recording: Option<&std::path::Path>) -> Result<Self, Unavailable> {
+        // SAFETY: COM is initialised on this thread first and a `Com` guard is made right after, so it is uninitialised once, after every
+        // interface below has been dropped (locals drop in reverse order; on success the guard moves into `Self` as its last
+        // field). The helpers called here need exactly that. The `HSTRING` for a recording is a temporary that outlives
+        // its call, and every other argument is a value, a reference to a live interface, or a `w!` literal (a static
+        // NUL-terminated string).
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED).ok().map_err(Unavailable::error)?;
             let com = Com;
@@ -110,6 +118,7 @@ impl Recogniser {
     /// Turns the ear to the wake phrase, or closes this recogniser's
     /// microphone: the wake phrase is all it ever hears.
     pub fn listen(&mut self, what: Listen) -> Result<(), Unavailable> {
+        // SAFETY: these are calls on the interfaces `self` holds, which stay alive as long as `self`; they take values only.
         unsafe {
             if what != Listen::Wake {
                 return self.recognizer.SetRecoState(SPRST_INACTIVE).map_err(Unavailable::error);
@@ -123,6 +132,10 @@ impl Recogniser {
 
     /// The next thing heard, waiting at most `wait` for it.
     pub fn next(&mut self, wait: Duration) -> Option<Raw> {
+        // SAFETY: the calls are on the interfaces `self` holds, and `take_event` fills a local. Only the three events asked for in
+        // `open_on` (recognition, hypothesis, false recognition) come, and each carries an `ISpRecoResult` in `lParam`; the check
+        // that the event's type says an object and that `lParam` is not 0 comes before `IUnknown::from_raw`, which takes over the
+        // reference the event holds, so it is released once, when `unknown` or `result` drops, on every path below.
         unsafe {
             let event = match self.take_event() {
                 Some(event) => event,
@@ -158,6 +171,8 @@ impl Recogniser {
     unsafe fn take_event(&self) -> Option<SPEVENT> {
         let mut event = SPEVENT::default();
         let mut fetched = 0u32;
+        // SAFETY: `context` is alive; one event is asked for, and `event` and `fetched` are locals that outlive the call, with room for
+        // that one `SPEVENT`.
         unsafe { self.context.GetEvents(1, &mut event, &mut fetched).ok()? };
         (fetched == 1).then_some(event)
     }
@@ -169,6 +184,11 @@ const WAKE_WORDS: usize = 2;
 /// Which rule a result matched, its words, how sure the engine is (0…1), and
 /// how long into the sentence its first two words ended.
 unsafe fn read(result: &ISpRecoResult) -> Option<(Rule, String, f32, Duration)> {
+    // SAFETY: `GetPhrase` returns a block allocated for us (to be freed with `CoTaskMemFree`); it is checked non-null and is read
+    // only before it is freed once, below. The phrase's element array is in that same block and its length is the rule's
+    // `ulCountOfElements`, of which at most `WAKE_WORDS` are read, and a null array is not read. After the free only plain
+    // numbers copied out of it are used (`matched.ulId`, `SREngineConfidence`, `said`). `GetText` writes a block we free
+    // the same way after copying it, and the null `words` of a failed call is never read or freed.
     unsafe {
         let phrase = result.GetPhrase().ok()?;
         if phrase.is_null() {
@@ -206,6 +226,7 @@ const END: SPSTATEHANDLE = SPSTATEHANDLE(std::ptr::null_mut());
 
 /// The first state of a rule the recogniser listens for by itself, left inactive.
 unsafe fn rule(grammar: &ISpRecoGrammar, name: &str, id: u32) -> windows::core::Result<SPSTATEHANDLE> {
+    // SAFETY: `grammar` is a live interface; the `HSTRING` is a temporary that outlives the call, and `start` is a local the call writes to.
     unsafe {
         let mut start = END;
         grammar.GetRule(&HSTRING::from(name), id, SPRAF_TopLevel.0 as u32, true, &mut start)?;
@@ -214,6 +235,9 @@ unsafe fn rule(grammar: &ISpRecoGrammar, name: &str, id: u32) -> windows::core::
 }
 
 unsafe fn say(grammar: &ISpRecoGrammar, from: SPSTATEHANDLE, to: SPSTATEHANDLE, words: &str) -> windows::core::Result<()> {
+    // SAFETY: `from` and `to` are states of this grammar (made by `rule` or `CreateNewState`, or the end state); the `HSTRING` is a
+    // temporary and the separator a `w!` static, both NUL-terminated and alive for the call; no properties (null) are
+    // passed, as allowed.
     unsafe { grammar.AddWordTransition(from, to, &HSTRING::from(words), w!(" "), SPWT_LEXICAL, 1.0, std::ptr::null()) }
 }
 
@@ -221,6 +245,9 @@ unsafe fn say(grammar: &ISpRecoGrammar, from: SPSTATEHANDLE, to: SPSTATEHANDLE, 
 const ANYTHING: SPSTATEHANDLE = SPSTATEHANDLE(-1isize as *mut c_void);
 
 unsafe fn add_wake_rule(grammar: &ISpRecoGrammar) -> windows::core::Result<()> {
+    // SAFETY: `grammar` is a live interface and `start` is a state it just gave us; `said` is a local the call writes to. The null
+    // word means an empty transition and the null properties mean none, both allowed; `ANYTHING` is the documented
+    // wildcard rule handle; the separator is a `w!` static string.
     unsafe {
         let start = rule(grammar, "wake", RULE_WAKE)?;
         for phrase in WAKE_PHRASES {
@@ -236,6 +263,8 @@ unsafe fn add_wake_rule(grammar: &ISpRecoGrammar) -> windows::core::Result<()> {
 }
 
 unsafe fn category(id: PCWSTR) -> Option<ISpObjectTokenCategory> {
+    // SAFETY: `id` is a NUL-terminated string, which every caller passes as a static (`SPCAT_RECOGNIZERS`, `SPCAT_AUDIOIN`); COM is
+    // initialised on this thread by the callers (open_on).
     unsafe {
         let category: ISpObjectTokenCategory = CoCreateInstance(&SpObjectTokenCategory, None, CLSCTX_ALL).ok()?;
         category.SetId(id, false).ok()?;
@@ -244,6 +273,9 @@ unsafe fn category(id: PCWSTR) -> Option<ISpObjectTokenCategory> {
 }
 
 unsafe fn first_token(category_id: PCWSTR, required: PCWSTR) -> Option<ISpObjectToken> {
+    // SAFETY: `category_id` and `required` are NUL-terminated strings that outlive the call (statics, from the callers) and the
+    // null is the optional attribute filter; `token` is a local holding one slot, which is all `Next(1, ..)` writes, and
+    // the count is not asked for. COM is initialised on this thread by the caller (open_on).
     unsafe {
         let tokens = category(category_id)?.EnumTokens(required, PCWSTR::null()).ok()?;
         let mut token = None;
@@ -254,6 +286,9 @@ unsafe fn first_token(category_id: PCWSTR, required: PCWSTR) -> Option<ISpObject
 
 /// The microphone Windows uses by default, as SAPI names it.
 unsafe fn default_microphone() -> Option<ISpObjectToken> {
+    // SAFETY: `GetDefaultTokenId` gives a string allocated for us; `SetId` reads it (the closure runs at once), and it is freed once
+    // afterwards with `CoTaskMemFree`, not used after. The null category means none. COM is initialised on this thread by
+    // the caller (open_on).
     unsafe {
         let id = category(SPCAT_AUDIOIN)?.GetDefaultTokenId().ok()?;
         let token: windows::core::Result<ISpObjectToken> = CoCreateInstance(&SpObjectToken, None, CLSCTX_ALL);

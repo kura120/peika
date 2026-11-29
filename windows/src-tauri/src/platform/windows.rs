@@ -99,6 +99,7 @@ pub fn ensure_private_dir(dir: &std::path::Path) -> std::io::Result<()> {
 pub fn prepare_environment() {}
 
 pub fn local_time() -> LocalTime {
+    // SAFETY: `GetLocalTime` takes no arguments and returns the `SYSTEMTIME` by value.
     let t = unsafe { GetLocalTime() };
     LocalTime {
         year: t.wYear.into(),
@@ -118,6 +119,7 @@ pub fn idle_seconds() -> Option<u64> {
     if !unsafe { GetLastInputInfo(&mut info) }.as_bool() {
         return None;
     }
+    // SAFETY: `GetTickCount` takes no arguments and cannot fail.
     let now = unsafe { GetTickCount() };
     Some(u64::from(now.wrapping_sub(info.dwTime)) / 1000)
 }
@@ -193,6 +195,11 @@ pub fn pick_folder(app: &AppHandle) -> Option<PathBuf> {
         .get_webview_window(crate::island::WINDOW_LABEL)
         .and_then(|w| w.hwnd().ok())
         .map(|h| HWND(h.0 as _));
+    // SAFETY: COM is initialised on this thread (a single-threaded apartment, as the dialog needs) and `CoUninitialize` is called
+    // only when that succeeded, so the calls are balanced; the dialog and the item it returns are dropped inside the closure,
+    // before the uninitialise. `owner` is the island's window handle (or null), which `Show` only uses as the dialog's
+    // owner. The string `GetDisplayName` returns was allocated by COM for us: it is copied into a `PathBuf`, then freed once
+    // with `CoTaskMemFree` and not used again.
     unsafe {
         let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
         let picked = (|| {
@@ -283,6 +290,9 @@ fn directory_display_name() -> Option<String> {
     let mut buf = [0u16; 256];
     let mut size = buf.len() as u32;
     // On success `size` is the length copied, without the terminating null.
+    // SAFETY: the declaration above matches the documented C signature. `buf` holds 256 UTF-16 units and `size` starts at that
+    // capacity, so the call cannot write past `buf`; both are locals that outlive it, and `size` is checked against the
+    // buffer before it is used to slice.
     let ok = unsafe { GetUserNameExW(NAME_DISPLAY, buf.as_mut_ptr(), &mut size) } != 0;
     if !ok || size as usize > buf.len() {
         return None;
@@ -296,10 +306,16 @@ fn local_full_name() -> Option<String> {
     let mut info: *mut u8 = std::ptr::null_mut();
     // Level 10 is USER_INFO_10 { name, comment, usr_comment, full_name }, four
     // wide-string pointers; any user may read it about themselves.
+    // SAFETY: the null server name means this computer, and `wide` is a NUL-terminated UTF-16 string (the `once(0)` above) that
+    // outlives the call. On success `info` receives a buffer allocated by the API, which is read below and freed there.
     let status = unsafe { NetUserGetInfo(std::ptr::null(), wide.as_ptr(), 10, &mut info) };
     if status != 0 || info.is_null() {
         return None;
     }
+    // SAFETY: the status is 0 and `info` is not null (checked above), so it points to the `USER_INFO_10` that level 10 asks for:
+    // four `LPWSTR` fields, so the fourth (`full_name`, `.add(3)`) is inside it. `full` is null or a NUL-terminated string in
+    // the same buffer; the loop stops at the NUL (or after 256 units, all of them already read as non-NUL), so the slice stays
+    // inside the string. The text is copied into a `String` before `NetApiBufferFree` releases the buffer, once.
     unsafe {
         let full = *(info as *const *const u16).add(3);
         let text = if full.is_null() {
@@ -324,6 +340,7 @@ pub const CURSOR_POLL: bool = true;
 /// Cursor position in physical screen pixels.
 pub fn cursor_physical() -> Option<(f64, f64)> {
     let mut p = POINT::default();
+    // SAFETY: `p` is a local `POINT` that outlives the call, which only writes through the pointer.
     unsafe { GetCursorPos(&mut p).ok()? };
     Some((p.x as f64, p.y as f64))
 }
@@ -332,6 +349,7 @@ pub fn cursor_physical() -> Option<(f64, f64)> {
 /// the states in which Windows itself holds its notifications back. Asked of the
 /// system on the spot, never polled. Not busy when the system cannot say.
 pub fn user_busy() -> bool {
+    // SAFETY: the call takes no pointer and returns the state by value.
     unsafe { SHQueryUserNotificationState() }
         .map(|state| {
             matches!(state, QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
@@ -342,6 +360,7 @@ pub fn user_busy() -> bool {
 /// True while the left mouse button is held — the only signal we get that a
 /// drag might be in flight before it reaches the window.
 pub fn left_button_down() -> bool {
+    // SAFETY: `GetAsyncKeyState` takes a plain virtual-key code and no pointer.
     unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16 & 0x8000) != 0 }
 }
 
@@ -369,6 +388,9 @@ fn hwnd_of(win: &WebviewWindow) -> Option<HWND> {
 pub fn unblock_webview_drops(app: &AppHandle) {
     let Some(win) = app.get_webview_window("settings") else { return };
     let Some(hwnd) = hwnd_of(&win) else { return };
+    // SAFETY: `hwnd` is a handle the system checks itself (it fails if the window is gone, which is ignored); `revoke_render_widget`
+    // has the signature `EnumChildWindows` expects and uses no `lparam`. This runs on the main thread (island.rs sends it
+    // there), which owns the webview's windows, as revoking a drop target needs.
     unsafe {
         let _ = EnumChildWindows(Some(hwnd), Some(revoke_render_widget), LPARAM(0));
     }
@@ -395,6 +417,8 @@ unsafe extern "system" fn revoke_render_widget(hwnd: HWND, _: LPARAM) -> BOOL {
 /// island out of Alt-Tab.
 pub fn make_non_activating(win: &WebviewWindow) {
     let Some(hwnd) = hwnd_of(win) else { return };
+    // SAFETY: both calls take the window handle by value and no pointer; a handle that is no longer a window only makes them
+    // fail, and `hwnd_of` already refused a null one.
     unsafe {
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
         let want = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
@@ -405,6 +429,8 @@ pub fn make_non_activating(win: &WebviewWindow) {
 /// Temporarily allow activation so a text field inside the island can be typed in.
 pub fn set_activating(win: &WebviewWindow, activating: bool) {
     let Some(hwnd) = hwnd_of(win) else { return };
+    // SAFETY: both calls take the window handle by value and no pointer; a handle that is no longer a window only makes them
+    // fail, and `hwnd_of` already refused a null one.
     unsafe {
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
         let want = if activating {
@@ -433,6 +459,9 @@ pub fn pin_to_monitor(_win: &WebviewWindow, _x: i32, _y: i32) {}
 /// The process on the other end of a relay connection.
 pub fn pipe_client_pid(handle: RawHandle) -> Option<u32> {
     let mut pid = 0u32;
+    // SAFETY: `handle` is only passed through by value, and a value that is not a live pipe handle makes the call fail (the `?`
+    // returns None); `pid` is a local `u32` that outlives the call. The one caller (pipe.rs) passes the handle of the
+    // connection it is holding open.
     unsafe { GetNamedPipeClientProcessId(HANDLE(handle), &mut pid).ok()? };
     (pid != 0).then_some(pid)
 }
@@ -440,6 +469,9 @@ pub fn pipe_client_pid(handle: RawHandle) -> Option<u32> {
 /// Every process, by ID: its parent and its executable's name.
 fn process_table() -> HashMap<u32, Proc> {
     let mut out = HashMap::new();
+    // SAFETY: `snapshot` is a handle we own: a failed snapshot returns before any use, and it is closed once at the end. `entry`
+    // is a local `PROCESSENTRY32W` with `dwSize` set as the two walk calls require, and nothing reads past its fixed
+    // `szExeFile` array (the NUL is searched for inside it).
     unsafe {
         let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
         let mut entry = PROCESSENTRY32W {
@@ -499,6 +531,9 @@ fn top_windows() -> Vec<(isize, u32, String)> {
         })
     }
     let mut list: Vec<(isize, u32, String)> = Vec::new();
+    // SAFETY: `list` is a local that outlives the call, and `EnumWindows` runs `collect` on this thread, one window at a time,
+    // before it returns, so the `lparam` pointer (a `*mut Vec<(isize, u32, String)>`, the type `collect` casts it back to) is
+    // valid and unaliased in every callback.
     unsafe {
         let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
     }
@@ -518,6 +553,8 @@ pub fn window_owners(ancestors: &[u32]) -> Vec<u32> {
 
 fn bring_forward(raw: isize) -> bool {
     let hwnd = HWND(raw as *mut _);
+    // SAFETY: `hwnd` is a number saved from an earlier window list, so it may be stale; the three calls take it by value, validate it
+    // themselves (a stale one just fails) and dereference nothing.
     unsafe {
         if IsIconic(hwnd).as_bool() {
             let _ = ShowWindow(hwnd, SW_RESTORE);
@@ -580,6 +617,8 @@ pub fn global_shortcuts_blocked() -> Option<&'static str> {
 /// (AltGr+E is € on most European layouts, AltGr+A is ą in Polish).
 pub fn ctrl_alt_types(vk: u16, shift: bool) -> Option<String> {
     let mut layouts = [HKL::default(); 32];
+    // SAFETY: the slice has 32 `HKL` and its length is the capacity the call is told, so it cannot write more; the count it
+    // returns is clamped to the array below.
     let count = unsafe { GetKeyboardLayoutList(Some(&mut layouts[..])) };
     let count = usize::try_from(count).unwrap_or(0).min(layouts.len());
 
@@ -590,10 +629,15 @@ pub fn ctrl_alt_types(vk: u16, shift: bool) -> Option<String> {
         state[VK_SHIFT.0 as usize] = 0x80;
     }
     for &layout in &layouts[..count] {
+        // SAFETY: all arguments are plain values (`layout` is a handle from the list above, and a layout unloaded since only
+        // makes the call return 0).
         let scan = unsafe { MapVirtualKeyExW(u32::from(vk), MAPVK_VK_TO_VSC, Some(layout)) };
         let mut buf = [0u16; 8];
         // Flag 0x4: leave the keyboard state alone, so a dead key met here
         // doesn't change what the user types next (Windows 10 1607 and later).
+        // SAFETY: `state` is the 256-byte key-state array the call requires, `buf` is a slice of 8 UTF-16 units whose length is the
+        // capacity the call is told, and both outlive it. `layout` is a handle from the list above. The result is clamped
+        // to `buf.len()` where it is used (a dead key, a negative result, leaves one unit).
         let n = unsafe { ToUnicodeEx(u32::from(vk), scan, &state, &mut buf, 0x4, Some(layout)) };
         let typed = match n {
             // A dead key (´ ^ ¨…) is still something the user types with it.

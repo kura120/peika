@@ -177,7 +177,12 @@ pub fn idle_seconds() -> Option<u64> {
 }
 
 pub fn local_time() -> LocalTime {
+    // SAFETY: `libc::tm` is a C struct of integers (and, on glibc, a nullable zone-name pointer), for which all-zero bytes
+    // are a valid value.
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: the null passed to `time` means the result is only returned, not stored; `localtime_r` reads the local `now`
+    // and writes the local `tm`, both valid for the call, and unlike `localtime` it keeps no static state, so it is safe
+    // from any thread.
     unsafe {
         let now = libc::time(std::ptr::null_mut());
         libc::localtime_r(&now, &mut tm);
@@ -208,6 +213,7 @@ fn is_private_dir(dir: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     std::fs::symlink_metadata(dir)
         .map(|m| {
+            // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
             m.file_type().is_dir() && m.uid() == unsafe { libc::getuid() } && m.mode() & 0o077 == 0
         })
         .unwrap_or(false)
@@ -219,6 +225,7 @@ fn is_private_dir(dir: &Path) -> bool {
 /// shared place like /tmp. Must match `socket_path()` in hook/src/unix.rs
 /// exactly.
 pub fn relay_socket_path() -> Option<PathBuf> {
+    // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
     let dir = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
@@ -231,6 +238,10 @@ pub fn relay_socket_path() -> Option<PathBuf> {
 /// The account's full name: the first field of the passwd GECOS entry
 /// ("Louis Raille,,,"), or nothing when it is unset.
 pub fn user_full_name() -> Option<String> {
+    // SAFETY: `pwd` is zeroed (a C struct of integers and pointers, for which zero is valid) and `result` starts null.
+    // `getpwuid_r` is given the size of `buf` (16 KiB) and fills `pwd` with pointers into `buf`, which lives to the end of
+    // this block; if it fails or finds nothing (`result` null), or the GECOS pointer is null, we return before reading it,
+    // so `CStr::from_ptr` reads a NUL-terminated string inside `buf`, copied into a `String` before the block ends.
     unsafe {
         let mut pwd: libc::passwd = std::mem::zeroed();
         let mut result: *mut libc::passwd = std::ptr::null_mut();
@@ -412,6 +423,8 @@ pub fn make_non_activating(win: &WebviewWindow) {
     ISLAND_GTK.with(|cell| *cell.borrow_mut() = Some(gw.clone()));
     watch_pointer_leave(win);
     let wanted = layer_shell_wanted();
+    // SAFETY: `gtk_layer_is_supported` takes no arguments and only asks the display, which exists: the island window was
+    // just taken from Tauri, so GTK is initialised.
     let supported = unsafe { layer::gtk_layer_is_supported() } != 0;
     if !wanted || !supported || gw.is_realized() {
         let why = if !wanted {
@@ -443,6 +456,11 @@ pub fn make_non_activating(win: &WebviewWindow) {
     // every map, over ours.
     gw.set_titlebar(None::<&gtk::Widget>);
     let ptr = gtk_window_ptr(&gw);
+    // SAFETY: `ptr` is the live GtkWindow behind `gw`, which outlives these calls. The window is not realized (checked
+    // above), which `gtk_layer_init_for_window` needs, and layer-shell is supported (`supported`, checked above), so the
+    // setters after the init act on a layer surface. The namespace is a C string literal, NUL-terminated and static. GTK is
+    // used from the main thread here, as for the gtk-rs calls around it (`make_non_activating` runs from setup in lib.rs,
+    // before the window is shown).
     unsafe {
         layer::gtk_layer_init_for_window(ptr);
         layer::gtk_layer_set_namespace(ptr, c"peika".as_ptr());
@@ -568,6 +586,10 @@ pub fn pin_to_monitor(win: &WebviewWindow, x: i32, y: i32) {
         });
     let Some(monitor) = monitor else { return };
     let mon_ptr: *mut gtk::gdk::ffi::GdkMonitor = monitor.to_glib_none().0;
+    // SAFETY: `LAYER_SURFACE` is true, so `make_non_activating` has made this window a layer surface, which
+    // `gtk_layer_set_monitor` needs. The window pointer is the live GtkWindow behind `gw`, and `mon_ptr` the GdkMonitor
+    // behind `monitor`; both objects are alive until the end of this function. GTK is used from the main thread, as for the
+    // gtk-rs calls around it (the callers are setup and synchronous Tauri commands, which run there).
     unsafe { layer::gtk_layer_set_monitor(gtk_window_ptr(&gw), mon_ptr) };
 }
 
@@ -580,6 +602,9 @@ pub fn set_activating(win: &WebviewWindow, activating: bool) {
     gw.set_accept_focus(activating);
     if LAYER_SURFACE.load(Ordering::Relaxed) {
         let mode = if activating { layer::KEYBOARD_ON_DEMAND } else { layer::KEYBOARD_NONE };
+        // SAFETY: `LAYER_SURFACE` is true, so `make_non_activating` has made this window a layer surface, which
+        // `gtk_layer_set_keyboard_mode` needs; the pointer is the live GtkWindow behind `gw`. GTK is used from the main thread,
+        // as for the gtk-rs calls above (the caller is a synchronous Tauri command, which runs there).
         unsafe { layer::gtk_layer_set_keyboard_mode(gtk_window_ptr(&gw), mode) };
     }
 }
@@ -652,6 +677,8 @@ pub fn desktop_mode() -> super::DesktopMode {
     let wayland = gtk::gdk::Display::default()
         .map(|d| d.type_().name().contains("Wayland"))
         .unwrap_or(false);
+    // SAFETY: `gtk_layer_is_supported` takes no arguments and only asks the display; this function must run on the GTK main
+    // thread, after GTK is initialised (see its doc), which is the case for its callers in setup.
     let layer = layer_shell_wanted() && unsafe { layer::gtk_layer_is_supported() } != 0;
     if layer {
         super::DesktopMode::Layer
@@ -678,6 +705,11 @@ pub fn prepare_desktop_window(win: &WebviewWindow, mode: super::DesktopMode) -> 
             }
             gw.set_titlebar(None::<&gtk::Widget>);
             let ptr = gtk_window_ptr(&gw);
+            // SAFETY: `ptr` is the live GtkWindow behind `gw`, which outlives these calls. The window is not realized (checked
+            // above), which `gtk_layer_init_for_window` needs, and `mode` is Layer only when `desktop_mode` found layer-shell
+            // supported, so the setters after the init act on a layer surface. The namespace is a C string literal, NUL-terminated
+            // and static. GTK is used from the main thread here, as for the gtk-rs calls around it (`prepare_desktop_window` runs
+            // from desktop::setup).
             unsafe {
                 layer::gtk_layer_init_for_window(ptr);
                 layer::gtk_layer_set_namespace(ptr, c"peika-peika".as_ptr());
@@ -763,6 +795,8 @@ fn apply_mouse_shape(gw: &impl IsA<gtk::Widget>, shape: super::MouseShape) {
 pub fn set_layer_margins(win: &WebviewWindow, x: f64, y: f64) {
     let Ok(gw) = win.gtk_window() else { return };
     let ptr = gtk_window_ptr(&gw);
+    // SAFETY: this is only called for the desktop window in Layer mode, which `prepare_desktop_window` made a layer surface,
+    // as the setters need; `ptr` is the live GtkWindow behind `gw`. GTK is used from the main thread (see the doc above).
     unsafe {
         layer::gtk_layer_set_margin(ptr, layer::EDGE_LEFT, x.round() as i32);
         layer::gtk_layer_set_margin(ptr, layer::EDGE_TOP, y.round() as i32);
@@ -776,6 +810,8 @@ pub fn set_layer_margins(win: &WebviewWindow, x: f64, y: f64) {
 pub fn set_layer_overlay(win: &WebviewWindow, on: bool) {
     let Ok(gw) = win.gtk_window() else { return };
     let ptr = gtk_window_ptr(&gw);
+    // SAFETY: this is only called for the desktop window in Layer mode, which `prepare_desktop_window` made a layer surface,
+    // as the setters need; `ptr` is the live GtkWindow behind `gw`. GTK is used from the main thread (see the doc above).
     unsafe {
         layer::gtk_layer_set_anchor(ptr, layer::EDGE_RIGHT, on as i32);
         layer::gtk_layer_set_anchor(ptr, layer::EDGE_BOTTOM, on as i32);
@@ -813,6 +849,11 @@ pub fn prepare_toast_window(win: &WebviewWindow, mode: super::DesktopMode, margi
     gw.set_titlebar(None::<&gtk::Widget>);
     let ptr = gtk_window_ptr(&gw);
     let margin = margin.round() as i32;
+    // SAFETY: `ptr` is the live GtkWindow behind `gw`, which outlives these calls. The window is not realized (checked
+    // above), which `gtk_layer_init_for_window` needs, and `mode` is Layer only when `desktop_mode` found layer-shell
+    // supported, so the setters after the init act on a layer surface. The namespace is a C string literal, NUL-terminated
+    // and static. GTK is used from the main thread here, as for the gtk-rs calls around it (`prepare_toast_window` runs from
+    // toast::setup).
     unsafe {
         layer::gtk_layer_init_for_window(ptr);
         layer::gtk_layer_set_namespace(ptr, c"peika-toast".as_ptr());
@@ -852,6 +893,9 @@ pub fn layer_display(island: &WebviewWindow, peika: &WebviewWindow) -> Option<(f
         .or_else(|| display.primary_monitor())
         .or_else(|| display.monitor(0))?;
     if let Ok(gw) = peika.gtk_window() {
+        // SAFETY: the desktop window is a layer surface in the one mode this runs for (callers check for Layer), as
+        // `gtk_layer_set_monitor` needs; the pointers are the live GtkWindow behind `gw` and the GdkMonitor behind `monitor`,
+        // both alive for the call. GTK is used from the main thread (see the doc above).
         unsafe { layer::gtk_layer_set_monitor(gtk_window_ptr(&gw), monitor.to_glib_none().0) };
     }
     let g = monitor.geometry();

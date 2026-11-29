@@ -1357,6 +1357,8 @@ mod windows {
         #[test]
         #[ignore]
         fn the_real_spotify_session_reads() {
+            // SAFETY: `CoInitializeEx` takes no pointer; it initialises COM on the test's own thread, and the matching `CoUninitialize` below
+            // runs on that same thread, only when this call succeeded, after everything that used COM has been dropped.
             let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
             {
                 let manager = Manager::RequestAsync().unwrap().get().unwrap();
@@ -1373,6 +1375,8 @@ mod windows {
                 assert!(state.track.is_some());
             }
             if com.is_ok() {
+                // SAFETY: `com` is ok, so this thread's `CoInitializeEx` above succeeded and this is the matching call, made once, on that
+                // same thread, after the block that held the COM objects has ended.
                 unsafe { CoUninitialize() };
             }
         }
