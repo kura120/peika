@@ -229,6 +229,10 @@ pub fn pick_folder(app: &AppHandle) -> Option<PathBuf> {
 
 /// The SID of the account this process runs as, as `S-1-5-21-…`.
 pub fn current_user_sid() -> Option<String> {
+    // SAFETY: `token` is ours from the moment `OpenProcessToken` succeeds, and is closed once on every path after it. `buf` holds
+    // at least `needed` bytes and is aligned for `TOKEN_USER` (no more than 8, which a test checks), so once the second
+    // call succeeds it starts with one. Its SID points into `buf`, which outlives its use. `text` is allocated for us by
+    // `ConvertSidToStringSidW`, copied, and freed once.
     unsafe {
         let mut token = HANDLE::default();
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
@@ -240,7 +244,7 @@ pub fn current_user_sid() -> Option<String> {
             let _ = CloseHandle(token);
             return None;
         }
-        let mut buf = vec![0u8; needed as usize];
+        let mut buf = vec![0u64; (needed as usize).div_ceil(8)];
         let ok = GetTokenInformation(
             token,
             TokenUser,
@@ -687,4 +691,15 @@ pub fn layer_display(_island: &WebviewWindow, _peika: &WebviewWindow) -> Option<
 pub fn prepare_toast_window(win: &WebviewWindow, _mode: super::DesktopMode, _margin: f64) -> bool {
     make_non_activating(win);
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_account_is_read_from_a_buffer_aligned_for_it() {
+        assert!(std::mem::align_of::<TOKEN_USER>() <= std::mem::align_of::<u64>());
+        assert!(current_user_sid().is_some_and(|sid| sid.starts_with("S-1-")));
+    }
 }
