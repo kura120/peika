@@ -8,6 +8,7 @@ import type { Snapshot, ThemeHost } from "../contract/index";
 import { el } from "./closed";
 import { Disposer } from "./dispose";
 import { modelsPage } from "./page-models";
+import { permissionsPage } from "./page-permissions";
 import { WINDOW_TEXT } from "./window-text";
 
 /** What a page may hand back so the window can tell it what changed. */
@@ -25,7 +26,7 @@ export interface WindowPage {
 }
 
 /** The pages, in order. A page adds one line here and its own file. */
-export const PAGES: readonly WindowPage[] = [modelsPage];
+export const PAGES: readonly WindowPage[] = [modelsPage, permissionsPage];
 
 export interface WindowOptions {
   /** The page to show first. */
