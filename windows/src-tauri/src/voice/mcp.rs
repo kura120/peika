@@ -29,6 +29,7 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
 
 use crate::island::WINDOW_LABEL;
+use crate::lock::MutexExt;
 
 /// The server's name in Claude Code's configuration: its tools are
 /// `mcp__peika__<capability>` there.
@@ -163,8 +164,9 @@ fn said(id: &Value, text: &str, failed: bool) -> Value {
 }
 
 impl Endpoint {
+    #[track_caller]
     fn state(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+        self.0.locked()
     }
 
     /// Keeps the island's list in place of the one before, and says how many

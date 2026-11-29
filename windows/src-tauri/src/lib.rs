@@ -23,6 +23,7 @@ mod identity;
 mod integrations;
 mod island;
 mod local_chat;
+mod lock;
 mod log;
 mod net;
 mod openai_compat;
@@ -59,6 +60,7 @@ use chat::{Chat, ChatContext, ChatReply, ModelInfo};
 use files::DroppedFile;
 use hooks::{HookPreview, HookStatus};
 use island::{PollGate, ScreenInfo};
+use lock::MutexExt;
 use pipe::Pending;
 use settings::Settings;
 
@@ -81,7 +83,7 @@ pub struct BootInfo {
 
 #[tauri::command]
 fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
-    let mut settings = shared.settings.lock().unwrap().clone();
+    let mut settings = shared.settings.locked().clone();
     // The real state of ~/.claude/settings.json wins over whatever we stored.
     let hooks_status = hooks::status();
     settings.hooks_installed = hooks_status.installed;
@@ -98,23 +100,18 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (screen_changed, autostart_changed, shortcuts_changed) = {
-        let mut current = shared.settings.lock().unwrap();
-        let screen_changed = current.screen != settings.screen;
-        let autostart_changed = current.autostart != settings.autostart;
-        let shortcuts_changed = current.shortcuts != settings.shortcuts;
+    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed) = (false, false, false);
+    let settings = settings::update(&shared.settings, |current| {
+        screen_changed = current.screen != settings.screen;
+        autostart_changed = current.autostart != settings.autostart;
+        shortcuts_changed = current.shortcuts != settings.shortcuts;
         // Where Peika sits on the desktop is desktop.rs's to say, not a webview's.
-        let mut settings = settings.clone();
+        let mut settings = settings;
         settings.desktop_peika = current.desktop_peika.clone();
         // Nor what a newer build wrote that the page does not carry.
-        settings.keep_unknown_from(&current);
+        settings.keep_unknown_from(current);
         *current = settings;
-        (screen_changed, autostart_changed, shortcuts_changed)
-    };
-    let settings = shared.settings.lock().unwrap().clone();
-    if let Err(err) = settings::save(&settings) {
-        log::line(format!("could not save settings: {err}"));
-    }
+    });
     if autostart_changed {
         let manager = app.autolaunch();
         let result = if settings.autostart { manager.enable() } else { manager.disable() };
@@ -163,7 +160,7 @@ fn language_changed(app: &AppHandle) {
 /// cursor poll; anything else → full panel and 60 Hz polling.
 #[tauri::command]
 fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
-    let pref = shared.settings.lock().unwrap().screen.clone();
+    let pref = shared.settings.locked().screen.clone();
     shared.gate.collapsed.store(collapsed, Ordering::Relaxed);
     island::apply_geometry(&app, &pref, collapsed);
     // The wake strip must always take the mouse, and a resize invalidates the flag.
@@ -206,7 +203,7 @@ fn idle_seconds() -> Option<u64> {
 
 #[tauri::command]
 fn reposition(app: AppHandle, shared: State<Shared>) {
-    let pref = shared.settings.lock().unwrap().screen.clone();
+    let pref = shared.settings.locked().screen.clone();
     let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
     island::apply_geometry(&app, &pref, collapsed);
 }
@@ -407,14 +404,7 @@ fn hooks_apply(
     // The fingerprint comes from the preview the user actually looked at, so a
     // settings.json that changed in between is refused rather than overwritten.
     let backup = hooks::write(install, &fingerprint)?;
-    let updated = {
-        let mut current = shared.settings.lock().unwrap();
-        current.hooks_installed = install;
-        if let Err(err) = settings::save(&current) {
-            log::line(format!("could not save settings: {err}"));
-        }
-        current.clone()
-    };
+    let updated = settings::update(&shared.settings, |s| s.hooks_installed = install);
     let _ = app.emit("settings-changed", updated);
     Ok(backup)
 }
@@ -460,18 +450,13 @@ fn status_line_apply(
     fingerprint: String,
 ) -> Result<String, String> {
     let backup = hooks::status_line_write(install, &fingerprint)?;
-    let updated = {
-        let mut current = shared.settings.lock().unwrap();
-        current.plan_relay_installed = install;
+    let updated = settings::update(&shared.settings, |s| {
+        s.plan_relay_installed = install;
         // As on the Mac: taking the relay out turns the pill off with it.
         if !install {
-            current.show_plan_in_notch = false;
+            s.show_plan_in_notch = false;
         }
-        if let Err(err) = settings::save(&current) {
-            log::line(format!("could not save settings: {err}"));
-        }
-        current.clone()
-    };
+    });
     let _ = app.emit("settings-changed", updated);
     Ok(backup)
 }
@@ -530,7 +515,7 @@ async fn chat_send(
     query: String,
     context: Option<ChatContext>,
 ) -> Result<ChatSent, String> {
-    let settings = shared.settings.lock().unwrap().clone();
+    let settings = shared.settings.locked().clone();
     let epoch = chat.epoch();
     let ChatReply { text } = chat::send(&app, &chat, &settings, query, context).await?;
     // Saved only if this is still the conversation the question was asked in.
@@ -565,7 +550,7 @@ fn conversation_open(chat: State<Chat>, id: String) -> Result<conversations::Sav
 /// GitHub and the local branches without one. Asked only when the list opens.
 #[tauri::command]
 async fn repo_pulls(shared: State<'_, Shared>) -> Result<repo_pulls::Pulls, String> {
-    let dir = std::path::PathBuf::from(shared.settings.lock().unwrap().claude_code_dir.trim());
+    let dir = std::path::PathBuf::from(shared.settings.locked().claude_code_dir.trim());
     if !dir.is_absolute() || !dir.is_dir() {
         return Err(i18n::t("The folder picked for Claude Code is gone. Pick another one above the chat box."));
     }
@@ -581,14 +566,14 @@ fn conversation_delete(chat: State<Chat>, id: String) {
 /// once the user picked that provider, and only with its key or address.
 #[tauri::command]
 async fn chat_models(shared: State<'_, Shared>, provider: String) -> Result<Vec<ModelInfo>, String> {
-    let settings = shared.settings.lock().unwrap().clone();
+    let settings = shared.settings.locked().clone();
     chat::models(&settings, &provider).await
 }
 
 /// Peika says this out loud, when speaking is on in Settings → Voice.
 #[tauri::command]
 fn voice_say(app: AppHandle, shared: State<Shared>, text: String) {
-    let pref = shared.settings.lock().unwrap().voice.clone();
+    let pref = shared.settings.locked().voice.clone();
     voice::say(&app, &pref, &text);
 }
 
@@ -604,7 +589,7 @@ async fn voice_brain(
     history: Option<Vec<voice::brain::Turn>>,
     steps: Option<Vec<voice::brain::Step>>,
 ) -> Result<voice::brain::Reply, String> {
-    let settings = shared.settings.lock().unwrap().clone();
+    let settings = shared.settings.locked().clone();
     let reply =
         voice::brain::ask(&app, &settings, &system, &said, &tools, &history.unwrap_or_default(), &steps.unwrap_or_default()).await;
     if let Err(why) = &reply {
@@ -733,7 +718,7 @@ fn shortcuts_suspend(app: AppHandle, shared: State<Shared>, suspended: bool) {
     if suspended {
         shortcuts::suspend(&app);
     } else {
-        let stored = shared.settings.lock().unwrap().shortcuts.clone();
+        let stored = shared.settings.locked().shortcuts.clone();
         shortcuts::apply(&app, &stored);
     }
 }
@@ -841,7 +826,7 @@ fn close_when_unused(win: WebviewWindow, generation: u64) {
 /// falls back to General for an id it does not know.
 pub fn show_window(app: &AppHandle, page: Option<&str>) {
     let Some(win) = app.get_webview_window("settings") else {
-        *SETTINGS_FIRST_PAGE.lock().unwrap() = page.map(str::to_string);
+        *SETTINGS_FIRST_PAGE.locked() = page.map(str::to_string);
         if SETTINGS_MAKING.swap(true, Ordering::SeqCst) {
             return;
         }
@@ -885,7 +870,7 @@ fn hide_settings_window(app: AppHandle) {
 /// A Peika window that was just made asks which page to open on.
 #[tauri::command]
 fn settings_first_page() -> Option<String> {
-    SETTINGS_FIRST_PAGE.lock().unwrap().take()
+    SETTINGS_FIRST_PAGE.locked().take()
 }
 
 /// The Peika window, optionally on a page (the id of a leaf of the tree).

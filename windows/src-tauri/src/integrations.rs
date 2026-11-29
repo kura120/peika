@@ -19,6 +19,7 @@ use tokio::sync::Notify;
 
 use crate::github::{self, GitHubActivity, GitHubPulse};
 use crate::island::WINDOW_LABEL;
+use crate::lock::MutexExt;
 use crate::log;
 use crate::net;
 use crate::secrets;
@@ -111,7 +112,7 @@ pub fn start(app: AppHandle) {
 fn enabled(app: &AppHandle, id: &str) -> bool {
     app.try_state::<crate::Shared>()
         .map(|shared| {
-            let settings = shared.settings.lock().unwrap();
+            let settings = shared.settings.locked();
             settings.active_integrations.iter().any(|x| x == id)
         })
         .unwrap_or(false)
@@ -167,7 +168,7 @@ static SEEN: std::sync::LazyLock<Seen> =
 /// Returns true the first time a given id is seen (and false on the very first
 /// load, which only fills the card).
 fn is_new(key: &'static str, id: &str) -> bool {
-    let mut map = SEEN.0.lock().unwrap();
+    let mut map = SEEN.0.locked();
     match map.insert(key, id.to_string()) {
         Some(previous) => previous != id,
         None => false, // first poll: populate silently, like the Swift pollers
@@ -358,7 +359,7 @@ async fn poll_github(app: AppHandle) {
         _ => 0,
     };
 
-    GITHUB.cache.lock().unwrap().stats = Some((public + private, stars));
+    GITHUB.cache.locked().stats = Some((public + private, stars));
     emit_github(&app);
 }
 
@@ -427,7 +428,7 @@ fn github_card_data(cache: &GitHubCache) -> Value {
 }
 
 fn emit_github(app: &AppHandle) {
-    let data = github_card_data(&GITHUB.cache.lock().unwrap());
+    let data = github_card_data(&GITHUB.cache.locked());
     emit(app, IntegrationUpdate { id: GITHUB_ID, data, error: None, event: None });
 }
 
@@ -495,7 +496,7 @@ async fn run_github_pulse(app: &AppHandle) -> bool {
     let pending = pulse.has_pending();
 
     let events = {
-        let mut cache = GITHUB.cache.lock().unwrap();
+        let mut cache = GITHUB.cache.locked();
         // The token changed while this was in flight: it answers for someone else.
         if GITHUB.generation.load(Ordering::SeqCst) != generation {
             return pending;
@@ -522,7 +523,7 @@ async fn run_github_activity(app: &AppHandle) {
     GITHUB.activity_busy.store(false, Ordering::SeqCst);
     let Some(activity) = root.and_then(|r| GitHubActivity::parse(&r, now_ms())) else { return };
     {
-        let mut cache = GITHUB.cache.lock().unwrap();
+        let mut cache = GITHUB.cache.locked();
         if GITHUB.generation.load(Ordering::SeqCst) != generation {
             return;
         }
@@ -542,7 +543,7 @@ fn wake_github_pulse() {
 /// request is already in flight.
 pub fn github_refresh_if_stale(section: &str) {
     let now = now_ms();
-    let cache = GITHUB.cache.lock().unwrap();
+    let cache = GITHUB.cache.locked();
     match section {
         "pulse" => {
             let fetched = cache.pulse.as_ref().map(|p| p.fetched_at);
@@ -566,7 +567,7 @@ pub fn github_token_changed(app: &AppHandle) {
     GITHUB.generation.fetch_add(1, Ordering::SeqCst);
     let has_token = secrets::get("github-token").is_some();
     {
-        let mut cache = GITHUB.cache.lock().unwrap();
+        let mut cache = GITHUB.cache.locked();
         cache.pulse = None;
         cache.activity = None;
         if !has_token {
@@ -588,7 +589,7 @@ pub fn settings_saved(app: &AppHandle, active_integrations: &[String]) {
         return;
     }
     let had_data = {
-        let mut cache = GITHUB.cache.lock().unwrap();
+        let mut cache = GITHUB.cache.locked();
         let had = cache.pulse.is_some() || cache.activity.is_some();
         cache.pulse = None;
         cache.activity = None;

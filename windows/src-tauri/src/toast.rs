@@ -37,6 +37,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcut, Modifiers, Shortcut};
 use tokio::sync::oneshot;
 
 use crate::island;
+use crate::lock::MutexExt;
 use crate::platform::{self, DesktopMode};
 
 pub const LABEL: &str = "toast";
@@ -287,7 +288,7 @@ pub fn show(app: &AppHandle, mut toast: Toast) -> String {
         settle(&toasts, &id, Answer::Dismissed);
         return id;
     }
-    let mut inner = toasts.inner.lock().unwrap();
+    let mut inner = toasts.inner.locked();
     if inner.ready {
         drop(inner);
         let _ = app.emit_to(LABEL, "toast-push", &toast);
@@ -313,7 +314,7 @@ pub async fn ask(app: &AppHandle, mut toast: Toast) -> Answer {
     }
     let (tx, rx) = oneshot::channel();
     // A question asked again under the same id: the first asker is let go.
-    if let Some(old) = toasts.inner.lock().unwrap().waiting.insert(toast.id.clone(), tx) {
+    if let Some(old) = toasts.inner.locked().waiting.insert(toast.id.clone(), tx) {
         let _ = old.send(Answer::Dismissed);
     }
     show(app, toast);
@@ -325,7 +326,7 @@ pub async fn ask(app: &AppHandle, mut toast: Toast) -> Answer {
 pub fn dismiss(app: &AppHandle, id: &str) {
     let Some(toasts) = app.try_state::<Arc<Toasts>>() else { return };
     let removed = {
-        let mut inner = toasts.inner.lock().unwrap();
+        let mut inner = toasts.inner.locked();
         let before = inner.backlog.len();
         inner.backlog.retain(|t| t.id != id);
         before != inner.backlog.len()
@@ -338,7 +339,7 @@ pub fn dismiss(app: &AppHandle, id: &str) {
 }
 
 fn settle(toasts: &Toasts, id: &str, answer: Answer) {
-    if let Some(tx) = toasts.inner.lock().unwrap().waiting.remove(id) {
+    if let Some(tx) = toasts.inner.locked().waiting.remove(id) {
         let _ = tx.send(answer);
     }
 }
@@ -350,7 +351,7 @@ fn settle(toasts: &Toasts, id: &str, answer: Answer) {
 fn layout(app: &AppHandle, toasts: &Toasts, height: f64) {
     let Some(win) = window(app) else { return };
     if height <= 0.0 {
-        let was_shown = std::mem::replace(&mut toasts.inner.lock().unwrap().shown, false);
+        let was_shown = std::mem::replace(&mut toasts.inner.locked().shown, false);
         if !was_shown {
             return;
         }
@@ -362,7 +363,7 @@ fn layout(app: &AppHandle, toasts: &Toasts, height: f64) {
         return;
     }
     let height = height.min(MAX_HEIGHT);
-    let appearing = !toasts.inner.lock().unwrap().shown;
+    let appearing = !toasts.inner.locked().shown;
     match toasts.mode {
         DesktopMode::Layer => {
             // Anchored to the corner (platform::prepare_toast_window): only the
@@ -390,7 +391,7 @@ fn layout(app: &AppHandle, toasts: &Toasts, height: f64) {
             }
         }
     }
-    toasts.inner.lock().unwrap().shown = true;
+    toasts.inner.locked().shown = true;
     if appearing {
         if !PARK {
             let _ = win.show();
@@ -432,7 +433,7 @@ fn key_labels() -> Option<KeyLabels> {
 /// Takes the decision keys (`on`) or gives them back.
 fn hold_keys(app: &AppHandle, toasts: &Toasts, on: bool) {
     {
-        let mut inner = toasts.inner.lock().unwrap();
+        let mut inner = toasts.inner.locked();
         if inner.keys_held == on {
             return;
         }
@@ -462,7 +463,7 @@ fn grab<R: Runtime>(app: &AppHandle<R>, on: bool) {
 /// still on screen.
 pub fn reclaim_keys<R: Runtime>(app: &AppHandle<R>) {
     let Some(toasts) = app.try_state::<Arc<Toasts>>() else { return };
-    if toasts.inner.lock().unwrap().keys_held && platform::global_shortcuts_blocked().is_none() {
+    if toasts.inner.locked().keys_held && platform::global_shortcuts_blocked().is_none() {
         grab(app, true);
     }
 }
@@ -494,9 +495,10 @@ pub struct ToastBoot {
 /// The toast page is listening.
 #[tauri::command]
 pub fn toast_ready(toasts: State<Arc<Toasts>>) -> ToastBoot {
-    let mut inner = toasts.inner.lock().unwrap();
+    let keys = key_labels();
+    let mut inner = toasts.inner.locked();
     inner.ready = true;
-    ToastBoot { backlog: std::mem::take(&mut inner.backlog), keys: key_labels() }
+    ToastBoot { backlog: std::mem::take(&mut inner.backlog), keys }
 }
 
 /// A page shows a toast. Returns its id.
@@ -603,7 +605,7 @@ mod wayland {
     }
 
     pub fn hold(app: &AppHandle, toasts: &Toasts, on: bool) {
-        let mut link = toasts.portal.lock().unwrap();
+        let mut link = toasts.portal.locked();
         if matches!(*link, Link::Gone) || (!on && matches!(*link, Link::NotStarted)) {
             return;
         }
@@ -654,7 +656,7 @@ mod wayland {
             Event::Unavailable(reason) => {
                 crate::log::line(format!("toasts: no shortcuts portal ({reason})"));
                 if let Some(toasts) = app.try_state::<Arc<Toasts>>() {
-                    *toasts.portal.lock().unwrap() = Link::Gone;
+                    *toasts.portal.locked() = Link::Gone;
                 }
             }
             Event::Bound { .. } | Event::Changed { .. } => {}

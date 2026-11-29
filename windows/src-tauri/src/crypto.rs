@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
 use crate::integrations::{self, IntegrationUpdate};
+use crate::lock::MutexExt;
 use crate::log;
 
 const ID: &str = "integration_crypto";
@@ -330,7 +331,7 @@ impl Request {
 
 fn read_request(app: &AppHandle) -> Option<Request> {
     let shared = app.try_state::<crate::Shared>()?;
-    let settings = shared.settings.lock().unwrap();
+    let settings = shared.settings.locked();
     Some(Request {
         exchange: Exchange::from_setting(&settings.crypto_exchange),
         currency: currency_from_setting(&settings.crypto_currency),
@@ -345,7 +346,7 @@ pub fn settings_saved(app: &AppHandle, active_integrations: &[String]) {
         return;
     }
     let Some(request) = read_request(app) else { return };
-    if CACHE.lock().unwrap().key == request.key() {
+    if CACHE.locked().key == request.key() {
         return;
     }
     tauri::async_runtime::spawn(poll(app.clone()));
@@ -354,7 +355,7 @@ pub fn settings_saved(app: &AppHandle, active_integrations: &[String]) {
 /// One poll: the price of every coin, the curves when they are due, then the card.
 pub async fn poll(app: AppHandle) {
     let Some(request) = read_request(&app) else { return };
-    let due = CACHE.lock().unwrap().due(&request.key(), &request.coins, Instant::now());
+    let due = CACHE.locked().due(&request.key(), &request.coins, Instant::now());
 
     let Some(http) = integrations::client() else { return };
     let tasks: Vec<_> = request
@@ -383,7 +384,7 @@ pub async fn poll(app: AppHandle) {
     let mut missing = Vec::new();
     let mut first_error: Option<String> = None;
     {
-        let mut cache = CACHE.lock().unwrap();
+        let mut cache = CACHE.locked();
         for (coin, fetch) in request.coins.iter().zip(fetched) {
             match fetch.curve {
                 Some(Ok(closes)) => {

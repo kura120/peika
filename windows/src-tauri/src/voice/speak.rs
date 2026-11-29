@@ -14,6 +14,7 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+use crate::lock::MutexExt;
 use crate::speech::engine::{self, Part};
 use crate::speech::sherpa::{Speaker, Voice};
 use crate::island::WINDOW_LABEL;
@@ -58,7 +59,7 @@ pub fn say(app: &AppHandle, text: &str, voice: Voice) {
     if text.is_empty() || !engine::installed(Part::Speaking) {
         return;
     }
-    let mut speaking = SPEAKING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut speaking = SPEAKING.locked();
     let mut job = Job { text, voice };
     if let Some(tx) = speaking.as_ref() {
         match tx.send(job) {
@@ -79,7 +80,7 @@ pub fn say(app: &AppHandle, text: &str, voice: Voice) {
 
 /// Lets go of the voice: speaking was turned off, or it is being removed.
 pub fn unload() {
-    *SPEAKING.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    *SPEAKING.locked() = None;
 }
 
 fn run(app: &AppHandle, rx: &Receiver<Job>) {

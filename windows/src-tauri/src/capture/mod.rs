@@ -33,6 +33,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::island::WINDOW_LABEL;
+use crate::lock::MutexExt;
 
 pub const LABEL: &str = "capture";
 /// The widest the card's preview is drawn.
@@ -208,7 +209,7 @@ fn make_overlay<R: Runtime>(app: &AppHandle<R>) -> Option<tauri::WebviewWindow<R
 /// over all of it.
 #[cfg(windows)]
 pub fn start<R: Runtime>(app: &AppHandle<R>) {
-    if TAKING.lock().unwrap().is_some() {
+    if TAKING.locked().is_some() {
         return;
     }
     let front = win::front_window();
@@ -217,14 +218,14 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) {
         crate::log::line("capture: the screen could not be copied");
         return;
     };
-    *TAKING.lock().unwrap() = Some(Taking { screen, origin: (left, top), front, from: None });
+    *TAKING.locked() = Some(Taking { screen, origin: (left, top), front, from: None });
     OVERLAY_GENERATION.fetch_add(1, Ordering::SeqCst);
     // The overlay may have to be made: off the shortcut's handler, where
     // WebView2 would deadlock building a window.
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let Some(overlay) = app.get_webview_window(LABEL).or_else(|| make_overlay(&app)) else {
-            TAKING.lock().unwrap().take();
+            TAKING.locked().take();
             return;
         };
         let _ = overlay.set_position(tauri::PhysicalPosition::new(left, top));
@@ -244,7 +245,7 @@ fn hide_overlay(app: &AppHandle) {
     let generation = OVERLAY_GENERATION.load(Ordering::SeqCst);
     std::thread::spawn(move || {
         std::thread::sleep(OVERLAY_KEPT);
-        if OVERLAY_GENERATION.load(Ordering::SeqCst) == generation && TAKING.lock().unwrap().is_none() {
+        if OVERLAY_GENERATION.load(Ordering::SeqCst) == generation && TAKING.locked().is_none() {
             let _ = overlay.destroy();
         }
     });
@@ -254,7 +255,7 @@ fn hide_overlay(app: &AppHandle) {
 #[tauri::command]
 pub fn capture_from() {
     #[cfg(windows)]
-    if let Some(taking) = TAKING.lock().unwrap().as_mut() {
+    if let Some(taking) = TAKING.locked().as_mut() {
         taking.from = win::cursor();
     }
 }
@@ -262,7 +263,7 @@ pub fn capture_from() {
 /// Esc, a right click, or a click that was not a drag.
 #[tauri::command]
 pub fn capture_cancel(app: AppHandle) {
-    TAKING.lock().unwrap().take();
+    TAKING.locked().take();
     hide_overlay(&app);
 }
 
@@ -270,7 +271,7 @@ pub fn capture_cancel(app: AppHandle) {
 /// cursor goes to the card.
 #[tauri::command]
 pub async fn capture_select(app: AppHandle) -> Result<(), String> {
-    let taking = TAKING.lock().unwrap().take();
+    let taking = TAKING.locked().take();
     hide_overlay(&app);
     #[cfg(windows)]
     {
@@ -314,7 +315,7 @@ fn keep(part: Frame, front: Option<isize>) -> Result<Taken, String> {
         .unwrap_or_default();
     let _ = std::fs::remove_file(&preview);
     let taken = Taken { path: path.to_string_lossy().into_owned(), width: part.width, height: part.height, thumb };
-    *ON_CARD.lock().unwrap() = Some(OnCard { path, frame: part, front });
+    *ON_CARD.locked() = Some(OnCard { path, frame: part, front });
     Ok(taken)
 }
 
@@ -326,7 +327,7 @@ fn on_card(path: &str) -> Result<(Frame, Option<isize>), String> {
     if !ours(&dir(), &path) {
         return Err("not a capture".into());
     }
-    let card = ON_CARD.lock().unwrap();
+    let card = ON_CARD.locked();
     match card.as_ref() {
         Some(c) if c.path == path => Ok((c.frame.clone(), c.front)),
         _ => Err("that capture is gone".into()),
@@ -382,7 +383,7 @@ pub fn capture_discard(path: String) {
         return;
     }
     let _ = std::fs::remove_file(&path);
-    let mut card = ON_CARD.lock().unwrap();
+    let mut card = ON_CARD.locked();
     if card.as_ref().is_some_and(|c| c.path == path) {
         *card = None;
     }

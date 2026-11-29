@@ -25,6 +25,8 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+use crate::lock::MutexExt;
+
 pub const LABEL: &str = "pill";
 
 /// The window's size, logical pixels; the page's card sits at its bottom.
@@ -63,7 +65,7 @@ static CURRENT: Mutex<Option<PillState>> = Mutex::new(None);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 fn current() -> PillState {
-    CURRENT.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(PillState::hidden)
+    CURRENT.locked().clone().unwrap_or_else(PillState::hidden)
 }
 
 /// What the page asks for when it loads.
@@ -136,7 +138,7 @@ pub fn ensure(app: &AppHandle) -> Option<WebviewWindow> {
 /// Takes the window away for good (Flow was switched off).
 pub fn destroy(app: &AppHandle) {
     GENERATION.fetch_add(1, Ordering::SeqCst);
-    *CURRENT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *CURRENT.locked() = None;
     if let Some(win) = window(app) {
         let _ = win.destroy();
     }
@@ -186,7 +188,7 @@ fn park(win: &WebviewWindow) {
 fn set(app: &AppHandle, next: PillState) {
     let was_hidden = current().state == "hidden";
     GENERATION.fetch_add(1, Ordering::SeqCst);
-    *CURRENT.lock().unwrap_or_else(|e| e.into_inner()) = Some(next.clone());
+    *CURRENT.locked() = Some(next.clone());
     if let Some(win) = window(app) {
         // Placed where the cursor's display is each time it comes up.
         if was_hidden && next.state != "hidden" {

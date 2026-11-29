@@ -15,6 +15,7 @@ use tauri::{AppHandle, Manager};
 
 use super::brain;
 use crate::local_chat;
+use crate::lock::MutexExt;
 use crate::settings::Settings;
 
 /// A sentence is ranked before anything is done about it: a loaded model
@@ -105,7 +106,7 @@ pub async fn embed(app: &AppHandle, settings: &Settings, texts: &[String]) -> Op
 }
 
 fn settings_of(app: &AppHandle) -> Option<Settings> {
-    Some(app.try_state::<crate::Shared>()?.settings.lock().ok()?.clone())
+    Some(app.try_state::<crate::Shared>()?.settings.locked().clone())
 }
 
 /// The island's side of `embed` (src/voice/rank.ts's `Embed`).

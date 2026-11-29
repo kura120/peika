@@ -18,7 +18,7 @@
 use std::collections::{HashMap, HashSet};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -26,6 +26,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::island::WINDOW_LABEL;
+use crate::lock::MutexExt;
 use crate::platform;
 
 /// 12 weeks, like the Mac.
@@ -675,8 +676,9 @@ fn save_png(dirs: &[PathBuf], data: &str, week: &str) -> Result<PathBuf, String>
 pub struct Store(Mutex<Recap>);
 
 impl Store {
+    #[track_caller]
     fn lock(&self) -> MutexGuard<'_, Recap> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.0.locked()
     }
 }
 

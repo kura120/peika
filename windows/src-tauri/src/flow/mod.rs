@@ -72,6 +72,7 @@ use std::time::{Duration, Instant};
 use serde::Deserialize;
 use tauri::{AppHandle, Listener, Manager};
 
+use crate::lock::MutexExt;
 use crate::settings::{FlowPref, Settings};
 use crate::speech::{dictate, engine};
 use logic::{Action, FlowKey, KeyLogic};
@@ -118,17 +119,17 @@ static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
 static GAVE_UP: Mutex<bool> = Mutex::new(false);
 
 fn is_on() -> bool {
-    RUNNING.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+    RUNNING.locked().is_some()
 }
 
 /// At launch and after every save of the settings: Flow on or off, and the key.
 pub fn sync(app: &AppHandle, settings: &Settings) {
     let flow = &settings.flow;
     let want = flow.enabled && cfg!(windows);
-    let mut running = RUNNING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut running = RUNNING.locked();
     match (want, running.is_some()) {
         (true, false) => {
-            if *GAVE_UP.lock().unwrap_or_else(|e| e.into_inner()) {
+            if *GAVE_UP.locked() {
                 return;
             }
             match start(app, flow) {
@@ -147,7 +148,7 @@ pub fn sync(app: &AppHandle, settings: &Settings) {
                     });
                 }
                 Err(why) => {
-                    *GAVE_UP.lock().unwrap_or_else(|e| e.into_inner()) = true;
+                    *GAVE_UP.locked() = true;
                     crate::log::line(format!("flow: could not start: {why}"));
                     crate::toast::warn(
                         app,
@@ -167,7 +168,7 @@ pub fn sync(app: &AppHandle, settings: &Settings) {
             crate::log::line("flow: off");
         }
         (false, false) => {
-            *GAVE_UP.lock().unwrap_or_else(|e| e.into_inner()) = false;
+            *GAVE_UP.locked() = false;
         }
     }
 }
@@ -215,7 +216,7 @@ fn stop(app: &AppHandle, running: Running) {
 }
 
 fn send(msg: Msg) {
-    if let Some(running) = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+    if let Some(running) = RUNNING.locked().as_ref() {
         let _ = running.tx.send(msg);
     }
 }
@@ -441,7 +442,7 @@ fn begin_dictation(app: &AppHandle) -> Result<u64, String> {
 fn deliver(app: &AppHandle, session: Session, said: &str) {
     let prefs = app
         .try_state::<crate::Shared>()
-        .map(|shared| shared.settings.lock().unwrap_or_else(|e| e.into_inner()).flow.clone())
+        .map(|shared| shared.settings.locked().flow.clone())
         .unwrap_or_default();
     // Optional: a model tidies or translates the words first. Past its time
     // limit, or on any problem, they stay as heard.

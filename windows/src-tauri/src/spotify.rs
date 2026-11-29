@@ -31,6 +31,8 @@
 use serde::Serialize;
 use tauri::AppHandle;
 
+use crate::lock::MutexExt;
+
 pub const PILL_ID: &str = "integration_spotify";
 /// Where "Get Spotify" leads when it isn't installed.
 #[cfg(not(windows))]
@@ -194,9 +196,17 @@ impl PlayerState {
         self.anchor(0.0, now_ms);
     }
 
-    /// Applies Player properties (GetAll, or a PropertiesChanged). The
-    /// metadata goes first and the position last, whatever order they came in.
+    /// Applies Player properties (GetAll, or a PropertiesChanged), all of them
+    /// or, after a panic, none: they come from outside, and the state is shared.
     pub fn apply(&mut self, props: &[(String, Value)], now_ms: f64) -> Applied {
+        let mut next = self.clone();
+        let applied = next.apply_each(props, now_ms);
+        *self = next;
+        applied
+    }
+
+    /// The metadata goes first and the position last, whatever order they came in.
+    fn apply_each(&mut self, props: &[(String, Value)], now_ms: f64) -> Applied {
         let mut applied = Applied::default();
         let rank = |k: &str| match k {
             "Metadata" => 0,
@@ -754,13 +764,14 @@ mod windows {
 
     pub fn sync(app: &AppHandle, on: bool) {
         let (stop, generation) = {
-            let mut s = SHARED.lock().unwrap();
+            let mut s = SHARED.locked();
             if s.active == on {
                 return;
             }
+            let state = PlayerState { installed: installed(), ..PlayerState::default() };
             s.active = on;
             s.generation += 1;
-            s.state = PlayerState { installed: installed(), ..PlayerState::default() };
+            s.state = state;
             s.art = None;
             (s.listener.take(), s.generation)
         };
@@ -769,7 +780,7 @@ mod windows {
         }
         if on {
             let (tx, rx) = mpsc::channel();
-            SHARED.lock().unwrap().listener = Some(tx.clone());
+            SHARED.locked().listener = Some(tx.clone());
             let app = app.clone();
             let spawned = std::thread::Builder::new()
                 .name("peika-spotify".into())
@@ -783,14 +794,14 @@ mod windows {
     }
 
     fn current(generation: u64) -> bool {
-        let s = SHARED.lock().unwrap();
+        let s = SHARED.locked();
         s.active && s.generation == generation
     }
 
     /// Tells the island the state, when it is not what it already shows.
     fn tell(app: &AppHandle, generation: u64, always: bool) {
         let (state, art) = {
-            let mut s = SHARED.lock().unwrap();
+            let mut s = SHARED.locked();
             if s.generation != generation {
                 return;
             }
@@ -872,7 +883,7 @@ mod windows {
                 Msg::Refresh(reply) => {
                     read(app, generation, link.as_ref());
                     tell(app, generation, true);
-                    let _ = reply.send(Some(SHARED.lock().unwrap().state.clone()));
+                    let _ = reply.send(Some(SHARED.locked().state.clone()));
                 }
                 Msg::Control(action, value, reply) => {
                     let _ = reply.send(act(app, generation, link.as_ref(), &action, value));
@@ -990,7 +1001,7 @@ mod windows {
     fn read(app: &AppHandle, generation: u64, link: Option<&Link>) {
         let seen = link.map(|l| snapshot(&l.session));
         {
-            let mut s = SHARED.lock().unwrap();
+            let mut s = SHARED.locked();
             if !(s.active && s.generation == generation) {
                 return;
             }
@@ -1018,7 +1029,7 @@ mod windows {
     fn timeline(app: &AppHandle, generation: u64, link: Option<&Link>) {
         let Some(link) = link else { return };
         let (playing, expected, duration) = {
-            let s = SHARED.lock().unwrap();
+            let s = SHARED.locked();
             (s.state.playing, s.state.position_at_time(now_ms()), s.state.track.as_ref().map_or(0.0, |t| t.duration))
         };
         let Some((duration_us, position_us)) = clock(&link.session, playing) else { return };
@@ -1031,7 +1042,7 @@ mod windows {
     // ── Controls ──────────────────────────────────────────────────────────────
 
     fn act(app: &AppHandle, generation: u64, link: Option<&Link>, action: &str, v: f64) -> bool {
-        let duration = SHARED.lock().unwrap().state.track.as_ref().map_or(0.0, |t| t.duration);
+        let duration = SHARED.locked().state.track.as_ref().map_or(0.0, |t| t.duration);
         let done = {
             let Some(session) = link.map(|l| &l.session) else { return false };
             let asked = match action {
@@ -1061,14 +1072,14 @@ mod windows {
         }
         // Windows confirms late, or not at all: show it at once, as the Mac does.
         if let Some(prop) = smtc::optimistic(action, v, duration) {
-            SHARED.lock().unwrap().state.apply(&[prop], now_ms());
+            SHARED.locked().state.apply(&[prop], now_ms());
             tell(app, generation, false);
         }
         true
     }
 
     fn listener() -> Option<Sender<Msg>> {
-        let s = SHARED.lock().unwrap();
+        let s = SHARED.locked();
         s.listener.clone().filter(|_| s.active)
     }
 
@@ -1277,18 +1288,19 @@ mod linux {
 
     pub fn set_active(out: Out, on: bool) {
         let wake = {
-            let mut s = SHARED.lock().unwrap();
+            let mut s = SHARED.locked();
             if s.active == on {
                 return;
             }
+            let state = PlayerState { installed: installed(), ..PlayerState::default() };
             s.active = on;
             s.generation += 1;
             s.owner = None;
-            s.state = PlayerState { installed: installed(), ..PlayerState::default() };
+            s.state = state;
             s.listener.take()
         };
         if on {
-            let generation = SHARED.lock().unwrap().generation;
+            let generation = SHARED.locked().generation;
             let spawned = std::thread::Builder::new()
                 .name("peika-spotify".into())
                 .spawn(move || listen(out, generation));
@@ -1299,13 +1311,13 @@ mod linux {
             if let Some(name) = wake {
                 wake_listener(&name);
             }
-            let state = SHARED.lock().unwrap().state.clone();
+            let state = SHARED.locked().state.clone();
             out.state(&state);
         }
     }
 
     fn current(generation: u64) -> bool {
-        let s = SHARED.lock().unwrap();
+        let s = SHARED.locked();
         s.active && s.generation == generation
     }
 
@@ -1342,7 +1354,7 @@ mod linux {
             }
         };
         {
-            let mut s = SHARED.lock().unwrap();
+            let mut s = SHARED.locked();
             if !(s.active && s.generation == generation) {
                 return;
             }
@@ -1385,7 +1397,7 @@ mod linux {
                 if new.is_empty() {
                     // Spotify quit: nothing is playing anymore.
                     let state = {
-                        let mut s = SHARED.lock().unwrap();
+                        let mut s = SHARED.locked();
                         s.owner = None;
                         s.state.running = false;
                         s.state.clear(now_ms());
@@ -1425,7 +1437,7 @@ mod linux {
     }
 
     fn from_owner(sender: Option<&str>) -> bool {
-        let s = SHARED.lock().unwrap();
+        let s = SHARED.locked();
         match (&s.owner, sender) {
             (Some(owner), Some(sender)) => owner == sender,
             // The owner isn't known yet: the bus only routes Spotify's to us.
@@ -1437,13 +1449,13 @@ mod linux {
     /// Applies a change; when the status or the track moved, reads the
     /// position (never signalled), then tells the island.
     fn apply_and_emit(conn: &Connection, out: &Out, props: &[(String, Value)]) {
-        let applied = SHARED.lock().unwrap().state.apply(props, now_ms());
+        let applied = SHARED.locked().state.apply(props, now_ms());
         if (applied.status_changed || applied.track_changed) && !applied.position_set {
             if let Some(position) = get_property(conn, "Position") {
-                SHARED.lock().unwrap().state.apply(&[("Position".into(), position)], now_ms());
+                SHARED.locked().state.apply(&[("Position".into(), position)], now_ms());
             }
         }
-        let state = SHARED.lock().unwrap().state.clone();
+        let state = SHARED.locked().state.clone();
         out.state(&state);
     }
 
@@ -1467,7 +1479,7 @@ mod linux {
             proxy.get_all(PLAYER).ok().map(|m| props_of(&m))
         });
         let state = {
-            let mut s = SHARED.lock().unwrap();
+            let mut s = SHARED.locked();
             if !(s.active && s.generation == generation) {
                 return;
             }
@@ -1486,19 +1498,21 @@ mod linux {
         out.state(&state);
     }
 
-    /// Runs `f` on the control connection, made (again) when needed.
+    /// Runs `f` on the control connection, made (again) when needed. It is out
+    /// of its slot meanwhile: one a panic stopped in the middle of a call is not
+    /// used again.
     fn with_control<R>(f: impl FnOnce(&Connection) -> Result<R, dbus::Error>) -> Option<R> {
-        let mut slot = CONTROL.lock().unwrap();
-        if slot.as_ref().is_none_or(|c| !c.channel().is_connected()) {
-            *slot = Connection::new_session().ok();
-        }
-        let conn = slot.as_ref()?;
-        f(conn).ok()
+        let mut slot = CONTROL.locked();
+        let kept = slot.take().filter(|c| c.channel().is_connected());
+        let conn = kept.or_else(|| Connection::new_session().ok())?;
+        let done = f(&conn).ok();
+        *slot = Some(conn);
+        done
     }
 
     pub fn refresh(out: &Out) -> Option<PlayerState> {
         let generation = {
-            let s = SHARED.lock().unwrap();
+            let s = SHARED.locked();
             if !s.active {
                 return None;
             }
@@ -1513,7 +1527,7 @@ mod linux {
             Ok((owner, props))
         });
         let state = {
-            let mut s = SHARED.lock().unwrap();
+            let mut s = SHARED.locked();
             if !(s.active && s.generation == generation) {
                 return None;
             }
@@ -1537,7 +1551,7 @@ mod linux {
 
     pub fn control(out: &Out, action: &str, value: Option<f64>) -> bool {
         let (active, state) = {
-            let s = SHARED.lock().unwrap();
+            let s = SHARED.locked();
             (s.active && s.owner.is_some(), s.state.clone())
         };
         if !active {
@@ -1591,7 +1605,7 @@ mod linux {
         };
         if let Some(prop) = optimistic {
             let state = {
-                let mut s = SHARED.lock().unwrap();
+                let mut s = SHARED.locked();
                 s.state.apply(&[prop], now_ms());
                 s.state.clone()
             };
@@ -1678,7 +1692,7 @@ mod linux {
     fn want_artwork(app: &AppHandle, state: &PlayerState) {
         let Some(url) = state.track.as_ref().and_then(|t| t.art_url.clone()) else { return };
         {
-            let mut art = ART.lock().unwrap();
+            let mut art = ART.locked();
             if let Some((_, data)) = art.entries.iter().find(|(u, _)| *u == url) {
                 let _ = app.emit_to(
                     crate::island::WINDOW_LABEL,
@@ -1697,7 +1711,7 @@ mod linux {
             Some(ArtSource::Https(remote)) => {
                 // Pause means nothing reaches the network.
                 if crate::integrations::PAUSED.load(std::sync::atomic::Ordering::Relaxed) {
-                    ART.lock().unwrap().loading = None;
+                    ART.locked().loading = None;
                     return;
                 }
                 tauri::async_runtime::spawn(async move {
@@ -1715,7 +1729,7 @@ mod linux {
                 });
             }
             None => {
-                ART.lock().unwrap().loading = None;
+                ART.locked().loading = None;
             }
         }
     }
@@ -1733,7 +1747,7 @@ mod linux {
 
     fn finish_artwork(app: &AppHandle, url: String, bytes: Option<Vec<u8>>) {
         let data = bytes.as_deref().and_then(data_url);
-        let mut art = ART.lock().unwrap();
+        let mut art = ART.locked();
         if art.loading.as_deref() == Some(url.as_str()) {
             art.loading = None;
         }
@@ -1745,7 +1759,7 @@ mod linux {
         }
         drop(art);
         // Only if it is still the track on screen.
-        let current = SHARED.lock().unwrap().state.track.as_ref().and_then(|t| t.art_url.clone());
+        let current = SHARED.locked().state.track.as_ref().and_then(|t| t.art_url.clone());
         if current.as_deref() == Some(url.as_str()) {
             let _ = app.emit_to(crate::island::WINDOW_LABEL, ARTWORK_EVENT, Artwork { art_url: url, data_url: data });
         }

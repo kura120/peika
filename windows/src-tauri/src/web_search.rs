@@ -21,6 +21,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 use crate::i18n::{t, tf};
+use crate::lock::MutexExt;
 use crate::{net, secrets};
 
 /// Credential store entry of the user's Brave Search key.
@@ -260,7 +261,7 @@ async fn search(said: &str) -> Result<Vec<WebResult>, String> {
 pub async fn web_search(app: AppHandle, query: String) -> Result<Vec<WebResult>, String> {
     let chosen = app
         .try_state::<crate::Shared>()
-        .and_then(|shared| shared.settings.lock().ok().map(|settings| settings.voice.searches_with()));
+        .map(|shared| shared.settings.locked().voice.searches_with());
     if chosen != Some("brave") {
         // Not a string of the interface yet either.
         return Err("Brave Search is not chosen for web answers.".into());

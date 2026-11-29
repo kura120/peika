@@ -38,6 +38,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::chat::{Chat, Snapshot};
+use crate::lock::MutexExt;
 use crate::settings::Settings;
 use crate::{claude_code, claude_sessions, platform};
 
@@ -228,7 +229,7 @@ pub fn record(chat: &Chat, settings: &Settings, provider: &str, model: &str) -> 
     let snapshot = chat.snapshot(new_id);
     let dir = if provider == claude_code::ID { settings.claude_code_dir.trim() } else { "" };
     let saved = saved_from(&snapshot, snapshot.id.clone(), provider, model, dir, now())?;
-    let _file = FILE.lock().unwrap_or_else(|e| e.into_inner());
+    let _file = FILE.locked();
     let path = path();
     let mut store = load(&path);
     upsert(&mut store, saved);
@@ -242,7 +243,7 @@ pub fn record(chat: &Chat, settings: &Settings, provider: &str, model: &str) -> 
 /// that are not one of them already.
 pub fn list() -> Vec<Summary> {
     let store = {
-        let _file = FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _file = FILE.locked();
         load(&path())
     };
     merged(&store, claude_sessions::list())
@@ -314,7 +315,7 @@ fn summaries(store: &Store) -> Vec<Summary> {
 /// gets it back to show.
 pub fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
     let saved = {
-        let _file = FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _file = FILE.locked();
         load(&path()).conversations.into_iter().find(|c| c.id == id && supports(&c.provider))
     };
     let saved = match saved {
@@ -338,7 +339,7 @@ pub fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
 /// where Claude Code keeps it.
 pub fn delete(chat: &Chat, id: &str) {
     chat.detach(id);
-    let _file = FILE.lock().unwrap_or_else(|e| e.into_inner());
+    let _file = FILE.locked();
     let path = path();
     let mut store = load(&path);
     let before = store.conversations.len();

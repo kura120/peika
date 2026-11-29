@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::AppHandle;
 
+use crate::lock::MutexExt;
 use crate::settings::Settings;
 use crate::{claude, claude_code, local_chat, openai_compat, secrets};
 
@@ -87,19 +88,19 @@ pub struct Turn {
 
 impl Chat {
     pub fn reset(&self) {
-        let mut c = self.inner.lock().unwrap();
+        let mut c = self.inner.locked();
         let epoch = c.epoch + 1;
         *c = Conversation { epoch, ..Default::default() };
     }
 
     /// Bumped by every reset: a turn that began before one is not this conversation's.
     pub fn epoch(&self) -> u64 {
-        self.inner.lock().unwrap().epoch
+        self.inner.locked().epoch
     }
 
     /// The conversation, given an id by `new_id` if it has none yet.
     pub fn snapshot(&self, new_id: impl FnOnce() -> String) -> Snapshot {
-        let mut c = self.inner.lock().unwrap();
+        let mut c = self.inner.locked();
         let id = c.id.get_or_insert_with(new_id).clone();
         Snapshot { id, owner: c.owner.clone(), native: c.native.clone(), plain: c.plain.clone() }
     }
@@ -109,7 +110,7 @@ impl Chat {
     /// without them the next turn starts from the plain turns, like a switch
     /// of provider.
     pub fn restore(&self, id: &str, owner: Option<&str>, native: Vec<Value>, plain: Vec<Value>) {
-        let mut c = self.inner.lock().unwrap();
+        let mut c = self.inner.locked();
         let epoch = c.epoch + 1;
         *c = Conversation { epoch, owner: owner.map(str::to_string), native, plain, id: Some(id.to_string()) };
     }
@@ -117,7 +118,7 @@ impl Chat {
     /// The saved conversation `id` was deleted: if it is the current one, the
     /// chat goes on as a conversation not saved yet.
     pub fn detach(&self, id: &str) {
-        let mut c = self.inner.lock().unwrap();
+        let mut c = self.inner.locked();
         if c.id.as_deref() == Some(id) {
             c.id = None;
         }
@@ -126,7 +127,7 @@ impl Chat {
     /// Starts a turn with `provider`, converting the history if another
     /// provider answered the previous turns.
     pub fn begin(&self, provider: &str) -> Turn {
-        let mut c = self.inner.lock().unwrap();
+        let mut c = self.inner.locked();
         if c.owner.as_deref() != Some(provider) {
             c.native = c.plain.iter().map(said).collect();
             c.owner = Some(provider.to_string());
@@ -143,7 +144,7 @@ impl Chat {
     /// provider's format, and their plain text. Only a successful turn is
     /// recorded, so the history always matches what the model saw.
     pub fn commit(&self, turn: &Turn, user: Value, assistant: Value, user_text: &str, answer: &str) {
-        let mut c = self.inner.lock().unwrap();
+        let mut c = self.inner.locked();
         if c.epoch != turn.epoch || c.owner.as_deref() != Some(turn.provider.as_str()) {
             return;
         }
@@ -159,7 +160,7 @@ impl Chat {
         if edits.is_empty() {
             return;
         }
-        let mut c = self.inner.lock().unwrap();
+        let mut c = self.inner.locked();
         if c.epoch != turn.epoch || c.owner.as_deref() != Some(turn.provider.as_str()) {
             return;
         }

@@ -26,6 +26,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use super::engine;
+use crate::lock::MutexExt;
 
 const EVENT: &str = "dictation";
 /// Written down again while a sentence is being said, at most this often.
@@ -187,13 +188,13 @@ pub fn begin<R: Runtime>(app: &AppHandle<R>) -> Result<u64, String> {
     if !engine::installed(engine::Part::Hearing) {
         return Err("The speech engine is not installed (Settings → Voice).".into());
     }
-    let mut running = RUNNING.lock().unwrap();
+    let mut running = RUNNING.locked();
     if running.is_some() {
         return Err("Already dictating.".into());
     }
     // The model the settings name; the model server's choice falls back to a bundled one.
     if let Some(shared) = app.try_state::<crate::Shared>() {
-        engine::choose(&shared.settings.lock().unwrap().voice.hearing_model);
+        engine::choose(&shared.settings.locked().voice.hearing_model);
     }
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let order = Arc::new(AtomicU8::new(RUN));
@@ -203,7 +204,7 @@ pub fn begin<R: Runtime>(app: &AppHandle<R>) -> Result<u64, String> {
     let app = app.clone();
     std::thread::spawn(move || {
         let outcome = run(&app, id, &order);
-        RUNNING.lock().unwrap().take();
+        RUNNING.locked().take();
         match outcome {
             Ok(Some(text)) => tell(&app, Said { id, phase: "final", text, level: 0.0 }),
             Ok(None) => tell(&app, Said { id, phase: "cancelled", text: String::new(), level: 0.0 }),
@@ -218,7 +219,7 @@ pub fn begin<R: Runtime>(app: &AppHandle<R>) -> Result<u64, String> {
 }
 
 fn order(id: u64, what: u8) {
-    if let Some(running) = RUNNING.lock().unwrap().as_ref().filter(|r| r.id == id) {
+    if let Some(running) = RUNNING.locked().as_ref().filter(|r| r.id == id) {
         running.order.store(what, Ordering::SeqCst);
     }
 }

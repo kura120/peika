@@ -38,6 +38,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use super::logic::FlowKey;
 use super::KeyEvent;
 use crate::edge::guarded;
+use crate::lock::MutexExt;
 
 const VK_ESCAPE: u32 = 0x1B;
 const VK_V: u16 = 0x56;
@@ -94,7 +95,7 @@ pub fn set_active(active: bool) {
 }
 
 fn send(event: KeyEvent) {
-    if let Some(sink) = SINK.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+    if let Some(sink) = SINK.locked().as_ref() {
         sink(event, Instant::now());
     }
 }
@@ -157,7 +158,7 @@ impl Drop for KeyListener {
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
-        *SINK.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *SINK.locked() = None;
         ACTIVE.store(false, Ordering::Relaxed);
     }
 }
@@ -165,7 +166,7 @@ impl Drop for KeyListener {
 pub fn listen(key: FlowKey, sink: Sink) -> Result<KeyListener, String> {
     set_key(key);
     ACTIVE.store(false, Ordering::Relaxed);
-    *SINK.lock().unwrap_or_else(|e| e.into_inner()) = Some(sink);
+    *SINK.locked() = Some(sink);
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<u32, String>>();
     let thread = std::thread::Builder::new()
         .name("peika-flow-keys".into())
@@ -190,11 +191,11 @@ pub fn listen(key: FlowKey, sink: Sink) -> Result<KeyListener, String> {
     match ready_rx.recv_timeout(Duration::from_secs(3)) {
         Ok(Ok(thread_id)) => Ok(KeyListener { thread_id, thread: Some(thread) }),
         Ok(Err(err)) => {
-            *SINK.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            *SINK.locked() = None;
             Err(err)
         }
         Err(_) => {
-            *SINK.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            *SINK.locked() = None;
             Err("the keyboard hook did not start".into())
         }
     }

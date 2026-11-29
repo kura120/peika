@@ -21,6 +21,7 @@ use gtk::prelude::*;
 use tauri::{AppHandle, WebviewWindow};
 
 use super::{home_dir, LocalTime};
+use crate::lock::MutexExt;
 
 /// File name of the Claude Code relay.
 pub const HOOK_EXE: &str = "peika-hook";
@@ -459,13 +460,13 @@ pub fn make_non_activating(win: &WebviewWindow) {
     // right after the first map, gets it drawing for good.
     let remapped = std::cell::Cell::new(false);
     gw.connect_map_event(move |w, _| {
-        apply_input_region(w, *INPUT_REGION.lock().unwrap());
+        apply_input_region(w, *INPUT_REGION.locked());
         if !remapped.replace(true) {
             let w = w.clone();
             gtk::glib::idle_add_local_once(move || {
                 w.hide();
                 w.show_all();
-                apply_input_region(&w, *INPUT_REGION.lock().unwrap());
+                apply_input_region(&w, *INPUT_REGION.locked());
             });
         }
         gtk::glib::Propagation::Proceed
@@ -586,7 +587,7 @@ pub fn set_activating(win: &WebviewWindow, activating: bool) {
 /// Only this rectangle (window-logical pixels) takes the mouse; `None` means
 /// the whole window does. Everything outside goes to the window underneath.
 pub fn set_input_region(win: &WebviewWindow, rect: Region) {
-    *INPUT_REGION.lock().unwrap() = rect;
+    *INPUT_REGION.locked() = rect;
     let Ok(gw) = win.gtk_window() else { return };
     apply_input_region(&gw, rect);
 }
@@ -692,13 +693,13 @@ pub fn prepare_desktop_window(win: &WebviewWindow, mode: super::DesktopMode) -> 
             // Same first-frame problem as the island (see make_non_activating).
             let remapped = std::cell::Cell::new(false);
             gw.connect_map_event(move |w, _| {
-                apply_mouse_shape(w, *PEIKA_SHAPE.lock().unwrap());
+                apply_mouse_shape(w, *PEIKA_SHAPE.locked());
                 if !remapped.replace(true) {
                     let w = w.clone();
                     gtk::glib::idle_add_local_once(move || {
                         w.hide();
                         w.show_all();
-                        apply_mouse_shape(&w, *PEIKA_SHAPE.lock().unwrap());
+                        apply_mouse_shape(&w, *PEIKA_SHAPE.locked());
                     });
                 }
                 gtk::glib::Propagation::Proceed
@@ -707,7 +708,7 @@ pub fn prepare_desktop_window(win: &WebviewWindow, mode: super::DesktopMode) -> 
         }
         super::DesktopMode::Window => {
             gw.connect_map_event(|w, _| {
-                apply_mouse_shape(w, *PEIKA_SHAPE.lock().unwrap());
+                apply_mouse_shape(w, *PEIKA_SHAPE.locked());
                 gtk::glib::Propagation::Proceed
             });
             true
@@ -718,7 +719,7 @@ pub fn prepare_desktop_window(win: &WebviewWindow, mode: super::DesktopMode) -> 
 
 /// Which part of the desktop Peika takes the mouse. Main thread.
 pub fn set_desktop_shape(win: &WebviewWindow, shape: super::MouseShape) {
-    *PEIKA_SHAPE.lock().unwrap() = shape;
+    *PEIKA_SHAPE.locked() = shape;
     let Ok(gw) = win.gtk_window() else { return };
     apply_mouse_shape(&gw, shape);
 }

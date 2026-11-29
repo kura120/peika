@@ -14,6 +14,7 @@ use std::path::PathBuf;
 
 use tauri::State;
 
+use crate::lock::MutexExt;
 use crate::{platform, settings};
 
 /// Past this the file starts again, the last one kept as voice-debug.old.log.
@@ -66,7 +67,7 @@ fn write(lines: &[String]) {
 /// Appends a turn's lines, only while the debug log is on.
 #[tauri::command]
 pub fn voice_debug_log(shared: State<crate::Shared>, lines: Vec<String>) {
-    let on = shared.settings.lock().map(|s| s.voice.debug_log).unwrap_or(false);
+    let on = shared.settings.locked().voice.debug_log;
     if on && !lines.is_empty() {
         write(&lines);
     }

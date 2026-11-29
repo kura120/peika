@@ -67,6 +67,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::island::WINDOW_LABEL;
+use crate::lock::MutexExt;
 use crate::settings::{Settings, VoicePref};
 
 mod apps;
@@ -210,8 +211,9 @@ struct Shared {
 
 static SHARED: Mutex<Shared> = Mutex::new(Shared { generation: 0, want: None, tx: None, paused: false, status: Status::Off });
 
+#[track_caller]
 fn shared() -> MutexGuard<'static, Shared> {
-    SHARED.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    SHARED.locked()
 }
 
 /// How the listener runs, or None when voice is off. The settings say all of
@@ -544,7 +546,7 @@ pub struct EngineStatus {
 #[tauri::command]
 pub fn voice_engine_status(shared: State<crate::Shared>, part: engine::Part) -> EngineStatus {
     // With the model server as the speech model, nothing has to be downloaded to hear.
-    if part == engine::Part::Hearing && cfg!(windows) && server_hears(&shared.settings.lock().unwrap()) {
+    if part == engine::Part::Hearing && cfg!(windows) && server_hears(&shared.settings.locked()) {
         return EngineStatus { installed: true, download_bytes: 0, available: true, downloading: false };
     }
     EngineStatus {
@@ -587,7 +589,7 @@ pub fn voice_hearing_models(shared: State<crate::Shared>) -> Vec<HearingChoice> 
             server: false,
         })
         .collect();
-    if let Ok(ear) = hear::ear(&shared.settings.lock().unwrap()) {
+    if let Ok(ear) = hear::ear(&shared.settings.locked()) {
         choices.push(HearingChoice { id: hear::ID, name: ear.model().to_string(), download_bytes: 0, installed: true, server: true });
     }
     choices
@@ -670,7 +672,7 @@ static SURE: Mutex<Option<(String, Vec<f32>)>> = Mutex::new(None);
 
 /// How sure the model was of the words of `text`, if `text` is its last sentence.
 fn sure_of(text: &str) -> Vec<f32> {
-    let sure = SURE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let sure = SURE.locked();
     match sure.as_ref() {
         Some((written, sure)) if written == text => sure.clone(),
         _ => Vec::new(),
@@ -774,7 +776,7 @@ impl Free {
     /// The settings as they are now, when the model server is asked to hear.
     fn asked(&self) -> Option<Settings> {
         use tauri::Manager;
-        Some(self.server.as_ref()?.try_state::<crate::Shared>()?.settings.lock().ok()?.clone())
+        Some(self.server.as_ref()?.try_state::<crate::Shared>()?.settings.locked().clone())
     }
 
     /// A command is coming: the model server gets its model ready (hear.rs).
@@ -872,7 +874,7 @@ impl Free {
         // The wake phrase said again was taken off the front: its words' too.
         let kept = text.split_whitespace().count();
         let sure = if sure.len() >= kept { sure[sure.len() - kept..].to_vec() } else { Vec::new() };
-        *SURE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = (!sure.is_empty()).then(|| (text.clone(), sure));
+        *SURE.locked() = (!sure.is_empty()).then(|| (text.clone(), sure));
         Some(if text.chars().any(char::is_alphanumeric) {
             Raw::Phrase { rule: Rule::Command, text, confidence: 1.0 }
         } else {
@@ -1158,7 +1160,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
             // A command is coming: the model that may be asked about it gets ready.
             if want == Listen::Command {
                 use tauri::Manager;
-                let settings = app.try_state::<crate::Shared>().and_then(|shared| shared.settings.lock().ok().map(|s| s.clone()));
+                let settings = app.try_state::<crate::Shared>().map(|shared| shared.settings.locked().clone());
                 if let Some(settings) = settings {
                     brain::warm(&settings);
                 }
