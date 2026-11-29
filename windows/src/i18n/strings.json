@@ -255,17 +255,6 @@
    "ru": "Anthropic API",
    "id": "API Anthropic"
   },
-  "Antigravity hooks": {
-   "zh-Hans": "Antigravity 钩子",
-   "hi": "Antigravity हुक",
-   "es": "Hooks de Antigravity",
-   "ar": "خطافات Antigravity",
-   "fr": "Hooks Antigravity",
-   "bn": "Antigravity হুক",
-   "pt-BR": "Hooks do Antigravity",
-   "ru": "Хуки Antigravity",
-   "id": "Hooks Antigravity"
-  },
   "Applies on next launch": {
    "zh-Hans": "下次启动时生效",
    "hi": "अगली बार लॉन्च पर लागू होगा",
@@ -530,17 +519,6 @@
    "ru": "Claude Code завершил",
    "id": "Claude Code selesai"
   },
-  "Claude Code hooks": {
-   "zh-Hans": "Claude Code 钩子",
-   "hi": "Claude Code हुक",
-   "es": "Hooks de Claude Code",
-   "ar": "خطافات Claude Code",
-   "fr": "Hooks Claude Code",
-   "bn": "Claude Code হুক",
-   "pt-BR": "Hooks do Claude Code",
-   "ru": "Хуки Claude Code",
-   "id": "Hooks Claude Code"
-  },
   "Claude Code is asking": {
    "zh-Hans": "Claude Code 正在询问",
    "hi": "Claude Code पूछ रहा है",
@@ -650,17 +628,6 @@
    "pt-BR": "Fechar island (se não fixado)",
    "ru": "Закрыть нотч (если не закреплён)",
    "id": "Tutup island (jika tidak disematkan)"
-  },
-  "Codex hooks": {
-   "zh-Hans": "Codex 钩子",
-   "hi": "Codex हुक",
-   "es": "Hooks de Codex",
-   "ar": "خطافات Codex",
-   "fr": "Hooks Codex",
-   "bn": "Codex হুক",
-   "pt-BR": "Hooks do Codex",
-   "ru": "Хуки Codex",
-   "id": "Hooks Codex"
   },
   "Color": {
    "zh-Hans": "颜色",
@@ -1124,17 +1091,6 @@
    "ru": "Из Open-Meteo для этого города, только когда спрашиваешь.",
    "id": "Dari Open-Meteo untuk kota ini, hanya saat kamu bertanya."
   },
-  "Gemini CLI hooks": {
-   "zh-Hans": "Gemini CLI 钩子",
-   "hi": "Gemini CLI हुक",
-   "es": "Hooks de Gemini CLI",
-   "ar": "خطافات Gemini CLI",
-   "fr": "Hooks Gemini CLI",
-   "bn": "Gemini CLI হুক",
-   "pt-BR": "Hooks do Gemini CLI",
-   "ru": "Хуки Gemini CLI",
-   "id": "Hooks Gemini CLI"
-  },
   "General": {
    "zh-Hans": "通用",
    "hi": "सामान्य",
@@ -1156,17 +1112,6 @@
    "pt-BR": "Baixar o Spotify",
    "ru": "Скачать Spotify",
    "id": "Dapatkan Spotify"
-  },
-  "GitHub Copilot CLI hooks": {
-   "zh-Hans": "GitHub Copilot CLI 钩子",
-   "hi": "GitHub Copilot CLI हुक",
-   "es": "Hooks de GitHub Copilot CLI",
-   "ar": "خطافات GitHub Copilot CLI",
-   "fr": "Hooks GitHub Copilot CLI",
-   "bn": "GitHub Copilot CLI হুক",
-   "pt-BR": "Hooks do GitHub Copilot CLI",
-   "ru": "Хуки GitHub Copilot CLI",
-   "id": "Hooks GitHub Copilot CLI"
   },
   "Give me a sec — back to work in three seconds.": {
    "zh-Hans": "给我一秒钟——三秒后恢复工作。",
@@ -1300,94 +1245,6 @@
    "ru": "Скрывать названия проектов в изображениях",
    "id": "Sembunyikan nama proyek di gambar yang dibagikan"
   },
-  "Hooks installed": {
-   "zh-Hans": "Hooks 已安装",
-   "hi": "Hooks स्थापित",
-   "es": "Hooks instalados",
-   "ar": "Hooks مثبتة",
-   "fr": "Hooks installés",
-   "bn": "Hooks ইনস্টল করা আছে",
-   "pt-BR": "Hooks instalados",
-   "ru": "Хуки установлены",
-   "id": "Hooks terpasang"
-  },
-  "Hooks installed — open Codex and run /hooks or open Hooks in app settings to approve them": {
-   "zh-Hans": "Hooks 已安装 — 打开 Codex 并运行 /hooks，或在应用设置中打开 Hooks 以信任它们",
-   "hi": "हुक इंस्टॉल हो गए — Codex खोलें और /hooks चलाएं या उन्हें विश्वसनीय बनाने के लिए ऐप की सेटिंग में Hooks खोलें",
-   "es": "Hooks instalados — abre Codex y ejecuta /hooks o abre Hooks en los ajustes de la app para confiar en ellos",
-   "ar": "الخطافات مثبَّتة — افتح Codex ونفِّذ /hooks أو افتح Hooks في إعدادات التطبيق للموافقة عليها",
-   "fr": "Hooks installés — ouvre Codex et lance /hooks ou ouvre Hooks dans les réglages de l'app pour les approuver",
-   "bn": "হুক ইনস্টল হয়েছে — Codex খুলুন এবং /hooks চালান বা অ্যাপের সেটিংসে Hooks খুলুন বিশ্বাস করতে",
-   "pt-BR": "Hooks instalados — abra o Codex e execute /hooks ou abra Hooks nas configurações do app para confiar neles",
-   "ru": "Хуки установлены — открой Codex и выполни /hooks или открой Hooks в настройках приложения, чтобы подтвердить",
-   "id": "Hooks terpasang — buka Codex dan jalankan /hooks atau buka Hooks di pengaturan aplikasi untuk mempercayainya"
-  },
-  "Hooks installed — restart Antigravity to activate them": {
-   "zh-Hans": "Hooks 已安装 — 重启 Antigravity 以激活",
-   "hi": "हुक इंस्टॉल हो गए — सक्रिय करने के लिए Antigravity रीस्टार्ट करें",
-   "es": "Hooks instalados — reinicia Antigravity para activarlos",
-   "ar": "الخطافات مثبَّتة — أعِد تشغيل Antigravity للتفعيل",
-   "fr": "Hooks installés — redémarre Antigravity pour les activer",
-   "bn": "হুক ইনস্টল হয়েছে — সক্রিয় করতে Antigravity রিস্টার্ট করুন",
-   "pt-BR": "Hooks instalados — reinicie o Antigravity para ativar",
-   "ru": "Хуки установлены — перезапусти Antigravity для активации",
-   "id": "Hooks terpasang — mulai ulang Antigravity untuk mengaktifkan"
-  },
-  "Hooks installed — restart Copilot CLI to activate them": {
-   "zh-Hans": "Hooks 已安装 — 重启 Copilot CLI 以激活",
-   "hi": "हुक इंस्टॉल हो गए — सक्रिय करने के लिए Copilot CLI रीस्टार्ट करें",
-   "es": "Hooks instalados — reinicia Copilot CLI para activarlos",
-   "ar": "الخطافات مثبَّتة — أعِد تشغيل Copilot CLI للتفعيل",
-   "fr": "Hooks installés — redémarre Copilot CLI pour les activer",
-   "bn": "হুক ইনস্টল হয়েছে — সক্রিয় করতে Copilot CLI রিস্টার্ট করুন",
-   "pt-BR": "Hooks instalados — reinicie o Copilot CLI para ativar",
-   "ru": "Хуки установлены — перезапусти Copilot CLI для активации",
-   "id": "Hooks terpasang — mulai ulang Copilot CLI untuk mengaktifkan"
-  },
-  "Hooks installed — restart Gemini CLI to activate them": {
-   "zh-Hans": "Hooks 已安装 — 重启 Gemini CLI 以激活",
-   "hi": "हुक इंस्टॉल हो गए — सक्रिय करने के लिए Gemini CLI रीस्टार्ट करें",
-   "es": "Hooks instalados — reinicia Gemini CLI para activarlos",
-   "ar": "الخطافات مثبَّتة — أعِد تشغيل Gemini CLI للتفعيل",
-   "fr": "Hooks installés — redémarre Gemini CLI pour les activer",
-   "bn": "হুক ইনস্টল হয়েছে — সক্রিয় করতে Gemini CLI রিস্টার্ট করুন",
-   "pt-BR": "Hooks instalados — reinicie o Gemini CLI para ativar",
-   "ru": "Хуки установлены — перезапусти Gemini CLI для активации",
-   "id": "Hooks terpasang — mulai ulang Gemini CLI untuk mengaktifkan"
-  },
-  "Hooks installed — restart Muse Code to activate them": {
-   "zh-Hans": "Hooks 已安装 — 重启 Muse Code 以激活",
-   "hi": "हुक इंस्टॉल हो गए — सक्रिय करने के लिए Muse Code रीस्टार्ट करें",
-   "es": "Hooks instalados — reinicia Muse Code para activarlos",
-   "ar": "الخطافات مثبَّتة — أعِد تشغيل Muse Code للتفعيل",
-   "fr": "Hooks installés — redémarre Muse Code pour les activer",
-   "bn": "হুক ইনস্টল হয়েছে — সক্রিয় করতে Muse Code রিস্টার্ট করুন",
-   "pt-BR": "Hooks instalados — reinicie o Muse Code para ativar",
-   "ru": "Хуки установлены — перезапусти Muse Code для активации",
-   "id": "Hooks terpasang — mulai ulang Muse Code untuk mengaktifkan"
-  },
-  "Hooks not installed": {
-   "zh-Hans": "Hooks 未安装",
-   "hi": "Hooks स्थापित नहीं",
-   "es": "Hooks no instalados",
-   "ar": "Hooks غير مثبتة",
-   "fr": "Hooks non installés",
-   "bn": "Hooks ইনস্টল নেই",
-   "pt-BR": "Hooks não instalados",
-   "ru": "Хуки не установлены",
-   "id": "Hooks belum terpasang"
-  },
-  "Hooks outdated — update them to answer Claude's questions from the notch": {
-   "zh-Hans": "Hooks 已过期 — 请更新以便从刘海处回答 Claude 的问题",
-   "hi": "हुक पुराने हैं — नॉच से Claude के सवालों का जवाब देने के लिए अपडेट करें",
-   "es": "Hooks desactualizados — actualízalos para responder las preguntas de Claude desde el notch",
-   "ar": "الخطافات قديمة — حدِّثها للإجابة على أسئلة Claude من الشريط العلوي",
-   "fr": "Hooks obsolètes — mets-les à jour pour répondre aux questions de Claude depuis l'encoche",
-   "bn": "হুক পুরনো — নচ থেকে Claude-এর প্রশ্নের উত্তর দিতে আপডেট করুন",
-   "pt-BR": "Hooks desatualizados — atualize-os para responder às perguntas do Claude pelo notch",
-   "ru": "Хуки устарели — обнови их, чтобы отвечать на вопросы Claude из ноча",
-   "id": "Hooks usang — perbarui untuk menjawab pertanyaan Claude dari notch"
-  },
   "Hotkey": {
    "zh-Hans": "快捷键",
    "hi": "हॉटकी",
@@ -1420,28 +1277,6 @@
    "pt-BR": "Instalar",
    "ru": "Установить",
    "id": "Pasang"
-  },
-  "Install Peika hooks in ~/.claude?": {
-   "zh-Hans": "是否将 Peika Hooks 安装到 ~/.claude？",
-   "hi": "~/.claude में Peika हुक इंस्टॉल करें?",
-   "es": "¿Instalar los hooks de Peika en ~/.claude?",
-   "ar": "هل تريد تثبيت خطافات Peika في ~/.claude؟",
-   "fr": "Installer les hooks Peika dans ~/.claude ?",
-   "bn": "~/.claude-এ Peika হুক ইনস্টল করবেন?",
-   "pt-BR": "Instalar os hooks do Peika em ~/.claude?",
-   "ru": "Установить хуки Peika в ~/.claude?",
-   "id": "Pasang hooks Peika di ~/.claude?"
-  },
-  "Install hooks": {
-   "zh-Hans": "安装 Hooks",
-   "hi": "हुक इंस्टॉल करें",
-   "es": "Instalar hooks",
-   "ar": "تثبيت الخطافات",
-   "fr": "Installer les hooks",
-   "bn": "হুক ইনস্টল করুন",
-   "pt-BR": "Instalar hooks",
-   "ru": "Установить хуки",
-   "id": "Pasang hooks"
   },
   "Install plugin": {
    "zh-Hans": "安装插件",
@@ -1816,17 +1651,6 @@
    "pt-BR": "Mover o Peika para a Dynamic Island do meu iPhone quando meu Mac estiver bloqueado",
    "ru": "Переносить Peika на Dynamic Island моего iPhone, когда Mac заблокирован",
    "id": "Pindahkan Peika ke Dynamic Island iPhone saya saat Mac terkunci"
-  },
-  "Muse Code hooks": {
-   "zh-Hans": "Muse Code 钩子",
-   "hi": "Muse Code हुक",
-   "es": "Hooks de Muse Code",
-   "ar": "خطافات Muse Code",
-   "fr": "Hooks Muse Code",
-   "bn": "Muse Code হুক",
-   "pt-BR": "Hooks do Muse Code",
-   "ru": "Хуки Muse Code",
-   "id": "Hooks Muse Code"
   },
   "Mute / unmute sounds": {
    "zh-Hans": "静音/取消静音",
@@ -3511,17 +3335,6 @@
    "ru": "Неизвестно",
    "id": "Tidak diketahui"
   },
-  "Update hooks": {
-   "zh-Hans": "更新 Hooks",
-   "hi": "हुक अपडेट करें",
-   "es": "Actualizar hooks",
-   "ar": "تحديث الخطافات",
-   "fr": "Mettre à jour les hooks",
-   "bn": "হুক আপডেট করুন",
-   "pt-BR": "Atualizar hooks",
-   "ru": "Обновить хуки",
-   "id": "Perbarui hooks"
-  },
   "Uploading {name}": {
    "zh-Hans": "正在上传 {name}",
    "hi": "{name} अपलोड हो रहा है",
@@ -3808,17 +3621,6 @@
    "ru": "Записывает",
    "id": "Menulis"
   },
-  "Writes:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (backup created first)": {
-   "zh-Hans": "将写入：\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json（先创建备份）",
-   "hi": "लिखेगा:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (पहले बैकअप बनाया जाएगा)",
-   "es": "Escribirá:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (se crea una copia de seguridad primero)",
-   "ar": "سيكتب:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (يُنشئ نسخة احتياطية أولاً)",
-   "fr": "Écrira :\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (sauvegarde créée d'abord)",
-   "bn": "লিখবে:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (আগে ব্যাকআপ তৈরি হবে)",
-   "pt-BR": "Vai escrever:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (backup criado antes)",
-   "ru": "Запишет:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (резервная копия создаётся сначала)",
-   "id": "Akan menulis:\n• ~/.claude/peika/nb-hook\n• ~/.claude/settings.json (backup dibuat terlebih dahulu)"
-  },
   "You speak": {
    "zh-Hans": "你说的语言",
    "hi": "आप बोलते हैं",
@@ -4017,17 +3819,6 @@
    "ru": "{0} добавлено",
    "id": "{0} ditambahkan"
   },
-  "{0} added — hooks not installed": {
-   "zh-Hans": "已添加 {0} — 钩子未安装",
-   "hi": "{0} जोड़ा — hooks इंस्टॉल नहीं",
-   "es": "{0} añadido — hooks no instalados",
-   "ar": "تمت إضافة {0} — الخطافات غير مثبّتة",
-   "fr": "{0} ajouté — hooks non installés",
-   "bn": "{0} যোগ হয়েছে — হুকস ইনস্টল নেই",
-   "pt-BR": "{0} adicionado — hooks não instalados",
-   "ru": "{0} добавлено — хуки не установлены",
-   "id": "{0} ditambahkan — hooks tidak terpasang"
-  },
   "{0} custom": {
    "zh-Hans": "{0} 个自定义",
    "hi": "{0} कस्टम",
@@ -4149,50 +3940,6 @@
    "ru": "✓ Плагин Amp удалён.",
    "id": "✓ Plugin Amp dihapus."
   },
-  "✓ Antigravity hooks installed in ~/.gemini/config/hooks.json": {
-   "zh-Hans": "✓ Antigravity Hooks 已安装至 ~/.gemini/config/hooks.json",
-   "hi": "✓ ~/.gemini/config/hooks.json में Antigravity हुक इंस्टॉल हुए",
-   "es": "✓ Hooks de Antigravity instalados en ~/.gemini/config/hooks.json",
-   "ar": "✓ خطافات Antigravity مثبَّتة في ~/.gemini/config/hooks.json",
-   "fr": "✓ Hooks Antigravity installés dans ~/.gemini/config/hooks.json",
-   "bn": "✓ ~/.gemini/config/hooks.json-এ Antigravity হুক ইনস্টল হয়েছে",
-   "pt-BR": "✓ Hooks do Antigravity instalados em ~/.gemini/config/hooks.json",
-   "ru": "✓ Хуки Antigravity установлены в ~/.gemini/config/hooks.json",
-   "id": "✓ Hooks Antigravity terpasang di ~/.gemini/config/hooks.json"
-  },
-  "✓ Antigravity hooks removed.": {
-   "zh-Hans": "✓ Antigravity Hooks 已移除。",
-   "hi": "✓ Antigravity हुक हटा दिए गए।",
-   "es": "✓ Hooks de Antigravity eliminados.",
-   "ar": "✓ تمت إزالة خطافات Antigravity.",
-   "fr": "✓ Hooks Antigravity supprimés.",
-   "bn": "✓ Antigravity হুক সরানো হয়েছে।",
-   "pt-BR": "✓ Hooks do Antigravity removidos.",
-   "ru": "✓ Хуки Antigravity удалены.",
-   "id": "✓ Hooks Antigravity dihapus."
-  },
-  "✓ Codex hooks installed — run /hooks in Codex or open Hooks in app settings to approve them.": {
-   "zh-Hans": "✓ Codex Hooks 已安装 — 在 Codex 中运行 /hooks，或在应用设置中打开 Hooks 以信任它们。",
-   "hi": "✓ Codex हुक इंस्टॉल हो गए — Codex में /hooks चलाएं या उन्हें विश्वसनीय बनाने के लिए ऐप की सेटिंग में Hooks खोलें।",
-   "es": "✓ Hooks de Codex instalados — ejecuta /hooks en Codex o abre Hooks en los ajustes de la app para confiar en ellos.",
-   "ar": "✓ خطافات Codex مثبَّتة — نفِّذ /hooks في Codex أو افتح Hooks في إعدادات التطبيق للموافقة عليها.",
-   "fr": "✓ Hooks Codex installés — lance /hooks dans Codex ou ouvre Hooks dans les réglages de l'app pour les approuver.",
-   "bn": "✓ Codex হুক ইনস্টল হয়েছে — Codex-এ /hooks চালান বা সেগুলো বিশ্বাস করতে অ্যাপের সেটিংসে Hooks খুলুন।",
-   "pt-BR": "✓ Hooks do Codex instalados — execute /hooks no Codex ou abra Hooks nas configurações do app para confiar neles.",
-   "ru": "✓ Хуки Codex установлены — выполни /hooks в Codex или открой Hooks в настройках приложения, чтобы подтвердить.",
-   "id": "✓ Hooks Codex terpasang — jalankan /hooks di Codex atau buka Hooks di pengaturan aplikasi untuk mempercayainya."
-  },
-  "✓ Codex hooks removed.": {
-   "zh-Hans": "✓ Codex Hooks 已移除。",
-   "hi": "✓ Codex हुक हटा दिए गए।",
-   "es": "✓ Hooks de Codex eliminados.",
-   "ar": "✓ تمت إزالة خطافات Codex.",
-   "fr": "✓ Hooks Codex supprimés.",
-   "bn": "✓ Codex হুক সরানো হয়েছে।",
-   "pt-BR": "✓ Hooks do Codex removidos.",
-   "ru": "✓ Хуки Codex удалены.",
-   "id": "✓ Hooks Codex dihapus."
-  },
   "✓ Connected · {count} models": {
    "zh-Hans": {
     "one": "✓ 已连接 · {count} 个模型",
@@ -4235,50 +3982,6 @@
     "other": "✓ Connected · {count} models"
    }
   },
-  "✓ Copilot CLI hooks installed in ~/.copilot/hooks/peika.json": {
-   "zh-Hans": "✓ Copilot CLI Hooks 已安装至 ~/.copilot/hooks/peika.json",
-   "hi": "✓ ~/.copilot/hooks/peika.json में Copilot CLI हुक इंस्टॉल हुए",
-   "es": "✓ Hooks de Copilot CLI instalados en ~/.copilot/hooks/peika.json",
-   "ar": "✓ خطافات Copilot CLI مثبَّتة في ~/.copilot/hooks/peika.json",
-   "fr": "✓ Hooks Copilot CLI installés dans ~/.copilot/hooks/peika.json",
-   "bn": "✓ ~/.copilot/hooks/peika.json-এ Copilot CLI হুক ইনস্টল হয়েছে",
-   "pt-BR": "✓ Hooks do Copilot CLI instalados em ~/.copilot/hooks/peika.json",
-   "ru": "✓ Хуки Copilot CLI установлены в ~/.copilot/hooks/peika.json",
-   "id": "✓ Hooks Copilot CLI terpasang di ~/.copilot/hooks/peika.json"
-  },
-  "✓ Copilot CLI hooks removed.": {
-   "zh-Hans": "✓ Copilot CLI Hooks 已移除。",
-   "hi": "✓ Copilot CLI हुक हटा दिए गए।",
-   "es": "✓ Hooks de Copilot CLI eliminados.",
-   "ar": "✓ تمت إزالة خطافات Copilot CLI.",
-   "fr": "✓ Hooks Copilot CLI supprimés.",
-   "bn": "✓ Copilot CLI হুক সরানো হয়েছে।",
-   "pt-BR": "✓ Hooks do Copilot CLI removidos.",
-   "ru": "✓ Хуки Copilot CLI удалены.",
-   "id": "✓ Hooks Copilot CLI dihapus."
-  },
-  "✓ Gemini CLI hooks installed in ~/.gemini/settings.json": {
-   "zh-Hans": "✓ Gemini CLI Hooks 已安装至 ~/.gemini/settings.json",
-   "hi": "✓ ~/.gemini/settings.json में Gemini CLI हुक इंस्टॉल हुए",
-   "es": "✓ Hooks de Gemini CLI instalados en ~/.gemini/settings.json",
-   "ar": "✓ خطافات Gemini CLI مثبَّتة في ~/.gemini/settings.json",
-   "fr": "✓ Hooks Gemini CLI installés dans ~/.gemini/settings.json",
-   "bn": "✓ ~/.gemini/settings.json-এ Gemini CLI হুক ইনস্টল হয়েছে",
-   "pt-BR": "✓ Hooks do Gemini CLI instalados em ~/.gemini/settings.json",
-   "ru": "✓ Хуки Gemini CLI установлены в ~/.gemini/settings.json",
-   "id": "✓ Hooks Gemini CLI terpasang di ~/.gemini/settings.json"
-  },
-  "✓ Gemini CLI hooks removed.": {
-   "zh-Hans": "✓ Gemini CLI Hooks 已移除。",
-   "hi": "✓ Gemini CLI हुक हटा दिए गए।",
-   "es": "✓ Hooks de Gemini CLI eliminados.",
-   "ar": "✓ تمت إزالة خطافات Gemini CLI.",
-   "fr": "✓ Hooks Gemini CLI supprimés.",
-   "bn": "✓ Gemini CLI হুক সরানো হয়েছে।",
-   "pt-BR": "✓ Hooks do Gemini CLI removidos.",
-   "ru": "✓ Хуки Gemini CLI удалены.",
-   "id": "✓ Hooks Gemini CLI dihapus."
-  },
   "✓ Google key saved.": {
    "zh-Hans": "✓ Google 密钥已保存。",
    "hi": "✓ Google कुंजी सहेजी गई।",
@@ -4312,39 +4015,6 @@
    "ru": "✓ Плагин Hermes установлен в ~/.hermes/plugins/peika/",
    "id": "✓ Plugin Hermes terpasang di ~/.hermes/plugins/peika/"
   },
-  "✓ Hooks installed in ~/.claude/settings.json": {
-   "zh-Hans": "✓ Hooks 已安装至 ~/.claude/settings.json",
-   "hi": "✓ ~/.claude/settings.json में हुक इंस्टॉल हुए",
-   "es": "✓ Hooks instalados en ~/.claude/settings.json",
-   "ar": "✓ الخطافات مثبَّتة في ~/.claude/settings.json",
-   "fr": "✓ Hooks installés dans ~/.claude/settings.json",
-   "bn": "✓ ~/.claude/settings.json-এ হুক ইনস্টল হয়েছে",
-   "pt-BR": "✓ Hooks instalados em ~/.claude/settings.json",
-   "ru": "✓ Хуки установлены в ~/.claude/settings.json",
-   "id": "✓ Hooks terpasang di ~/.claude/settings.json"
-  },
-  "✓ Hooks installed — restart VS Code to activate them.": {
-   "zh-Hans": "✓ Hooks 已安装 — 重启 VS Code 以激活。",
-   "hi": "✓ हुक इंस्टॉल हो गए — सक्रिय करने के लिए VS Code रीस्टार्ट करें।",
-   "es": "✓ Hooks instalados — reinicia VS Code para activarlos.",
-   "ar": "✓ الخطافات مثبَّتة — أعِد تشغيل VS Code للتفعيل.",
-   "fr": "✓ Hooks installés — redémarre VS Code pour les activer.",
-   "bn": "✓ হুক ইনস্টল হয়েছে — সক্রিয় করতে VS Code রিস্টার্ট করুন।",
-   "pt-BR": "✓ Hooks instalados — reinicie o VS Code para ativar.",
-   "ru": "✓ Хуки установлены — перезапусти VS Code для активации.",
-   "id": "✓ Hooks terpasang — mulai ulang VS Code untuk mengaktifkan."
-  },
-  "✓ Hooks removed.": {
-   "zh-Hans": "✓ Hooks 已移除。",
-   "hi": "✓ हुक हटा दिए गए।",
-   "es": "✓ Hooks eliminados.",
-   "ar": "✓ تمت إزالة الخطافات.",
-   "fr": "✓ Hooks supprimés.",
-   "bn": "✓ হুক সরানো হয়েছে।",
-   "pt-BR": "✓ Hooks removidos.",
-   "ru": "✓ Хуки удалены.",
-   "id": "✓ Hooks dihapus."
-  },
   "✓ Integration keys saved.": {
    "zh-Hans": "✓ 集成密钥已保存。",
    "hi": "✓ इंटीग्रेशन कीज़ सेव हो गई।",
@@ -4366,28 +4036,6 @@
    "pt-BR": "✓ Chave salva.",
    "ru": "✓ Ключ сохранён.",
    "id": "✓ Kunci tersimpan."
-  },
-  "✓ Muse Code hooks installed in ~/.config/muse/settings.json": {
-   "zh-Hans": "✓ Muse Code Hooks 已安装至 ~/.config/muse/settings.json",
-   "hi": "✓ ~/.config/muse/settings.json में Muse Code हुक इंस्टॉल हुए",
-   "es": "✓ Hooks de Muse Code instalados en ~/.config/muse/settings.json",
-   "ar": "✓ خطافات Muse Code مثبَّتة في ~/.config/muse/settings.json",
-   "fr": "✓ Hooks Muse Code installés dans ~/.config/muse/settings.json",
-   "bn": "✓ ~/.config/muse/settings.json-এ Muse Code হুক ইনস্টল হয়েছে",
-   "pt-BR": "✓ Hooks do Muse Code instalados em ~/.config/muse/settings.json",
-   "ru": "✓ Хуки Muse Code установлены в ~/.config/muse/settings.json",
-   "id": "✓ Hooks Muse Code terpasang di ~/.config/muse/settings.json"
-  },
-  "✓ Muse Code hooks removed.": {
-   "zh-Hans": "✓ Muse Code Hooks 已移除。",
-   "hi": "✓ Muse Code हुक हटा दिए गए।",
-   "es": "✓ Hooks de Muse Code eliminados.",
-   "ar": "✓ تمت إزالة خطافات Muse Code.",
-   "fr": "✓ Hooks Muse Code supprimés.",
-   "bn": "✓ Muse Code হুক সরানো হয়েছে।",
-   "pt-BR": "✓ Hooks do Muse Code removidos.",
-   "ru": "✓ Хуки Muse Code удалены.",
-   "id": "✓ Hooks Muse Code dihapus."
   },
   "✓ OpenAI key saved.": {
    "zh-Hans": "✓ OpenAI 密钥已保存。",
