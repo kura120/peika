@@ -81,7 +81,7 @@ mod hear;
 pub mod mcp;
 #[cfg(windows)]
 mod sapi;
-mod speak;
+pub mod speak;
 // Nothing uses the fingerprints yet: the measurement only.
 #[allow(dead_code)]
 mod speaker;
@@ -357,9 +357,9 @@ fn hush(length: Duration) {
 
 /// The island has something for Peika to say. Said only when speaking is on
 /// in Settings and the voice is installed.
-pub fn say(app: &AppHandle, pref: &VoicePref, text: &str) {
+pub fn say(pref: &VoicePref, text: &str) {
     if pref.enabled && pref.speak {
-        speak::say(app, text, speak::voice_named(&pref.speaker));
+        speak::say(text, speak::voice_named(&pref.speaker));
     }
 }
 

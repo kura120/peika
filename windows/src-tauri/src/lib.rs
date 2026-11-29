@@ -574,9 +574,9 @@ async fn chat_models(shared: State<'_, Shared>, provider: String) -> Result<Vec<
 
 /// Peika says this out loud, when speaking is on in Settings → Voice.
 #[tauri::command]
-fn voice_say(app: AppHandle, shared: State<Shared>, text: String) {
+fn voice_say(shared: State<Shared>, text: String) {
     let pref = shared.settings.locked().voice.clone();
-    voice::say(&app, &pref, &text);
+    voice::say(&pref, &text);
 }
 
 /// What a spoken sentence means, asked of the model server chosen for voice:
@@ -1092,6 +1092,7 @@ pub fn run() {
             let parts = vec![
                 pipe::part(),
                 voice::part(),
+                voice::speak::part(),
                 flow::part(),
                 island::part(),
                 desktop::part(),
