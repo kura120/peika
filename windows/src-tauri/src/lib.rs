@@ -1092,6 +1092,7 @@ pub fn run() {
             let parts = vec![
                 pipe::part(),
                 voice::part(),
+                flow::part(),
             ];
             supervisor::start(&handle, parts);
             // The Peika window and the capture overlay are made when first

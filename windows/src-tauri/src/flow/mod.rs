@@ -8,7 +8,9 @@
 // - style.rs: how the words are written in the app in front, pure.
 // - pill.rs: the small window that shows it listening.
 // - this file: the controller that joins them to the speech service
-//   (speech/dictate.rs), and the commands the pill calls.
+//   (speech/dictate.rs), and the commands the pill calls. The controller and
+//   the hook's thread are one part of the supervisor (supervisor.rs): they end
+//   together and start again together.
 //
 // The rules:
 // - Off by default. The hook is installed, and the pill made, only while Flow
@@ -73,8 +75,9 @@ use serde::Deserialize;
 use tauri::{AppHandle, Listener, Manager};
 
 use crate::lock::MutexExt;
-use crate::settings::{FlowPref, Settings};
+use crate::settings::Settings;
 use crate::speech::{dictate, engine};
+use crate::supervisor::{self, How, NotStarted, Part, Point, Reason, Run};
 use logic::{Action, FlowKey, KeyLogic};
 
 /// What the keyboard hook reports.
@@ -87,6 +90,8 @@ pub enum KeyEvent {
     Escape,
     /// Some other key, while a dictation is under way.
     Other,
+    /// The hook is gone.
+    Lost,
 }
 
 /// How long a key is held before the pill comes up: a right-hand Ctrl+C is not
@@ -109,82 +114,202 @@ enum Msg {
 struct Running {
     tx: Sender<Msg>,
     /// Ends the hook's thread when dropped.
-    _listener: os::KeyListener,
-    said: tauri::EventId,
+    listener: Option<os::KeyListener>,
+    said: Option<Said>,
 }
 
-static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
-/// Flow could not start with the settings as they are: not tried again at
-/// every save, only after it was switched off and on.
-static GAVE_UP: Mutex<bool> = Mutex::new(false);
+/// The app's `dictation` events, listened to until dropped. How to stop is
+/// inside (the app itself is not, or the tests of `Shared` would need one).
+struct Said(Option<Box<dyn FnOnce() + Send>>);
+
+impl Drop for Said {
+    fn drop(&mut self) {
+        if let Some(unlisten) = self.0.take() {
+            unlisten();
+        }
+    }
+}
+
+struct Shared {
+    /// The key, when Flow is on in Settings.
+    want: Option<FlowKey>,
+    /// Bumped on every start and stop: a run from an older one ends.
+    generation: u64,
+    running: Option<Running>,
+    /// Flow could not be kept running: not tried again at every save, only
+    /// after it was switched off and on.
+    gave_up: bool,
+    /// What Windows said when it last refused the keyboard hook.
+    refused: Option<String>,
+}
+
+impl Shared {
+    const fn new() -> Self {
+        Self { want: None, generation: 0, running: None, gave_up: false, refused: None }
+    }
+
+    /// A run from here on, and what it is told by.
+    fn begin(&mut self) -> (u64, mpsc::Receiver<Msg>) {
+        self.let_go();
+        let (tx, rx) = mpsc::channel();
+        self.running = Some(Running { tx, listener: None, said: None });
+        (self.generation, rx)
+    }
+
+    /// The run there is, if any, is told to stop, and its hook is gone when
+    /// this returns (the hook's thread never takes this lock).
+    fn let_go(&mut self) {
+        self.generation += 1;
+        if let Some(running) = self.running.take() {
+            let _ = running.tx.send(Msg::Stop);
+        }
+    }
+
+    fn give_up(&mut self) {
+        self.let_go();
+        self.gave_up = true;
+    }
+
+    fn off(&mut self) {
+        self.let_go();
+        self.want = None;
+        self.gave_up = false;
+        self.refused = None;
+    }
+}
+
+static SHARED: Mutex<Shared> = Mutex::new(Shared::new());
+/// Held by the controller for as long as it lives: one that starts waits for
+/// the last one to be over.
+static ONLY: Mutex<()> = Mutex::new(());
 
 fn is_on() -> bool {
-    RUNNING.locked().is_some()
+    SHARED.locked().running.is_some()
 }
 
 /// At launch and after every save of the settings: Flow on or off, and the key.
 pub fn sync(app: &AppHandle, settings: &Settings) {
     let flow = &settings.flow;
-    let want = flow.enabled && cfg!(windows);
-    let mut running = RUNNING.locked();
-    match (want, running.is_some()) {
-        (true, false) => {
-            if *GAVE_UP.locked() {
-                return;
-            }
-            match start(app, flow) {
-                Ok(started) => {
-                    *running = Some(started);
-                    drop(running);
-                    crate::log::line("flow: on");
-                    // The pill's window, off this handler (see pill.rs).
-                    let app = app.clone();
-                    tauri::async_runtime::spawn(async move {
-                        pill::ensure(&app);
-                        // Switched off while it was being made.
-                        if !is_on() {
-                            pill::destroy(&app);
-                        }
-                    });
-                }
-                Err(why) => {
-                    *GAVE_UP.locked() = true;
-                    crate::log::line(format!("flow: could not start: {why}"));
-                    crate::toast::warn(
-                        app,
-                        crate::i18n::t("Flow could not start"),
-                        Some(crate::i18n::tf("Windows refused the keyboard hook: {why}", &[("why", &why)])),
-                    );
-                }
+    let want = (flow.enabled && cfg!(windows)).then(|| FlowKey::from_setting(&flow.key));
+    let mut s = SHARED.locked();
+    match (want, s.want) {
+        (Some(key), _) => {
+            s.want = Some(key);
+            os::set_key(key);
+            if !s.gave_up {
+                supervisor::want(supervisor::FLOW, true);
             }
         }
-        (true, true) => os::set_key(FlowKey::from_setting(&flow.key)),
-        (false, true) => {
-            let stopped = running.take();
-            drop(running);
-            if let Some(stopped) = stopped {
-                stop(app, stopped);
-            }
+        (None, Some(_)) => {
+            // Before it is told to stop: its end is then no failure.
+            supervisor::want(supervisor::FLOW, false);
+            s.off();
+            drop(s);
+            pill::destroy(app);
             crate::log::line("flow: off");
         }
-        (false, false) => {
-            *GAVE_UP.locked() = false;
-        }
+        (None, None) => {}
     }
 }
 
-fn start(app: &AppHandle, flow: &FlowPref) -> Result<Running, String> {
-    let (tx, rx) = mpsc::channel::<Msg>();
-    let keys = tx.clone();
-    let listener = os::listen(
-        FlowKey::from_setting(&flow.key),
-        Box::new(move |event, at| {
-            let _ = keys.send(Msg::Key(event, at));
-        }),
-    )?;
+/// Flow, as the supervisor knows it.
+pub fn part() -> Part<AppHandle> {
+    Part { name: supervisor::FLOW, start, release, failed }
+}
+
+fn start(app: &AppHandle, run: Run) -> Result<(), NotStarted> {
+    let (generation, rx) = {
+        let mut s = SHARED.locked();
+        // Switched off since the supervisor took it up: `sync` says so to both
+        // under this lock.
+        if s.want.is_none() || !run.current() {
+            return Ok(());
+        }
+        s.begin()
+    };
+    let app = app.clone();
+    run.thread(move || work(app, generation, &rx))
+}
+
+/// Flow died: the hook is taken away, what the speech service says is listened
+/// to no more, and the pill goes. The dictation it had started was cancelled as
+/// its thread ended (`Ours`).
+fn release(app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+    SHARED.locked().let_go();
+    pill::destroy(app);
+    down
+}
+
+fn failed(app: &AppHandle, why: Reason) {
+    let refused = {
+        let mut s = SHARED.locked();
+        // Switched off meanwhile, and maybe on again.
+        if !matches!(supervisor::state(supervisor::FLOW), supervisor::State::Failed(_)) {
+            return;
+        }
+        s.give_up();
+        s.refused.take().filter(|_| why == Reason::NotStarted)
+    };
+    if let Some(why) = refused {
+        crate::toast::warn(
+            app,
+            crate::i18n::t("Flow could not start"),
+            Some(crate::i18n::tf("Windows refused the keyboard hook: {why}", &[("why", &why)])),
+        );
+    }
+}
+
+/// The controller's thread.
+fn work(app: AppHandle, generation: u64, rx: &mpsc::Receiver<Msg>) -> How {
+    supervisor::trip(supervisor::FLOW, Point::Start);
+    let _only = ONLY.locked();
+    match listen(&app, generation) {
+        Listens::Yes => {}
+        Listens::Replaced => return How::Stopped,
+        Listens::Refused => return How::NotStarted,
+    }
+    crate::log::line("flow: on");
+    // The pill's window, off this thread (see pill.rs).
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        pill::ensure(&handle);
+        // Switched off while it was being made.
+        if !is_on() {
+            pill::destroy(&handle);
+        }
+    });
+    Controller::new(app).run(rx)
+}
+
+enum Listens {
+    Yes,
+    /// Switched off, or replaced, since it was started.
+    Replaced,
+    /// Windows refused the keyboard hook.
+    Refused,
+}
+
+/// The keyboard hook, and what the speech service says. They are `Running`'s,
+/// under its lock: no two hooks are ever installed, and none outlives its run.
+fn listen(app: &AppHandle, generation: u64) -> Listens {
+    let mut s = SHARED.locked();
+    let (Some(key), true) = (s.want, s.generation == generation) else { return Listens::Replaced };
+    let Some(running) = s.running.as_mut() else { return Listens::Replaced };
+    let keys = running.tx.clone();
+    let sink = Box::new(move |event, at| {
+        let _ = keys.send(Msg::Key(event, at));
+    });
+    match os::listen(key, sink) {
+        Ok(listener) => running.listener = Some(listener),
+        Err(why) => {
+            crate::log::line(format!("flow: could not start: {why}"));
+            s.refused = Some(why);
+            return Listens::Refused;
+        }
+    }
     // What the speech service says, for the id this controller started.
-    let heard = tx.clone();
-    let said = app.listen("dictation", move |event| {
+    let heard = running.tx.clone();
+    let id = app.listen("dictation", move |event| {
         #[derive(Deserialize)]
         struct Heard {
             id: u64,
@@ -198,25 +323,13 @@ fn start(app: &AppHandle, flow: &FlowPref) -> Result<Running, String> {
             let _ = heard.send(Msg::Said { id: h.id, phase: h.phase, text: h.text });
         }
     });
-    let handle = app.clone();
-    let spawned = std::thread::Builder::new().name("peika-flow".into()).spawn(move || Controller::new(handle).run(rx));
-    if let Err(err) = spawned {
-        app.unlisten(said);
-        return Err(err.to_string());
-    }
-    Ok(Running { tx, _listener: listener, said })
-}
-
-fn stop(app: &AppHandle, running: Running) {
-    app.unlisten(running.said);
-    let _ = running.tx.send(Msg::Stop);
-    // Dropping `running` ends the hook's thread.
-    drop(running);
-    pill::destroy(app);
+    let app = app.clone();
+    running.said = Some(Said(Some(Box::new(move || app.unlisten(id)))));
+    Listens::Yes
 }
 
 fn send(msg: Msg) {
-    if let Some(running) = RUNNING.locked().as_ref() {
+    if let Some(running) = SHARED.locked().running.as_ref() {
         let _ = running.tx.send(msg);
     }
 }
@@ -233,21 +346,43 @@ struct Session {
     started: Instant,
 }
 
-struct Controller {
-    app: AppHandle,
-    origin: Instant,
-    logic: KeyLogic,
+/// The dictations the controller started. They go with it however it ends, a
+/// panic included: cancelled, which closes the microphone.
+struct Ours {
     /// Listening.
     session: Option<Session>,
     /// Let go, waiting for the words to be written down.
     finishing: Option<Session>,
+    cancel: fn(u64),
+}
+
+impl Ours {
+    fn new(cancel: fn(u64)) -> Self {
+        Self { session: None, finishing: None, cancel }
+    }
+}
+
+impl Drop for Ours {
+    fn drop(&mut self) {
+        let Self { session, finishing, cancel } = self;
+        for ours in [session.take(), finishing.take()].into_iter().flatten() {
+            cancel(ours.id);
+        }
+    }
+}
+
+struct Controller {
+    app: AppHandle,
+    origin: Instant,
+    logic: KeyLogic,
+    ours: Ours,
     /// When the pill is due to come up.
     pill_at: Option<Instant>,
 }
 
 impl Controller {
     fn new(app: AppHandle) -> Self {
-        Self { app, origin: Instant::now(), logic: KeyLogic::default(), session: None, finishing: None, pill_at: None }
+        Self { app, origin: Instant::now(), logic: KeyLogic::default(), ours: Ours::new(dictate::cancel), pill_at: None }
     }
 
     fn seconds(&self, at: Instant) -> f64 {
@@ -264,31 +399,33 @@ impl Controller {
         }
     }
 
-    fn run(mut self, rx: mpsc::Receiver<Msg>) {
+    fn run(mut self, rx: &mpsc::Receiver<Msg>) -> How {
         loop {
             let msg = match self.next_deadline() {
                 None => match rx.recv() {
                     Ok(m) => Some(m),
-                    Err(_) => break,
+                    Err(_) => return How::Returned,
                 },
                 Some(at) => match rx.recv_timeout(at.saturating_duration_since(Instant::now())) {
                     Ok(m) => Some(m),
                     Err(RecvTimeoutError::Timeout) => None,
-                    Err(RecvTimeoutError::Disconnected) => break,
+                    Err(RecvTimeoutError::Disconnected) => return How::Returned,
                 },
             };
             match msg {
-                Some(Msg::Stop) => break,
-                Some(m) => self.handle(m),
+                // Nothing is left listening or waiting (`Ours`); the hook, and
+                // with it whether a dictation is under way, is gone already.
+                Some(Msg::Stop) => return How::Stopped,
+                Some(Msg::Key(KeyEvent::Lost, _)) => return How::Returned,
+                Some(m) => {
+                    self.handle(m);
+                    // After it: by the first key, the microphone is open.
+                    supervisor::trip(supervisor::FLOW, Point::Work);
+                }
                 None => self.on_timer(),
             }
             os::set_active(self.logic.is_active());
         }
-        // Switched off: nothing is left listening or waiting.
-        if let Some(s) = self.session.take().or(self.finishing.take()) {
-            dictate::cancel(s.id);
-        }
-        os::set_active(false);
     }
 
     fn handle(&mut self, msg: Msg) {
@@ -303,7 +440,7 @@ impl Controller {
                 self.said(id, &phase, text);
                 Action::None
             }
-            Msg::Stop => Action::None,
+            Msg::Key(KeyEvent::Lost, _) | Msg::Stop => Action::None,
         };
         self.act(action);
     }
@@ -314,7 +451,7 @@ impl Controller {
         self.act(action);
         if self.pill_at.is_some_and(|at| now >= at) {
             self.pill_at = None;
-            if let Some(s) = self.session {
+            if let Some(s) = self.ours.session {
                 pill::show(&self.app, "listening", s.id);
             }
         }
@@ -330,15 +467,15 @@ impl Controller {
             }
             Action::Lock => {
                 self.pill_at = None;
-                if let Some(s) = self.session {
+                if let Some(s) = self.ours.session {
                     pill::show(&self.app, "locked", s.id);
                 }
             }
             Action::Finish => {
                 self.pill_at = None;
-                if let Some(s) = self.session.take() {
+                if let Some(s) = self.ours.session.take() {
+                    self.ours.finishing = Some(s);
                     dictate::finish(s.id);
-                    self.finishing = Some(s);
                     pill::show(&self.app, "working", s.id);
                 }
             }
@@ -351,7 +488,7 @@ impl Controller {
         let front = os::front_window();
         match begin_dictation(&self.app) {
             Ok(id) => {
-                self.session = Some(Session { id, front, started: Instant::now() });
+                self.ours.session = Some(Session { id, front, started: Instant::now() });
                 self.pill_at = Some(Instant::now() + PILL_DELAY);
             }
             Err(why) => {
@@ -363,7 +500,7 @@ impl Controller {
 
     fn cancel(&mut self) {
         self.pill_at = None;
-        if let Some(s) = self.session.take() {
+        if let Some(s) = self.ours.session.take() {
             dictate::cancel(s.id);
             pill::hide(&self.app);
         }
@@ -381,8 +518,8 @@ impl Controller {
 
     /// The speech service finished something.
     fn said(&mut self, id: u64, phase: &str, text: String) {
-        let listening = self.session.is_some_and(|s| s.id == id);
-        let finishing = self.finishing.is_some_and(|s| s.id == id);
+        let listening = self.ours.session.is_some_and(|s| s.id == id);
+        let finishing = self.ours.finishing.is_some_and(|s| s.id == id);
         if !listening && !finishing {
             // Not ours: the chat's microphone, or a dictation already cancelled.
             return;
@@ -392,24 +529,24 @@ impl Controller {
                 // Past the longest a dictation may last, the service ends it.
                 let session = if listening {
                     self.logic.reset();
-                    self.session.take()
+                    self.ours.session.take()
                 } else {
-                    self.finishing.take()
+                    self.ours.finishing.take()
                 };
                 let Some(session) = session else { return };
                 let app = self.app.clone();
                 std::thread::spawn(move || deliver(&app, session, &text));
             }
             "failed" => {
-                self.session = None;
-                self.finishing = None;
+                self.ours.session = None;
+                self.ours.finishing = None;
                 self.pill_at = None;
                 self.logic.reset();
                 self.tell_failed(&text);
             }
             "cancelled" => {
-                self.session = None;
-                self.finishing = None;
+                self.ours.session = None;
+                self.ours.finishing = None;
                 self.pill_at = None;
                 self.logic.reset();
                 pill::hide(&self.app);
@@ -491,4 +628,91 @@ pub fn flow_pill_finish() {
 #[tauri::command]
 pub fn flow_pill_cancel() {
     send(Msg::PillCancel);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn session(id: u64) -> Session {
+        Session { id, front: None, started: Instant::now() }
+    }
+
+    #[test]
+    fn let_go_of_flow_is_ready_for_a_new_start() {
+        let mut s = Shared::new();
+        s.want = Some(FlowKey::RightCtrl);
+        let (first, rx) = s.begin();
+        let (listens, unlistened) = mpsc::channel::<()>();
+        let said = Said(Some(Box::new(move || listens.send(()).unwrap())));
+        s.running.as_mut().expect("a run").said = Some(said);
+        s.let_go();
+        assert_eq!(unlistened.try_recv(), Ok(()));
+        // Told to stop, and nothing holds its channel any more.
+        assert!(matches!(rx.recv(), Ok(Msg::Stop)) && rx.recv().is_err());
+        assert!(s.running.is_none() && s.generation != first);
+        // Still on in Settings, and not given up: it starts again, as another run.
+        assert!(s.want.is_some() && !s.gave_up);
+        let (second, _rx) = s.begin();
+        assert!(second != first && s.running.is_some());
+    }
+
+    #[test]
+    fn a_new_start_lets_go_of_the_run_before() {
+        let mut s = Shared::new();
+        let (_, old) = s.begin();
+        let (_, _new) = s.begin();
+        assert!(matches!(old.recv(), Ok(Msg::Stop)));
+    }
+
+    #[test]
+    fn given_up_it_is_off_until_it_is_switched_off() {
+        let mut s = Shared::new();
+        s.want = Some(FlowKey::RightAlt);
+        s.refused = Some("no".into());
+        let (_, rx) = s.begin();
+        s.give_up();
+        assert!(s.running.is_none() && s.gave_up);
+        assert!(matches!(rx.recv(), Ok(Msg::Stop)));
+        s.off();
+        assert!(s.want.is_none() && s.running.is_none() && s.refused.is_none() && !s.gave_up);
+    }
+
+    static CANCELLED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+
+    #[test]
+    fn the_dictations_of_a_controller_that_panics_are_cancelled() {
+        let note = |id| CANCELLED.locked().push(id);
+        let died = std::thread::spawn(move || {
+            let mut ours = Ours::new(note);
+            ours.session = Some(session(901));
+            ours.finishing = Some(session(900));
+            panic!("in the controller");
+        });
+        assert!(died.join().is_err());
+        assert_eq!(*CANCELLED.locked(), [901, 900]);
+        // Over already: there is nothing to cancel.
+        let mut ours = Ours::new(note);
+        ours.session = Some(session(902));
+        ours.session = None;
+        drop(ours);
+        assert_eq!(CANCELLED.locked().len(), 2);
+    }
+
+    /// A real keyboard hook for a moment, three times over. Not part of the
+    /// suite: `cargo test -p peika --lib flow::tests -- --ignored`.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "installs a keyboard hook"]
+    fn the_hook_is_gone_when_its_listener_is_dropped_and_comes_back() {
+        for _ in 0..3 {
+            let (tx, rx) = mpsc::channel();
+            let began = Instant::now();
+            let listener = os::listen(FlowKey::RightCtrl, Box::new(move |event, _| tx.send(event).unwrap_or_default())).expect("the hook");
+            drop(listener);
+            assert!(began.elapsed() < Duration::from_secs(1));
+            // The hook's last word, and then its sink is gone.
+            assert_eq!(rx.iter().last(), Some(KeyEvent::Lost));
+        }
+    }
 }
