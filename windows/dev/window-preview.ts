@@ -54,7 +54,12 @@ function createPreviewHost(): PreviewHost {
         failure = null;
         return { ok: false, reason };
       }
-      if (ask.type === "set-permission" || ask.type === "set-driver") return { ok: true, waitingForClick: true };
+      if (ask.type === "set-permission" || ask.type === "set-driver") {
+        // `?ask=pending` never answers and `?ask=failed` refuses, so those states can be looked at.
+        if (params.get("ask") === "pending") return new Promise<AskResult>(() => {});
+        if (params.get("ask") === "failed") return { ok: false, reason: "Peika could not do that." };
+        return { ok: true, waitingForClick: true };
+      }
       return { ok: true };
     },
     addModel: (model) => change({ models: [...state.models, model] }),
@@ -70,7 +75,8 @@ function createPreviewHost(): PreviewHost {
   };
 }
 
-const size = /^(\d{3,4})x(\d{3,4})$/.exec(new URLSearchParams(location.search).get("size") ?? "") ?? [];
+const params = new URLSearchParams(location.search);
+const size = /^(\d{3,4})x(\d{3,4})$/.exec(params.get("size") ?? "") ?? [];
 const WIDTH = Number(size[1] ?? 760);
 const HEIGHT = Number(size[2] ?? 560);
 const FIRST = new URLSearchParams(location.search).get("page") ?? undefined;
@@ -98,6 +104,13 @@ function panel(theme: "light" | "dark"): HTMLElement {
         host.addModel({ id: `m-new-${added}`, name: `New model ${added}`, color: MODEL_COLORS[added % MODEL_COLORS.length]!, job: "Added from this page" });
       },
     }),
+    button("Simulate the user's click", {
+      onClick: () => {
+        const order = ["allow", "ask", "never"] as const;
+        const now = host.snapshot().permissions.find((p) => p.modelId === "m-chat" && p.group === "type-and-click")?.level;
+        host.setPermission({ modelId: "m-chat", group: "type-and-click", level: order[(order.indexOf(now ?? "never") + 1) % 3]! });
+      },
+    }),
     button("Fail the next ask", { onClick: () => host.failNextAsk("Peika could not do that.") }),
   );
 
@@ -106,6 +119,9 @@ function panel(theme: "light" | "dark"): HTMLElement {
   frame.style.width = `${WIDTH}px`;
   frame.style.height = `${HEIGHT}px`;
   mountWindow(frame, host, { page: FIRST });
+  // `?click=Never` presses that level on the first row that has it, to show what follows a click.
+  const click = params.get("click");
+  if (click) [...frame.querySelectorAll<HTMLElement>(".pk-win-seg-btn")].find((b) => b.textContent === click)?.click();
 
   const note = document.createElement("p");
   note.className = "note";

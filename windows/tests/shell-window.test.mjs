@@ -171,8 +171,8 @@ test("dispose leaves the root empty and nothing alive; choosing a page then disp
   }
 });
 
-test("the registry starts with Models", () => {
-  assert.deepEqual(PAGES.map((p) => p.id), ["models"]);
+test("the registry lists Models, then Permissions", () => {
+  assert.deepEqual(PAGES.map((p) => p.id), ["models", "permissions"]);
 });
 
 test("Models: a row per model with the name and the job as text", () => {
@@ -215,6 +215,142 @@ test("Models: a change to models redraws, a change to sessions does not", () => 
   host.change({ models: [] });
   assert.equal(withClass(root, "pk-win-row").length, 0);
   assert.ok(root.textContent.includes("No models yet."));
+  win.dispose();
+});
+
+// ---- Permissions ----
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const rows = (root) => withClass(root, "pk-win-perm");
+const radios = (row) => row.find("button");
+const checked = (row) => radios(row).filter((b) => b.getAttribute("aria-checked") === "true").map((b) => b.textContent);
+const noteOf = (row) => withClass(row, "pk-win-perm-note").map((n) => n.textContent);
+
+/** A host whose set-permission answers with `reply`. */
+function permHost(reply) {
+  const host = makeHost();
+  host.ask = (ask) => {
+    host.asks.push(ask);
+    return typeof reply === "function" ? reply(ask) : Promise.resolve(reply);
+  };
+  return host;
+}
+function openPermissions(host) {
+  const root = makeRoot();
+  const win = mountWindow(root, host, { page: "permissions" });
+  return { root, win };
+}
+
+test("Permissions: eight rows for the two sample models, three levels selected, the rest with the hint", () => {
+  const { root, win } = openPermissions(makeHost());
+  assert.equal(withClass(root, "pk-win-block-title").length, 2);
+  assert.equal(rows(root).length, 8);
+  assert.deepEqual(withClass(root, "pk-win-perm-label").slice(0, 4).map((n) => n.textContent), ["See the screen", "Type and click", "Read memory", "Your folders"]);
+  assert.deepEqual(rows(root).map((r) => checked(r)), [["Ask"], [], [], ["Never"], ["Allow"], [], [], []]);
+  assert.equal(rows(root).filter((r) => noteOf(r).includes("Asks the first time.")).length, 5);
+  assert.deepEqual(rows(root)[0].find("div")[0].getAttribute("role"), "radiogroup");
+  assert.ok(root.textContent.includes("Always your click: sending, approving an agent's request, paying and deleting for good are never Allow."));
+  win.dispose();
+});
+
+test("Permissions: a click asks once, changes nothing by itself, and waits for the snapshot", async () => {
+  const host = permHost({ ok: true, waitingForClick: true });
+  const { root, win } = openPermissions(host);
+  const [, , read] = rows(root);
+  radios(read)[2].fire("click");
+  assert.ok(radios(rows(root)[2]).every((b) => b.disabled), "disabled while pending");
+  await settle();
+  assert.deepEqual(host.asks, [{ type: "set-permission", modelId: "m-chat", group: "read-memory", level: "never" }]);
+  assert.deepEqual(checked(rows(root)[2]), []);
+  assert.deepEqual(noteOf(rows(root)[2]), ["Waiting for your click in Peika's window."]);
+  assert.ok(radios(rows(root)[2]).every((b) => !b.disabled));
+  host.change({ permissions: [...host.snapshot().permissions, { modelId: "m-chat", group: "read-memory", level: "never" }] });
+  assert.deepEqual(checked(rows(root)[2]), ["Never"]);
+  assert.deepEqual(noteOf(rows(root)[2]), []);
+  win.dispose();
+});
+
+test("Permissions: the waiting note has one 60-second timer, which the window owns", async () => {
+  const leaks = watchLeaks();
+  const realSet = globalThis.setTimeout;
+  try {
+    const wanted = [];
+    const host = permHost({ ok: true, waitingForClick: true });
+    const { root, win } = openPermissions(host);
+    const set = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms, ...rest) => { wanted.push([fn, ms]); return set(fn, ms, ...rest); };
+    radios(rows(root)[1])[0].fire("click");
+    await new Promise((resolve) => realSet(resolve, 0));
+    globalThis.setTimeout = set;
+    assert.equal(leaks.counts().timers, 1);
+    assert.ok(wanted.some(([, ms]) => ms === 60_000));
+    win.dispose();
+    leaks.assertNone("permissions");
+  } finally {
+    leaks.clear();
+    leaks.restore();
+  }
+});
+
+test("Permissions: disposing while a note waits leaves no timer", async () => {
+  const leaks = watchLeaks();
+  try {
+    const host = permHost({ ok: true, waitingForClick: true });
+    const { root, win } = openPermissions(host);
+    radios(rows(root)[1])[0].fire("click");
+    await settle();
+    assert.equal(leaks.counts().timers, 1);
+    win.dispose();
+    leaks.assertNone("permissions waiting");
+  } finally {
+    leaks.clear();
+    leaks.restore();
+  }
+});
+
+test("Permissions: a refusal shows its reason; an answer that comes after dispose is ignored", async () => {
+  const host = permHost({ ok: false, reason: "x" });
+  const { root, win } = openPermissions(host);
+  radios(rows(root)[0])[0].fire("click");
+  await settle();
+  assert.deepEqual(noteOf(rows(root)[0]), ["x"]);
+  assert.deepEqual(checked(rows(root)[0]), ["Ask"]);
+
+  let release;
+  const late = permHost(() => new Promise((resolve) => (release = resolve)));
+  const second = openPermissions(late);
+  radios(rows(second.root)[0])[0].fire("click");
+  second.win.dispose();
+  release({ ok: true, waitingForClick: true });
+  await settle();
+  assert.equal(second.root.childNodes.length, 0);
+  win.dispose();
+});
+
+test("Permissions: a snapshot with no rows, or none for a model, does not throw", () => {
+  const host = makeHost();
+  host.change({ permissions: [] });
+  const { root, win } = openPermissions(host);
+  assert.deepEqual(rows(root).map((r) => checked(r)), Array(8).fill([]));
+  host.change({ models: [...host.snapshot().models, { id: "m-new", name: "New", color: "#fff", job: "j" }] });
+  assert.equal(rows(root).length, 12);
+  host.change({ permissions: [{ modelId: "gone", group: "see-screen", level: "allow" }] });
+  assert.deepEqual(rows(root).map((r) => checked(r)), Array(12).fill([]));
+  host.change({ models: [] });
+  assert.ok(root.textContent.includes("No models yet."));
+  win.dispose();
+});
+
+test("Permissions: no control exists for the always-your-click actions, and names are text", () => {
+  const host = makeHost();
+  const evil = "<img src=x onerror=alert(1)>";
+  host.change({ models: [{ id: "m-x", name: evil, color: "#fff", job: "" }] });
+  const { root, win } = openPermissions(host);
+  assert.deepEqual(withClass(root, "pk-win-block-title").map((n) => n.textContent), [evil]);
+  assert.equal(root.find("img").length, 0);
+  const labels = withClass(root, "pk-win-perm-label").map((n) => n.textContent.toLowerCase());
+  for (const word of ["send", "approv", "pay", "delet"]) assert.ok(!labels.some((l) => l.includes(word)), word);
+  assert.equal(rows(root).length, 4);
   win.dispose();
 });
 
