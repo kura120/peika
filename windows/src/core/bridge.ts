@@ -527,6 +527,8 @@ export interface CapabilityCallEvent {
   id: string;
   name: string;
   arguments: Record<string, unknown>;
+  /** Who asked: set by Peika, read only. The old island ignores it. */
+  caller?: { readonly kind: "model" | "driver" | "shell"; readonly id: string };
 }
 
 /** One web search result (src-tauri/src/web_search.rs): text only, the address http(s). */
