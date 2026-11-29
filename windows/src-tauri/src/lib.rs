@@ -364,6 +364,7 @@ fn open_file_in_vscode(path: String) -> bool {
 
 #[tauri::command]
 fn quit_app(app: AppHandle) {
+    supervisor::closing();
     app.exit(0);
 }
 
@@ -1120,7 +1121,8 @@ pub fn run() {
 
             log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
             hooks::ensure_hook_exe(&handle);
-            pipe::start(handle.clone());
+            supervisor::start(&handle, vec![pipe::part()]);
+            pipe::start();
             integrations::start(handle.clone());
             spotify::sync(&handle, &loaded.active_integrations);
             voice::sync(&handle, &loaded);
