@@ -10,7 +10,7 @@ import type { FlowEntry, FlowPillState, FlowStats } from "./flow";
 import type { Settings } from "./state";
 import type { RecapHistory, RecapPrefs } from "../recap/summary";
 import type { SpotifyState } from "./spotify";
-import type { SessionRow } from "../contract/index";
+import type { RequestInfo, SessionRow } from "../contract/index";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -208,6 +208,8 @@ export const Bridge = {
 
   /** The running sessions, as the kernel has them. */
   kernelSessions: () => call<KernelSessions>("kernel_sessions"),
+  /** The requests that wait for the user, as the kernel has them. */
+  kernelRequests: () => call<KernelRequests>("kernel_requests"),
 
   // ── Chat, files, secrets ──────────────────────────────────────────────────
   /** One chat turn. The API key and any file bytes never leave Rust. */
@@ -613,11 +615,26 @@ export interface KernelSessions {
   readonly sessions: readonly SessionRow[];
 }
 
+/**
+ * The kernel's queue of requests (src-tauri/src/kernel/requests_host.rs), read
+ * only. When the island or a theme is shown, read it with
+ * `Bridge.kernelRequests()` and then follow the event `kernel-requests`, which
+ * also comes while the island is collapsed; ignore an event whose `revision` is
+ * not above the last one seen. It says that a request exists and one line about
+ * it, and nothing that answers it.
+ */
+export interface KernelRequests {
+  readonly version: number;
+  readonly revision: number;
+  readonly requests: readonly RequestInfo[];
+}
+
 export type BridgeEvent =
   | { name: "cursor"; payload: { x: number; y: number } }
   | { name: "tray"; payload: string }
   | { name: "hook"; payload: Record<string, unknown> }
   | { name: "kernel-sessions"; payload: KernelSessions }
+  | { name: "kernel-requests"; payload: KernelRequests }
   | { name: "screen-changed"; payload: null };
 
 /** The `dictation` event: `level` is how loud (0…1), `text` the words so far, or why it failed. */

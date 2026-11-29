@@ -1,0 +1,396 @@
+// The permission requests that wait for the user, oldest first: the rules, and
+// nothing else.
+//
+// This file is pure and must stay so: no window, no task, no file and no clock.
+// How long a request lives is its connection's business.
+// tests/kernel-requests.test.mjs reads it.
+//
+// It mirrors what pipe.rs and the island decide, and decides nothing. Nothing
+// of content is kept: no tool name, command, path, question or tool input.
+
+use super::sessions::{Changed, Key, MAX_WAITING};
+
+/// Held, listed or not. So the sessions that wait always fit in the table's list.
+pub const MAX_REQUESTS: usize = MAX_WAITING;
+const MAX_ID: usize = 40;
+
+const COMMANDS: [&str; 5] = ["Bash", "PowerShell", "run_command", "run_shell_command", "shell"];
+const EDITS: [&str; 7] = ["Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch", "write_file", "replace"];
+const QUESTION: &str = "AskUserQuestion";
+
+/// The relay's id of a request, as pipe.rs made it. A theme is never told it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RequestId(String);
+
+impl RequestId {
+    /// 1 to 40 characters, each `a-z`, `0-9`, `-` or `_`.
+    pub fn new(id: &str) -> Option<RequestId> {
+        let allowed = |c: u8| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'-' | b'_');
+        let short = !id.is_empty() && id.len() <= MAX_ID;
+        (short && id.bytes().all(allowed)).then(|| RequestId(id.to_string()))
+    }
+}
+
+/// What a request asks for, as much of it as is kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Command,
+    Edit,
+    Question,
+    Other,
+}
+
+impl Kind {
+    /// A name that is not known, however long, is `Other`.
+    pub fn of_tool(tool: &str) -> Kind {
+        if COMMANDS.contains(&tool) {
+            Kind::Command
+        } else if EDITS.contains(&tool) {
+            Kind::Edit
+        } else if tool == QUESTION {
+            Kind::Question
+        } else {
+            Kind::Other
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Arrival {
+    id: RequestId,
+    key: Key,
+    kind: Kind,
+}
+
+impl Arrival {
+    pub fn new(id: RequestId, key: Key, kind: Kind) -> Arrival {
+        Arrival { id, key, kind }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Event {
+    Arrived(Arrival),
+    /// The island has it: a human can act on it.
+    Acked(RequestId),
+    /// Its connection ended, however it did.
+    Left(RequestId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Phase {
+    Unacked,
+    Listed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request {
+    id: RequestId,
+    /// The number a theme is told instead of the id.
+    public: u64,
+    key: Key,
+    kind: Kind,
+    phase: Phase,
+}
+
+impl Request {
+    /// `r-<n>`. No command that answers takes it.
+    pub fn public_id(&self) -> String {
+        format!("r-{}", self.public)
+    }
+
+    pub fn key(&self) -> &Key {
+        &self.key
+    }
+
+    pub fn kind(&self) -> Kind {
+        self.kind
+    }
+
+    fn is_listed(&self) -> bool {
+        match self.phase {
+            Phase::Unacked => false,
+            Phase::Listed => true,
+        }
+    }
+}
+
+/// `Changed` here means the list a theme sees.
+#[derive(Debug, Default)]
+pub struct Queue {
+    /// In the order they arrived.
+    held: Vec<Request>,
+    revision: u64,
+    arrivals: u64,
+}
+
+impl Queue {
+    /// Those the island has taken, the oldest arrival first.
+    pub fn listed(&self) -> impl Iterator<Item = &Request> {
+        self.held.iter().filter(|request| request.is_listed())
+    }
+
+    /// The sessions of the list, each once, in its order.
+    pub fn waiting_sessions(&self) -> Vec<Key> {
+        let mut keys: Vec<Key> = Vec::new();
+        for request in self.listed() {
+            if !keys.contains(&request.key) {
+                keys.push(request.key.clone());
+            }
+        }
+        keys
+    }
+
+    /// Rises by one on each change of the list.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// How many are held, listed or not.
+    pub fn held(&self) -> usize {
+        self.held.len()
+    }
+
+    pub fn apply(&mut self, event: Event) -> Changed {
+        let changed = match event {
+            Event::Arrived(arrival) => self.arrived(arrival),
+            Event::Acked(id) => self.acked(&id),
+            Event::Left(id) => self.left(&id),
+        };
+        match changed {
+            Changed::Yes => self.revision = self.revision.saturating_add(1),
+            Changed::No => (),
+        }
+        changed
+    }
+
+    /// In a full queue the newest is not held; of two with one id the first wins.
+    fn arrived(&mut self, arrival: Arrival) -> Changed {
+        let Arrival { id, key, kind } = arrival;
+        if self.held.len() < MAX_REQUESTS && self.held.iter().all(|request| request.id != id) {
+            self.arrivals = self.arrivals.saturating_add(1);
+            self.held.push(Request { id, public: self.arrivals, key, kind, phase: Phase::Unacked });
+        }
+        Changed::No
+    }
+
+    fn acked(&mut self, id: &RequestId) -> Changed {
+        let Some(request) = self.held.iter_mut().find(|request| request.id == *id) else { return Changed::No };
+        match request.phase {
+            Phase::Unacked => {
+                request.phase = Phase::Listed;
+                Changed::Yes
+            }
+            Phase::Listed => Changed::No,
+        }
+    }
+
+    fn left(&mut self, id: &RequestId) -> Changed {
+        let mut changed = Changed::No;
+        self.held.retain(|request| {
+            let stays = request.id != *id;
+            if !stays && request.is_listed() {
+                changed = Changed::Yes;
+            }
+            stays
+        });
+        changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::sessions::{Agent, SessionId};
+    use super::*;
+
+    fn id(n: usize) -> Option<RequestId> {
+        RequestId::new(&format!("1-{n}"))
+    }
+
+    /// The request `n` of that session arrives.
+    fn arrive(queue: &mut Queue, n: usize, session: &str) -> Option<Changed> {
+        arrive_as(queue, n, session, Kind::Command)
+    }
+
+    fn arrive_as(queue: &mut Queue, n: usize, session: &str, kind: Kind) -> Option<Changed> {
+        let key = Key::new(Agent::ClaudeCode, SessionId::new(session)?);
+        Some(queue.apply(Event::Arrived(Arrival::new(id(n)?, key, kind))))
+    }
+
+    fn ack(queue: &mut Queue, n: usize) -> Option<Changed> {
+        Some(queue.apply(Event::Acked(id(n)?)))
+    }
+
+    fn leave(queue: &mut Queue, n: usize) -> Option<Changed> {
+        Some(queue.apply(Event::Left(id(n)?)))
+    }
+
+    const YES: Option<Changed> = Some(Changed::Yes);
+    const NO: Option<Changed> = Some(Changed::No);
+
+    /// The list, by public id.
+    fn list(queue: &Queue) -> Vec<String> {
+        queue.listed().map(Request::public_id).collect()
+    }
+
+    /// Held, listed and revision.
+    fn counts(queue: &Queue) -> (usize, usize, u64) {
+        (queue.held(), queue.listed().count(), queue.revision())
+    }
+
+    fn first(queue: &Queue) -> Option<(String, Kind, String)> {
+        queue.listed().next().map(|request| (request.key().id(), request.kind(), request.public_id()))
+    }
+
+    #[test]
+    fn a_request_is_listed_once_the_island_has_it() {
+        let mut queue = Queue::default();
+        assert_eq!(arrive(&mut queue, 1, "s"), NO);
+        assert_eq!(counts(&queue), (1, 0, 0));
+        assert_eq!(ack(&mut queue, 1), YES);
+        assert_eq!(counts(&queue), (1, 1, 1));
+        assert_eq!(ack(&mut queue, 1), NO);
+        assert_eq!(counts(&queue), (1, 1, 1));
+    }
+
+    #[test]
+    fn what_is_said_of_an_unknown_request_is_nothing() {
+        let mut queue = Queue::default();
+        assert_eq!((ack(&mut queue, 1), leave(&mut queue, 1)), (NO, NO));
+        assert_eq!(counts(&queue), (0, 0, 0));
+        assert_eq!(arrive(&mut queue, 2, "s"), NO);
+        assert_eq!(ack(&mut queue, 2), YES);
+        assert_eq!((ack(&mut queue, 1), leave(&mut queue, 1)), (NO, NO));
+        assert_eq!(counts(&queue), (1, 1, 1));
+    }
+
+    #[test]
+    fn a_request_leaves_from_either_phase() {
+        let mut queue = Queue::default();
+        assert_eq!(arrive(&mut queue, 1, "s"), NO);
+        assert_eq!(leave(&mut queue, 1), NO);
+        assert_eq!(counts(&queue), (0, 0, 0));
+        assert_eq!(ack(&mut queue, 1), NO, "an ack that comes too late");
+
+        assert_eq!(arrive(&mut queue, 2, "s"), NO);
+        assert_eq!(ack(&mut queue, 2), YES);
+        assert_eq!(leave(&mut queue, 2), YES);
+        assert_eq!(counts(&queue), (0, 0, 2));
+        assert_eq!(leave(&mut queue, 2), NO);
+        assert_eq!(counts(&queue), (0, 0, 2));
+    }
+
+    #[test]
+    fn of_two_with_one_id_the_first_wins() {
+        let mut queue = Queue::default();
+        assert_eq!(arrive(&mut queue, 1, "s"), NO);
+        assert_eq!(arrive_as(&mut queue, 1, "t", Kind::Edit), NO);
+        assert_eq!(ack(&mut queue, 1), YES);
+        assert_eq!(arrive_as(&mut queue, 1, "t", Kind::Edit), NO);
+        assert_eq!(counts(&queue), (1, 1, 1));
+        assert_eq!(first(&queue), Some(("claude-code:s".into(), Kind::Command, "r-1".into())));
+
+        assert_eq!(leave(&mut queue, 1), YES);
+        assert_eq!(arrive_as(&mut queue, 1, "t", Kind::Edit), NO);
+        assert_eq!(ack(&mut queue, 1), YES);
+        assert_eq!(first(&queue), Some(("claude-code:t".into(), Kind::Edit, "r-2".into())));
+    }
+
+    #[test]
+    fn the_order_is_the_arrival_order() {
+        let mut queue = Queue::default();
+        for n in 1..=5 {
+            assert_eq!(arrive(&mut queue, n, "s"), NO);
+        }
+        for n in [4, 1, 5, 3, 2] {
+            assert_eq!(ack(&mut queue, n), YES);
+        }
+        assert_eq!(list(&queue), ["r-1", "r-2", "r-3", "r-4", "r-5"]);
+        assert_eq!(leave(&mut queue, 1), YES);
+        assert_eq!(list(&queue), ["r-2", "r-3", "r-4", "r-5"]);
+        assert_eq!(leave(&mut queue, 5), YES);
+        assert_eq!(list(&queue), ["r-2", "r-3", "r-4"]);
+        assert_eq!(leave(&mut queue, 3), YES);
+        assert_eq!(list(&queue), ["r-2", "r-4"]);
+        assert_eq!(arrive(&mut queue, 6, "s"), NO);
+        assert_eq!(ack(&mut queue, 6), YES);
+        assert_eq!(list(&queue), ["r-2", "r-4", "r-6"], "a number is never used again");
+        assert_eq!(queue.revision(), 9);
+    }
+
+    #[test]
+    fn a_full_queue_does_not_hold_the_newest() {
+        let mut queue = Queue::default();
+        for n in 1..=MAX_REQUESTS {
+            assert_eq!(arrive(&mut queue, n, "s"), NO);
+            assert_eq!(ack(&mut queue, n), YES);
+        }
+        let before = (list(&queue), queue.revision());
+        assert_eq!(before.0.len(), 16);
+        assert_eq!(arrive(&mut queue, 17, "s"), NO);
+        assert_eq!((ack(&mut queue, 17), leave(&mut queue, 17)), (NO, NO));
+        assert_eq!((list(&queue), queue.revision()), before);
+        assert_eq!(queue.held(), 16);
+
+        assert_eq!(leave(&mut queue, 3), YES);
+        assert_eq!(arrive(&mut queue, 18, "s"), NO);
+        assert_eq!(ack(&mut queue, 18), YES);
+        assert_eq!(queue.held(), 16);
+        assert_eq!(list(&queue).last().map(String::as_str), Some("r-17"));
+    }
+
+    #[test]
+    fn a_request_id_is_short_and_plain() {
+        for bad in ["", "a b", "A", "1-A", "a:b", "é"] {
+            assert_eq!(RequestId::new(bad), None, "{bad}");
+        }
+        assert_eq!(RequestId::new(&"a".repeat(41)), None);
+        assert!(RequestId::new(&"a".repeat(40)).is_some());
+        assert!(RequestId::new("abcdefghijklmnopqrstuvwxyz0123456789-_").is_some());
+    }
+
+    #[test]
+    fn a_tool_is_one_of_four_kinds() {
+        for name in ["Bash", "PowerShell", "run_command", "run_shell_command", "shell"] {
+            assert_eq!(Kind::of_tool(name), Kind::Command, "{name}");
+        }
+        for name in ["Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch", "write_file", "replace"] {
+            assert_eq!(Kind::of_tool(name), Kind::Edit, "{name}");
+        }
+        assert_eq!(Kind::of_tool("AskUserQuestion"), Kind::Question);
+        let long = "x".repeat(41);
+        for name in ["bash", "POWERSHELL", "edit", "askuserquestion", "", "Ba sh", "Bash ", "Read", long.as_str()] {
+            assert_eq!(Kind::of_tool(name), Kind::Other, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_session_waits_while_one_of_its_requests_does() {
+        let waiting = |queue: &Queue| queue.waiting_sessions().iter().map(Key::id).collect::<Vec<_>>();
+        let mut queue = Queue::default();
+        assert!(waiting(&queue).is_empty());
+        assert_eq!(arrive(&mut queue, 1, "s"), NO);
+        assert!(waiting(&queue).is_empty(), "not listed yet");
+        assert_eq!(ack(&mut queue, 1), YES);
+        assert_eq!(waiting(&queue), ["claude-code:s"]);
+        assert_eq!((arrive(&mut queue, 2, "s"), ack(&mut queue, 2)), (NO, YES));
+        assert_eq!(waiting(&queue), ["claude-code:s"]);
+        assert_eq!((arrive(&mut queue, 3, "t"), ack(&mut queue, 3)), (NO, YES));
+        assert_eq!(waiting(&queue), ["claude-code:s", "claude-code:t"]);
+        assert_eq!(leave(&mut queue, 1), YES);
+        assert_eq!(waiting(&queue), ["claude-code:s", "claude-code:t"]);
+        assert_eq!(leave(&mut queue, 2), YES);
+        assert_eq!(waiting(&queue), ["claude-code:t"]);
+        assert_eq!(leave(&mut queue, 3), YES);
+        assert!(waiting(&queue).is_empty());
+    }
+
+    #[test]
+    fn a_request_holds_its_ids_its_session_and_its_kind() {
+        let mut queue = Queue::default();
+        assert_eq!(arrive_as(&mut queue, 1, "s", Kind::of_tool("MARKER")), NO);
+        let held = format!("{queue:?}");
+        assert!(held.contains("1-1") && held.contains("Other"));
+        assert!(!held.contains("MARKER"), "{held}");
+    }
+}

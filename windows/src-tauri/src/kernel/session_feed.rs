@@ -6,6 +6,7 @@
 
 use serde_json::Value;
 
+use super::requests::Kind;
 use super::sessions::{Agent, Detail, Heard, SessionId, Title, What};
 
 pub fn heard(payload: &Value) -> Option<Heard> {
@@ -31,6 +32,14 @@ pub fn heard(payload: &Value) -> Option<Heard> {
         text(payload, "cwd").and_then(Title::of_folder),
         what,
     ))
+}
+
+/// What a `PermissionRequest` is, as the queue of requests takes it; nothing when
+/// it does not say which session it is from.
+pub fn asking(payload: &Value) -> Option<(Agent, SessionId, Kind)> {
+    let session = text(payload, "session_id").and_then(SessionId::new)?;
+    let kind = text(payload, "tool_name").map_or(Kind::Other, Kind::of_tool);
+    Some((Agent::of(text(payload, "peika_agent")), session, kind))
 }
 
 /// A rate limit changes nothing; a question waits for the user.
@@ -143,6 +152,57 @@ mod tests {
         });
         assert_eq!(heard(&payload), claude(What::ToolBegan(None)));
         assert_eq!(heard(&json!({ "hook_event_name": "Notification", "message": ["?"] })), claude(What::Noted));
+    }
+
+    #[test]
+    fn a_request_is_its_agent_its_session_and_its_kind() {
+        let session = || SessionId::new("s");
+        assert!(session().is_some());
+        for (tool, kind) in [
+            (json!("Bash"), Kind::Command),
+            (json!("Edit"), Kind::Edit),
+            (json!("AskUserQuestion"), Kind::Question),
+            (json!("Read"), Kind::Other),
+            (json!(["Bash"]), Kind::Other),
+        ] {
+            let payload = json!({ "session_id": "s", "tool_name": tool });
+            assert_eq!(asking(&payload), session().map(|session| (Agent::ClaudeCode, session, kind)), "{tool}");
+        }
+        let without = asking(&json!({ "session_id": "s" }));
+        assert_eq!(without, session().map(|session| (Agent::ClaudeCode, session, Kind::Other)));
+
+        let of = |tag: Value| asking(&json!({ "session_id": "s", "peika_agent": tag })).map(|(agent, ..)| agent);
+        assert_eq!(of(json!("codex")), Some(Agent::of(Some("codex"))));
+        assert_ne!(of(json!("codex")), Some(Agent::ClaudeCode));
+        for bad in [json!("Codex"), json!("a".repeat(25)), json!("claude"), json!("claude-code"), json!(7)] {
+            assert_eq!(of(bad.clone()), Some(Agent::ClaudeCode), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_request_of_no_session_is_nothing() {
+        for session in [json!(null), json!(3), json!("unknown"), json!(""), json!("x".repeat(129))] {
+            assert_eq!(asking(&json!({ "session_id": session, "tool_name": "Bash" })), None, "{session}");
+        }
+        assert_eq!(asking(&json!({ "tool_name": "Bash" })), None);
+        assert_eq!(asking(&json!(null)), None);
+    }
+
+    #[test]
+    fn nothing_of_a_request_is_left() {
+        let long = |mark: &str| format!("{}{mark}", "x".repeat(50_000));
+        let payload = json!({
+            "hook_event_name": "PermissionRequest",
+            "session_id": "s",
+            "tool_name": "MARKER-tool",
+            "cwd": "/MARKER-folder",
+            "prompt": long("MARKER-prompt"),
+            "tool_input": { "command": long("MARKER-input") },
+            "permission_suggestions": [long("MARKER-suggestion")],
+        });
+        let left = format!("{:?}", asking(&payload));
+        assert!(left.contains("Other"));
+        assert!(!left.contains("MARKER"), "{left}");
     }
 
     #[test]

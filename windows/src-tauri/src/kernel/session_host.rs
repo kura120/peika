@@ -18,18 +18,18 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use super::caller::{Caller, Kind};
 use super::session_feed;
-use super::sessions::{Changed, Heard, Millis, Row, State, Table};
+use super::sessions::{Changed, Heard, Key, Millis, Row, State, Table};
 use crate::island::WINDOW_LABEL;
 use crate::lock::MutexExt;
 
 const EVENT: &str = "kernel-sessions";
 /// `CONTRACT_VERSION` (src/contract/version.ts).
-const CONTRACT_VERSION: u32 = 1;
+pub(super) const CONTRACT_VERSION: u32 = 1;
 /// How long changes are gathered before they are sent.
 const FLUSH_AFTER: Duration = Duration::from_millis(100);
 /// The wake is never set further ahead, whatever the clock says.
 const LONGEST_WAKE: Duration = Duration::from_secs(12 * 60 * 60);
-const NOT_A_SHELL: &str = "not a shell";
+pub(super) const NOT_A_SHELL: &str = "not a shell";
 
 /// The agents Peika knows: id, name, colour (src/island/agents.ts).
 const AGENTS: [(&str, &str, &str); 11] = [
@@ -59,9 +59,9 @@ pub struct SessionRow {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
-struct AgentInfo {
+pub(super) struct AgentInfo {
     id: String,
-    name: String,
+    pub name: String,
     color: &'static str,
 }
 
@@ -77,13 +77,13 @@ pub struct SessionsPayload {
 /// Whether a one-shot task is there. Raised by one at a time, and lowered when
 /// what it gave is dropped, however the task ends.
 #[derive(Default)]
-struct Flag(Arc<AtomicBool>);
+pub(super) struct Flag(Arc<AtomicBool>);
 
-struct Raised(Arc<AtomicBool>);
+pub(super) struct Raised(Arc<AtomicBool>);
 
 impl Flag {
     /// Nothing when it is up already.
-    fn raise(&self) -> Option<Raised> {
+    pub(super) fn raise(&self) -> Option<Raised> {
         (!self.0.swap(true, Ordering::AcqRel)).then(|| Raised(self.0.clone()))
     }
 }
@@ -115,6 +115,14 @@ pub fn observe(app: &AppHandle, payload: &Value) {
     let now = now();
     let (changed, deadline) = sessions.with(|table| take(table, heard, now));
     follow(app, &sessions, changed, deadline);
+}
+
+/// The sessions with a request waiting, as the queue of requests has them at its
+/// revision `at`.
+pub(super) fn set_waiting(app: &AppHandle, waiting: Vec<Key>, at: u64) {
+    let Some(sessions) = app.try_state::<Sessions>() else { return };
+    let changed = sessions.with(|table| table.set_waiting(waiting, at));
+    follow(app, &sessions, changed, None);
 }
 
 /// The running sessions, for a shell.
@@ -169,7 +177,7 @@ fn session_row(row: &Row) -> SessionRow {
     }
 }
 
-fn agent_info(id: &str) -> AgentInfo {
+pub(super) fn agent_info(id: &str) -> AgentInfo {
     let known = AGENTS.iter().find(|(known, ..)| *known == id);
     let (name, color) = known.map_or((id, UNKNOWN_COLOR), |(_, name, color)| (name, color));
     AgentInfo { id: id.to_string(), name: name.to_string(), color }

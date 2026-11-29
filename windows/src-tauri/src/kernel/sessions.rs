@@ -14,6 +14,8 @@ const MAX_TAG: usize = 24;
 const MAX_SESSION_ID: usize = 128;
 const MAX_TITLE: usize = 48;
 const MAX_DETAIL: usize = 40;
+/// The sessions with a request waiting that are kept.
+pub const MAX_WAITING: usize = 16;
 /// A session not heard for this long is forgotten (`MAX_SILENCE_MS` of the island).
 const MAX_SILENCE: u64 = 12 * 60 * 60 * 1000;
 /// How long an end is remembered: a late event cannot bring the session back.
@@ -94,6 +96,14 @@ pub struct Key {
 }
 
 impl Key {
+    pub fn new(agent: Agent, session: SessionId) -> Key {
+        Key { agent, session }
+    }
+
+    pub fn agent(&self) -> &Agent {
+        &self.agent
+    }
+
     /// `<agent>:<session>`. An agent's id has no `:`, so the first one splits it.
     pub fn id(&self) -> String {
         format!("{}:{}", self.agent.id(), self.session.0)
@@ -251,8 +261,12 @@ impl Changed {
 pub struct Row {
     key: Key,
     title: Option<Title>,
+    /// As the events left it, like the detail: what is shown while a request
+    /// waits is kept apart.
     state: State,
     detail: Option<Detail>,
+    /// A request of it waits for the user.
+    waits: bool,
     heard: Millis,
     /// The order of first appearance.
     born: u64,
@@ -272,11 +286,20 @@ impl Row {
         self.title.as_ref().map_or("", |Title(title)| title)
     }
 
+    /// While a request of it waits, whatever the events say, it needs the user.
     pub fn state(&self) -> State {
-        self.state
+        if self.waits {
+            State::NeedsYou
+        } else {
+            self.state
+        }
     }
 
+    /// Of the state its events set: none while a request waits.
     pub fn detail(&self) -> Option<&str> {
+        if self.waits {
+            return None;
+        }
         self.detail.as_ref().map(|Detail(detail)| detail.as_str())
     }
 }
@@ -289,6 +312,9 @@ pub struct Table {
     ends: Vec<(Key, Millis)>,
     revision: u64,
     births: u64,
+    /// The sessions with a request waiting, and the revision they were given at.
+    waiting: Vec<Key>,
+    waiting_at: u64,
 }
 
 impl Table {
@@ -319,6 +345,24 @@ impl Table {
         let swept = self.sweep(now);
         let taken = self.take(heard, now);
         swept.or(self.note(taken))
+    }
+
+    /// The sessions with a request waiting are these. Ignored unless `at` is above
+    /// the last one: two calls may cross.
+    pub fn set_waiting(&mut self, mut waiting: Vec<Key>, at: u64) -> Changed {
+        if at <= self.waiting_at {
+            return Changed::No;
+        }
+        waiting.truncate(MAX_WAITING);
+        self.waiting_at = at;
+        self.waiting = waiting;
+        let mut changed = false;
+        for row in &mut self.rows {
+            let before = row.state();
+            row.waits = self.waiting.contains(&row.key);
+            changed |= row.state() != before;
+        }
+        self.note(Changed::when(changed))
     }
 
     fn note(&mut self, changed: Changed) -> Changed {
@@ -361,7 +405,8 @@ impl Table {
             return Changed::Yes;
         };
         let title = title.or_else(|| row.title.clone());
-        let same = row.state == state && row.detail == detail && row.title == title;
+        // While a request waits neither the state nor the detail is seen.
+        let same = (row.waits || (row.state == state && row.detail == detail)) && row.title == title;
         row.heard = now;
         row.state = state;
         row.detail = detail;
@@ -384,7 +429,8 @@ impl Table {
             }
         }
         self.births = self.births.saturating_add(1);
-        self.rows.push(Row { key, title, state, detail, heard: now, born: self.births });
+        let waits = self.waiting.contains(&key);
+        self.rows.push(Row { key, title, state, detail, waits, heard: now, born: self.births });
     }
 
     fn remember_end(&mut self, key: Key, now: Millis) {
@@ -797,5 +843,109 @@ mod tests {
         }
         assert_eq!(table.apply(claude("b", What::Prompted), at(9)), Changed::Yes);
         assert_eq!(ids(&table), ["claude-code:b", "claude-code:a", "claude-code:c"]);
+    }
+
+    // ── A request that waits ─────────────────────────────────────────────────
+
+    fn keys(sessions: &[&str]) -> Vec<Key> {
+        sessions.iter().filter_map(|id| SessionId::new(id)).map(|id| Key::new(Agent::ClaudeCode, id)).collect()
+    }
+
+    /// The state and detail the events left.
+    fn stored(table: &Table) -> Option<(State, Option<String>)> {
+        table.rows.first().map(|row| (row.state, row.detail.as_ref().map(|Detail(detail)| detail.clone())))
+    }
+
+    fn shown(table: &Table) -> Option<(State, Option<String>)> {
+        one(table).map(|(state, detail)| (state, detail.map(str::to_string)))
+    }
+
+    const NEEDS_YOU: Option<(State, Option<&str>)> = Some((State::NeedsYou, None));
+
+    #[test]
+    fn a_session_with_a_request_needs_you_whatever_its_events_said() {
+        for state in STATES {
+            let mut table = in_state(state);
+            assert_eq!(table.set_waiting(Vec::new(), 1), Changed::No, "{state:?}");
+            let own = shown(&table);
+            assert_eq!(table.rows().first().map(Row::state), Some(state));
+
+            // With `NeedsYou` there is nothing to see.
+            let seen = Changed::when(state != State::NeedsYou);
+            assert_eq!(table.set_waiting(keys(&["s"]), 2), seen, "{state:?}");
+            assert_eq!(one(&table), NEEDS_YOU);
+            assert_eq!(serde_json::to_string(&table.rows().first().map(Row::state)).ok().as_deref(), Some("\"needs-you\""));
+            // Another of its requests came, or one of two left.
+            assert_eq!(table.set_waiting(keys(&["s"]), 3), Changed::No);
+            assert_eq!(one(&table), NEEDS_YOU);
+            assert_eq!(stored(&table), own);
+
+            assert_eq!(table.set_waiting(Vec::new(), 4), seen, "{state:?}");
+            assert_eq!(shown(&table), own);
+            assert_eq!(table.revision(), if state == State::NeedsYou { 1 } else { 3 });
+        }
+    }
+
+    #[test]
+    fn events_go_on_being_kept_while_a_request_waits() {
+        let mut table = in_state(State::Idle);
+        assert_eq!(table.set_waiting(keys(&["s"]), 1), Changed::Yes);
+        for (what, kept) in [
+            (What::ToolEnded, (State::Working, None)),
+            (What::Stopped, (State::Done, None)),
+            (tool("Bash"), (State::Working, Some("Bash".to_string()))),
+            (What::Noted, (State::Working, Some("Bash".to_string()))),
+        ] {
+            assert_eq!(table.apply(claude("s", what.clone()), at(1)), Changed::No, "{what:?}: nothing of it is seen");
+            assert_eq!(one(&table), NEEDS_YOU, "{what:?}");
+            assert_eq!(stored(&table), Some(kept), "{what:?}");
+        }
+        assert_eq!(table.revision(), 2);
+        assert_eq!(table.next_deadline(), Some(at(1).plus(MAX_SILENCE)), "it was heard");
+        // A title is seen.
+        let named = Heard::new(Agent::ClaudeCode, SessionId::new("s"), Title::of_folder("/a/b"), What::Noted);
+        assert_eq!(table.apply(named, at(1)), Changed::Yes);
+        assert_eq!(table.set_waiting(Vec::new(), 2), Changed::Yes);
+        assert_eq!(one(&table), Some((State::Working, Some("Bash"))));
+    }
+
+    #[test]
+    fn an_old_list_does_not_come_back() {
+        let mut table = in_state(State::Working);
+        assert_eq!(table.set_waiting(keys(&["s"]), 3), Changed::Yes);
+        assert_eq!(table.set_waiting(Vec::new(), 2), Changed::No);
+        assert_eq!(table.set_waiting(Vec::new(), 3), Changed::No);
+        assert_eq!((one(&table), table.revision()), (NEEDS_YOU, 2));
+        assert_eq!(table.set_waiting(Vec::new(), 4), Changed::Yes);
+        assert_eq!(table.set_waiting(keys(&["s"]), 4), Changed::No);
+        assert_eq!((one(&table), table.revision()), (Some((State::Working, Some("Bash"))), 3));
+    }
+
+    #[test]
+    fn a_session_that_comes_or_ends_while_its_request_waits() {
+        let mut table = Table::default();
+        assert_eq!(table.set_waiting(keys(&["s", "t"]), 1), Changed::No);
+        assert_eq!(table.revision(), 0);
+        assert_eq!(table.apply(claude("s", tool("Bash")), at(1)), Changed::Yes);
+        assert_eq!(one(&table), NEEDS_YOU);
+        assert_eq!(table.apply(from(Some("codex"), "s", What::Started), at(1)), Changed::Yes);
+        assert_eq!(table.rows().last().map(Row::state), Some(State::Idle), "another agent's");
+        assert_eq!(table.apply(claude("s", What::Ended), at(2)), Changed::Yes);
+        assert_eq!(ids(&table), ["codex:s"]);
+    }
+
+    #[test]
+    fn at_most_sixteen_sessions_wait() {
+        let mut table = Table::default();
+        let names: Vec<String> = (0..17).map(|n| format!("s{n}")).collect();
+        for name in &names {
+            assert_eq!(table.apply(claude(name, What::Started), at(0)), Changed::Yes);
+        }
+        let all: Vec<&str> = names.iter().map(String::as_str).collect();
+        assert_eq!(table.set_waiting(keys(&all), 1), Changed::Yes);
+        let states: Vec<State> = table.rows().iter().map(Row::state).collect();
+        assert!(states.iter().take(16).all(|state| *state == State::NeedsYou));
+        assert_eq!(states.last(), Some(&State::Idle));
+        assert_eq!(table.revision(), 18, "one change");
     }
 }
