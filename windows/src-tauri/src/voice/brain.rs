@@ -11,7 +11,7 @@
 // the user; a toast says so the first time, once per address.
 
 use std::collections::BTreeSet;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -22,6 +22,7 @@ use tauri::AppHandle;
 use crate::i18n::{t, tf};
 use crate::lock::MutexExt;
 use crate::settings::Settings;
+use crate::supervisor::Busy;
 use crate::{local_chat, net, toast};
 
 /// A voice command is waited for; a model that takes longer has not answered.
@@ -101,11 +102,13 @@ pub fn warm(settings: &Settings) {
     let Some(server) = local_chat::server(settings, &settings.voice.brain) else { return };
     let model = settings.voice.brain_model.trim().to_string();
     let here = net::normalise_server_url(&server.url).is_ok_and(|url| net::is_loopback_url(&url));
-    if model.is_empty() || !here || WARMING.swap(true, Ordering::Relaxed) {
+    if model.is_empty() || !here {
         return;
     }
+    let Some(warming) = Busy::take(&WARMING) else { return };
     let ollama = settings.voice.brain == "ollama";
     tauri::async_runtime::spawn(async move {
+        let _warming = warming;
         let asked = if ollama {
             let body = json!({
                 "model": model,
@@ -122,7 +125,6 @@ pub fn warm(settings: &Settings) {
         if let Err(why) = asked {
             crate::log::line(format!("voice: the model is not ready: {}", why.chars().take(160).collect::<String>()));
         }
-        WARMING.store(false, Ordering::Relaxed);
     });
 }
 
@@ -490,5 +492,16 @@ mod tests {
         assert_eq!(body["messages"][0]["tool_calls"][0]["function"]["arguments"], "{\"action\":\"pause\"}");
         assert!(body.get("options").is_none());
         assert!(body.get("think").is_none());
+    }
+
+    #[test]
+    fn a_warm_up_that_panics_does_not_keep_the_next_one_away() {
+        let panicked = std::thread::spawn(|| {
+            let _warming = Busy::take(&WARMING).expect("no other");
+            assert!(Busy::take(&WARMING).is_none());
+            panic!("while it warms up");
+        });
+        assert!(panicked.join().is_err());
+        assert!(Busy::take(&WARMING).is_some());
     }
 }

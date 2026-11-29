@@ -11,7 +11,7 @@ import { registerApp } from "../capabilities/index";
 import type { AppHost, ChatModel, Option } from "../capabilities/host";
 import { createRegistry, type Words } from "../core/capabilities/registry";
 import type { GuardHost, Registry, ScreenContext } from "../core/capabilities/types";
-import { Bridge } from "../core/bridge";
+import { Bridge, onEvent, type VoiceStatus } from "../core/bridge";
 import { lastTextStep } from "../core/diff";
 import type { IslandViewName } from "../core/layout";
 import {
@@ -124,6 +124,14 @@ function stopTimer(): boolean {
 
 export function createAppHost(island: IslandPorts): AppHost {
   const save = () => void Bridge.saveSettings(State.settings);
+
+  // Voice is on in Settings and yet nothing listens: it stopped working.
+  let voiceFailed = false;
+  const voiceIs = (status: VoiceStatus | null) => {
+    if (status) voiceFailed = status === "failed";
+  };
+  void onEvent<VoiceStatus>("voice-status", voiceIs);
+  void Bridge.voiceStatus().then(voiceIs);
 
   const setSetting = async (key: string, value: unknown) => {
     State.settings = withSetting(State.settings, key, value);
@@ -452,7 +460,7 @@ export function createAppHost(island: IslandPorts): AppHost {
     },
 
     // ── Peika itself ──
-    listening: () => State.settings.voice.enabled,
+    listening: () => State.settings.voice.enabled && !voiceFailed,
     stopListening() {
       void setSetting("voice.enabled", false);
       // Closing the microphone is never made hard; the way back is on screen for a while.

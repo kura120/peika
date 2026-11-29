@@ -18,6 +18,9 @@
 //   * whatever happens we drop the connection after the decision timeout, and
 //     the terminal takes over.
 //
+// The listener is a part of the supervisor's (supervisor.rs). While it is down
+// nothing listens, so a hook fails at once.
+//
 // What we write back is the bare word `allow` or `deny` — or, when the request
 // was Claude Code asking a question, `{"answers":{…}}` with what was picked on
 // the island. Turning either into the documented hookSpecificOutput JSON is
@@ -25,8 +28,11 @@
 // one place.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::future::Future;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+#[cfg(windows)]
+use std::sync::OnceLock;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -40,6 +46,7 @@ use crate::island::WINDOW_LABEL;
 use crate::lock::MutexExt;
 use crate::log;
 use crate::session_window;
+use crate::supervisor::{self, How, Part, Point};
 
 /// Slightly under peika-hook's own 110 s wait, so we always answer first.
 const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
@@ -51,6 +58,9 @@ const ACK_TIMEOUT: Duration = Duration::from_millis(800);
 const MAX_PAYLOAD: usize = 1 << 20;
 /// How long the relay's MCP mode gets to read its answer and hang up.
 const HANG_UP: Duration = Duration::from_secs(2);
+/// Errors in a row after which an instance that will not listen is let go of.
+#[cfg(windows)]
+const CONNECT_ERRORS: u32 = 5;
 
 /// What the island can say about a permission request.
 pub enum Reply {
@@ -100,86 +110,327 @@ pub fn pipe_name() -> String {
     format!(r"\\.\pipe\peika-{key}")
 }
 
-#[cfg(windows)]
-pub fn start(app: AppHandle) {
-    tauri::async_runtime::spawn(async move {
-        let name = pipe_name();
-        // first_pipe_instance also means we refuse to join a pipe somebody else
-        // already owns under our name, rather than serving on top of it.
-        let mut server = match ServerOptions::new().first_pipe_instance(true).create(&name) {
-            Ok(s) => s,
-            Err(err) => {
-                log::line(format!("cannot open the relay pipe: {err}"));
-                return;
-            }
-        };
-        loop {
-            if server.connect().await.is_err() {
-                tokio::time::sleep(Duration::from_millis(200)).await;
-                continue;
-            }
-            // Hand the connected instance to a task and listen on a fresh one.
-            let next = match ServerOptions::new().create(&name) {
-                Ok(s) => s,
-                Err(err) => {
-                    log::line(format!("cannot reopen the relay pipe: {err}"));
-                    return;
-                }
-            };
-            let connected = std::mem::replace(&mut server, next);
+/// Turns the relay listener on: the supervisor starts it, and starts it again.
+pub fn start() {
+    supervisor::want(supervisor::RELAY, true);
+}
+
+/// The relay listener, as the supervisor knows it.
+pub fn part() -> Part<AppHandle> {
+    Part {
+        name: supervisor::RELAY,
+        start: |app, run| {
             let app = app.clone();
-            tauri::async_runtime::spawn(async move { handle(app, connected).await });
+            run.task(async move {
+                supervisor::trip(supervisor::RELAY, Point::Start);
+                serve(app).await
+            });
+            Ok(())
+        },
+        release,
+        // The words a user knows: never the listener or its pipe.
+        failed: |app, _why| {
+            crate::toast::warn(
+                app,
+                crate::i18n::t("Claude Code can't reach Peika"),
+                Some(crate::i18n::t("Permission requests will be asked in the terminal. Restart Peika to try again.")),
+            );
+        },
+    }
+}
+
+/// A connection on a task of its own. If it panics the task's end closes the
+/// connection at once, the relay returns and Claude Code asks in the terminal.
+fn connection(work: impl Future<Output = ()> + Send + 'static) {
+    connection_with(work, |line| log::line(line));
+}
+
+fn connection_with(work: impl Future<Output = ()> + Send + 'static, note: impl FnOnce(&str) + Send + 'static) {
+    tauri::async_runtime::spawn(async move {
+        let ended = tauri::async_runtime::spawn(work).await;
+        // Never what the panic said.
+        if matches!(&ended, Err(tauri::Error::JoinError(why)) if why.is_panic()) {
+            note("relay connection: a panic");
         }
     });
 }
 
+/// The hand test's panic at work, with the requests' map held (debug builds).
+fn at_work(_app: &AppHandle) {
+    #[cfg(debug_assertions)]
+    {
+        let pending = _app.state::<Pending>();
+        let _map = pending.0.locked();
+        supervisor::trip(supervisor::RELAY, Point::Work);
+    }
+}
+
+// ── Windows: who may make an instance of the pipe ────────────────────────────
+//
+// The pipe carries permission answers, so `first_pipe_instance(true)` is asked
+// for: it refuses to join a pipe that another program made under our name. A
+// restart must not weaken that, and must not leave a hook waiting either:
+//   * the instance that listens lives in `Door`, outside the accept loop, and a
+//     restart normally goes on with it, so the name is never let go of;
+//   * while the part is down nobody answers on it, so it is kept only for a
+//     restart that is made at once, and dropped before any wait (`rest`);
+//   * with nothing to go on with, the instance is made with
+//     `first_pipe_instance(true)`. One is added to an existing pipe only when
+//     that is refused and a connection of ours is live, which is what makes
+//     that pipe ours (`step`).
+
+/// What has been tried to get an instance to listen on.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tried {
+    Nothing,
+    /// The one kept from before is there.
+    Kept,
+    /// Made with `first_pipe_instance(true)`.
+    First,
+    /// That was refused: the name is taken.
+    Refused,
+    /// Added to the pipe there is, with `first_pipe_instance(false)`.
+    Joined,
+    /// An instance could not be made at all.
+    Failed,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Step {
+    /// Listen on the instance there is.
+    Serve,
+    MakeFirst,
+    Join,
+    /// Drop whatever was made: the part could not start.
+    GiveUp,
+}
+
+/// The rule. `live`: how many accepted connections of ours hold an instance now.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn step(tried: Tried, live: usize) -> Step {
+    match tried {
+        Tried::Nothing => Step::MakeFirst,
+        Tried::Kept | Tried::First => Step::Serve,
+        Tried::Refused if live > 0 => Step::Join,
+        // Looked at again. Only the accept loop makes connections, and it is
+        // the one asking: one that is live now was live before the instance was
+        // made too, so the pipe it was added to is ours.
+        Tried::Joined if live > 0 => Step::Serve,
+        Tried::Refused | Tried::Joined | Tried::Failed => Step::GiveUp,
+    }
+}
+
+/// The part goes down for this long (None: for good). Whether an instance that
+/// listens is kept, and how long the part is down after all.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn rest(kept: bool, down: Option<Duration>) -> (bool, Option<Duration>) {
+    match down {
+        Some(wait) if kept && wait <= supervisor::SCHEDULE.waits[0] => (true, Some(Duration::ZERO)),
+        _ => (false, down),
+    }
+}
+
+/// Counts a connection of ours for as long as it is held.
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Live(Arc<AtomicUsize>);
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Live {
+    fn new(count: &Arc<AtomicUsize>) -> Self {
+        count.fetch_add(1, Ordering::SeqCst);
+        Self(count.clone())
+    }
+}
+
+impl Drop for Live {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// The pipe's name and the instances of it that are ours.
+#[cfg(windows)]
+struct Door {
+    name: String,
+    /// The instance that listens, while no accept loop holds it.
+    kept: Mutex<Option<NamedPipeServer>>,
+    live: Arc<AtomicUsize>,
+}
+
+/// An accepted connection.
+#[cfg(windows)]
+struct Accepted {
+    // First: it stops counting before its instance is closed, never after.
+    _live: Live,
+    pipe: NamedPipeServer,
+}
+
+/// The instance an accept loop listens on: back in the door when the loop ends,
+/// however it ends.
+#[cfg(windows)]
+struct Listening<'a> {
+    door: &'a Door,
+    server: Option<NamedPipeServer>,
+}
+
+#[cfg(windows)]
+impl Drop for Listening<'_> {
+    fn drop(&mut self) {
+        if let Some(server) = self.server.take() {
+            *self.door.kept.locked() = Some(server);
+        }
+    }
+}
+
+#[cfg(windows)]
+impl Door {
+    fn new(name: String) -> Self {
+        Self { name, kept: Mutex::new(None), live: Arc::default() }
+    }
+
+    /// An instance to listen on: the kept one, or one the rule lets us make.
+    fn open(&self) -> Option<NamedPipeServer> {
+        let mut server = self.kept.locked().take();
+        let mut tried = if server.is_some() { Tried::Kept } else { Tried::Nothing };
+        loop {
+            let first = match step(tried, self.live.load(Ordering::SeqCst)) {
+                Step::Serve => return server,
+                Step::GiveUp => return None,
+                Step::MakeFirst => true,
+                Step::Join => false,
+            };
+            tried = match ServerOptions::new().first_pipe_instance(first).create(&self.name) {
+                Ok(made) => {
+                    server = Some(made);
+                    if first { Tried::First } else { Tried::Joined }
+                }
+                // Refused: the name is taken, by ourselves or by someone else.
+                Err(err) if first && err.kind() == std::io::ErrorKind::PermissionDenied => Tried::Refused,
+                Err(err) => {
+                    log::line(format!("cannot open the relay pipe: {err}"));
+                    Tried::Failed
+                }
+            };
+        }
+    }
+
+    /// Accepts connections until it cannot. `accepted` must not wait.
+    async fn accept(&self, mut accepted: impl FnMut(Accepted)) -> How {
+        let Some(server) = self.open() else { return How::NotStarted };
+        let mut listening = Listening { door: self, server: Some(server) };
+        let mut errors = 0;
+        while let Some(server) = listening.server.as_ref() {
+            if server.connect().await.is_err() {
+                errors += 1;
+                if errors == CONNECT_ERRORS {
+                    // It will not listen any more: nobody is to wait on it.
+                    listening.server = None;
+                } else {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                }
+                continue;
+            }
+            errors = 0;
+            let Some(pipe) = listening.server.take() else { break };
+            let connected = Accepted { _live: Live::new(&self.live), pipe };
+            // The next instance first, while this connection holds the name.
+            listening.server = self.open();
+            // Served in any case: without a next one, the part starts again.
+            accepted(connected);
+        }
+        How::Returned
+    }
+
+    /// Frees what a dead accept loop left, before the part is down for `down`.
+    fn release(&self, down: Option<Duration>) -> Option<Duration> {
+        let (dropped, down) = {
+            let mut kept = self.kept.locked();
+            let (keep, down) = rest(kept.is_some(), down);
+            (if keep { None } else { kept.take() }, down)
+        };
+        // Whoever connected to it finds it closed, and asks in the terminal.
+        drop(dropped);
+        down
+    }
+}
+
+#[cfg(windows)]
+fn door() -> &'static Door {
+    static DOOR: OnceLock<Door> = OnceLock::new();
+    DOOR.get_or_init(|| Door::new(pipe_name()))
+}
+
+#[cfg(windows)]
+async fn serve(app: AppHandle) -> How {
+    let accepted = |mut accepted: Accepted| {
+        at_work(&app);
+        let app = app.clone();
+        connection(async move { handle(app, &mut accepted.pipe).await });
+    };
+    door().accept(accepted).await
+}
+
+#[cfg(windows)]
+fn release(_app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+    door().release(down)
+}
+
+// ── Linux ────────────────────────────────────────────────────────────────────
+
+/// The listener closed its socket as it ended: there is nothing left to free.
 #[cfg(target_os = "linux")]
-pub fn start(app: AppHandle) {
+fn release(_app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+    down
+}
+
+#[cfg(target_os = "linux")]
+async fn serve(app: AppHandle) -> How {
     use std::os::unix::fs::PermissionsExt;
     use tokio::net::UnixListener;
 
-    tauri::async_runtime::spawn(async move {
-        let Some(path) = crate::platform::relay_socket_path() else {
-            log::line("no private runtime directory ($XDG_RUNTIME_DIR) — Claude Code hooks are inactive");
-            return;
-        };
-        // A socket file left behind by a crash answers nothing and can go. One
-        // that answers belongs to a Peika that is still running: like
-        // first_pipe_instance on Windows, we refuse to serve on top of it.
-        if path.exists() {
-            if std::os::unix::net::UnixStream::connect(&path).is_ok() {
-                log::line("another Peika already serves the relay socket");
-                return;
-            }
-            let _ = std::fs::remove_file(&path);
+    let Some(path) = crate::platform::relay_socket_path() else {
+        log::line("no private runtime directory ($XDG_RUNTIME_DIR) — Claude Code hooks are inactive");
+        return How::NotStarted;
+    };
+    // A socket file left behind by a crash answers nothing and can go. One
+    // that answers belongs to a Peika that is still running: like
+    // first_pipe_instance on Windows, we refuse to serve on top of it.
+    if path.exists() {
+        if std::os::unix::net::UnixStream::connect(&path).is_ok() {
+            log::line("another Peika already serves the relay socket");
+            return How::NotStarted;
         }
-        let listener = match UnixListener::bind(&path) {
-            Ok(l) => l,
-            Err(err) => {
-                log::line(format!("cannot open the relay socket: {err}"));
-                return;
-            }
-        };
-        // The runtime directory is already 0700; this is belt and braces.
-        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
-        let uid = unsafe { libc::getuid() };
-        loop {
-            let stream = match listener.accept().await {
-                Ok((stream, _)) => stream,
-                Err(_) => {
-                    tokio::time::sleep(Duration::from_millis(200)).await;
-                    continue;
-                }
-            };
-            // Only the relay run by our own user may drive the island.
-            if !matches!(stream.peer_cred(), Ok(c) if c.uid() == uid) {
-                log::line("refused a relay connection from another user");
+        let _ = std::fs::remove_file(&path);
+    }
+    let listener = match UnixListener::bind(&path) {
+        Ok(l) => l,
+        Err(err) => {
+            log::line(format!("cannot open the relay socket: {err}"));
+            return How::NotStarted;
+        }
+    };
+    // The runtime directory is already 0700; this is belt and braces.
+    let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    let uid = unsafe { libc::getuid() };
+    loop {
+        let mut stream = match listener.accept().await {
+            Ok((stream, _)) => stream,
+            Err(_) => {
+                tokio::time::sleep(Duration::from_millis(200)).await;
                 continue;
             }
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move { handle(app, stream).await });
+        };
+        // Only the relay run by our own user may drive the island.
+        if !matches!(stream.peer_cred(), Ok(c) if c.uid() == uid) {
+            log::line("refused a relay connection from another user");
+            continue;
         }
-    });
+        at_work(&app);
+        let app = app.clone();
+        connection(async move { handle(app, &mut stream).await });
+    }
 }
 
 /// One accepted relay connection, whatever carries it.
@@ -213,7 +464,7 @@ impl Relay for tokio::net::UnixStream {
     }
 }
 
-async fn handle(app: AppHandle, mut pipe: impl Relay) {
+async fn handle(app: AppHandle, pipe: &mut impl Relay) {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
     loop {
@@ -258,7 +509,7 @@ async fn handle(app: AppHandle, mut pipe: impl Relay) {
         .unwrap_or_default()
         .to_string();
 
-    note_session_window(&pipe, &payload, &event);
+    note_session_window(pipe, &payload, &event);
     // Counts for the weekly recap — never the command, path or prompt itself.
     crate::recap::observe(&app, &payload);
 
@@ -413,8 +664,6 @@ pub fn answer_question(app: &AppHandle, request_id: &str, answers: &HashMap<Stri
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
     use super::*;
 
     fn block_on<F: std::future::Future>(f: F) -> F::Output {
@@ -504,5 +753,355 @@ mod tests {
         let (_second, _rx2) = pending.wait_for("1-7".into());
         drop(first);
         assert_eq!(pending.0.locked().keys().collect::<Vec<_>>(), ["1-7"]);
+    }
+
+    // ── The pipe's rule ──────────────────────────────────────────────────────
+
+    #[test]
+    fn an_instance_is_added_to_a_pipe_only_when_that_pipe_is_ours() {
+        for live in [0, 1, 7] {
+            // What is there is gone on with, and the first try is always the safe one.
+            assert_eq!(step(Tried::Kept, live), Step::Serve);
+            assert_eq!(step(Tried::Nothing, live), Step::MakeFirst);
+            assert_eq!(step(Tried::First, live), Step::Serve);
+            // Not refused, but failed.
+            assert_eq!(step(Tried::Failed, live), Step::GiveUp);
+        }
+        // Refused: ours only with a live connection of ours.
+        assert_eq!(step(Tried::Refused, 1), Step::Join);
+        assert_eq!(step(Tried::Refused, 7), Step::Join);
+        assert_eq!(step(Tried::Refused, 0), Step::GiveUp);
+        // And looked at again once it is made.
+        assert_eq!(step(Tried::Joined, 1), Step::Serve);
+        assert_eq!(step(Tried::Joined, 0), Step::GiveUp);
+        // In no other case.
+        for tried in [Tried::Nothing, Tried::Kept, Tried::First, Tried::Joined, Tried::Failed] {
+            for live in [0, 1, 7] {
+                assert_ne!(step(tried, live), Step::Join);
+            }
+        }
+    }
+
+    #[test]
+    fn what_listens_is_kept_for_a_restart_at_once_and_never_through_a_wait() {
+        let secs = |s| Some(Duration::from_secs(s));
+        // Intact, and the first failure: at once.
+        assert_eq!(rest(true, secs(1)), (true, secs(0)));
+        // Longer, or for good: nobody would answer on it.
+        assert_eq!(rest(true, secs(5)), (false, secs(5)));
+        assert_eq!(rest(true, secs(30)), (false, secs(30)));
+        assert_eq!(rest(true, None), (false, None));
+        // Nothing to keep: the wait it is.
+        assert_eq!(rest(false, secs(1)), (false, secs(1)));
+        assert_eq!(rest(false, secs(5)), (false, secs(5)));
+    }
+
+    #[test]
+    fn a_connection_counts_until_it_ends_a_panic_included() {
+        let count = Arc::new(AtomicUsize::new(0));
+        let live = || count.load(Ordering::SeqCst);
+        let first = Live::new(&count);
+        let second = Live::new(&count);
+        assert_eq!(live(), 2);
+        drop(first);
+        assert_eq!(live(), 1);
+        let panicked = std::thread::spawn(move || {
+            let _second = second;
+            panic!("in the connection");
+        });
+        assert!(panicked.join().is_err());
+        assert_eq!(live(), 0);
+    }
+
+    #[test]
+    fn a_panic_in_a_connection_closes_it_at_once_and_logs_only_that() {
+        let (mut near, mut far) = tokio::io::duplex(64);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let secret = "what the user typed";
+        connection_with(
+            async move {
+                let mut byte = [0u8; 1];
+                let _ = near.read_exact(&mut byte).await;
+                panic!("{secret}");
+            },
+            move |line| drop(tx.send(line.to_string())),
+        );
+        let closed = tauri::async_runtime::block_on(async move {
+            far.write_all(b"x").await.unwrap();
+            let mut rest = Vec::new();
+            tokio::time::timeout(Duration::from_secs(5), far.read_to_end(&mut rest)).await.map(|read| (read.unwrap(), rest))
+        });
+        // End of file, and nothing that could be taken for an answer.
+        assert_eq!(closed.expect("closed"), (0, Vec::new()));
+        assert_eq!(rx.recv_timeout(Duration::from_secs(5)).as_deref(), Ok("relay connection: a panic"));
+        assert!(rx.recv().is_err(), "one line");
+    }
+}
+
+/// The rule with real pipes, under names of the tests' own: never the app's.
+#[cfg(all(test, windows))]
+mod pipe_tests {
+    use std::fs::File;
+    use std::io::{Read, Write};
+    use std::os::windows::io::AsRawHandle;
+    use std::sync::atomic::AtomicBool;
+    use std::time::Instant;
+
+    use super::*;
+    use crate::supervisor::testing::{until, Supervised};
+    use crate::supervisor::{Schedule, State};
+
+    /// No such file or directory: there is no pipe of that name.
+    const NOT_FOUND: i32 = 2;
+    /// Every instance is taken, and none listens.
+    const BUSY: i32 = 231;
+    const SOON: Duration = Duration::from_secs(1);
+
+    fn block_on<F: Future>(f: F) -> F::Output {
+        tauri::async_runtime::block_on(f)
+    }
+
+    fn unique() -> String {
+        format!(r"\\.\pipe\peika-test-{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed))
+    }
+
+    /// A hook: plain blocking I/O, as the relay does it.
+    fn connect(name: &str) -> std::io::Result<File> {
+        File::options().read(true).write(true).open(name)
+    }
+
+    /// Connects once something listens there.
+    fn connected(name: &str) -> File {
+        let started = Instant::now();
+        loop {
+            match connect(name) {
+                Ok(client) => return client,
+                Err(err) => assert!(started.elapsed() < 5 * SOON, "nothing listens: {err}"),
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// How long the other end took to close; it must have said nothing.
+    fn closes(client: &mut File) -> Duration {
+        let started = Instant::now();
+        let mut said = Vec::new();
+        let _ = client.read_to_end(&mut said);
+        assert!(said.is_empty());
+        started.elapsed()
+    }
+
+    fn refused(name: &str) -> Option<i32> {
+        connect(name).err().and_then(|err| err.raw_os_error())
+    }
+
+    #[test]
+    fn the_kept_instance_is_the_one_that_is_used_again() {
+        block_on(async {
+            let door = Door::new(unique());
+            let server = door.open().expect("made first");
+            let handle = server.as_raw_handle();
+            drop(Listening { door: &door, server: Some(server) });
+            // Nobody could take the name meanwhile.
+            assert!(ServerOptions::new().first_pipe_instance(true).create(&door.name).is_err());
+            assert_eq!(door.open().expect("reused").as_raw_handle(), handle);
+        });
+    }
+
+    #[test]
+    fn a_pipe_another_program_made_is_never_joined_without_a_live_connection() {
+        block_on(async {
+            let door = Door::new(unique());
+            let foreign = ServerOptions::new().first_pipe_instance(true).create(&door.name).unwrap();
+            assert!(door.open().is_none());
+            assert_eq!(door.accept(|_| panic!("nobody is accepted")).await, How::NotStarted);
+            // It is theirs alone: a client finds their instance, and then no other.
+            let client = connect(&door.name).expect("theirs");
+            assert_eq!(refused(&door.name), Some(BUSY));
+            drop((client, foreign));
+        });
+    }
+
+    #[test]
+    fn a_live_connection_of_ours_lets_an_instance_be_added_and_only_while_it_lives() {
+        block_on(async {
+            let door = Door::new(unique());
+            let pipe = door.open().expect("made first");
+            let _far = connect(&door.name).expect("listening");
+            pipe.connect().await.expect("connected");
+            let accepted = Accepted { _live: Live::new(&door.live), pipe };
+            // The name is taken by our own connection: added to.
+            let next = door.open().expect("added");
+            let _client = connect(&door.name).expect("it listens");
+            drop(next);
+            // The connection ends while something else holds the name.
+            let foreign = ServerOptions::new().create(&door.name).unwrap();
+            drop(accepted);
+            assert_eq!(door.live.load(Ordering::SeqCst), 0);
+            assert!(door.open().is_none());
+            drop(foreign);
+        });
+    }
+
+    #[test]
+    fn with_no_instance_left_it_is_made_first_again() {
+        block_on(async {
+            let door = Door::new(unique());
+            drop(door.open().expect("made first"));
+            let mut made = None;
+            // The system takes a moment to let go of the name.
+            for _ in 0..100 {
+                made = door.open();
+                if made.is_some() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            assert!(made.is_some());
+            assert!(ServerOptions::new().first_pipe_instance(true).create(&door.name).is_err(), "it is the first");
+        });
+    }
+
+    #[test]
+    fn who_connected_to_the_kept_instance_is_let_go_before_a_wait() {
+        for down in [Some(Duration::from_secs(5)), Some(Duration::from_secs(30)), None] {
+            let door = Door::new(unique());
+            let server = block_on(async { door.open() }).expect("made first");
+            *door.kept.locked() = Some(server);
+            let mut client = connect(&door.name).expect("listening");
+            client.write_all(b"{}\n").unwrap();
+            let waits = std::thread::spawn(move || closes(&mut client));
+            std::thread::sleep(Duration::from_millis(50));
+            assert!(!waits.is_finished());
+            let started = Instant::now();
+            assert_eq!(door.release(down), down);
+            waits.join().unwrap();
+            assert!(started.elapsed() < SOON);
+            until(|| refused(&door.name) == Some(NOT_FOUND));
+        }
+    }
+
+    /// A listener that panics in its loop on its first connections.
+    struct Trial {
+        door: Door,
+        panics: AtomicUsize,
+        /// Connections are put aside while `keep`: requests that wait.
+        keep: AtomicBool,
+        waiting: Mutex<Vec<Accepted>>,
+        runs: AtomicUsize,
+    }
+
+    type Ctx = Arc<Trial>;
+
+    impl Trial {
+        fn accepted(&self, mut accepted: Accepted) {
+            if self.keep.load(Ordering::SeqCst) {
+                self.waiting.locked().push(accepted);
+                return;
+            }
+            let left = self.panics.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+            assert!(left.is_err(), "in the accept loop");
+            connection(async move {
+                let mut chunk = [0u8; 64];
+                let _ = accepted.pipe.read(&mut chunk).await;
+                let _ = accepted.pipe.write_all(b"served\n").await;
+                let _ = accepted.pipe.flush().await;
+                let _ = tokio::time::timeout(HANG_UP, accepted.pipe.read(&mut chunk)).await;
+            });
+        }
+    }
+
+    fn trial(panics: usize) -> (Ctx, Supervised) {
+        let trial = Arc::new(Trial {
+            door: Door::new(unique()),
+            panics: AtomicUsize::new(panics),
+            keep: AtomicBool::new(false),
+            waiting: Mutex::default(),
+            runs: AtomicUsize::new(0),
+        });
+        let part = Part {
+            name: supervisor::RELAY,
+            start: |trial: &Ctx, run| {
+                let trial = trial.clone();
+                run.task(async move {
+                    trial.runs.fetch_add(1, Ordering::SeqCst);
+                    trial.door.accept(|accepted| trial.accepted(accepted)).await
+                });
+                Ok(())
+            },
+            release: |trial: &Ctx, down| trial.door.release(down),
+            failed: |_, _| {},
+        };
+        // The real waits, but the first.
+        let waits = [Duration::from_millis(20), Duration::from_secs(5), Duration::from_secs(30)];
+        let parts = Supervised::new(trial.clone(), vec![part], Schedule { waits, quiet: 600 * SOON }, |_| {});
+        parts.want(supervisor::RELAY, true);
+        (trial, parts)
+    }
+
+    fn served(client: &mut File) -> bool {
+        client.write_all(b"{}\n").unwrap();
+        let mut said = [0u8; 7];
+        client.read_exact(&mut said).is_ok() && &said == b"served\n"
+    }
+
+    #[test]
+    fn a_panic_in_the_accept_loop_closes_that_connection_and_the_next_is_served() {
+        let (trial, parts) = trial(1);
+        assert!(closes(&mut connected(&trial.door.name)) < SOON);
+        // The instance was kept: there is no moment without it.
+        assert!(served(&mut connect(&trial.door.name).expect("the kept instance listens")));
+        assert_eq!(parts.state(supervisor::RELAY), State::Running);
+        assert_eq!(trial.runs.load(Ordering::SeqCst), 2);
+        parts.close();
+    }
+
+    #[test]
+    fn a_hook_fails_at_once_while_the_part_waits_5_seconds() {
+        let (trial, parts) = trial(2);
+        assert!(closes(&mut connected(&trial.door.name)) < SOON);
+        assert!(closes(&mut connected(&trial.door.name)) < SOON);
+        // The second failure: 5 s with nothing to connect to.
+        until(|| refused(&trial.door.name) == Some(NOT_FOUND));
+        let started = Instant::now();
+        for _ in 0..10 {
+            assert_eq!(refused(&trial.door.name), Some(NOT_FOUND));
+        }
+        assert!(started.elapsed() < Duration::from_millis(300));
+        assert!(parts.wakes_up().is_some_and(|at| at > Instant::now() + 3 * SOON));
+        assert_eq!((parts.state(supervisor::RELAY), trial.runs.load(Ordering::SeqCst)), (State::Stopped, 2));
+        // And then it is there again.
+        std::thread::sleep(Duration::from_millis(4500));
+        assert!(served(&mut connected(&trial.door.name)));
+        parts.close();
+    }
+
+    #[test]
+    fn a_request_that_waits_is_answered_while_the_listener_is_down() {
+        let (trial, parts) = trial(0);
+        trial.keep.store(true, Ordering::SeqCst);
+        let mut waits = connected(&trial.door.name);
+        until(|| trial.waiting.locked().len() == 1);
+        trial.keep.store(false, Ordering::SeqCst);
+        trial.panics.store(2, Ordering::SeqCst);
+        assert!(closes(&mut connected(&trial.door.name)) < SOON);
+        assert!(closes(&mut connected(&trial.door.name)) < SOON);
+        // Its own instance is all there is, and it does not listen: a hook tries
+        // again for 300 ms when all are taken, then asks in the terminal.
+        until(|| refused(&trial.door.name) == Some(BUSY));
+        assert_eq!(trial.door.live.load(Ordering::SeqCst), 1);
+        let mut accepted = trial.waiting.locked().pop().unwrap();
+        block_on(async {
+            accepted.pipe.write_all(b"allow\n").await.unwrap();
+            accepted.pipe.flush().await.unwrap();
+        });
+        let mut said = [0u8; 6];
+        waits.read_exact(&mut said).unwrap();
+        assert_eq!(&said, b"allow\n");
+        // Still held when the part starts again: an instance is added to our own pipe.
+        std::thread::sleep(Duration::from_millis(4500));
+        assert!(served(&mut connected(&trial.door.name)));
+        drop(accepted);
+        parts.close();
     }
 }

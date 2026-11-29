@@ -18,6 +18,7 @@
 // Nothing is recorded: the samples live in memory until written down, and the
 // log says that a dictation happened, never what was said.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -188,34 +189,74 @@ pub fn begin<R: Runtime>(app: &AppHandle<R>) -> Result<u64, String> {
     if !engine::installed(engine::Part::Hearing) {
         return Err("The speech engine is not installed (Settings → Voice).".into());
     }
-    let mut running = RUNNING.locked();
-    if running.is_some() {
-        return Err("Already dictating.".into());
-    }
+    let held = hold()?;
     // The model the settings name; the model server's choice falls back to a bundled one.
     if let Some(shared) = app.try_state::<crate::Shared>() {
         engine::choose(&shared.settings.locked().voice.hearing_model);
     }
+    let id = held.id;
+    let order = held.order.clone();
+    crate::log::line(format!("dictation {id}: started"));
+    let (runs, tells) = (app.clone(), app.clone());
+    work(held, move || run(&runs, id, &order), move |said| tell(&tells, said), |line| crate::log::line(line))?;
+    Ok(id)
+}
+
+/// `RUNNING`, for as long as this is held: cleared however the dictation ends,
+/// a panic included.
+struct Held {
+    id: u64,
+    order: Arc<AtomicU8>,
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let mut running = RUNNING.locked();
+        if running.as_ref().is_some_and(|r| r.id == self.id) {
+            *running = None;
+        }
+    }
+}
+
+fn hold() -> Result<Held, String> {
+    let mut running = RUNNING.locked();
+    if running.is_some() {
+        return Err("Already dictating.".into());
+    }
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let order = Arc::new(AtomicU8::new(RUN));
     *running = Some(Running { id, order: order.clone() });
-    drop(running);
-    crate::log::line(format!("dictation {id}: started"));
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let outcome = run(&app, id, &order);
-        RUNNING.locked().take();
-        match outcome {
-            Ok(Some(text)) => tell(&app, Said { id, phase: "final", text, level: 0.0 }),
-            Ok(None) => tell(&app, Said { id, phase: "cancelled", text: String::new(), level: 0.0 }),
-            Err(why) => {
-                crate::log::line(format!("dictation {id}: {why}"));
-                tell(&app, Said { id, phase: "failed", text: why, level: 0.0 });
-            }
+    Ok(Held { id, order })
+}
+
+/// Runs the dictation on a thread of its own and tells how it ended, whatever
+/// happens: whoever holds the key waits for that.
+fn work(
+    held: Held,
+    run: impl FnOnce() -> Result<Option<String>, String> + Send + 'static,
+    tell: impl Fn(Said) + Send + 'static,
+    note: impl Fn(&str) + Send + 'static,
+) -> Result<(), String> {
+    let id = held.id;
+    let spawned = std::thread::Builder::new().name("dictation".into()).spawn(move || {
+        // What `run` holds, the microphone and its lease included, is let go of as it unwinds.
+        let outcome = catch_unwind(AssertUnwindSafe(run));
+        drop(held);
+        let failed = |why: &str| {
+            note(&format!("dictation {id}: {why}"));
+            tell(Said { id, phase: "failed", text: why.to_string(), level: 0.0 });
+        };
+        match &outcome {
+            Ok(Ok(Some(text))) => tell(Said { id, phase: "final", text: text.clone(), level: 0.0 }),
+            Ok(Ok(None)) => tell(Said { id, phase: "cancelled", text: String::new(), level: 0.0 }),
+            Ok(Err(why)) => failed(why),
+            // Never what the panic said.
+            Err(_) => failed("Dictation stopped working."),
         }
-        crate::log::line(format!("dictation {id}: over"));
+        note(&format!("dictation {id}: over"));
     });
-    Ok(id)
+    // Not spawned: `held` went with it.
+    spawned.map(drop).map_err(|err| err.to_string())
 }
 
 fn order(id: u64, what: u8) {
@@ -240,6 +281,7 @@ fn run<R: Runtime>(app: &AppHandle<R>, id: u64, order: &AtomicU8) -> Result<Opti
 
     let _lease = mic::claim(mic::Owner::Dictation);
     let mut microphone = capture::Capture::open().map_err(|e| format!("{e:?}"))?;
+    crate::supervisor::trip(crate::supervisor::DICTATION, crate::supervisor::Point::Start);
     let mut heard: Vec<f32> = Vec::new();
     // Heard while the model loads: kept, and fed once it is ready.
     let _ = microphone.read(Duration::from_millis(10), &mut heard);
@@ -380,8 +422,51 @@ mod tests {
         assert!(!partials.is_empty(), "nothing showed before the end");
     }
 
+    /// What runs is one for the whole process, and tests run in parallel.
+    static ONE: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn a_dictation_that_panics_is_told_as_failed_and_the_next_one_begins() {
+        use std::sync::mpsc::{channel, Sender};
+        let _one = ONE.locked();
+        let secret = "what the user said";
+        let (tell, told) = channel();
+        let (note, notes) = channel();
+        let held = hold().expect("nothing runs");
+        let id = held.id;
+        assert!(hold().is_err());
+        // As the microphone and its lease are held by `run`.
+        struct LetGo(Sender<()>);
+        impl Drop for LetGo {
+            fn drop(&mut self) {
+                let _ = self.0.send(());
+            }
+        }
+        let (gone, let_go) = channel();
+        let run = move || -> Result<Option<String>, String> {
+            let _lease = LetGo(gone);
+            panic!("{secret}");
+        };
+        work(held, run, move |said| drop(tell.send((said.id, said.phase, said.text))), move |line| drop(note.send(line.to_string()))).unwrap();
+        let (of, phase, text) = told.recv_timeout(Duration::from_secs(5)).expect("told");
+        assert_eq!((of, phase), (id, "failed"));
+        assert!(!text.contains(secret) && !text.is_empty());
+        // By the time it is told: not "Already dictating.".
+        let next = hold().expect("the next one begins");
+        assert_ne!(next.id, id);
+        // So is what it held.
+        assert_eq!(let_go.try_recv(), Ok(()));
+        assert!(notes.iter().all(|line| !line.contains(secret)));
+        // An end that is not its own leaves it alone.
+        drop(Held { id, order: next.order.clone() });
+        assert!(hold().is_err());
+        drop(next);
+        assert!(RUNNING.locked().is_none());
+    }
+
     #[test]
     fn only_the_running_dictation_takes_orders() {
+        let _one = ONE.locked();
         let order = Arc::new(AtomicU8::new(RUN));
         *RUNNING.lock().unwrap() = Some(Running { id: 7, order: order.clone() });
         finish(8);

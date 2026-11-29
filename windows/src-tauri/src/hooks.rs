@@ -19,7 +19,7 @@ use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Manager};
 use crate::agents::{self, Shell};
 use crate::config_file::{self, FileEdit};
-use crate::{platform, settings};
+use crate::{platform, settings, supervisor};
 
 /// Every event the island reacts to, with the hook timeout written to settings.json.
 /// PermissionRequest waits for a human, so it gets the decision timeout + 10 s.
@@ -50,6 +50,9 @@ pub struct HookStatus {
     pub settings_path: String,
     pub hook_path: String,
     pub hook_ready: bool,
+    /// Peika listens for Claude Code, or will again in a moment: false once it
+    /// has given up on that.
+    pub reachable: bool,
 }
 
 #[derive(Serialize)]
@@ -201,6 +204,7 @@ pub fn status() -> HookStatus {
         plan_relay_installed: plan_relay_installed(&current),
         settings_path: settings_path().to_string_lossy().to_string(),
         hook_ready: hook_path.exists(),
+        reachable: !matches!(supervisor::state(supervisor::RELAY), supervisor::State::Failed(_)),
         hook_path: hook_path.to_string_lossy().to_string(),
     }
 }

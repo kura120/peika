@@ -95,6 +95,7 @@ use crate::speech::capture;
 use crate::speech::{engine, vad};
 #[cfg(windows)]
 use crate::speech::{models, sherpa};
+use crate::supervisor::{self, How, NotStarted, Part, Point, Reason, Run};
 
 #[cfg(windows)]
 use sapi::Recogniser;
@@ -169,6 +170,8 @@ pub enum Status {
     NoEngine,
     Unsupported,
     Error,
+    /// It stopped and could not be started again (supervisor.rs).
+    Failed,
 }
 
 enum Control {
@@ -207,6 +210,16 @@ struct Shared {
     tx: Option<Sender<Control>>,
     paused: bool,
     status: Status,
+}
+
+impl Shared {
+    /// The listener there is, if any, stops, and may no longer say its status.
+    fn stop(&mut self) {
+        self.generation += 1;
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send(Control::Stop);
+        }
+    }
 }
 
 static SHARED: Mutex<Shared> = Mutex::new(Shared { generation: 0, want: None, tx: None, paused: false, status: Status::Off });
@@ -269,17 +282,33 @@ pub fn sync(app: &AppHandle, settings: &Settings) {
     restart(app, s);
 }
 
-/// Stops the listener, and starts one when voice is on.
+/// Stops the listener, and has one started when voice is on.
 fn restart(app: &AppHandle, mut s: MutexGuard<'static, Shared>) {
-    s.generation += 1;
-    if let Some(tx) = s.tx.take() {
-        let _ = tx.send(Control::Stop);
+    let on = s.want.is_some();
+    // Before the listener is told to stop: its end is then no failure.
+    if on {
+        supervisor::renew(supervisor::VOICE);
+    } else {
+        supervisor::want(supervisor::VOICE, false);
     }
-    let Some(plan) = s.want else {
-        drop(s);
+    s.stop();
+    drop(s);
+    if !on {
         set_status(app, None, Status::Off);
-        return;
-    };
+    }
+}
+
+/// The voice listener, as the supervisor knows it.
+pub fn part() -> Part<AppHandle> {
+    Part { name: supervisor::VOICE, start, release, failed }
+}
+
+fn start(app: &AppHandle, run: Run) -> Result<(), NotStarted> {
+    let mut s = shared();
+    // Turned off, or replaced, since the supervisor took it up: `restart` says
+    // so to both under this lock.
+    let Some(plan) = s.want.filter(|_| run.current()) else { return Ok(()) };
+    s.generation += 1;
     let (tx, rx) = mpsc::channel();
     if s.paused {
         let _ = tx.send(Control::Paused(true));
@@ -288,12 +317,30 @@ fn restart(app: &AppHandle, mut s: MutexGuard<'static, Shared>) {
     let generation = s.generation;
     drop(s);
     let app = app.clone();
-    let spawned = std::thread::Builder::new()
-        .name("voice".into())
-        .spawn(move || listen(&app, generation, plan, &rx));
-    if let Err(err) = spawned {
-        crate::log::line(format!("voice: no thread: {err}"));
+    run.thread(move || listen(&app, generation, plan, &rx))
+}
+
+/// The listener died: nothing is sent to it any more, and neither Settings nor
+/// the island says it listens. What it held, the microphone included, went
+/// with its thread.
+fn release(app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+    shared().stop();
+    set_status(app, None, Status::Off);
+    tell(app, Heard::Cancelled);
+    note(app, "rested");
+    down
+}
+
+fn failed(app: &AppHandle, _why: Reason) {
+    {
+        let mut s = shared();
+        // Turned off meanwhile: that is all there is to show.
+        if s.want.is_none() {
+            return;
+        }
+        s.status = Status::Failed;
     }
+    let _ = app.emit(STATUS_EVENT, Status::Failed);
 }
 
 /// Tray → Pause closes the microphone too.
@@ -610,10 +657,8 @@ pub fn voice_engine_remove(app: AppHandle, part: engine::Part) {
     speak::unload();
     {
         let mut s = shared();
-        s.generation += 1;
-        if let Some(tx) = s.tx.take() {
-            let _ = tx.send(Control::Stop);
-        }
+        supervisor::hold(supervisor::VOICE);
+        s.stop();
     }
     // The threads unload the library as they stop.
     std::thread::sleep(Duration::from_millis(800));
@@ -1074,7 +1119,8 @@ impl Free {
     }
 }
 
-fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) {
+fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) -> How {
+    supervisor::trip(supervisor::VOICE, Point::Start);
     let wake = plan.wake;
     // What writes the command down comes first: without it nothing listens,
     // not even for the wake phrase.
@@ -1102,10 +1148,14 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
     let mut level_told = Instant::now();
 
     loop {
+        // At work is while a command is listened for, the microphone open.
+        if ear == Listen::Command {
+            supervisor::trip(supervisor::VOICE, Point::Work);
+        }
         // Messages first: a wait for speech below never lasts longer than POLL.
         loop {
             let heard = match rx.try_recv() {
-                Ok(Control::Stop) | Err(TryRecvError::Disconnected) => return crate::log::line("voice: off"),
+                Ok(Control::Stop) | Err(TryRecvError::Disconnected) => return off(),
                 Err(TryRecvError::Empty) => break,
                 Ok(control) => apply(&mut session, &mut paused, &mut held_checked, &mut hush_until, control),
             };
@@ -1190,7 +1240,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
         if ear == Listen::Nothing {
             // Microphone closed: sleep on the messages, not on the recogniser.
             match rx.recv_timeout(HOLD_CHECK) {
-                Ok(Control::Stop) | Err(RecvTimeoutError::Disconnected) => return crate::log::line("voice: off"),
+                Ok(Control::Stop) | Err(RecvTimeoutError::Disconnected) => return off(),
                 Err(RecvTimeoutError::Timeout) => {}
                 Ok(control) => {
                     if let Some(heard) = apply(&mut session, &mut paused, &mut held_checked, &mut hush_until, control) {
@@ -1277,6 +1327,12 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
     }
 }
 
+/// Told to stop.
+fn off() -> How {
+    crate::log::line("voice: off");
+    How::Stopped
+}
+
 /// Whether the bundled model is what a state listens with.
 fn listens_freely(listen: Listen) -> bool {
     matches!(listen, Listen::Command | Listen::FollowUp)
@@ -1317,7 +1373,8 @@ fn apply(
     }
 }
 
-fn give_up(app: &AppHandle, generation: u64, why: Unavailable) {
+/// Nothing can listen here: not a failure, and not tried again by itself.
+fn give_up(app: &AppHandle, generation: u64, why: Unavailable) -> How {
     let (status, detail) = match why {
         Unavailable::NoRecogniser => (Status::NoRecogniser, "no English recogniser".to_string()),
         Unavailable::Microphone => (Status::Microphone, "no microphone".to_string()),
@@ -1327,6 +1384,7 @@ fn give_up(app: &AppHandle, generation: u64, why: Unavailable) {
     };
     crate::log::line(format!("voice: unavailable: {detail}"));
     set_status(app, Some(generation), status);
+    How::Stopped
 }
 
 /// The screen is locked, or Windows is saving battery: no listening meanwhile.
