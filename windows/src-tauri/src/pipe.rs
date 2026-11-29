@@ -664,6 +664,7 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
     note_session_window(pipe, &payload, &event);
     // Counts for the weekly recap — never the command, path or prompt itself.
     crate::recap::observe(&app, &payload);
+    crate::kernel::session_host::observe(&app, &payload);
 
     if event != "PermissionRequest" {
         // The status line relay calls in with every Claude Code update: not log-worthy.

@@ -10,6 +10,7 @@ import type { FlowEntry, FlowPillState, FlowStats } from "./flow";
 import type { Settings } from "./state";
 import type { RecapHistory, RecapPrefs } from "../recap/summary";
 import type { SpotifyState } from "./spotify";
+import type { SessionRow } from "../contract/index";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -204,6 +205,9 @@ export const Bridge = {
 
   /** "Nobody can act on this" — Claude Code asks in the terminal right away. */
   approvalDecline: (requestId: string) => call<void>("approval_decline", { requestId }),
+
+  /** The running sessions, as the kernel has them. */
+  kernelSessions: () => call<KernelSessions>("kernel_sessions"),
 
   // ── Chat, files, secrets ──────────────────────────────────────────────────
   /** One chat turn. The API key and any file bytes never leave Rust. */
@@ -597,10 +601,23 @@ async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Prom
   throw result.error.cause;
 }
 
+/**
+ * The kernel's table of running sessions (src-tauri/src/kernel/session_host.rs),
+ * read only. When the island or a theme is shown, read it with
+ * `Bridge.kernelSessions()` and then follow the event `kernel-sessions`; ignore
+ * an event whose `revision` is not above the last one seen.
+ */
+export interface KernelSessions {
+  readonly version: number;
+  readonly revision: number;
+  readonly sessions: readonly SessionRow[];
+}
+
 export type BridgeEvent =
   | { name: "cursor"; payload: { x: number; y: number } }
   | { name: "tray"; payload: string }
   | { name: "hook"; payload: Record<string, unknown> }
+  | { name: "kernel-sessions"; payload: KernelSessions }
   | { name: "screen-changed"; payload: null };
 
 /** The `dictation` event: `level` is how loud (0…1), `text` the words so far, or why it failed. */

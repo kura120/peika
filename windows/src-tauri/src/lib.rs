@@ -1135,6 +1135,7 @@ pub fn run() {
         .manage(Chat::default())
         .manage(shortcuts::Registry::default())
         .manage(recap::load())
+        .manage(kernel::session_host::Sessions::default())
         .invoke_handler(tauri::generate_handler![
             boot,
             save_settings,
@@ -1245,6 +1246,7 @@ pub fn run() {
             voice::debug::voice_debug_reveal,
             voice::mcp::capability_publish,
             voice::mcp::capability_result,
+            kernel::session_host::kernel_sessions,
             voice::cloud::voice_cloud,
             voice::voice_open_folder,
             voice::voice_engine_status,
