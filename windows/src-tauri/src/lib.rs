@@ -40,6 +40,7 @@ mod shortcuts;
 mod sounds;
 mod speech;
 mod spotify;
+mod supervisor;
 mod toast;
 mod tray;
 mod voice;
