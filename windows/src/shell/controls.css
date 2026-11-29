@@ -87,7 +87,8 @@
   align-items: center;
   gap: 4px;
   height: 26px;
-  padding: 0 4px 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 4px;
   border-radius: 13px;
   background: var(--chip);
   color: var(--text);
@@ -129,13 +130,15 @@
   transform: translateX(0);
 }
 .pk-switch[aria-checked="true"] .pk-switch-knob { transform: translateX(16px); }
+[dir="rtl"] .pk-switch[aria-checked="true"] .pk-switch-knob { transform: translateX(-16px); }
 
 .pk-field {
   display: flex;
   align-items: center;
   box-sizing: border-box;
   height: 40px;
-  padding: 0 6px 0 14px;
+  padding-block: 0;
+  padding-inline: 14px 6px;
   border: 1px solid var(--btn-border);
   border-radius: var(--r-field);
   background: var(--surface);

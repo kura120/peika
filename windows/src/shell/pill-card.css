@@ -9,7 +9,8 @@
   min-width: 196px;
   max-width: 330px;
   max-height: 94px;
-  padding: 8px 14px 8px 10px;
+  padding-block: 8px;
+  padding-inline: 10px 14px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);

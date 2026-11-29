@@ -6,11 +6,15 @@
 import type { ThemeHost, WaitingItem } from "../contract/index";
 import { drawClosed, el } from "./closed";
 import { createOpen, type OpenView } from "./open";
+import { dirOf, localeOf } from "./locale";
 import { drawRequest } from "./request";
+import { shellWords } from "./words";
 
 export interface IslandOptions {
   /** Development only: draw the shared-window chip in the line. No data says so yet. */
   sharing?: string;
+  /** The language to draw in, such as "ar" or "pt-BR". Without it, or if it is not one of the ten, English. */
+  locale?: string;
   /** Development only: start open. */
   open?: boolean;
 }
@@ -26,7 +30,11 @@ export function mountIsland(root: HTMLElement, host: ThemeHost, options: IslandO
   let timer: ReturnType<typeof setTimeout> | null = null;
   let timerFor = "";
 
+  const locale = localeOf(options.locale);
+  const words = shellWords(locale).island;
   const island = el("div", "pk-island pk-text");
+  island.setAttribute("lang", locale);
+  island.setAttribute("dir", dirOf(locale));
   root.append(island);
 
   const stopTimer = (): void => {
@@ -69,7 +77,7 @@ export function mountIsland(root: HTMLElement, host: ThemeHost, options: IslandO
     const snap = host.snapshot();
     if (isOpen) {
       if (view) return;
-      view = createOpen(host, { sharing: options.sharing, onClose: close });
+      view = createOpen(host, { sharing: options.sharing, onClose: close, words });
       island.className = "pk-island pk-island-open pk-text";
       island.replaceChildren(view.node);
       return;
@@ -80,13 +88,13 @@ export function mountIsland(root: HTMLElement, host: ThemeHost, options: IslandO
     if (request) {
       stopTimer();
       island.className = "pk-island pk-island-request pk-text";
-      island.replaceChildren(drawRequest(request, snap.sessions, open));
+      island.replaceChildren(drawRequest(request, snap.sessions, open, words));
       return;
     }
     const finished = snap.waiting.find((item) => item.kind === "finished" && !seen.has(item.id));
     showFinished(finished);
     island.className = "pk-island pk-island-closed pk-text";
-    island.replaceChildren(drawClosed(snap, finished ?? null, open));
+    island.replaceChildren(drawClosed(snap, finished ?? null, open, words));
   }
 
   const onKey = (event: KeyboardEvent): void => {

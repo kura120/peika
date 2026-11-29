@@ -4,22 +4,25 @@
 
 import type { ModelRow, Snapshot, ThemeHost } from "../contract/index";
 import { smallDot } from "./controls";
-import { el, safeColor } from "./closed";
+import { data, el, safeColor } from "./closed";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
+import type { Words } from "./words";
 import { WINDOW_TEXT } from "./window-text";
 
-const T = WINDOW_TEXT.models;
+/** The English words: the page names itself with them, the window translates the name. */
+const ENGLISH = WINDOW_TEXT.models;
 
 function row(model: ModelRow): HTMLElement {
   const item = el("li", "pk-win-row");
   const mark = smallDot("default");
   mark.style.background = safeColor(model.color);
-  item.append(mark, el("span", "pk-win-row-name", model.name), el("span", "pk-win-row-sub", model.job));
+  item.append(mark, data("span", "pk-win-row-name", model.name), data("span", "pk-win-row-sub", model.job));
   return item;
 }
 
-function mount(parent: HTMLElement, host: ThemeHost, _own: Disposer): PageView {
+function mount(parent: HTMLElement, host: ThemeHost, _own: Disposer, words: Words["window"]): PageView {
+  const T = words.models;
   const holder = el("div");
   parent.append(holder, el("p", "pk-win-note", T.note));
 
@@ -42,4 +45,4 @@ function mount(parent: HTMLElement, host: ThemeHost, _own: Disposer): PageView {
   };
 }
 
-export const modelsPage: WindowPage = { id: "models", label: T.label, group: "ai", mount };
+export const modelsPage: WindowPage = { id: "models", label: ENGLISH.label, group: "ai", mount };

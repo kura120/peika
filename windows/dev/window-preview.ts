@@ -21,6 +21,7 @@ import {
 } from "../src/contract/index";
 import { button } from "../src/shell/controls";
 import { mountWindow } from "../src/shell/window";
+import { languagePicker, pickedLocale } from "./lang";
 
 interface PreviewHost extends ThemeHost {
   addModel(model: ModelRow): void;
@@ -81,6 +82,7 @@ const params = new URLSearchParams(location.search);
 const size = /^(\d{3,4})x(\d{3,4})$/.exec(params.get("size") ?? "") ?? [];
 const WIDTH = Number(size[1] ?? 760);
 const HEIGHT = Number(size[2] ?? 560);
+const locale = pickedLocale();
 const FIRST = new URLSearchParams(location.search).get("page") ?? undefined;
 
 const MODEL_COLORS = ["#EC4899", "#10B981", "#3B82F6", "#EF4444"];
@@ -151,7 +153,7 @@ function panel(theme: "light" | "dark"): HTMLElement {
   frame.className = "frame";
   frame.style.width = `${WIDTH}px`;
   frame.style.height = `${HEIGHT}px`;
-  mountWindow(frame, host, { page: FIRST });
+  mountWindow(frame, host, { page: FIRST, locale });
   // `?click=Never` presses that level on the first row that has it, to show what follows a click.
   const click = params.get("click");
   if (click === "switch") frame.querySelector<HTMLElement>(".pk-switch")?.click();
@@ -164,4 +166,5 @@ function panel(theme: "light" | "dark"): HTMLElement {
   return node;
 }
 
+document.getElementById("tools")!.append(languagePicker());
 document.getElementById("panels")!.append(panel("light"), panel("dark"));

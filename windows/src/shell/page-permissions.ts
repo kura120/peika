@@ -6,18 +6,21 @@
 
 import type { PermissionGroup, PermissionLevel, Snapshot, ThemeHost } from "../contract/index";
 import { createAskTracker, focusAfterRebuild } from "./ask-state";
-import { el } from "./closed";
+import { data, el } from "./closed";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
+import type { Words } from "./words";
 import { WINDOW_TEXT } from "./window-text";
 
-const T = WINDOW_TEXT.permissions;
+/** The English words: the page names itself with them, the window translates the name. */
+const ENGLISH = WINDOW_TEXT.permissions;
 
 /** The fixed order of the rows. */
 const GROUPS: readonly PermissionGroup[] = ["see-screen", "type-and-click", "read-memory", "your-folders"];
 const LEVELS: readonly PermissionLevel[] = ["allow", "ask", "never"];
 
-function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
+function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words["window"]): PageView {
+  const T = words.permissions;
   const keyed = new Map<string, HTMLElement>();
   const root = el("div", "pk-win-perms");
   parent.append(el("p", "pk-win-note pk-win-note-top", T.always), root);
@@ -52,7 +55,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     }
     node.append(label, choices);
     if (state?.kind === "waiting") node.append(el("span", "pk-win-perm-note", T.waiting));
-    else if (state?.kind === "failed") node.append(el("span", "pk-win-perm-note pk-win-perm-error", state.reason));
+    else if (state?.kind === "failed") node.append(data("span", "pk-win-perm-note pk-win-perm-error", state.reason));
     else if (current === null) node.append(el("span", "pk-win-perm-note", T.firstTime));
     return node;
   }
@@ -69,7 +72,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     root.replaceChildren(
       ...models.map((model) => {
         const block = el("section", "pk-win-block");
-        block.append(el("h2", "pk-win-block-title", model.name), ...GROUPS.map((group) => row(model.id, model.name, group)));
+        block.append(data("h2", "pk-win-block-title", model.name), ...GROUPS.map((group) => row(model.id, model.name, group)));
         return block;
       }),
     );
@@ -91,4 +94,4 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
   };
 }
 
-export const permissionsPage: WindowPage = { id: "permissions", label: T.label, group: "ai", mount };
+export const permissionsPage: WindowPage = { id: "permissions", label: ENGLISH.label, group: "ai", mount };

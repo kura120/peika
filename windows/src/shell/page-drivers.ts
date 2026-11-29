@@ -6,41 +6,44 @@
 
 import type { DriverRow, Snapshot, ThemeHost } from "../contract/index";
 import { createAskTracker, focusAfterRebuild } from "./ask-state";
-import { el } from "./closed";
+import { data, el } from "./closed";
 import { switchControl } from "./controls";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
+import type { Words } from "./words";
 import { WINDOW_TEXT } from "./window-text";
 
-const T = WINDOW_TEXT.drivers;
+/** The English words: the page names itself with them, the window translates the name. */
+const ENGLISH = WINDOW_TEXT.drivers;
 
 /** The longest list of sentences a card shows. */
 export const MAX_SENTENCES = 20;
 
-// Tables, not a default arm: a new kind, origin or state is a compile error here.
-const KIND: Record<DriverRow["kind"], string> = T.kinds;
-const ORIGIN: Record<DriverRow["origin"], string> = T.origins;
-const STATE: Record<DriverRow["state"], string> = T.states;
 const STATE_COLOR: Record<DriverRow["state"], string> = {
   running: "var(--iris)",
   stopped: "var(--text-muted)",
   failed: "var(--red)",
 };
 
-function sentences(title: string, items: readonly string[]): HTMLElement {
+function sentences(title: string, items: readonly string[], nothing: string): HTMLElement {
   const block = el("div", "pk-win-drv-lines");
   block.append(el("h3", "pk-win-drv-sub", title));
   if (items.length === 0) {
-    block.append(el("p", "pk-win-drv-none", T.nothing));
+    block.append(el("p", "pk-win-drv-none", nothing));
     return block;
   }
   const list = el("ul", "pk-win-drv-list");
-  list.append(...items.slice(0, MAX_SENTENCES).map((text) => el("li", "pk-win-drv-line", text)));
+  list.append(...items.slice(0, MAX_SENTENCES).map((text) => data("li", "pk-win-drv-line", text)));
   block.append(list);
   return block;
 }
 
-function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
+function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words["window"]): PageView {
+  const T = words.drivers;
+  // Tables, not a default arm: a new kind, origin or state is a compile error here.
+  const KIND: Record<DriverRow["kind"], string> = T.kinds;
+  const ORIGIN: Record<DriverRow["origin"], string> = T.origins;
+  const STATE: Record<DriverRow["state"], string> = T.states;
   const keyed = new Map<string, HTMLElement>();
   const root = el("div", "pk-win-drivers");
   parent.append(root);
@@ -67,17 +70,17 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
 
     const head = el("div", "pk-win-drv-head");
     const who = el("div", "pk-win-drv-who");
-    who.append(el("h2", "pk-win-drv-name", driver.name));
+    who.append(data("h2", "pk-win-drv-name", driver.name));
     const meta = el("div", "pk-win-drv-meta");
     meta.append(el("span", "pk-win-tag", KIND[driver.kind]), origin, status);
     who.append(meta);
     head.append(who, toggle);
 
     const body = el("div", "pk-win-drv-body");
-    body.append(sentences(T.needs, driver.needs), sentences(T.adds, driver.adds));
+    body.append(sentences(T.needs, driver.needs, T.nothing), sentences(T.adds, driver.adds, T.nothing));
     node.append(head, body);
     if (state?.kind === "waiting") node.append(el("p", "pk-win-drv-note", T.waiting));
-    else if (state?.kind === "failed") node.append(el("p", "pk-win-drv-note pk-win-perm-error", state.reason));
+    else if (state?.kind === "failed") node.append(data("p", "pk-win-drv-note pk-win-perm-error", state.reason));
     return node;
   }
 
@@ -104,4 +107,4 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
   };
 }
 
-export const driversPage: WindowPage = { id: "drivers", label: T.label, group: "addons", mount };
+export const driversPage: WindowPage = { id: "drivers", label: ENGLISH.label, group: "addons", mount };
