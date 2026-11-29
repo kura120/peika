@@ -1,0 +1,117 @@
+// Dev harness: the Peika window of the plain theme, light and dark, drawn from
+// a host of this page's own. It has the shape of ThemeHost and starts from the
+// stand-in's sample data, which it can change and then announce, as Peika
+// would after the user's click. Not part of the app bundle.
+// `?size=640x480` picks the window's size (default 760x560); `?page=<id>` the first page.
+
+import "../src/shell/tokens.css";
+import "../src/shell/controls.css";
+import "../src/shell/window.css";
+import {
+  CONTRACT_VERSION,
+  createStandIn,
+  type Ask,
+  type AskResult,
+  type DriverRow,
+  type HistoryEntry,
+  type ModelRow,
+  type PermissionRow,
+  type Snapshot,
+  type ThemeHost,
+} from "../src/contract/index";
+import { button } from "../src/shell/controls";
+import { mountWindow } from "../src/shell/window";
+
+interface PreviewHost extends ThemeHost {
+  addModel(model: ModelRow): void;
+  setPermission(row: PermissionRow): void;
+  setDriver(id: string, patch: Partial<DriverRow>): void;
+  addHistory(entry: HistoryEntry): void;
+  failNextAsk(reason: string): void;
+}
+
+/** A host whose snapshot this page can change. `ask` applies nothing by itself. */
+function createPreviewHost(): PreviewHost {
+  let state: Snapshot = { ...createStandIn().snapshot() };
+  const listeners = new Set<(change: Partial<Snapshot>) => void>();
+  let failure: string | null = null;
+
+  const change = (part: Partial<Snapshot>): void => {
+    state = { ...state, ...part };
+    for (const listener of [...listeners]) listener(part);
+  };
+
+  return {
+    version: CONTRACT_VERSION,
+    snapshot: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    async ask(ask: Ask): Promise<AskResult> {
+      if (failure !== null) {
+        const reason = failure;
+        failure = null;
+        return { ok: false, reason };
+      }
+      if (ask.type === "set-permission" || ask.type === "set-driver") return { ok: true, waitingForClick: true };
+      return { ok: true };
+    },
+    addModel: (model) => change({ models: [...state.models, model] }),
+    setPermission(row) {
+      const rest = state.permissions.filter((p) => !(p.modelId === row.modelId && p.group === row.group));
+      change({ permissions: [...rest, row] });
+    },
+    setDriver: (id, patch) => change({ drivers: state.drivers.map((d) => (d.id === id ? { ...d, ...patch } : d)) }),
+    addHistory: (entry) => change({ history: [...state.history, entry] }),
+    failNextAsk(reason) {
+      failure = reason;
+    },
+  };
+}
+
+const size = /^(\d{3,4})x(\d{3,4})$/.exec(new URLSearchParams(location.search).get("size") ?? "") ?? [];
+const WIDTH = Number(size[1] ?? 760);
+const HEIGHT = Number(size[2] ?? 560);
+const FIRST = new URLSearchParams(location.search).get("page") ?? undefined;
+
+const MODEL_COLORS = ["#EC4899", "#10B981", "#3B82F6", "#EF4444"];
+
+function panel(theme: "light" | "dark"): HTMLElement {
+  const host = createPreviewHost();
+  const node = document.createElement("section");
+  node.className = "panel pk-text";
+  node.dataset.theme = theme;
+
+  const title = document.createElement("h2");
+  title.textContent = `${theme === "light" ? "Light" : "Dark"} · ${WIDTH} by ${HEIGHT}`;
+
+  let added = 0;
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Simulate the user's click");
+  bar.append(
+    button("Add a model", {
+      onClick: () => {
+        added += 1;
+        host.addModel({ id: `m-new-${added}`, name: `New model ${added}`, color: MODEL_COLORS[added % MODEL_COLORS.length]!, job: "Added from this page" });
+      },
+    }),
+    button("Fail the next ask", { onClick: () => host.failNextAsk("Peika could not do that.") }),
+  );
+
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  frame.style.width = `${WIDTH}px`;
+  frame.style.height = `${HEIGHT}px`;
+  mountWindow(frame, host, { page: FIRST });
+
+  const note = document.createElement("p");
+  note.className = "note";
+  note.textContent = "Peika's real window is not drawn here: this page stands in for the user's click.";
+  node.append(title, bar, frame, note);
+  return node;
+}
+
+document.getElementById("panels")!.append(panel("light"), panel("dark"));

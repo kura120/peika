@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Window preview</title>
+    <style>
+      html, body { max-width: 100%; overflow-x: hidden; }
+      body { margin: 0; background: #888; font-family: system-ui, "Segoe UI", sans-serif; }
+      #panels { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; align-items: flex-start; }
+      .panel { min-width: 0; max-width: 100%; background: var(--bg-desktop); color: var(--text); border-radius: var(--r-card); padding: 16px; }
+      .panel h2 { margin: 0 0 10px; font-size: 14.5px; font-weight: 600; }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      /* The window is drawn at its own size inside the panel. */
+      .frame { max-width: 100%; border: 1px solid var(--border); border-radius: var(--r-line); box-shadow: var(--shadow-card); overflow: hidden; background: var(--surface); }
+      .note { margin: 10px 0 0; font-size: 12.5px; color: var(--text-muted); }
+    </style>
+  </head>
+  <body>
+    <div id="panels"></div>
+    <script type="module" src="./window-preview.ts"></script>
+  </body>
+</html>
