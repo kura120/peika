@@ -40,6 +40,7 @@ mod shortcuts;
 mod sounds;
 mod speech;
 mod spotify;
+mod startup;
 mod supervisor;
 mod toast;
 mod tray;
@@ -64,6 +65,7 @@ use island::{PollGate, ScreenInfo};
 use lock::MutexExt;
 use pipe::Pending;
 use settings::Settings;
+use startup::{Role, StartRecord, Unit};
 
 pub struct Shared {
     pub settings: Mutex<Settings>,
@@ -913,6 +915,190 @@ fn drag_settings_window(app: AppHandle) {
     }
 }
 
+/// What the start-up units are started with: the settings as they were loaded,
+/// whatever a page that is already up has saved since.
+struct Start {
+    app: AppHandle,
+    settings: Settings,
+    gate: Arc<PollGate>,
+}
+
+/// What a unit starts, kept apart from the list: the tests read the list, and a
+/// test program that reaches the windows' own code does not load on Windows.
+#[derive(Debug, Clone, Copy)]
+enum Step {
+    Tray,
+    Supervisor,
+    Desktop,
+    Toast,
+    Capture,
+    Island,
+    StartedLine,
+    HookExe,
+    Pipe,
+    Integrations,
+    Spotify,
+    Voice,
+    Flow,
+    #[cfg(debug_assertions)]
+    Devtools,
+    Shortcuts,
+    SampleToast,
+}
+
+/// The app's start-up list, in its order: step, name, needs, role (startup.rs).
+const START_LIST: &[(Step, &str, &[&str], Role)] = &[
+    (Step::Tray, "tray", &[], Role::Essential),
+    // Essential, as no part can start without it, but it never fails: even
+    // without its thread it says so in the log, and the start goes on.
+    (Step::Supervisor, "supervisor", &[], Role::Essential),
+    // It asks the supervisor for its cursor poll.
+    (Step::Desktop, "desktop", &["supervisor"], Role::Optional),
+    (Step::Toast, "toast", &[], Role::Optional),
+    (Step::Capture, "capture", &[], Role::Optional),
+    // Optional, as a start without it has always gone on. A stricter design
+    // would make it essential.
+    (Step::Island, "island", &["supervisor"], Role::Optional),
+    (Step::StartedLine, "started-line", &["island"], Role::Optional),
+    (Step::HookExe, "hook-exe", &[], Role::Optional),
+    // Without the island nobody can answer a request: a hook that finds no pipe
+    // goes back to its terminal at once.
+    (Step::Pipe, "pipe", &["supervisor", "island"], Role::Optional),
+    (Step::Integrations, "integrations", &["island"], Role::Optional),
+    (Step::Spotify, "spotify", &["supervisor", "island"], Role::Optional),
+    (Step::Voice, "voice", &["supervisor", "island"], Role::Optional),
+    // Not the island: Flow has a pill window of its own, and tells the island
+    // nothing.
+    (Step::Flow, "flow", &["supervisor"], Role::Optional),
+    #[cfg(debug_assertions)]
+    (Step::Devtools, "devtools", &[], Role::Optional),
+    (Step::Shortcuts, "shortcuts", &[], Role::Optional),
+    (Step::SampleToast, "sample-toast", &["toast"], Role::Optional),
+];
+
+fn start_units() -> Vec<Unit<Start>> {
+    let unit = |&(step, name, needs, role)| Unit { name, needs, role, start: start_of(step) };
+    START_LIST.iter().map(unit).collect()
+}
+
+/// How each step is started. All of it happens in `setup`, on the main thread:
+/// nothing here may wait. A call that returns nothing is a unit that cannot
+/// fail: what goes wrong in it, it logs itself.
+fn start_of(step: Step) -> fn(&Start) -> Result<(), String> {
+    match step {
+        Step::Tray => |s| tray::build(&s.app).map_err(|_| "the tray icon could not be made".to_string()),
+        Step::Supervisor => |s| {
+            let parts = vec![
+                pipe::part(),
+                voice::part(),
+                voice::speak::part(),
+                flow::part(),
+                island::part(),
+                desktop::part(),
+                spotify::part(),
+            ];
+            supervisor::start(&s.app, parts);
+            Ok(())
+        },
+        // The Peika window and the capture overlay are made when first
+        // needed (create_settings_window, capture::start). Desktop Peika
+        // and the toasts must answer at once, so theirs are made now.
+        Step::Desktop => |s| {
+            desktop::setup(&s.app);
+            Ok(())
+        },
+        Step::Toast => |s| {
+            toast::setup(&s.app);
+            Ok(())
+        },
+        Step::Capture => |s| {
+            capture::setup(&s.app);
+            Ok(())
+        },
+        Step::Island => start_island,
+        Step::StartedLine => |_| {
+            log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
+            Ok(())
+        },
+        Step::HookExe => |s| {
+            hooks::ensure_hook_exe(&s.app);
+            Ok(())
+        },
+        Step::Pipe => |_| {
+            pipe::start();
+            Ok(())
+        },
+        Step::Integrations => |s| {
+            integrations::start(s.app.clone());
+            Ok(())
+        },
+        Step::Spotify => |s| {
+            spotify::sync(&s.app, &s.settings.active_integrations);
+            Ok(())
+        },
+        Step::Voice => |s| {
+            voice::sync(&s.app, &s.settings);
+            Ok(())
+        },
+        Step::Flow => |s| {
+            flow::sync(&s.app, &s.settings);
+            Ok(())
+        },
+        // A debug build started with PEIKA_DEVTOOLS=1 opens the island's developer console: its own
+        // right-click menu stands in for the browser's, so there is no other way in. Never in a release.
+        #[cfg(debug_assertions)]
+        Step::Devtools => |s| {
+            if std::env::var_os("PEIKA_DEVTOOLS").is_some() {
+                if let Some(window) = island::window(&s.app) {
+                    window.open_devtools();
+                }
+            }
+            Ok(())
+        },
+        Step::Shortcuts => |s| {
+            shortcuts::apply(&s.app, &s.settings.shortcuts);
+            Ok(())
+        },
+        // Test toasts at launch, to see how every kind looks. Remove when done.
+        Step::SampleToast => |s| {
+            if let Some(which) = toast::sample_from_args(&std::env::args().collect::<Vec<_>>()) {
+                toast::show_sample(&s.app, &which);
+            }
+            Ok(())
+        },
+    }
+}
+
+/// Places and shows the island's window, and has its cursor poll started. Fails
+/// when there is no such window: Tauri makes it from its configuration before
+/// `setup`, and ends the start itself when it cannot.
+fn start_island(s: &Start) -> Result<(), String> {
+    let window = island::window(&s.app);
+    if let Some(win) = &window {
+        // Where Tauri takes the drop itself (Linux), its paths are the
+        // ones ingest_file may copy (files.rs).
+        win.on_window_event(|event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                files::allow_dropped(paths.iter().map(|p| p.to_string_lossy().to_string()));
+            }
+        });
+        platform::make_non_activating(win);
+        #[cfg(windows)]
+        webview_drop::install(&s.app);
+        island::apply_geometry(&s.app, &s.settings.screen, false);
+        let _ = win.show();
+    }
+    s.gate.collapsed.store(false, Ordering::Relaxed);
+    // Nothing drawn yet, so nothing takes the mouse until the page
+    // reports the island's shape.
+    if !platform::CURSOR_POLL {
+        island::refresh_click_through(&s.app, &s.gate);
+    }
+    s.gate.set_active(true);
+    island::start_cursor_poll();
+    window.map(drop).ok_or_else(|| "there is no island window".to_string())
+}
+
 pub fn run() {
     platform::prepare_environment();
     let loaded = settings::load();
@@ -1087,67 +1273,13 @@ pub fn run() {
             voice_say,
         ])
         .setup(move |app| {
-            let handle = app.handle().clone();
-            tray::build(&handle)?;
-            let parts = vec![
-                pipe::part(),
-                voice::part(),
-                voice::speak::part(),
-                flow::part(),
-                island::part(),
-                desktop::part(),
-                spotify::part(),
-            ];
-            supervisor::start(&handle, parts);
-            // The Peika window and the capture overlay are made when first
-            // needed (create_settings_window, capture::start). Desktop Peika
-            // and the toasts must answer at once, so theirs are made now.
-            desktop::setup(&handle);
-            toast::setup(&handle);
-            capture::setup(&handle);
-
-            if let Some(win) = island::window(&handle) {
-                // Where Tauri takes the drop itself (Linux), its paths are the
-                // ones ingest_file may copy (files.rs).
-                win.on_window_event(|event| {
-                    if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-                        files::allow_dropped(paths.iter().map(|p| p.to_string_lossy().to_string()));
-                    }
-                });
-                platform::make_non_activating(&win);
-                #[cfg(windows)]
-                webview_drop::install(&handle);
-                island::apply_geometry(&handle, &loaded.screen, false);
-                let _ = win.show();
-            }
-            gate.collapsed.store(false, Ordering::Relaxed);
-            // Nothing drawn yet, so nothing takes the mouse until the page
-            // reports the island's shape.
-            if !platform::CURSOR_POLL {
-                island::refresh_click_through(&handle, &gate);
-            }
-            gate.set_active(true);
-            island::start_cursor_poll();
-
-            log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
-            hooks::ensure_hook_exe(&handle);
-            pipe::start();
-            integrations::start(handle.clone());
-            spotify::sync(&handle, &loaded.active_integrations);
-            voice::sync(&handle, &loaded);
-            flow::sync(&handle, &loaded);
-            // A debug build started with PEIKA_DEVTOOLS=1 opens the island's developer console: its own
-            // right-click menu stands in for the browser's, so there is no other way in. Never in a release.
-            #[cfg(debug_assertions)]
-            if std::env::var_os("PEIKA_DEVTOOLS").is_some() {
-                if let Some(window) = island::window(&handle) {
-                    window.open_devtools();
-                }
-            }
-            shortcuts::apply(&handle, &loaded.shortcuts);
-            // Test toasts at launch, to see how every kind looks. Remove when done.
-            if let Some(which) = toast::sample_from_args(&std::env::args().collect::<Vec<_>>()) {
-                toast::show_sample(&handle, &which);
+            app.manage(StartRecord::default());
+            let start = Start { app: app.handle().clone(), settings: loaded, gate };
+            let record = startup::run(&start_units(), &start, &mut |line| log::line(line));
+            let stopped = record.stopped.clone();
+            *app.state::<StartRecord>().0.locked() = record;
+            if let Some(why) = stopped {
+                return Err(format!("Peika could not start: {why}.").into());
             }
             Ok(())
         })
@@ -1176,6 +1308,63 @@ mod tests {
         assert!(diff_file("").is_none());
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod start_units_tests {
+    use super::START_LIST;
+    use crate::startup::{run, Role, State, Unit};
+
+    #[test]
+    fn the_app_starts_in_its_order() {
+        let mut expected = vec![
+            "tray",
+            "supervisor",
+            "desktop",
+            "toast",
+            "capture",
+            "island",
+            "started-line",
+            "hook-exe",
+            "pipe",
+            "integrations",
+            "spotify",
+            "voice",
+            "flow",
+            "devtools",
+            "shortcuts",
+            "sample-toast",
+        ];
+        expected.retain(|name| cfg!(debug_assertions) || *name != "devtools");
+
+        // The list, with nothing to start.
+        let units: Vec<Unit<()>> = START_LIST
+            .iter()
+            .map(|&(_, name, needs, role)| Unit { name, needs, role, start: |_| Ok(()) })
+            .collect();
+        assert_eq!(units.iter().map(|unit| unit.name).collect::<Vec<_>>(), expected);
+
+        // No unknown need, no cycle, and no unit listed before what it needs.
+        let mut lines = Vec::new();
+        let record = run(&units, &(), &mut |line| lines.push(line));
+        assert_eq!(record.units, expected.iter().map(|name| (*name, State::Started)).collect::<Vec<_>>());
+        assert!(record.finished);
+        assert_eq!(lines, [format!("start-up finished: {} started, 0 failed, 0 skipped", expected.len())]);
+    }
+
+    #[test]
+    fn every_name_is_that_of_its_step() {
+        for (step, name, ..) in START_LIST {
+            assert_eq!(format!("{step:?}").to_lowercase(), name.replace('-', ""));
+        }
+    }
+
+    #[test]
+    fn only_the_tray_and_the_supervisor_are_essential() {
+        let essential: Vec<_> =
+            START_LIST.iter().filter(|(.., role)| *role == Role::Essential).map(|(_, name, ..)| *name).collect();
+        assert_eq!(essential, ["tray", "supervisor"]);
     }
 }
 
