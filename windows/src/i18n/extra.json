@@ -661,16 +661,16 @@
    "ru": "+ субагент",
    "id": "+ subagen"
   },
-  "A hook group named \"peika\" that Peika did not write is already there — Peika has not touched it.": {
-   "zh-Hans": "已存在一个并非 Peika 写入的名为“peika”的 hook 组 — Peika 没有修改它。",
-   "hi": "“peika” नाम का एक hook समूह पहले से है जिसे Peika ने नहीं लिखा — Peika ने इसे नहीं छुआ।",
-   "es": "Ya existe un grupo de hooks llamado «peika» que no escribió Peika — Peika no lo ha tocado.",
-   "ar": "توجد بالفعل مجموعة hooks باسم «peika» لم يكتبها Peika — لم يمسّها Peika.",
-   "fr": "Un groupe de hooks nommé « peika » que Peika n'a pas écrit existe déjà — Peika n'y a pas touché.",
-   "bn": "“peika” নামে একটি hook গ্রুপ আগে থেকেই আছে যা Peika লেখেনি — Peika এতে হাত দেয়নি।",
-   "pt-BR": "Já existe um grupo de hooks chamado “peika” que não foi escrito pelo Peika — o Peika não mexeu nele.",
-   "ru": "Уже есть группа хуков «peika», которую написал не Peika, — Peika её не трогал.",
-   "id": "Sudah ada grup hook bernama “peika” yang tidak ditulis Peika — Peika tidak menyentuhnya."
+  "An entry named \"peika\" that Peika did not write is already there — Peika has not touched it.": {
+   "zh-Hans": "已存在一个并非 Peika 写入的名为“peika”的条目 — Peika 没有修改它。",
+   "hi": "“peika” नाम की एक प्रविष्टि पहले से है जिसे Peika ने नहीं लिखा — Peika ने इसे नहीं छुआ।",
+   "es": "Ya existe una entrada llamada «peika» que no escribió Peika — Peika no la ha tocado.",
+   "ar": "يوجد بالفعل إدخال باسم «peika» لم يكتبه Peika — لم يمسّه Peika.",
+   "fr": "Une entrée nommée « peika » que Peika n'a pas écrite existe déjà — Peika n'y a pas touché.",
+   "bn": "“peika” নামে একটি এন্ট্রি আগে থেকেই আছে যা Peika লেখেনি — Peika এতে হাত দেয়নি।",
+   "pt-BR": "Já existe uma entrada chamada “peika” que não foi escrita pelo Peika — o Peika não mexeu nela.",
+   "ru": "Уже есть запись «peika», которую написал не Peika, — Peika её не трогал.",
+   "id": "Sudah ada entri bernama “peika” yang tidak ditulis Peika — Peika tidak menyentuhnya."
   },
   "AI for the chat": {
    "zh-Hans": "聊天用的 AI",
@@ -1112,16 +1112,16 @@
    "ru": "Использование тарифа Codex",
    "id": "Pemakaian paket Codex"
   },
-  "Codex runs new hooks only once you trust them: start Codex and review them once with /hooks.": {
-   "zh-Hans": "Codex 只会运行你信任的新 hooks：启动 Codex，并用 /hooks 检查一次。",
-   "hi": "Codex नए hooks तभी चलाता है जब आप उन पर भरोसा करें: Codex शुरू करें और /hooks से एक बार उनकी समीक्षा करें।",
-   "es": "Codex solo ejecuta hooks nuevos cuando confías en ellos: abre Codex y revísalos una vez con /hooks.",
-   "ar": "لا يشغّل Codex الـ hooks الجديدة إلا بعد أن تثق بها: شغّل Codex وراجعها مرة واحدة بالأمر /hooks.",
-   "fr": "Codex n'exécute les nouveaux hooks qu'une fois que tu leur fais confiance : lance Codex et passe-les en revue une fois avec /hooks.",
-   "bn": "Codex নতুন hooks তখনই চালায় যখন আপনি সেগুলোকে বিশ্বাস করেন: Codex চালু করে /hooks দিয়ে একবার পর্যালোচনা করুন।",
-   "pt-BR": "O Codex só executa hooks novos depois que você confia neles: abra o Codex e revise-os uma vez com /hooks.",
-   "ru": "Codex запускает новые хуки только после того, как вы им доверитесь: откройте Codex и один раз проверьте их через /hooks.",
-   "id": "Codex hanya menjalankan hooks baru setelah Anda memercayainya: buka Codex dan tinjau sekali dengan /hooks."
+  "Codex connects only once you trust Peika: start Codex and review it once with /hooks.": {
+   "zh-Hans": "Codex 只有在你信任 Peika 之后才会连接：启动 Codex，并用 /hooks 检查一次。",
+   "hi": "Codex तभी कनेक्ट होता है जब आप Peika पर भरोसा करें: Codex शुरू करें और /hooks से एक बार उसकी समीक्षा करें।",
+   "es": "Codex solo se conecta cuando confías en Peika: abre Codex y revísalo una vez con /hooks.",
+   "ar": "لا يتصل Codex إلا بعد أن تثق بـ Peika: شغّل Codex وراجعه مرة واحدة بالأمر /hooks.",
+   "fr": "Codex ne se connecte qu'une fois que tu fais confiance à Peika : lance Codex et passe-le en revue une fois avec /hooks.",
+   "bn": "Codex তখনই সংযুক্ত হয় যখন আপনি Peika-কে বিশ্বাস করেন: Codex চালু করে /hooks দিয়ে একবার পর্যালোচনা করুন।",
+   "pt-BR": "O Codex só se conecta depois que você confia no Peika: abra o Codex e revise-o uma vez com /hooks.",
+   "ru": "Codex подключается только после того, как вы доверитесь Peika: откройте Codex и один раз проверьте его через /hooks.",
+   "id": "Codex baru terhubung setelah Anda memercayai Peika: buka Codex dan tinjau sekali dengan /hooks."
   },
   "Connect {name} in Settings → Local models first.": {
    "zh-Hans": "请先在“设置 → 本地模型”中连接 {name}。",
@@ -1189,16 +1189,16 @@
    "ru": "Peika считает ваши сессии агентов по ходу дела — загляните в следующий понедельник.",
    "id": "Peika menghitung sesi agen Anda saat berlangsung — cek lagi Senin depan."
   },
-  "Peika is hooked into your Claude Code sessions. Tool calls, questions and permission requests show up in the island, and you can answer them there.": {
-   "zh-Hans": "Peika 已接入你的 Claude Code 会话。工具调用、问题和权限请求都会显示在岛中，你可以直接在那里回应。",
-   "hi": "Peika आपके Claude Code सत्रों से जुड़ा है। टूल कॉल, प्रश्न और अनुमति अनुरोध आइलैंड में दिखते हैं, और आप वहीं उनका जवाब दे सकते हैं।",
-   "es": "Peika está conectado a tus sesiones de Claude Code. Las llamadas a herramientas, las preguntas y las solicitudes de permiso aparecen en la isla y puedes responderlas ahí.",
-   "ar": "Peika متصل بجلسات Claude Code لديك. تظهر استدعاءات الأدوات والأسئلة وطلبات الإذن في الشريط، ويمكنك الرد عليها من هناك.",
-   "fr": "Peika est branché sur tes sessions Claude Code. Les appels d'outils, les questions et les demandes de permission s'affichent dans l'île, et tu peux y répondre directement.",
-   "bn": "Peika আপনার Claude Code সেশনের সঙ্গে যুক্ত। টুল কল, প্রশ্ন আর অনুমতির অনুরোধ আইল্যান্ডে দেখা যায়, এবং আপনি সেখানেই উত্তর দিতে পারেন।",
-   "pt-BR": "O Peika está conectado às suas sessões do Claude Code. Chamadas de ferramentas, perguntas e pedidos de permissão aparecem na ilha, e você pode respondê-los ali.",
-   "ru": "Peika подключён к вашим сессиям Claude Code. Вызовы инструментов, вопросы и запросы разрешений появляются в острове, и отвечать можно прямо там.",
-   "id": "Peika terhubung ke sesi Claude Code Anda. Panggilan alat, pertanyaan, dan permintaan izin muncul di pulau, dan Anda bisa menjawabnya di sana."
+  "Claude Code is connected. Tool calls, questions and permission requests show up in the island, and you can answer them there.": {
+   "zh-Hans": "Claude Code 已连接。工具调用、问题和权限请求都会显示在岛中，你可以直接在那里回应。",
+   "hi": "Claude Code जुड़ा है। टूल कॉल, प्रश्न और अनुमति अनुरोध आइलैंड में दिखते हैं, और आप वहीं उनका जवाब दे सकते हैं।",
+   "es": "Claude Code está conectado. Las llamadas a herramientas, las preguntas y las solicitudes de permiso aparecen en la isla y puedes responderlas ahí.",
+   "ar": "Claude Code متصل. تظهر استدعاءات الأدوات والأسئلة وطلبات الإذن في الشريط، ويمكنك الرد عليها من هناك.",
+   "fr": "Claude Code est connecté. Les appels d'outils, les questions et les demandes de permission s'affichent dans l'île, et tu peux y répondre directement.",
+   "bn": "Claude Code সংযুক্ত। টুল কল, প্রশ্ন আর অনুমতির অনুরোধ আইল্যান্ডে দেখা যায়, এবং আপনি সেখানেই উত্তর দিতে পারেন।",
+   "pt-BR": "O Claude Code está conectado. Chamadas de ferramentas, perguntas e pedidos de permissão aparecem na ilha, e você pode respondê-los ali.",
+   "ru": "Claude Code подключён. Вызовы инструментов, вопросы и запросы разрешений появляются в острове, и отвечать можно прямо там.",
+   "id": "Claude Code terhubung. Panggilan alat, pertanyaan, dan permintaan izin muncul di pulau, dan Anda bisa menjawabnya di sana."
   },
   "Could not remove {path}: {error}": {
    "zh-Hans": "无法删除 {path}：{error}",
@@ -1376,27 +1376,27 @@
    "ru": "Готово.",
    "id": "Selesai."
   },
-  "Done. Open a new Claude Code session to pick the hooks up.": {
-   "zh-Hans": "完成。打开新的 Claude Code 会话即可启用 hooks。",
-   "hi": "हो गया। hooks लागू करने के लिए Claude Code का नया सत्र खोलें।",
-   "es": "Listo. Abre una nueva sesión de Claude Code para que cargue los hooks.",
-   "ar": "تم. افتح جلسة Claude Code جديدة لتفعيل الـ hooks.",
-   "fr": "C'est fait. Ouvre une nouvelle session Claude Code pour qu'elle prenne les hooks.",
-   "bn": "হয়ে গেছে। hooks চালু করতে Claude Code-এর নতুন সেশন খুলুন।",
-   "pt-BR": "Pronto. Abra uma nova sessão do Claude Code para carregar os hooks.",
-   "ru": "Готово. Откройте новую сессию Claude Code, чтобы хуки заработали.",
-   "id": "Selesai. Buka sesi Claude Code baru agar hooks dimuat."
+  "Done. Open a new Claude Code session to finish connecting.": {
+   "zh-Hans": "完成。打开新的 Claude Code 会话即可完成连接。",
+   "hi": "हो गया। कनेक्ट करना पूरा करने के लिए Claude Code का नया सत्र खोलें।",
+   "es": "Listo. Abre una nueva sesión de Claude Code para terminar de conectar.",
+   "ar": "تم. افتح جلسة Claude Code جديدة لإكمال الاتصال.",
+   "fr": "C'est fait. Ouvre une nouvelle session Claude Code pour terminer la connexion.",
+   "bn": "হয়ে গেছে। সংযোগ সম্পন্ন করতে Claude Code-এর নতুন সেশন খুলুন।",
+   "pt-BR": "Pronto. Abra uma nova sessão do Claude Code para concluir a conexão.",
+   "ru": "Готово. Откройте новую сессию Claude Code, чтобы завершить подключение.",
+   "id": "Selesai. Buka sesi Claude Code baru untuk menyelesaikan koneksi."
   },
-  "Done. Previous settings saved as {backup}. Open a new Claude Code session to pick the hooks up.": {
-   "zh-Hans": "完成。旧设置已保存为 {backup}。打开新的 Claude Code 会话即可启用 hooks。",
-   "hi": "हो गया। पिछली सेटिंग्स {backup} के रूप में सहेजी गईं। hooks लागू करने के लिए Claude Code का नया सत्र खोलें।",
-   "es": "Listo. La configuración anterior se guardó como {backup}. Abre una nueva sesión de Claude Code para que cargue los hooks.",
-   "ar": "تم. حُفظت الإعدادات السابقة باسم {backup}. افتح جلسة Claude Code جديدة لتفعيل الـ hooks.",
-   "fr": "C'est fait. Les anciens réglages sont enregistrés sous {backup}. Ouvre une nouvelle session Claude Code pour qu'elle prenne les hooks.",
-   "bn": "হয়ে গেছে। আগের সেটিংস {backup} নামে সংরক্ষিত। hooks চালু করতে Claude Code-এর নতুন সেশন খুলুন।",
-   "pt-BR": "Pronto. As configurações anteriores foram salvas como {backup}. Abra uma nova sessão do Claude Code para carregar os hooks.",
-   "ru": "Готово. Предыдущие настройки сохранены как {backup}. Откройте новую сессию Claude Code, чтобы хуки заработали.",
-   "id": "Selesai. Pengaturan sebelumnya disimpan sebagai {backup}. Buka sesi Claude Code baru agar hooks dimuat."
+  "Done. Previous settings saved as {backup}. Open a new Claude Code session to finish connecting.": {
+   "zh-Hans": "完成。旧设置已保存为 {backup}。打开新的 Claude Code 会话即可完成连接。",
+   "hi": "हो गया। पिछली सेटिंग्स {backup} के रूप में सहेजी गईं। कनेक्ट करना पूरा करने के लिए Claude Code का नया सत्र खोलें।",
+   "es": "Listo. La configuración anterior se guardó como {backup}. Abre una nueva sesión de Claude Code para terminar de conectar.",
+   "ar": "تم. حُفظت الإعدادات السابقة باسم {backup}. افتح جلسة Claude Code جديدة لإكمال الاتصال.",
+   "fr": "C'est fait. Les anciens réglages sont enregistrés sous {backup}. Ouvre une nouvelle session Claude Code pour terminer la connexion.",
+   "bn": "হয়ে গেছে। আগের সেটিংস {backup} নামে সংরক্ষিত। সংযোগ সম্পন্ন করতে Claude Code-এর নতুন সেশন খুলুন।",
+   "pt-BR": "Pronto. As configurações anteriores foram salvas como {backup}. Abra uma nova sessão do Claude Code para concluir a conexão.",
+   "ru": "Готово. Предыдущие настройки сохранены как {backup}. Откройте новую сессию Claude Code, чтобы завершить подключение.",
+   "id": "Selesai. Pengaturan sebelumnya disimpan sebagai {backup}. Buka sesi Claude Code baru untuk menyelesaikan koneksi."
   },
   "Done. Previous settings saved as {backup}. The numbers appear after the next reply of a Claude Code session.": {
    "zh-Hans": "完成。旧设置已保存为 {backup}。数字会在 Claude Code 会话的下一次回复后出现。",
@@ -1607,16 +1607,16 @@
    "ru": "Занято другим приложением",
    "id": "Dipakai aplikasi lain"
   },
-  "Install hooks…": {
-   "zh-Hans": "安装 hooks…",
-   "hi": "hooks इंस्टॉल करें…",
-   "es": "Instalar hooks…",
-   "ar": "تثبيت الـ hooks…",
-   "fr": "Installer les hooks…",
-   "bn": "hooks ইনস্টল করুন…",
-   "pt-BR": "Instalar hooks…",
-   "ru": "Установить хуки…",
-   "id": "Pasang hooks…"
+  "Connect Claude Code…": {
+   "zh-Hans": "连接 Claude Code…",
+   "hi": "Claude Code कनेक्ट करें…",
+   "es": "Conectar Claude Code…",
+   "ar": "ربط Claude Code…",
+   "fr": "Connecter Claude Code…",
+   "bn": "Claude Code সংযুক্ত করুন…",
+   "pt-BR": "Conectar o Claude Code…",
+   "ru": "Подключить Claude Code…",
+   "id": "Hubungkan Claude Code…"
   },
   "Install relay…": {
    "zh-Hans": "安装中继…",
@@ -1629,16 +1629,16 @@
    "ru": "Установить ретранслятор…",
    "id": "Pasang relay…"
   },
-  "Install the hooks to see your Claude Code sessions in the island and approve permissions without leaving what you are doing.": {
-   "zh-Hans": "安装 hooks，即可在岛中查看 Claude Code 会话，并在不打断手头工作的情况下批准权限。",
-   "hi": "आइलैंड में अपने Claude Code सत्र देखने और अपना काम छोड़े बिना अनुमतियाँ देने के लिए hooks इंस्टॉल करें।",
-   "es": "Instala los hooks para ver tus sesiones de Claude Code en la isla y aprobar permisos sin dejar lo que estás haciendo.",
-   "ar": "ثبّت الـ hooks لترى جلسات Claude Code في الشريط وتوافق على الأذونات دون أن تترك ما تفعله.",
-   "fr": "Installe les hooks pour voir tes sessions Claude Code dans l'île et valider les permissions sans quitter ce que tu fais.",
-   "bn": "আইল্যান্ডে আপনার Claude Code সেশন দেখতে এবং কাজ না থামিয়ে অনুমতি দিতে hooks ইনস্টল করুন।",
-   "pt-BR": "Instale os hooks para ver suas sessões do Claude Code na ilha e aprovar permissões sem largar o que está fazendo.",
-   "ru": "Установите хуки, чтобы видеть сессии Claude Code в острове и давать разрешения, не отрываясь от работы.",
-   "id": "Pasang hooks untuk melihat sesi Claude Code di pulau dan menyetujui izin tanpa meninggalkan pekerjaan Anda."
+  "Connect Claude Code to see its sessions in the island and approve permissions without leaving what you are doing.": {
+   "zh-Hans": "连接 Claude Code，即可在岛中查看其会话，并在不打断手头工作的情况下批准权限。",
+   "hi": "आइलैंड में Claude Code के सत्र देखने और अपना काम छोड़े बिना अनुमतियाँ देने के लिए Claude Code को कनेक्ट करें।",
+   "es": "Conecta Claude Code para ver sus sesiones en la isla y aprobar permisos sin dejar lo que estás haciendo.",
+   "ar": "اربط Claude Code لترى جلساته في الشريط وتوافق على الأذونات دون أن تترك ما تفعله.",
+   "fr": "Connecte Claude Code pour voir ses sessions dans l'île et valider les permissions sans quitter ce que tu fais.",
+   "bn": "আইল্যান্ডে Claude Code-এর সেশন দেখতে এবং কাজ না থামিয়ে অনুমতি দিতে Claude Code সংযুক্ত করুন।",
+   "pt-BR": "Conecte o Claude Code para ver as sessões dele na ilha e aprovar permissões sem largar o que está fazendo.",
+   "ru": "Подключите Claude Code, чтобы видеть его сессии в острове и давать разрешения, не отрываясь от работы.",
+   "id": "Hubungkan Claude Code untuk melihat sesinya di pulau dan menyetujui izin tanpa meninggalkan pekerjaan Anda."
   },
   "Install…": {
    "zh-Hans": "安装…",
@@ -2509,16 +2509,16 @@
    "ru": "Не удалось запустить Flow",
    "id": "Flow tidak dapat dimulai"
   },
-  "Windows refused the keyboard hook: {why}": {
-   "zh-Hans": "Windows 拒绝了键盘钩子：{why}",
-   "hi": "Windows ने कीबोर्ड हुक अस्वीकार कर दिया: {why}",
-   "es": "Windows rechazó el gancho de teclado: {why}",
-   "ar": "رفض Windows خطّاف لوحة المفاتيح: {why}",
-   "fr": "Windows a refusé le crochet clavier : {why}",
-   "bn": "Windows কিবোর্ড হুক প্রত্যাখ্যান করেছে: {why}",
-   "pt-BR": "O Windows recusou o gancho de teclado: {why}",
-   "ru": "Windows отклонил перехват клавиатуры: {why}",
-   "id": "Windows menolak kait papan ketik: {why}"
+  "Windows did not let Peika listen for the dictation key: {why}": {
+   "zh-Hans": "Windows 不允许 Peika 监听听写键：{why}",
+   "hi": "Windows ने Peika को डिक्टेशन कुंजी सुनने नहीं दिया: {why}",
+   "es": "Windows no dejó que Peika escuchara la tecla de dictado: {why}",
+   "ar": "لم يسمح Windows لـ Peika بالاستماع إلى مفتاح الإملاء: {why}",
+   "fr": "Windows n'a pas laissé Peika écouter la touche de dictée : {why}",
+   "bn": "Windows Peika-কে ডিক্টেশন কী শুনতে দেয়নি: {why}",
+   "pt-BR": "O Windows não deixou o Peika escutar a tecla de ditado: {why}",
+   "ru": "Windows не разрешил Peika отслеживать клавишу диктовки: {why}",
+   "id": "Windows tidak mengizinkan Peika memantau tombol dikte: {why}"
   },
   "OpenAI-compatible": {
    "zh-Hans": "兼容 OpenAI",
@@ -2674,16 +2674,16 @@
    "ru": "Готово · настройка не нужна",
    "id": "Siap · tanpa pengaturan"
   },
-  "Reinstall hooks…": {
-   "zh-Hans": "重新安装 hooks…",
-   "hi": "hooks फिर से इंस्टॉल करें…",
-   "es": "Reinstalar hooks…",
-   "ar": "إعادة تثبيت الـ hooks…",
-   "fr": "Réinstaller les hooks…",
-   "bn": "hooks আবার ইনস্টল করুন…",
-   "pt-BR": "Reinstalar hooks…",
-   "ru": "Переустановить хуки…",
-   "id": "Pasang ulang hooks…"
+  "Reconnect Claude Code…": {
+   "zh-Hans": "重新连接 Claude Code…",
+   "hi": "Claude Code फिर से कनेक्ट करें…",
+   "es": "Reconectar Claude Code…",
+   "ar": "إعادة ربط Claude Code…",
+   "fr": "Reconnecter Claude Code…",
+   "bn": "Claude Code আবার সংযুক্ত করুন…",
+   "pt-BR": "Reconectar o Claude Code…",
+   "ru": "Переподключить Claude Code…",
+   "id": "Hubungkan ulang Claude Code…"
   },
   "Reinstall…": {
    "zh-Hans": "重新安装…",
@@ -2762,16 +2762,16 @@
    "ru": "Перезапустите Amp, чтобы загрузить плагин.",
    "id": "Mulai ulang Amp untuk memuat plugin."
   },
-  "Restart Cursor to pick the hooks up.": {
-   "zh-Hans": "重启 Cursor 即可启用 hooks。",
-   "hi": "hooks लागू करने के लिए Cursor फिर से शुरू करें।",
-   "es": "Reinicia Cursor para que cargue los hooks.",
-   "ar": "أعد تشغيل Cursor لتفعيل الـ hooks.",
-   "fr": "Redémarre Cursor pour qu'il prenne les hooks.",
-   "bn": "hooks চালু করতে Cursor আবার চালু করুন।",
-   "pt-BR": "Reinicie o Cursor para carregar os hooks.",
-   "ru": "Перезапустите Cursor, чтобы хуки заработали.",
-   "id": "Mulai ulang Cursor agar hooks dimuat."
+  "Restart Cursor to finish connecting.": {
+   "zh-Hans": "重启 Cursor 即可完成连接。",
+   "hi": "कनेक्ट करना पूरा करने के लिए Cursor फिर से शुरू करें।",
+   "es": "Reinicia Cursor para terminar de conectar.",
+   "ar": "أعد تشغيل Cursor لإكمال الاتصال.",
+   "fr": "Redémarre Cursor pour terminer la connexion.",
+   "bn": "সংযোগ সম্পন্ন করতে Cursor আবার চালু করুন।",
+   "pt-BR": "Reinicie o Cursor para concluir a conexão.",
+   "ru": "Перезапустите Cursor, чтобы завершить подключение.",
+   "id": "Mulai ulang Cursor untuk menyelesaikan koneksi."
   },
   "Restart OpenCode to load the plugin.": {
    "zh-Hans": "重启 OpenCode 以加载插件。",
@@ -3312,49 +3312,49 @@
    "ru": "Показывает использование тарифа Codex (недельный лимит и оставшиеся бесплатные сбросы) в заголовке острова. Peika спрашивает Codex CLI (codex app-server), когда видна вкладка; ничего не устанавливается. В Codex нужно войти через ChatGPT.",
    "id": "Menampilkan pemakaian paket Codex Anda (batas mingguan dan sisa reset gratis) di header pulau. Peika menanyakan Codex CLI (codex app-server) saat tab tampil; tidak ada yang dipasang. Codex harus masuk dengan ChatGPT."
   },
-  "Start a new Antigravity conversation to pick the hooks up.": {
-   "zh-Hans": "开启新的 Antigravity 对话即可启用 hooks。",
-   "hi": "hooks लागू करने के लिए Antigravity में नई बातचीत शुरू करें।",
-   "es": "Abre una nueva conversación de Antigravity para que cargue los hooks.",
-   "ar": "ابدأ محادثة Antigravity جديدة لتفعيل الـ hooks.",
-   "fr": "Lance une nouvelle conversation Antigravity pour qu'elle prenne les hooks.",
-   "bn": "hooks চালু করতে Antigravity-তে নতুন কথোপকথন শুরু করুন।",
-   "pt-BR": "Inicie uma nova conversa no Antigravity para carregar os hooks.",
-   "ru": "Начните новый разговор в Antigravity, чтобы хуки заработали.",
-   "id": "Mulai percakapan Antigravity baru agar hooks dimuat."
+  "Start a new Antigravity conversation to finish connecting.": {
+   "zh-Hans": "开启新的 Antigravity 对话即可完成连接。",
+   "hi": "कनेक्ट करना पूरा करने के लिए Antigravity में नई बातचीत शुरू करें।",
+   "es": "Abre una nueva conversación de Antigravity para terminar de conectar.",
+   "ar": "ابدأ محادثة Antigravity جديدة لإكمال الاتصال.",
+   "fr": "Lance une nouvelle conversation Antigravity pour terminer la connexion.",
+   "bn": "সংযোগ সম্পন্ন করতে Antigravity-এ নতুন কথোপকথন শুরু করুন।",
+   "pt-BR": "Inicie uma nova conversa no Antigravity para concluir a conexão.",
+   "ru": "Начните новый разговор в Antigravity, чтобы завершить подключение.",
+   "id": "Mulai percakapan Antigravity baru untuk menyelesaikan koneksi."
   },
-  "Start a new Copilot CLI session to pick the hooks up.": {
-   "zh-Hans": "开启新的 Copilot CLI 会话即可启用 hooks。",
-   "hi": "hooks लागू करने के लिए Copilot CLI का नया सत्र शुरू करें।",
-   "es": "Abre una nueva sesión de Copilot CLI para que cargue los hooks.",
-   "ar": "ابدأ جلسة Copilot CLI جديدة لتفعيل الـ hooks.",
-   "fr": "Lance une nouvelle session Copilot CLI pour qu'elle prenne les hooks.",
-   "bn": "hooks চালু করতে Copilot CLI-এর নতুন সেশন শুরু করুন।",
-   "pt-BR": "Inicie uma nova sessão do Copilot CLI para carregar os hooks.",
-   "ru": "Начните новую сессию Copilot CLI, чтобы хуки заработали.",
-   "id": "Mulai sesi Copilot CLI baru agar hooks dimuat."
+  "Start a new Copilot CLI session to finish connecting.": {
+   "zh-Hans": "开启新的 Copilot CLI 会话即可完成连接。",
+   "hi": "कनेक्ट करना पूरा करने के लिए Copilot CLI का नया सत्र शुरू करें।",
+   "es": "Abre una nueva sesión de Copilot CLI para terminar de conectar.",
+   "ar": "ابدأ جلسة Copilot CLI جديدة لإكمال الاتصال.",
+   "fr": "Lance une nouvelle session Copilot CLI pour terminer la connexion.",
+   "bn": "সংযোগ সম্পন্ন করতে Copilot CLI-এর নতুন সেশন শুরু করুন।",
+   "pt-BR": "Inicie uma nova sessão do Copilot CLI para concluir a conexão.",
+   "ru": "Начните новую сессию Copilot CLI, чтобы завершить подключение.",
+   "id": "Mulai sesi Copilot CLI baru untuk menyelesaikan koneksi."
   },
-  "Start a new Gemini CLI session to pick the hooks up.": {
-   "zh-Hans": "开启新的 Gemini CLI 会话即可启用 hooks。",
-   "hi": "hooks लागू करने के लिए Gemini CLI का नया सत्र शुरू करें।",
-   "es": "Abre una nueva sesión de Gemini CLI para que cargue los hooks.",
-   "ar": "ابدأ جلسة Gemini CLI جديدة لتفعيل الـ hooks.",
-   "fr": "Lance une nouvelle session Gemini CLI pour qu'elle prenne les hooks.",
-   "bn": "hooks চালু করতে Gemini CLI-এর নতুন সেশন শুরু করুন।",
-   "pt-BR": "Inicie uma nova sessão do Gemini CLI para carregar os hooks.",
-   "ru": "Начните новую сессию Gemini CLI, чтобы хуки заработали.",
-   "id": "Mulai sesi Gemini CLI baru agar hooks dimuat."
+  "Start a new Gemini CLI session to finish connecting.": {
+   "zh-Hans": "开启新的 Gemini CLI 会话即可完成连接。",
+   "hi": "कनेक्ट करना पूरा करने के लिए Gemini CLI का नया सत्र शुरू करें।",
+   "es": "Abre una nueva sesión de Gemini CLI para terminar de conectar.",
+   "ar": "ابدأ جلسة Gemini CLI جديدة لإكمال الاتصال.",
+   "fr": "Lance une nouvelle session Gemini CLI pour terminer la connexion.",
+   "bn": "সংযোগ সম্পন্ন করতে Gemini CLI-এর নতুন সেশন শুরু করুন।",
+   "pt-BR": "Inicie uma nova sessão do Gemini CLI para concluir a conexão.",
+   "ru": "Начните новую сессию Gemini CLI, чтобы завершить подключение.",
+   "id": "Mulai sesi Gemini CLI baru untuk menyelesaikan koneksi."
   },
-  "Start a new Muse Code session to pick the hooks up.": {
-   "zh-Hans": "开启新的 Muse Code 会话即可启用 hooks。",
-   "hi": "hooks लागू करने के लिए Muse Code का नया सत्र शुरू करें।",
-   "es": "Abre una nueva sesión de Muse Code para que cargue los hooks.",
-   "ar": "ابدأ جلسة Muse Code جديدة لتفعيل الـ hooks.",
-   "fr": "Lance une nouvelle session Muse Code pour qu'elle prenne les hooks.",
-   "bn": "hooks চালু করতে Muse Code-এর নতুন সেশন শুরু করুন।",
-   "pt-BR": "Inicie uma nova sessão do Muse Code para carregar os hooks.",
-   "ru": "Начните новую сессию Muse Code, чтобы хуки заработали.",
-   "id": "Mulai sesi Muse Code baru agar hooks dimuat."
+  "Start a new Muse Code session to finish connecting.": {
+   "zh-Hans": "开启新的 Muse Code 会话即可完成连接。",
+   "hi": "कनेक्ट करना पूरा करने के लिए Muse Code का नया सत्र शुरू करें।",
+   "es": "Abre una nueva sesión de Muse Code para terminar de conectar.",
+   "ar": "ابدأ جلسة Muse Code جديدة لإكمال الاتصال.",
+   "fr": "Lance une nouvelle session Muse Code pour terminer la connexion.",
+   "bn": "সংযোগ সম্পন্ন করতে Muse Code-এর নতুন সেশন শুরু করুন।",
+   "pt-BR": "Inicie uma nova sessão do Muse Code para concluir a conexão.",
+   "ru": "Начните новую сессию Muse Code, чтобы завершить подключение.",
+   "id": "Mulai sesi Muse Code baru untuk menyelesaikan koneksi."
   },
   "Start a new chat": {
    "zh-Hans": "开始新聊天",
@@ -3532,16 +3532,16 @@
    "ru": "Этот адрес — другой компьютер: ваши запросы отправляются туда.",
    "id": "Alamat ini adalah mesin lain: pertanyaan Anda dikirim ke sana."
   },
-  "This agent takes a plugin, not hook entries.": {
-   "zh-Hans": "此代理使用插件，而不是 hook 条目。",
-   "hi": "यह एजेंट प्लगइन लेता है, hook प्रविष्टियाँ नहीं।",
-   "es": "Este agente usa un plugin, no entradas de hooks.",
-   "ar": "يستخدم هذا الوكيل إضافة، لا إدخالات hooks.",
-   "fr": "Cet agent prend un plugin, pas des entrées de hooks.",
-   "bn": "এই এজেন্ট প্লাগইন নেয়, hook এন্ট্রি নয়।",
-   "pt-BR": "Este agente usa um plugin, não entradas de hooks.",
-   "ru": "Этот агент использует плагин, а не записи хуков.",
-   "id": "Agen ini memakai plugin, bukan entri hook."
+  "This agent connects through a plugin instead.": {
+   "zh-Hans": "此代理改为通过插件连接。",
+   "hi": "यह एजेंट इसके बजाय प्लगइन के ज़रिए कनेक्ट होता है।",
+   "es": "Este agente se conecta mediante un plugin.",
+   "ar": "يتصل هذا الوكيل عبر إضافة بدلاً من ذلك.",
+   "fr": "Cet agent se connecte plutôt via un plugin.",
+   "bn": "এই এজেন্ট এর বদলে প্লাগইনের মাধ্যমে সংযুক্ত হয়।",
+   "pt-BR": "Este agente se conecta por meio de um plugin.",
+   "ru": "Этот агент подключается через плагин.",
+   "id": "Agen ini terhubung melalui plugin."
   },
   "This is exactly what changes for {name}. Nothing else is touched.": {
    "zh-Hans": "这正是 {name} 将发生的改动。其他内容不会被触碰。",
@@ -3554,16 +3554,16 @@
    "ru": "Вот что именно изменится для {name}. Больше ничего не затрагивается.",
    "id": "Inilah persisnya yang berubah untuk {name}. Tidak ada yang lain disentuh."
   },
-  "This is exactly what will change in your settings.json. Your own hooks are left untouched.": {
-   "zh-Hans": "这正是你的 settings.json 将发生的改动。你自己的 hooks 不会被触碰。",
-   "hi": "आपकी settings.json में ठीक यही बदलेगा। आपके अपने hooks नहीं छुए जाते।",
-   "es": "Esto es exactamente lo que cambiará en tu settings.json. Tus propios hooks no se tocan.",
-   "ar": "هذا بالضبط ما سيتغيّر في ملف settings.json. لن تُمسّ hooks الخاصة بك.",
-   "fr": "Voici exactement ce qui va changer dans ton settings.json. Tes propres hooks ne sont pas touchés.",
-   "bn": "আপনার settings.json-এ ঠিক এটাই বদলাবে। আপনার নিজের hooks-এ হাত দেওয়া হয় না।",
-   "pt-BR": "Isto é exatamente o que vai mudar no seu settings.json. Seus próprios hooks não são alterados.",
-   "ru": "Вот что именно изменится в вашем settings.json. Ваши собственные хуки не затрагиваются.",
-   "id": "Inilah persisnya yang akan berubah di settings.json Anda. Hooks milik Anda tidak disentuh."
+  "This is exactly what will change in your settings.json. Everything else in the file is left untouched.": {
+   "zh-Hans": "这正是你的 settings.json 将发生的改动。文件中的其余内容不会被触碰。",
+   "hi": "आपकी settings.json में ठीक यही बदलेगा। फ़ाइल में बाकी सब कुछ नहीं छुआ जाता।",
+   "es": "Esto es exactamente lo que cambiará en tu settings.json. Todo lo demás del archivo no se toca.",
+   "ar": "هذا بالضبط ما سيتغيّر في ملف settings.json. لن يُمسّ أي شيء آخر في الملف.",
+   "fr": "Voici exactement ce qui va changer dans ton settings.json. Tout le reste du fichier n'est pas touché.",
+   "bn": "আপনার settings.json-এ ঠিক এটাই বদলাবে। ফাইলের বাকি সবকিছুতে হাত দেওয়া হয় না।",
+   "pt-BR": "Isto é exatamente o que vai mudar no seu settings.json. Todo o resto do arquivo não é alterado.",
+   "ru": "Вот что именно изменится в вашем settings.json. Всё остальное в файле не затрагивается.",
+   "id": "Inilah persisnya yang akan berubah di settings.json Anda. Isi file lainnya tidak disentuh."
   },
   "This is exactly what will change: only the status line. If you already have one it keeps working, Peika's relay runs it for you.": {
    "zh-Hans": "这正是将发生的改动：只涉及状态栏。如果你已有状态栏，它会照常工作，由 Peika 的中继替你运行。",
@@ -3597,17 +3597,6 @@
    "pt-BR": "Isto remove apenas as entradas do Peika. O resto continua.",
    "ru": "Удаляются только записи Peika. Всё остальное остаётся.",
    "id": "Ini hanya menghapus entri Peika. Yang lain tetap ada."
-  },
-  "This removes Peika's entries only. Your own hooks are left untouched.": {
-   "zh-Hans": "这只会移除 Peika 的条目。你自己的 hooks 不会被触碰。",
-   "hi": "यह केवल Peika की प्रविष्टियाँ हटाता है। आपके अपने hooks नहीं छुए जाते।",
-   "es": "Esto solo quita las entradas de Peika. Tus propios hooks no se tocan.",
-   "ar": "يزيل هذا إدخالات Peika فقط. لن تُمسّ hooks الخاصة بك.",
-   "fr": "Seules les entrées de Peika sont retirées. Tes propres hooks ne sont pas touchés.",
-   "bn": "এটি শুধু Peika-র এন্ট্রি সরায়। আপনার নিজের hooks-এ হাত দেওয়া হয় না।",
-   "pt-BR": "Isto remove apenas as entradas do Peika. Seus próprios hooks não são alterados.",
-   "ru": "Удаляются только записи Peika. Ваши собственные хуки не затрагиваются.",
-   "id": "Ini hanya menghapus entri Peika. Hooks milik Anda tidak disentuh."
   },
   "Thursday": {
    "zh-Hans": "星期四",
@@ -3708,16 +3697,16 @@
    "ru": "Неожиданный ответ API.",
    "id": "Respons API tak terduga."
   },
-  "Uninstall hooks…": {
-   "zh-Hans": "卸载 hooks…",
-   "hi": "hooks अनइंस्टॉल करें…",
-   "es": "Desinstalar hooks…",
-   "ar": "إلغاء تثبيت الـ hooks…",
-   "fr": "Désinstaller les hooks…",
-   "bn": "hooks আনইনস্টল করুন…",
-   "pt-BR": "Desinstalar hooks…",
-   "ru": "Удалить хуки…",
-   "id": "Copot hooks…"
+  "Disconnect Claude Code…": {
+   "zh-Hans": "断开连接 Claude Code…",
+   "hi": "Claude Code डिस्कनेक्ट करें…",
+   "es": "Desconectar Claude Code…",
+   "ar": "قطع اتصال Claude Code…",
+   "fr": "Déconnecter Claude Code…",
+   "bn": "Claude Code সংযোগ বিচ্ছিন্ন করুন…",
+   "pt-BR": "Desconectar o Claude Code…",
+   "ru": "Отключить Claude Code…",
+   "id": "Putuskan Claude Code…"
   },
   "Uninstall relay…": {
    "zh-Hans": "卸载中继…",

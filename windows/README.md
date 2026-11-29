@@ -394,8 +394,8 @@ the Mac app. Pick your **main tool** — VS Code, Cursor, Codex or Antigravity �
 which is always there and doesn't take a slot, then declare up to four more:
 agents (Gemini CLI, Copilot CLI, Muse Code, OpenCode, Amp, Hermes, Claude
 Desktop), the chat providers (Anthropic, Google AI, OpenAI, Ollama, LM Studio),
-and the services under **Integrations**. A pill fed by hooks says whether its
-hooks are installed, never asks for a key; a local model server's pill says
+and the services under **Integrations**. A pill fed by a coding agent says whether it is
+connected ("Connected" or "Not connected"), never asks for a key; a local model server's pill says
 whether the chat is connected to it. A session on a pill you didn't
 declare still shows up, for as long as it runs.
 
@@ -403,10 +403,10 @@ declare still shows up, for as long as it runs.
 
 <img src="screenshots/settings.png" width="562" alt="The settings window">
 
-Open **Settings… → Claude Code → Install hooks…**. You get the exact diff of what
+Open **Settings… → Claude Code → Connect Claude Code…**. You get the exact diff of what
 will change in `%USERPROFILE%\.claude\settings.json`, the path of the dated backup
-that will be taken, and nothing is written until you click. Your own hooks are
-never touched, and uninstalling removes only Peika's entries.
+that will be taken, and nothing is written until you click. Anything else in the file
+is never touched, and disconnecting removes only Peika's entries.
 
 The relay is a tiny executable, `peika-hook.exe`, copied to
 `%LOCALAPPDATA%\Peika\bin\` at launch. It is given 300 ms to reach Peika and

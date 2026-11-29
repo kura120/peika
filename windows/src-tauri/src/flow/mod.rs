@@ -254,7 +254,7 @@ fn failed(app: &AppHandle, why: Reason) {
         crate::toast::warn(
             app,
             crate::i18n::t("Flow could not start"),
-            Some(crate::i18n::tf("Windows refused the keyboard hook: {why}", &[("why", &why)])),
+            Some(crate::i18n::tf("Windows did not let Peika listen for the dictation key: {why}", &[("why", &why)])),
         );
     }
 }
