@@ -1,5 +1,6 @@
-// The words of the Peika window and its pages, in English. Plain words only;
-// a later change makes the other languages. Each page adds its own block.
+// The words of the Peika window and its pages, in English. They are the keys of
+// words.json, where the other languages are. Plain words only; each page adds
+// its own block.
 
 export const WINDOW_TEXT = {
   name: "Peika",

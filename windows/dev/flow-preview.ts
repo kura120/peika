@@ -10,6 +10,7 @@ import "../src/shell/capture-card.css";
 import { button } from "../src/shell/controls";
 import { drawCaptureCard, type CapturePicture } from "../src/shell/capture-card";
 import { drawPillCard, type PillCard, type PillView } from "../src/shell/pill-card";
+import { languagePicker, pickedLocale } from "./lang";
 
 const TEXT = {
   light: "Light",
@@ -99,6 +100,7 @@ function samplePicture(width: number, height: number, hue: number): CapturePictu
   return { width, height, thumb: canvas.toDataURL("image/png") };
 }
 
+const locale = pickedLocale();
 const stillOnly = new URLSearchParams(location.search).has("still");
 
 /** A made-up voice: a slow wave with a little jitter, 0 to 1. */
@@ -125,7 +127,7 @@ function panel(theme: "light" | "dark"): HTMLElement {
     ...MESSAGES.map((m) => ({ name: m.name, view: { state: "message" as const, message: m.message, detail: m.detail } })),
   ];
   for (const item of cases) {
-    const card = drawPillCard(noop);
+    const card = drawPillCard(noop, { locale });
     card.show(item.view);
     if (item.view.state === "listening" || item.view.state === "locked") voiced.push(card);
     const cell = document.createElement("figure");
@@ -145,7 +147,7 @@ function panel(theme: "light" | "dark"): HTMLElement {
     log.textContent = TEXT.last + text;
   };
   log.textContent = TEXT.last + TEXT.none;
-  const live = drawPillCard({ onCancel: () => logLine(TEXT.cancelled), onPaste: () => logLine(TEXT.pillPasted) });
+  const live = drawPillCard({ onCancel: () => logLine(TEXT.cancelled), onPaste: () => logLine(TEXT.pillPasted) }, { locale });
   live.show(STATES[1]!.view);
   const switches: HTMLButtonElement[] = [];
   const pick = (index: number, view: PillView): void => {
@@ -211,7 +213,7 @@ function panel(theme: "light" | "dark"): HTMLElement {
     onAsk: said(TEXT.asked),
     onDraw: said(TEXT.drew),
     onClose: said(TEXT.closed),
-  });
+  }, undefined, { locale });
   const pictures = [samplePicture(1280, 720, 210), samplePicture(1024, 768, 20)];
   let which = 0;
   capture.show(pictures[0]!);
@@ -238,5 +240,6 @@ function panel(theme: "light" | "dark"): HTMLElement {
   return node;
 }
 
+document.getElementById("tools")!.append(languagePicker());
 const root = document.getElementById("panels");
 if (root) root.append(panel("light"), panel("dark"));

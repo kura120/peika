@@ -1,5 +1,5 @@
-// English sample strings for the preview page. Real strings and their
-// translations live in src/i18n and are not touched here.
+// English strings of the island and the preview pages. ISLAND_TEXT is the key
+// of words.json, where the other languages are; the rest stays English.
 
 export const TEXT = {
   pageTitle: "Theme preview",
@@ -46,7 +46,8 @@ export const ISLAND_TEXT = {
   name: "Peika",
   openIsland: "Open Peika",
   closeIsland: "Close Peika",
-  whileOut: "While you were out: ",
+  whileOut: "While you were out:",
+  listSeparator: ",",
   nothingWaiting: "Nothing is waiting for you",
   settings: "Settings",
   needsYou: "Needs you",
@@ -69,7 +70,7 @@ export const ISLAND_TEXT = {
   pin: "Pin",
   haveItFixed: "Have it fixed",
   answerLabel: "Peika's answer",
-  toPrefix: "To ",
+  toTarget: "To {title} · {agent}",
 } as const;
 
 /** Only the preview page uses these. */

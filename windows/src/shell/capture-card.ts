@@ -5,7 +5,8 @@
 import { el, sizedDot } from "./closed";
 import { button, iconButton } from "./controls";
 import { Disposer } from "./dispose";
-import { CAPTURE_TEXT } from "./capture-text";
+import { dirOf, localeOf } from "./locale";
+import { shellWords } from "./words";
 
 export interface CaptureActions {
   onPaste(): void;
@@ -36,11 +37,20 @@ const COPIED_MS = 1500;
 const isPicture = (thumb: string): boolean =>
   thumb.startsWith("data:image/png;base64,") || thumb.startsWith("data:image/jpeg;base64,");
 
-export function drawCaptureCard(actions: CaptureActions, clock: () => number = () => performance.now()): CaptureCard {
+export interface CaptureOptions {
+  /** The language to draw in, such as "ar" or "pt-BR". Without it, or if it is not one of the ten, English. */
+  locale?: string;
+}
+
+export function drawCaptureCard(actions: CaptureActions, clock: () => number = () => performance.now(), options: CaptureOptions = {}): CaptureCard {
+  const locale = localeOf(options.locale);
+  const words = shellWords(locale).capture;
   const owner = new Disposer();
   const node = el("div", "pk-capture-card pk-text");
+  node.setAttribute("lang", locale);
+  node.setAttribute("dir", dirOf(locale));
   node.setAttribute("role", "group");
-  node.setAttribute("aria-label", CAPTURE_TEXT.pictureLabel);
+  node.setAttribute("aria-label", words.pictureLabel);
 
   let part = owner.child();
   let shownKey: string | null = null;
@@ -75,14 +85,14 @@ export function drawCaptureCard(actions: CaptureActions, clock: () => number = (
       return control;
     };
 
-    const size = el("div", "pk-capture-size", CAPTURE_TEXT.size(picture.width, picture.height));
+    const size = el("div", "pk-capture-size", words.size(picture.width, picture.height));
     const copy = (): void => {
       actions.onCopy();
       cancelCopied?.();
-      size.textContent = CAPTURE_TEXT.copied;
+      size.textContent = words.copied;
       cancelCopied = scope.timeout(() => {
         cancelCopied = undefined;
-        size.textContent = CAPTURE_TEXT.size(picture.width, picture.height);
+        size.textContent = words.size(picture.width, picture.height);
       }, COPIED_MS);
     };
 
@@ -101,15 +111,15 @@ export function drawCaptureCard(actions: CaptureActions, clock: () => number = (
 
     const buttons = el("div", "pk-capture-buttons");
     buttons.append(
-      press(button(CAPTURE_TEXT.paste, { kind: "primary" }), actions.onPaste),
-      press(button(CAPTURE_TEXT.copy), copy),
-      press(button(CAPTURE_TEXT.ask), actions.onAsk),
-      press(button(CAPTURE_TEXT.draw), actions.onDraw),
+      press(button(words.paste, { kind: "primary" }), actions.onPaste),
+      press(button(words.copy), copy),
+      press(button(words.ask), actions.onAsk),
+      press(button(words.draw), actions.onDraw),
     );
     const side = el("div", "pk-capture-side");
     side.append(head, buttons);
 
-    const close = press(iconButton("x", CAPTURE_TEXT.close), actions.onClose);
+    const close = press(iconButton("x", words.close), actions.onClose);
     close.classList.add("pk-capture-close");
 
     node.replaceChildren(frame, side, close);

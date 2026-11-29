@@ -10,7 +10,9 @@ import { iconButton } from "./controls";
 import { Disposer } from "./dispose";
 import type { DotState } from "./dot";
 import { BARS, pushLevel, targets } from "./pill-levels";
-import { PILL_TEXT, pillMessage } from "./pill-text";
+import { dirOf, localeOf } from "./locale";
+import { pillMessage } from "./pill-text";
+import { shellWords, type Words } from "./words";
 
 export interface PillActions {
   onCancel(): void;
@@ -42,18 +44,18 @@ const DOT_FOR: Record<Exclude<PillView["state"], "hidden">, DotState> = {
   message: "resting",
 };
 
-function caption(view: PillView): string {
+function caption(view: PillView, words: Words["pill"]): string {
   switch (view.state) {
     case "listening":
-      return PILL_TEXT.listening;
+      return words.listening;
     case "locked":
-      return PILL_TEXT.handsFree;
+      return words.handsFree;
     case "working":
-      return PILL_TEXT.working;
+      return words.working;
     case "cleaning":
-      return view.message === "translate" ? PILL_TEXT.translating : PILL_TEXT.cleaning;
+      return view.message === "translate" ? words.translating : words.cleaning;
     case "message":
-      return pillMessage(view.message, view.detail);
+      return pillMessage(view.message, view.detail, words);
     default:
       return "";
   }
@@ -61,9 +63,18 @@ function caption(view: PillView): string {
 
 const hearsVoice = (state: PillView["state"]): boolean => state === "listening" || state === "locked";
 
-export function drawPillCard(actions: PillActions): PillCard {
+export interface PillOptions {
+  /** The language to draw in, such as "ar" or "pt-BR". Without it, or if it is not one of the ten, English. */
+  locale?: string;
+}
+
+export function drawPillCard(actions: PillActions, options: PillOptions = {}): PillCard {
+  const locale = localeOf(options.locale);
+  const text = shellWords(locale).pill;
   const owner = new Disposer();
   const node = el("div", "pk-pill-card pk-text");
+  node.setAttribute("lang", locale);
+  node.setAttribute("dir", dirOf(locale));
   node.dataset.state = "hidden";
 
   const bars = Array.from({ length: BARS }, () => el("i", "pk-pill-bar"));
@@ -111,7 +122,7 @@ export function drawPillCard(actions: PillActions): PillCard {
     }
     if (!hearsVoice(view.state) || !wasHearing) history = [];
     paint();
-    words.textContent = caption(view);
+    words.textContent = caption(view, text);
     words.classList.toggle("is-pulsing", view.state === "working" || view.state === "cleaning");
 
     const dotBox = el("span", "pk-pill-dot");
@@ -128,13 +139,13 @@ export function drawPillCard(actions: PillActions): PillCard {
         part.listen(control, "click", run);
         return control;
       };
-      const cancel = press(iconButton("x", PILL_TEXT.cancel), () => actions.onCancel());
-      const paste = press(iconButton("ok", PILL_TEXT.paste), () => actions.onPaste());
+      const cancel = press(iconButton("x", text.cancel), () => actions.onCancel());
+      const paste = press(iconButton("ok", text.paste), () => actions.onPaste());
       cancel.classList.add("pk-pill-btn");
       paste.classList.add("pk-pill-btn");
       paste.classList.add("pk-pill-primary");
-      cancel.title = PILL_TEXT.cancel;
-      paste.title = PILL_TEXT.paste;
+      cancel.title = text.cancel;
+      paste.title = text.paste;
       const row = el("div", "pk-pill-actions");
       row.append(cancel, paste);
       node.append(row);

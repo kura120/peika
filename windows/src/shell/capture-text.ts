@@ -1,5 +1,5 @@
-// English strings of the capture card. Real strings and their translations
-// live in src/i18n and are not touched here.
+// English strings of the capture card. They are the keys of words.json, where
+// the other languages are (see words.ts).
 
 export const CAPTURE_TEXT = {
   paste: "Paste",

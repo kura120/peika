@@ -9,6 +9,7 @@ import { createStandIn, type SessionRow, type StandIn } from "../src/contract/in
 import { button, switchControl } from "../src/shell/controls";
 import { sizedDot } from "../src/shell/closed";
 import { mountIsland } from "../src/shell/island";
+import { languagePicker, pickedLocale } from "./lang";
 import { ISLAND_PREVIEW_TEXT as T, TEXT } from "../src/shell/text";
 
 type View = "closed" | "request" | "open";
@@ -80,7 +81,7 @@ function panel(theme: "light" | "dark", first: View): HTMLElement {
     standIn = createStandIn();
     if (view === "closed") standIn.controls.resolveRequest("r-1");
     const sharedChip = sharing ? TEXT.seesFile : undefined;
-    release.push(mountIsland(islandRoot, standIn, { open: view === "open", sharing: sharedChip }));
+    release.push(mountIsland(islandRoot, standIn, { open: view === "open", sharing: sharedChip, locale }));
 
     const drawCard = () => {
       const card = standInCard(standIn);
@@ -150,6 +151,8 @@ function panel(theme: "light" | "dark", first: View): HTMLElement {
   return node;
 }
 
+const locale = pickedLocale();
+document.getElementById("tools")!.append(languagePicker());
 const asked = new URLSearchParams(location.search).get("state");
 const start: View = VIEWS.find((name) => name === asked) ?? "request";
 document.getElementById("panels")!.append(panel("light", start), panel("dark", start));

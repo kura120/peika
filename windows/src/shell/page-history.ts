@@ -8,9 +8,11 @@ import { button } from "./controls";
 import { el } from "./closed";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
+import type { Words } from "./words";
 import { WINDOW_TEXT } from "./window-text";
 
-const T = WINDOW_TEXT.history;
+/** The English words: the page names itself with them, the window translates the name. */
+const ENGLISH = WINDOW_TEXT.history;
 
 /** The longest list shown. */
 export const MAX_ENTRIES = 200;
@@ -31,9 +33,10 @@ export function newestFirst(entries: readonly HistoryEntry[]): HistoryEntry[] {
     .map((x) => x.entry);
 }
 
-const WHO: Record<HistoryEntry["who"]["kind"], string> = T.who;
 
-function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
+function mount(parent: HTMLElement, host: ThemeHost, own: Disposer, words: Words["window"]): PageView {
+  const T = words.history;
+  const WHO: Record<HistoryEntry["who"]["kind"], string> = T.who;
   const keyed = new Map<string, HTMLElement>();
   /** The ids drawn last time, in order, to find where focus goes when a row goes. */
   let shown: string[] = [];
@@ -124,4 +127,4 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
   };
 }
 
-export const historyPage: WindowPage = { id: "history", label: T.label, group: "activity", mount };
+export const historyPage: WindowPage = { id: "history", label: ENGLISH.label, group: "activity", mount };

@@ -4,7 +4,7 @@
 import type { Snapshot, WaitingItem } from "../contract/index";
 import { smallDot } from "./controls";
 import { dot, type DotState } from "./dot";
-import { ISLAND_TEXT } from "./text";
+import type { Words } from "./words";
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -33,13 +33,13 @@ export const needsYou = (snapshot: Snapshot): boolean => snapshot.sessions.some(
 export const islandDotState = (snapshot: Snapshot): DotState => (needsYou(snapshot) ? "needsYou" : "resting");
 
 /** The button that opens the island, in one of its three forms. */
-export function drawClosed(snapshot: Snapshot, finished: WaitingItem | null, onOpen: () => void): HTMLButtonElement {
+export function drawClosed(snapshot: Snapshot, finished: WaitingItem | null, onOpen: () => void, words: Words["island"]): HTMLButtonElement {
   const working = snapshot.sessions.filter((row) => row.state === "working");
   const form = finished ? "finished" : working.length > 0 ? "working" : "quiet";
   const node = el("button", `pk-island-hit pk-closed pk-closed-${form}`);
   node.type = "button";
   node.addEventListener("click", onOpen);
-  node.append(el("span", "pk-hidden", ISLAND_TEXT.openIsland), sizedDot(islandDotState(snapshot)));
+  node.append(el("span", "pk-hidden", words.openIsland), sizedDot(islandDotState(snapshot)));
 
   if (finished) {
     node.append(el("span", "pk-closed-text", finished.text));
@@ -50,7 +50,7 @@ export function drawClosed(snapshot: Snapshot, finished: WaitingItem | null, onO
       mark.style.background = safeColor(session.agent.color);
       row.append(mark);
     }
-    row.append(el("span", "pk-hidden", `${working.length} ${ISLAND_TEXT.working.toLowerCase()}`));
+    row.append(el("span", "pk-hidden", `${working.length} ${words.working.toLowerCase()}`));
     node.append(row);
   }
   return node;
