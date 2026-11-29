@@ -19,11 +19,13 @@ use crate::CONNECT_TIMEOUT;
 /// directory must be ours and closed to everyone else, or there is no relay.
 /// Must match `platform::relay_socket_path()` in the app exactly.
 fn socket_path() -> Option<PathBuf> {
-    // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
     let dir = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() })));
+        .unwrap_or_else(|| {
+            // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
+            PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() }))
+        });
     is_private_dir(&dir).then(|| dir.join("peika.sock"))
 }
 

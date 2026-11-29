@@ -22,7 +22,8 @@ strip = true
 inherits = "release"
 panic = "abort"
 
-# Lints shown as a report: every one is a warning, none fails a build. Each
+# Lints shown as a report: every one is a warning and none fails a build, except
+# `undocumented_unsafe_blocks`, which is an error. Each
 # crate opts in with `[lints] workspace = true`. They become errors later,
 # module by module, once the first findings are fixed.
 [workspace.lints.rust]
@@ -32,4 +33,4 @@ unsafe_op_in_unsafe_fn = "warn"
 unwrap_used = "warn"
 expect_used = "warn"
 await_holding_lock = "warn"
-undocumented_unsafe_blocks = "warn"
+undocumented_unsafe_blocks = "deny"
