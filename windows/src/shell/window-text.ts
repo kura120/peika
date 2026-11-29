@@ -15,7 +15,7 @@ export const WINDOW_TEXT = {
   },
   permissions: {
     label: "Permissions",
-    always: "Always your click: sending, approving an agent's request, paying and deleting for good are never Allow.",
+    always: "Always your click: sending, approving an agent's request, paying, and deleting for good. These can't be set to Allow.",
     none: "No models yet.",
     groups: {
       "see-screen": "See the screen",

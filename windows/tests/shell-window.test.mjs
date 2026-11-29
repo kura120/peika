@@ -249,7 +249,7 @@ test("Permissions: eight rows for the two sample models, three levels selected, 
   assert.deepEqual(rows(root).map((r) => checked(r)), [["Ask"], [], [], ["Never"], ["Allow"], [], [], []]);
   assert.equal(rows(root).filter((r) => noteOf(r).includes("Asks the first time.")).length, 5);
   assert.deepEqual(rows(root)[0].find("div")[0].getAttribute("role"), "radiogroup");
-  assert.ok(root.textContent.includes("Always your click: sending, approving an agent's request, paying and deleting for good are never Allow."));
+  assert.ok(root.textContent.includes("Always your click: sending, approving an agent's request, paying, and deleting for good. These can't be set to Allow."));
   win.dispose();
 });
 
@@ -352,6 +352,55 @@ test("Permissions: no control exists for the always-your-click actions, and name
   for (const word of ["send", "approv", "pay", "delet"]) assert.ok(!labels.some((l) => l.includes(word)), word);
   assert.equal(rows(root).length, 4);
   win.dispose();
+});
+
+test("Permissions: the radiogroup's label names the model", () => {
+  const { root, win } = openPermissions(makeHost());
+  const labels = withClass(root, "pk-win-seg").map((n) => n.getAttribute("aria-label"));
+  assert.equal(labels[0], "Sample chat model: See the screen");
+  assert.equal(labels[4], "Sample screen model: See the screen");
+  win.dispose();
+});
+
+test("Permissions: a change clears the note only of rows whose level changed", async () => {
+  const host = permHost({ ok: true, waitingForClick: true });
+  const { root, win } = openPermissions(host);
+  radios(rows(root)[1])[0].fire("click");
+  radios(rows(root)[2])[0].fire("click");
+  await settle();
+  assert.deepEqual(noteOf(rows(root)[1]), ["Waiting for your click in Peika's window."]);
+  assert.deepEqual(noteOf(rows(root)[2]), ["Waiting for your click in Peika's window."]);
+  host.change({ permissions: [...host.snapshot().permissions, { modelId: "m-chat", group: "read-memory", level: "allow" }] });
+  assert.deepEqual(noteOf(rows(root)[1]), ["Waiting for your click in Peika's window."]);
+  assert.deepEqual(noteOf(rows(root)[2]), []);
+  win.dispose();
+});
+
+test("Permissions: focus goes back to the clicked button only if the user has not moved on", async () => {
+  const proto = Object.getPrototypeOf(rows(openPermissions(makeHost()).root)[0]);
+  const realFocus = proto.focus;
+  const focused = [];
+  proto.focus = function () { focused.push(this); };
+  try {
+    // Focus on nothing: it comes back to the clicked button.
+    const a = openPermissions(permHost({ ok: true, waitingForClick: true }));
+    document.activeElement = null;
+    radios(rows(a.root)[1])[0].fire("click");
+    await settle();
+    assert.ok(focused.length > 0);
+    a.win.dispose();
+    // Focus elsewhere: it stays there.
+    focused.length = 0;
+    const b = openPermissions(permHost({ ok: true, waitingForClick: true }));
+    document.activeElement = { elsewhere: true };
+    radios(rows(b.root)[1])[0].fire("click");
+    await settle();
+    assert.equal(focused.length, 0);
+    b.win.dispose();
+  } finally {
+    proto.focus = realFocus;
+    delete document.activeElement;
+  }
 });
 
 const srcDir = fileURLToPath(new URL("../src/shell/", import.meta.url));

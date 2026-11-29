@@ -19,7 +19,7 @@ const LEVELS: readonly PermissionLevel[] = ["allow", "ask", "never"];
 /** How long "Waiting for your click" stays if the snapshot does not change. */
 export const WAITING_MS = 60_000;
 
-type RowState = { kind: "pending" } | { kind: "waiting" } | { kind: "failed"; reason: string };
+type RowState = { kind: "pending" } | { kind: "waiting"; from: PermissionLevel | null } | { kind: "failed"; reason: string };
 
 function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
   const states = new Map<string, RowState>();
@@ -41,6 +41,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     const key = `${modelId}:${group}`;
     if (states.get(key)?.kind === "pending") return;
     forget(key);
+    const from = levelOf(modelId, group);
     states.set(key, { kind: "pending" });
     draw(`${key}:${level}`);
     const done = (next: RowState | null): void => {
@@ -51,12 +52,12 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
       draw(`${key}:${level}`);
     };
     host.ask({ type: "set-permission", modelId, group, level }).then(
-      (result) => done(!result.ok ? { kind: "failed", reason: result.reason } : result.waitingForClick ? { kind: "waiting" } : null),
+      (result) => done(!result.ok ? { kind: "failed", reason: result.reason } : result.waitingForClick ? { kind: "waiting", from } : null),
       () => done({ kind: "failed", reason: T.failed }),
     );
   };
 
-  function row(modelId: string, group: PermissionGroup): HTMLElement {
+  function row(modelId: string, modelName: string, group: PermissionGroup): HTMLElement {
     const key = `${modelId}:${group}`;
     const state = states.get(key);
     const current = levelOf(modelId, group);
@@ -64,7 +65,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     const label = el("span", "pk-win-perm-label", T.groups[group]);
     const choices = el("div", "pk-win-seg");
     choices.setAttribute("role", "radiogroup");
-    choices.setAttribute("aria-label", T.groups[group]);
+    choices.setAttribute("aria-label", `${modelName}: ${T.groups[group]}`);
     for (const level of LEVELS) {
       const choice = el("button", "pk-win-seg-btn", T.levels[level]);
       choice.type = "button";
@@ -82,13 +83,19 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     return node;
   }
 
-  /** Rebuilds the page and puts focus back on the button that had it. */
+  /**
+   * Rebuilds the page. Focus goes back to the control that had it; to the clicked
+   * button (`focusKey`) only if focus is on nothing, or in that row, so a user who
+   * moved on is left where they are.
+   */
   function draw(focusKey?: string): void {
-    let key = focusKey ?? null;
-    if (!key) {
-      const active = (document as { activeElement?: Element | null }).activeElement ?? null;
-      if (active) for (const [k, v] of keyed) if (v === active) key = k;
-    }
+    const active = (document as { activeElement?: Element | null }).activeElement ?? null;
+    let had: string | null = null;
+    if (active) for (const [k, v] of keyed) if (v === active) had = k;
+    const rowKey = focusKey?.slice(0, focusKey.lastIndexOf(":"));
+    let key: string | null = null;
+    if (had) key = rowKey && had.startsWith(`${rowKey}:`) ? (focusKey ?? had) : had;
+    else if (focusKey && (!active || active === document.body)) key = focusKey;
     keyed.clear();
     const models = host.snapshot().models;
     if (models.length === 0) {
@@ -98,7 +105,7 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     root.replaceChildren(
       ...models.map((model) => {
         const block = el("section", "pk-win-block");
-        block.append(el("h2", "pk-win-block-title", model.name), ...GROUPS.map((group) => row(model.id, group)));
+        block.append(el("h2", "pk-win-block-title", model.name), ...GROUPS.map((group) => row(model.id, model.name, group)));
         return block;
       }),
     );
@@ -108,7 +115,14 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
 
   return {
     update(change: Partial<Snapshot>): void {
-      if (change.permissions !== undefined) for (const key of [...states.keys()]) if (states.get(key)?.kind === "waiting") forget(key);
+      if (change.permissions !== undefined) {
+        // A note ends for the rows whose level is not the one it was asked from.
+        for (const [key, state] of [...states]) {
+          if (state.kind !== "waiting") continue;
+          const at = key.lastIndexOf(":");
+          if (levelOf(key.slice(0, at), key.slice(at + 1) as PermissionGroup) !== state.from) forget(key);
+        }
+      }
       if (change.models !== undefined || change.permissions !== undefined) draw();
     },
   };
