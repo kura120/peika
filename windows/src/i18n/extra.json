@@ -6581,6 +6581,50 @@
    "pt-BR": "Cotações públicas da corretora que você escolher. Sem conta nem chave.",
    "ru": "Публичные курсы выбранной биржи. Без аккаунта и ключа.",
    "id": "Harga publik dari bursa yang Anda pilih. Tanpa akun atau kunci."
+  },
+  "Voice stopped working. Turn it off and on to try again.": {
+   "zh-Hans": "语音已停止工作。请将其关闭再打开以重试。",
+   "hi": "आवाज़ ने काम करना बंद कर दिया। फिर से कोशिश करने के लिए इसे बंद करके चालू करें।",
+   "es": "La voz dejó de funcionar. Desactívala y actívala para volver a intentarlo.",
+   "ar": "توقف الصوت عن العمل. أوقفه ثم شغّله للمحاولة مجددًا.",
+   "fr": "La voix a cessé de fonctionner. Désactivez-la puis réactivez-la pour réessayer.",
+   "bn": "ভয়েস কাজ করা বন্ধ করে দিয়েছে। আবার চেষ্টা করতে এটি বন্ধ করে চালু করুন।",
+   "pt-BR": "A voz parou de funcionar. Desative-a e ative-a para tentar de novo.",
+   "ru": "Голос перестал работать. Выключите его и включите, чтобы попробовать снова.",
+   "id": "Suara berhenti berfungsi. Matikan lalu nyalakan untuk mencoba lagi."
+  },
+  "Claude Code can't reach Peika": {
+   "zh-Hans": "Claude Code 无法连接到 Peika",
+   "hi": "Claude Code Peika तक नहीं पहुँच पा रहा है",
+   "es": "Claude Code no puede comunicarse con Peika",
+   "ar": "لا يستطيع Claude Code الوصول إلى Peika",
+   "fr": "Claude Code ne peut pas joindre Peika",
+   "bn": "Claude Code Peika-এর সাথে যোগাযোগ করতে পারছে না",
+   "pt-BR": "O Claude Code não consegue se comunicar com o Peika",
+   "ru": "Claude Code не может связаться с Peika",
+   "id": "Claude Code tidak dapat menjangkau Peika"
+  },
+  "Permission requests will be asked in the terminal. Restart Peika to try again.": {
+   "zh-Hans": "权限请求将在终端中询问。请重新启动 Peika 以重试。",
+   "hi": "अनुमति के अनुरोध टर्मिनल में पूछे जाएँगे। फिर से कोशिश करने के लिए Peika को रीस्टार्ट करें।",
+   "es": "Las solicitudes de permiso se harán en la terminal. Reinicia Peika para volver a intentarlo.",
+   "ar": "ستُطرح طلبات الإذن في الطرفية. أعد تشغيل Peika للمحاولة مجددًا.",
+   "fr": "Les demandes d’autorisation seront posées dans le terminal. Redémarrez Peika pour réessayer.",
+   "bn": "অনুমতির অনুরোধ টার্মিনালে জিজ্ঞাসা করা হবে। আবার চেষ্টা করতে Peika রিস্টার্ট করুন।",
+   "pt-BR": "Os pedidos de permissão serão feitos no terminal. Reinicie o Peika para tentar de novo.",
+   "ru": "Запросы разрешений будут появляться в терминале. Перезапустите Peika, чтобы попробовать снова.",
+   "id": "Permintaan izin akan ditanyakan di terminal. Mulai ulang Peika untuk mencoba lagi."
+  },
+  "Peika is not listening for Claude Code right now, so permission requests are asked in the terminal. Restart Peika to try again.": {
+   "zh-Hans": "Peika 目前没有接收 Claude Code 的消息，因此权限请求会在终端中询问。请重新启动 Peika 以重试。",
+   "hi": "Peika अभी Claude Code को नहीं सुन रहा है, इसलिए अनुमति के अनुरोध टर्मिनल में पूछे जाते हैं। फिर से कोशिश करने के लिए Peika को रीस्टार्ट करें।",
+   "es": "Peika no está escuchando a Claude Code en este momento, así que las solicitudes de permiso se hacen en la terminal. Reinicia Peika para volver a intentarlo.",
+   "ar": "لا يستمع Peika إلى Claude Code حاليًا، لذلك تُطرح طلبات الإذن في الطرفية. أعد تشغيل Peika للمحاولة مجددًا.",
+   "fr": "Peika n’écoute pas Claude Code en ce moment, les demandes d’autorisation sont donc posées dans le terminal. Redémarrez Peika pour réessayer.",
+   "bn": "Peika এই মুহূর্তে Claude Code শুনছে না, তাই অনুমতির অনুরোধ টার্মিনালে জিজ্ঞাসা করা হয়। আবার চেষ্টা করতে Peika রিস্টার্ট করুন।",
+   "pt-BR": "O Peika não está ouvindo o Claude Code no momento, então os pedidos de permissão são feitos no terminal. Reinicie o Peika para tentar de novo.",
+   "ru": "Peika сейчас не слушает Claude Code, поэтому запросы разрешений появляются в терминале. Перезапустите Peika, чтобы попробовать снова.",
+   "id": "Peika sedang tidak mendengarkan Claude Code, jadi permintaan izin ditanyakan di terminal. Mulai ulang Peika untuk mencoba lagi."
   }
  }
 }

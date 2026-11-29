@@ -39,7 +39,7 @@ export type VoiceEnginePart = "hearing" | "speaking";
 
 /** src-tauri/src/voice/mod.rs `Status`. */
 export type VoiceStatus =
-  | "off" | "listening" | "shortcut" | "paused" | "noRecogniser" | "microphone" | "unsupported" | "noEngine" | "error";
+  | "off" | "listening" | "shortcut" | "paused" | "noRecogniser" | "microphone" | "unsupported" | "noEngine" | "error" | "failed";
 export const Bridge = {
   boot: () => call<BootInfo>("boot"),
   /** The system's languages as the webview sees them, for Rust's own texts (i18n.rs). */
@@ -527,6 +527,8 @@ export interface HookStatus {
   settingsPath: string;
   hookPath: string;
   hookReady: boolean;
+  /** False once Peika has given up listening for Claude Code. */
+  reachable: boolean;
 }
 
 /** One agent other than Claude Code, as agents.rs reports it. */

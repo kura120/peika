@@ -4,7 +4,7 @@
 
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { calls, sent } from "./tauri.mjs";
+import { calls, emit, sent } from "./tauri.mjs";
 import { createAppHost, createAppRegistry, guardHost, readSetting, registryWords, withSetting } from "../src/island/app.ts";
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
 import { SETTINGS } from "../src/capabilities/settings.ts";
@@ -71,6 +71,19 @@ test("a setting changed is saved, and reads back", async () => {
   assert.equal(await host.setSetting("voice.speak", true), true);
   assert.equal(host.setting("voice.speak"), true);
   assert.equal(sent("save_settings").length, 1);
+});
+
+test("voice that stopped working is not listening, whatever its switch says", async () => {
+  const host = createAppHost(ports());
+  await Promise.resolve();
+  State.settings.voice.enabled = true;
+  assert.equal(host.listening(), true);
+  emit("voice-status", "failed");
+  assert.equal(host.listening(), false);
+  emit("voice-status", "listening");
+  assert.equal(host.listening(), true);
+  State.settings.voice.enabled = false;
+  assert.equal(host.listening(), false);
 });
 
 test("the view is named as show_view takes it, and a view is asked of the island", () => {

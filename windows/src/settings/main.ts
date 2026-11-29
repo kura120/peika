@@ -212,6 +212,13 @@ function claudeSection(status: HookStatus): HTMLElement {
       }));
     }
 
+    if (!status.reachable) {
+      body.append(h("div", {
+        class: "notice warn",
+        text: t("Peika is not listening for Claude Code right now, so permission requests are asked in the terminal. Restart Peika to try again."),
+      }));
+    }
+
     const actions = h("div", { class: "row" });
     const install = h("button", {
       class: "primary",
@@ -1118,6 +1125,7 @@ function voiceSection(): HTMLElement {
       s === "noRecogniser" ? t("No English speech recognition is installed. Add it in Windows Settings → Time & language → Speech.")
       : s === "microphone" ? t("No microphone, or Windows refuses it. Check Windows Settings → Privacy & security → Microphone.")
       : s === "unsupported" ? t("Voice is not on Linux yet.")
+      : s === "failed" ? t("Voice stopped working. Turn it off and on to try again.")
       : "";
     problem.style.display = problem.textContent ? "" : "none";
   };
@@ -2277,7 +2285,7 @@ async function main() {
 /** Reads what the sections show and draws them all. */
 async function render() {
   const status = (await Bridge.hooksStatus()) ?? {
-    installed: false, planRelayInstalled: false, settingsPath: "", hookPath: "", hookReady: false,
+    installed: false, planRelayInstalled: false, settingsPath: "", hookPath: "", hookReady: false, reachable: true,
   };
   const agents = await Bridge.agentHooksList();
 
