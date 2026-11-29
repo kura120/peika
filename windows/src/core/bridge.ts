@@ -14,14 +14,39 @@ import type { SpotifyState } from "./spotify";
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
-  if (!IS_TAURI) return null;
+/** Why a call to Rust gave no value: there is no app behind the page, or the command failed. */
+export type CallError =
+  | { readonly kind: "no-app" }
+  | { readonly kind: "failed"; readonly command: string; readonly message: string; readonly cause: unknown };
+
+/** What a call to Rust came to: a value (which may be null), or one of the two failures. */
+export type CallResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: CallError };
+
+/**
+ * Calls a Rust command and says what came of it. Logs nothing. `cause` is what
+ * `invoke` threw, untouched; `message` is for a log line, never parsed.
+ */
+export async function callResult<T>(cmd: string, args?: Record<string, unknown>): Promise<CallResult<T>> {
+  if (!IS_TAURI) return { ok: false, error: { kind: "no-app" } };
   try {
-    return await invoke<T>(cmd, args);
-  } catch (err) {
-    console.error(`[peika] ${cmd} failed`, err);
-    return null;
+    return { ok: true, value: await invoke<T>(cmd, args) };
+  } catch (cause) {
+    return { ok: false, error: { kind: "failed", command: cmd, message: String(cause).slice(0, 300), cause } };
   }
+}
+
+/** One plain line for a notice; never names the command. */
+export function describeCallError(error: CallError): string {
+  return error.kind === "no-app" ? "Peika is not running" : error.message;
+}
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
+  const result = await callResult<T>(cmd, args);
+  if (result.ok) return result.value;
+  if (result.error.kind === "failed") console.error(`[peika] ${cmd} failed`, result.error.cause);
+  return null;
 }
 
 export interface BootInfo {
@@ -564,8 +589,10 @@ export interface HookPreview {
 
 /** Same as `call`, but surfaces the error so the UI can show what went wrong. */
 async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  if (!IS_TAURI) throw new Error("not running inside Peika");
-  return invoke<T>(cmd, args);
+  const result = await callResult<T>(cmd, args);
+  if (result.ok) return result.value;
+  if (result.error.kind === "no-app") throw new Error("not running inside Peika");
+  throw result.error.cause;
 }
 
 export type BridgeEvent =
