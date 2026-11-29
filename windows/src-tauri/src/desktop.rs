@@ -27,6 +27,7 @@ use crate::island::{self, PollGate};
 use crate::lock::MutexExt;
 use crate::platform::{self, DesktopMode, MouseShape};
 use crate::settings::{self, DesktopSpot};
+use crate::supervisor::{self, How, NotStarted, Part, Point};
 
 pub const LABEL: &str = "peika";
 
@@ -297,7 +298,7 @@ pub fn setup(app: &AppHandle) {
     // Nothing takes the mouse until he is out.
     refresh(app, &desktop);
     if mode == DesktopMode::Poll {
-        spawn_poll(app.clone(), desktop);
+        supervisor::want(supervisor::DESKTOP, true);
     }
 }
 
@@ -587,8 +588,9 @@ fn target_spot(app: &AppHandle, d: &Desktop, anywhere: bool) -> Option<(f64, f64
 }
 
 /// The drop, wherever it came from: home if it is over the island's panel,
-/// otherwise his new spot.
-async fn finish_drop(app: &AppHandle, d: &Desktop, pos: (f64, f64), from: Source) {
+/// otherwise his new spot. `released` is the user letting go of him: false when
+/// the drag ended because the poll that carried him died.
+async fn finish_drop(app: &AppHandle, d: &Desktop, pos: (f64, f64), from: Source, released: bool) {
     let s = side(app, d);
     let center = (pos.0 + s / 2.0, pos.1 + s / 2.0);
     let home = island_anchor(app, d)
@@ -603,7 +605,7 @@ async fn finish_drop(app: &AppHandle, d: &Desktop, pos: (f64, f64), from: Source
     // chat, as dropping him on a window does on the Mac. Ctrl, because here
     // windows cover the screen and a plain move must stay a move. He still
     // lands where he was let go.
-    if !home && d.mode == DesktopMode::Poll && crate::window_context::ctrl_held() {
+    if released && !home && d.mode == DesktopMode::Poll && crate::window_context::ctrl_held() {
         if let Some((cx, cy)) = platform::cursor_physical() {
             crate::window_context::attach_at(app, cx, cy);
         }
@@ -629,15 +631,75 @@ async fn finish_drop(app: &AppHandle, d: &Desktop, pos: (f64, f64), from: Source
 
 // ── Poll (Windows) ────────────────────────────────────────────────────────────
 
+/// The cursor poll, as the supervisor knows it. Every run has the same gate, so
+/// one that starts while he sleeps or is home parks at once.
+pub fn part() -> Part<AppHandle> {
+    Part {
+        name: supervisor::DESKTOP,
+        start: |app, run| {
+            let Some(d) = desktop(app) else { return Err(NotStarted) };
+            let app = app.clone();
+            run.thread(move || poll(&app, &d))
+        },
+        release,
+        failed: |_, _| {},
+    }
+}
+
+fn desktop(app: &AppHandle) -> Option<Arc<Desktop>> {
+    app.try_state::<Arc<Desktop>>().map(|d| d.inner().clone())
+}
+
+/// The poll died: a drag under way ends where he is, and he takes the mouse for
+/// as long as nothing polls.
+fn release(app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+    if let Some(d) = desktop(app) {
+        let dropped = let_go(&mut d.inner.locked());
+        match dropped {
+            None => {
+                refresh(app, &d);
+                take_mouse(app, &d);
+            }
+            Some((from, pos)) => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    finish_drop(&app, &d, pos, from, false).await;
+                    take_mouse(&app, &d);
+                });
+            }
+        }
+    }
+    down
+}
+
+/// Forgets what the dead poll was at. The drag it carried, and where it left him.
+fn let_go(i: &mut Inner) -> Option<(Source, (f64, f64))> {
+    i.ignoring = None;
+    i.carry.take().map(|carry| (carry.from, i.pos))
+}
+
+/// Awake on the desktop his whole window takes the mouse, until the poll's next
+/// tick decides. Elsewhere `refresh` has decided.
+fn take_mouse(app: &AppHandle, d: &Desktop) {
+    let Some(win) = window(app) else { return };
+    let mut i = d.inner.locked();
+    if i.shown && i.landed && !i.asleep && i.carry.is_none() {
+        let _ = win.set_ignore_cursor_events(false);
+        i.ignoring = None;
+    }
+}
+
 /// Runs only while he is awake on the desktop or being carried: click-through
 /// from the body hit test, the cursor for his eyes, and the drag.
-fn spawn_poll(app: AppHandle, d: Arc<Desktop>) {
-    std::thread::spawn(move || loop {
+fn poll(app: &AppHandle, d: &Arc<Desktop>) -> How {
+    supervisor::trip(supervisor::DESKTOP, Point::Start);
+    loop {
         d.gate.wait_until_active();
         let mut last = (f64::MIN, f64::MIN);
         while d.gate.is_active() {
             std::thread::sleep(Duration::from_millis(TICK_MS));
-            let Some(win) = window(&app) else { continue };
+            supervisor::trip(supervisor::DESKTOP, Point::Work);
+            let Some(win) = window(app) else { continue };
             let Some((cx, cy)) = platform::cursor_physical() else { continue };
             let carry = d.inner.locked().carry;
 
@@ -645,15 +707,15 @@ fn spawn_poll(app: AppHandle, d: Arc<Desktop>) {
                 let pos = (cx - c.grab.0, cy - c.grab.1);
                 if platform::left_button_down() {
                     if pos != d.inner.locked().pos {
-                        place(&app, &d, pos);
+                        place(app, d, pos);
                     }
                 } else {
                     // Released: hand the drop to the async pool, where the
                     // snap animation may wait.
-                    d.inner.locked().carry = None;
                     let app2 = app.clone();
                     let d2 = d.clone();
-                    tauri::async_runtime::spawn(async move { finish_drop(&app2, &d2, pos, c.from).await });
+                    d.inner.locked().carry = None;
+                    tauri::async_runtime::spawn(async move { finish_drop(&app2, &d2, pos, c.from, true).await });
                 }
                 continue;
             }
@@ -679,7 +741,7 @@ fn spawn_poll(app: AppHandle, d: Arc<Desktop>) {
                 let _ = win.emit("desktop-cursor", Cursor { x: local.0, y: local.1 });
             }
         }
-    });
+    }
 }
 
 // ── Commands ──────────────────────────────────────────────────────────────────
@@ -739,7 +801,7 @@ pub async fn desktop_peika_carry_end(app: AppHandle, x: f64, y: f64) {
     let pos = from_island_client(&app, &d, x, y)
         .map(|c| (c.0 - s / 2.0, c.1 - s / 2.0))
         .unwrap_or_else(|| d.inner.locked().pos);
-    finish_drop(&app, &d, pos, Source::Island).await;
+    finish_drop(&app, &d, pos, Source::Island, true).await;
 }
 
 /// The page saw a drag start on Peika. Returns his top-left corner in the
@@ -808,7 +870,7 @@ pub async fn desktop_peika_drag_end(app: AppHandle, x: f64, y: f64) {
         }
     }
     place(&app, &d, (x, y));
-    finish_drop(&app, &d, (x, y), Source::Desktop).await;
+    finish_drop(&app, &d, (x, y), Source::Desktop, true).await;
 }
 
 /// Launch or the end of an alert: from the island to his spot. False when the
@@ -899,6 +961,19 @@ pub fn desktop_peika_set_asleep(app: AppHandle, desktop: State<Arc<Desktop>>, as
 #[cfg(test)]
 mod tests {
     use super::logic::*;
+    use super::{let_go, Carry, Inner, Source};
+
+    #[test]
+    fn a_poll_that_died_leaves_no_drag_and_no_click_through_behind() {
+        let mut i = Inner { shown: true, pos: (40.0, 50.0), ignoring: Some(true), ..Inner::default() };
+        i.carry = Some(Carry { grab: (10.0, 10.0), from: Source::Island });
+        assert_eq!(let_go(&mut i), Some((Source::Island, (40.0, 50.0))));
+        assert!(i.carry.is_none() && i.ignoring.is_none() && i.shown);
+        // Nothing was carried: where he sits is kept.
+        let mut i = Inner { shown: true, landed: true, pos: (40.0, 50.0), ignoring: Some(false), ..Inner::default() };
+        assert_eq!(let_go(&mut i), None);
+        assert!(i.landed && i.ignoring.is_none() && i.pos == (40.0, 50.0));
+    }
 
     // Mirrors tests/DesktopMochiTests.swift (isOverBody, clampOrigin), in the
     // y-down coordinates every PC uses.
