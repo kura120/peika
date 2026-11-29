@@ -1,0 +1,90 @@
+/* The Peika window of the plain theme. Tokens only. */
+
+.pk-win {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+.pk-win-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 16px 10px;
+  border-right: 1px solid var(--divider);
+  overflow-y: auto;
+}
+.pk-win-group {
+  padding: 12px 10px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--text-muted);
+}
+.pk-win-group:first-child { padding-top: 0; }
+.pk-win-item {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-win-item:hover { background: var(--row-selected); }
+.pk-win-item[aria-current="page"] { background: var(--row-selected); font-weight: 600; }
+.pk-win-item:focus-visible { outline: 2px solid var(--iris); outline-offset: -2px; }
+
+.pk-win-pane {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 24px 28px 28px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.pk-win-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pk-win-page { min-width: 0; }
+
+.pk-win-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--divider); }
+.pk-win-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--divider);
+}
+.pk-win-row .pk-dot { flex: none; }
+.pk-win-row-name { flex: none; max-width: 55%; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-win-row-sub { flex: 1 1 0; min-width: 0; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pk-win-empty { margin: 0; color: var(--text-muted); }
+.pk-win-note { margin: 14px 0 0; font-size: 12.5px; color: var(--text-muted); }
