@@ -1093,6 +1093,7 @@ pub fn run() {
                 pipe::part(),
                 voice::part(),
                 flow::part(),
+                island::part(),
             ];
             supervisor::start(&handle, parts);
             // The Peika window and the capture overlay are made when first
@@ -1123,7 +1124,7 @@ pub fn run() {
                 island::refresh_click_through(&handle, &gate);
             }
             gate.set_active(true);
-            island::spawn_cursor_poll(handle.clone(), gate.clone());
+            island::start_cursor_poll();
 
             log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
             hooks::ensure_hook_exe(&handle);

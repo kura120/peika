@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize
 
 use crate::lock::{CondvarExt, MutexExt};
 use crate::platform::{self, cursor_physical, left_button_down};
+use crate::supervisor::{self, How, NotStarted, Part, Point};
 
 /// Logical size of the full window — the largest island view, like the macOS panel.
 pub const PANEL_W: f64 = 880.0;
@@ -343,99 +344,139 @@ fn current_screen_key(app: &AppHandle) -> Option<(i32, i32, u32, u32, u64)> {
     Some((p.x, p.y, size.width, size.height, m.scale_factor().to_bits()))
 }
 
+/// Turns the cursor poll on: the supervisor starts it, and starts it again.
+pub fn start_cursor_poll() {
+    supervisor::want(supervisor::ISLAND, true);
+}
+
+/// The cursor poll, as the supervisor knows it. Every run has the same gate, so
+/// one that starts while the island is hidden parks at once.
+pub fn part() -> Part<AppHandle> {
+    Part {
+        name: supervisor::ISLAND,
+        start: |app, run| {
+            let Some(gate) = gate(app) else { return Err(NotStarted) };
+            let app = app.clone();
+            run.thread(move || poll_cursor(&app, &gate))
+        },
+        release,
+        failed: |_, _| {},
+    }
+}
+
+fn gate(app: &AppHandle) -> Option<Arc<PollGate>> {
+    app.try_state::<crate::Shared>().map(|shared| shared.gate.clone())
+}
+
+/// The poll died: the window takes the mouse again, or the island would stay
+/// click-through for as long as nothing polls.
+fn release(app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+    if let Some(gate) = gate(app) {
+        if platform::CURSOR_POLL {
+            // Here and now, with no poll to cross it.
+            refresh_click_through(app, &gate);
+        } else {
+            // GTK's window is its main thread's.
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || refresh_click_through(&handle, &gate));
+        }
+    }
+    down
+}
+
 /// Emits `cursor` (window-logical coordinates) at ~60 Hz while the island is
 /// visible. Parked on a condvar the rest of the time.
-pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
-    std::thread::spawn(move || {
-        let mut was_down = false;
-        // Remembered across wakes so a display change while hidden is noticed the
-        // moment the island comes back.
-        let mut last_screen: Option<(i32, i32, u32, u32, u64)> = None;
-        // Without a cursor to read (Linux) the loop only watches the display
-        // layout, and twice a second is plenty for that: waking at 60 Hz just to
-        // find no cursor costs CPU for nothing.
-        let (period, screen_every) = if platform::CURSOR_POLL { (16, 30) } else { (500, 1) };
-        loop {
-            gate.wait_until_active();
-            let mut last = (f64::MIN, f64::MIN);
-            let mut ticks: u32 = 0;
-            while gate.is_active() {
-                std::thread::sleep(Duration::from_millis(period));
+fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
+    supervisor::trip(supervisor::ISLAND, Point::Start);
+    let mut was_down = false;
+    // Remembered across wakes so a display change while hidden is noticed the
+    // moment the island comes back.
+    let mut last_screen: Option<(i32, i32, u32, u32, u64)> = None;
+    // Without a cursor to read (Linux) the loop only watches the display
+    // layout, and twice a second is plenty for that: waking at 60 Hz just to
+    // find no cursor costs CPU for nothing.
+    let (period, screen_every) = if platform::CURSOR_POLL { (16, 30) } else { (500, 1) };
+    loop {
+        gate.wait_until_active();
+        let mut last = (f64::MIN, f64::MIN);
+        let mut ticks: u32 = 0;
+        while gate.is_active() {
+            std::thread::sleep(Duration::from_millis(period));
+            supervisor::trip(supervisor::ISLAND, Point::Work);
 
-                // Monitors get plugged in, unplugged, rearranged and rescaled, and
-                // an island pinned to coordinates that no longer exist is an island
-                // nobody can reach. Checked about twice a second — the cursor poll
-                // is already running, so this costs one monitor query.
-                ticks = ticks.wrapping_add(1);
-                if ticks % screen_every == 0 {
-                    let now = current_screen_key(&app);
-                    if now.is_some() && now != last_screen {
-                        let first = last_screen.is_none();
-                        last_screen = now;
-                        if !first {
-                            crate::log::line("display layout changed — repositioning".to_string());
-                            let _ = app.emit_to(WINDOW_LABEL, "screen-changed", ());
-                        }
+            // Monitors get plugged in, unplugged, rearranged and rescaled, and
+            // an island pinned to coordinates that no longer exist is an island
+            // nobody can reach. Checked about twice a second — the cursor poll
+            // is already running, so this costs one monitor query.
+            ticks = ticks.wrapping_add(1);
+            if ticks % screen_every == 0 {
+                let now = current_screen_key(app);
+                if now.is_some() && now != last_screen {
+                    let first = last_screen.is_none();
+                    last_screen = now;
+                    if !first {
+                        crate::log::line("display layout changed — repositioning".to_string());
+                        let _ = app.emit_to(WINDOW_LABEL, "screen-changed", ());
                     }
                 }
-
-                let Some(win) = window(&app) else { continue };
-                let Ok(origin) = win.outer_position() else { continue };
-                let scale = win.scale_factor().unwrap_or(1.0);
-                let Some((cx, cy)) = cursor_physical() else { continue };
-                let x = (cx - origin.x as f64) / scale;
-                let y = (cy - origin.y as f64) / scale;
-                let size = match win.inner_size() {
-                    Ok(s) => (s.width as f64 / scale, s.height as f64 / scale),
-                    Err(_) => (PANEL_W, PANEL_H),
-                };
-                if (x - last.0).abs() < 1.0 && (y - last.1).abs() < 1.0 {
-                    continue;
-                }
-                last = (x, y);
-
-                // Click-through: the window only takes the mouse over the island
-                // shape. A small entry margin means the flag is already off by the
-                // time a moving cursor reaches a button.
-                let r = *gate.rect.locked();
-                let on_island = r.w > 0.0
-                    && x >= r.x - HIT_MARGIN
-                    && x <= r.x + r.w + HIT_MARGIN
-                    && y >= r.y - HIT_MARGIN
-                    && y <= r.y + r.h + HIT_MARGIN;
-
-                // A file being dragged has to be able to find us. WS_EX_TRANSPARENT
-                // — what click-through is on Windows — hides the window from
-                // WindowFromPoint, so OLE finds no drop target and shows the "no
-                // drop" cursor. macOS has no such problem: AppKit delivers drags to
-                // registered destinations whatever ignoresMouseEvents says. So while
-                // a button is held anywhere over the panel, the whole panel takes
-                // the mouse, which also makes the drop zone as forgiving as the Mac's.
-                // A press may be the start of a drag: make sure the drop target is
-                // ours before the file arrives.
-                let down = left_button_down();
-                if down && !was_down {
-                    let handle = app.clone();
-                    let _ = app.run_on_main_thread(move || platform::unblock_webview_drops(&handle));
-                }
-                was_down = down;
-
-                let dragging = down
-                    && x >= 0.0
-                    && x <= size.0
-                    && y >= 0.0
-                    && y <= size.1;
-
-                let accept = on_island || dragging;
-                if gate.ignoring.load(Ordering::Relaxed) == accept {
-                    gate.ignoring.store(!accept, Ordering::Relaxed);
-                    let _ = win.set_ignore_cursor_events(!accept);
-                }
-
-                let _ = win.emit("cursor", CursorPayload { x, y });
             }
+
+            let Some(win) = window(app) else { continue };
+            let Ok(origin) = win.outer_position() else { continue };
+            let scale = win.scale_factor().unwrap_or(1.0);
+            let Some((cx, cy)) = cursor_physical() else { continue };
+            let x = (cx - origin.x as f64) / scale;
+            let y = (cy - origin.y as f64) / scale;
+            let size = match win.inner_size() {
+                Ok(s) => (s.width as f64 / scale, s.height as f64 / scale),
+                Err(_) => (PANEL_W, PANEL_H),
+            };
+            if (x - last.0).abs() < 1.0 && (y - last.1).abs() < 1.0 {
+                continue;
+            }
+            last = (x, y);
+
+            // Click-through: the window only takes the mouse over the island
+            // shape. A small entry margin means the flag is already off by the
+            // time a moving cursor reaches a button.
+            let r = *gate.rect.locked();
+            let on_island = r.w > 0.0
+                && x >= r.x - HIT_MARGIN
+                && x <= r.x + r.w + HIT_MARGIN
+                && y >= r.y - HIT_MARGIN
+                && y <= r.y + r.h + HIT_MARGIN;
+
+            // A file being dragged has to be able to find us. WS_EX_TRANSPARENT
+            // — what click-through is on Windows — hides the window from
+            // WindowFromPoint, so OLE finds no drop target and shows the "no
+            // drop" cursor. macOS has no such problem: AppKit delivers drags to
+            // registered destinations whatever ignoresMouseEvents says. So while
+            // a button is held anywhere over the panel, the whole panel takes
+            // the mouse, which also makes the drop zone as forgiving as the Mac's.
+            // A press may be the start of a drag: make sure the drop target is
+            // ours before the file arrives.
+            let down = left_button_down();
+            if down && !was_down {
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || platform::unblock_webview_drops(&handle));
+            }
+            was_down = down;
+
+            let dragging = down
+                && x >= 0.0
+                && x <= size.0
+                && y >= 0.0
+                && y <= size.1;
+
+            let accept = on_island || dragging;
+            if gate.ignoring.load(Ordering::Relaxed) == accept {
+                gate.ignoring.store(!accept, Ordering::Relaxed);
+                let _ = win.set_ignore_cursor_events(!accept);
+            }
+
+            let _ = win.emit("cursor", CursorPayload { x, y });
         }
-    });
+    }
 }
 
 /// Re-applies click-through after the window or the island changed shape.
@@ -474,5 +515,74 @@ pub fn refresh_click_through(app: &AppHandle, gate: &PollGate) {
 pub fn set_ignore_cursor(app: &AppHandle, ignore: bool) {
     if let Some(win) = window(app) {
         let _ = win.set_ignore_cursor_events(ignore);
+    }
+}
+
+#[cfg(test)]
+mod poll_tests {
+    use super::*;
+    use std::sync::atomic::AtomicUsize;
+
+    use crate::supervisor::testing::{until, Supervised};
+    use crate::supervisor::{Schedule, State};
+
+    #[test]
+    fn released_the_next_tick_decides_click_through_again() {
+        let gate = PollGate::new();
+        gate.set_rect(IslandRect { x: 1.0, y: 2.0, w: 3.0, h: 4.0 });
+        gate.ignoring.store(true, Ordering::Relaxed);
+        gate.forget_ignore_state();
+        // As the window is then: it takes the mouse. The island's shape stays.
+        assert!(!gate.ignoring.load(Ordering::Relaxed));
+        assert_eq!(gate.rect.locked().w, 3.0);
+    }
+
+    struct Trial {
+        gate: PollGate,
+        starts: AtomicUsize,
+        ticks: AtomicUsize,
+    }
+
+    #[test]
+    fn a_poll_that_panics_starts_again_with_its_gate_and_parks_while_hidden() {
+        let trial = Arc::new(Trial { gate: PollGate::new(), starts: AtomicUsize::new(0), ticks: AtomicUsize::new(0) });
+        let part = Part {
+            name: supervisor::ISLAND,
+            start: |trial: &Arc<Trial>, run| {
+                let trial = trial.clone();
+                run.thread(move || {
+                    let first = trial.starts.fetch_add(1, Ordering::SeqCst) == 0;
+                    loop {
+                        trial.gate.wait_until_active();
+                        // With the gate's lock held, the worst moment for it.
+                        let active = trial.gate.active.locked();
+                        assert!(!first, "in the poll");
+                        trial.ticks.fetch_add(1, Ordering::SeqCst);
+                        drop(active);
+                        std::thread::sleep(Duration::from_millis(1));
+                    }
+                })
+            },
+            release: |trial: &Arc<Trial>, down| {
+                trial.gate.forget_ignore_state();
+                // Hidden while the part is down.
+                trial.gate.set_active(false);
+                down
+            },
+            failed: |_, _| {},
+        };
+        let waits = [Duration::from_millis(5); 3];
+        let parts = Supervised::new(trial.clone(), vec![part], Schedule { waits, quiet: Duration::from_secs(600) }, |_| {});
+        parts.want(supervisor::ISLAND, true);
+        trial.gate.set_active(true);
+        until(|| trial.starts.load(Ordering::SeqCst) == 2 && parts.state(supervisor::ISLAND) == State::Running);
+        // Hidden: parked, and nothing wakes the supervisor either.
+        std::thread::sleep(Duration::from_millis(50));
+        assert_eq!(trial.ticks.load(Ordering::SeqCst), 0);
+        assert_eq!(parts.wakes_up(), None);
+        trial.gate.set_active(true);
+        until(|| trial.ticks.load(Ordering::SeqCst) > 1);
+        trial.gate.set_active(false);
+        parts.close();
     }
 }
