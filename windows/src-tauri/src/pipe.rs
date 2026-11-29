@@ -21,6 +21,9 @@
 // The listener is a part of the supervisor's (supervisor.rs). While it is down
 // nothing listens, so a hook fails at once.
 //
+// When the app stops (stop.rs), no request is taken any more, then whoever waits
+// is released without a decision.
+//
 // What we write back is the bare word `allow` or `deny` — or, when the request
 // was Claude Code asking a question, `{"answers":{…}}` with what was picked on
 // the island. Turning either into the documented hookSpecificOutput JSON is
@@ -30,17 +33,15 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-#[cfg(windows)]
-use std::sync::OnceLock;
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 #[cfg(windows)]
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 use crate::island::WINDOW_LABEL;
 use crate::lock::MutexExt;
@@ -83,6 +84,18 @@ impl Pending {
         let (tx, rx) = mpsc::channel(4);
         self.0.locked().insert(id.clone(), tx);
         (Waiting { pending: self, id }, rx)
+    }
+
+    /// Releases every request that waits, without a decision: told so, and its
+    /// channel closed, which ends the wait even when the channel is full.
+    /// Returns how many there were.
+    fn release_all(&self) -> usize {
+        // The lock is let go of before anything is sent.
+        let waiting = std::mem::take(&mut *self.0.locked());
+        for sender in waiting.values() {
+            let _ = sender.try_send(Reply::Decline);
+        }
+        waiting.len()
     }
 }
 
@@ -165,6 +178,64 @@ fn at_work(_app: &AppHandle) {
     }
 }
 
+// ── The stop ─────────────────────────────────────────────────────────────────
+
+/// How often the stop looks whether the connections have ended.
+const STOP_POLL: Duration = Duration::from_millis(10);
+/// What it leaves of its time for the log line that says they have not.
+const STOP_MARGIN: Duration = Duration::from_millis(50);
+
+/// Whether the relay is stopping. Once set it stays set.
+struct Stopping(watch::Sender<bool>);
+
+impl Stopping {
+    fn new() -> Self {
+        Self(watch::Sender::new(false))
+    }
+
+    fn is_set(&self) -> bool {
+        *self.0.borrow()
+    }
+
+    fn set(&self) {
+        self.0.send_replace(true);
+    }
+
+    /// Returns once it is set.
+    async fn wait(&self) {
+        let _ = self.0.subscribe().wait_for(|set| *set).await;
+    }
+}
+
+/// The app stops: no request is taken from here on. Call it before
+/// `release_waiting`, or a request that comes in between would wait.
+pub fn stop_taking() {
+    door().stop_taking();
+}
+
+/// The app stops: releases every hook that waits, without a decision, and gives
+/// the connections this long to end.
+pub fn release_waiting(app: &AppHandle, limit: Duration) {
+    let released = app.try_state::<Pending>().map_or(0, |pending| pending.release_all());
+    log::line(format!("stop: released {released} waiting"));
+    let left = none_live(&door().live, limit.saturating_sub(STOP_MARGIN));
+    if left > 0 {
+        log::line(format!("stop: {left} connections still open"));
+    }
+}
+
+/// Waits until no connection of ours is live. Returns how many still are.
+fn none_live(live: &AtomicUsize, limit: Duration) -> usize {
+    let started = Instant::now();
+    loop {
+        let left = live.load(Ordering::SeqCst);
+        if left == 0 || started.elapsed() >= limit {
+            return left;
+        }
+        std::thread::sleep(STOP_POLL);
+    }
+}
+
 // ── Windows: who may make an instance of the pipe ────────────────────────────
 //
 // The pipe carries permission answers, so `first_pipe_instance(true)` is asked
@@ -233,10 +304,8 @@ fn rest(kept: bool, down: Option<Duration>) -> (bool, Option<Duration>) {
 }
 
 /// Counts a connection of ours for as long as it is held.
-#[cfg_attr(not(windows), allow(dead_code))]
 struct Live(Arc<AtomicUsize>);
 
-#[cfg_attr(not(windows), allow(dead_code))]
 impl Live {
     fn new(count: &Arc<AtomicUsize>) -> Self {
         count.fetch_add(1, Ordering::SeqCst);
@@ -257,6 +326,7 @@ struct Door {
     /// The instance that listens, while no accept loop holds it.
     kept: Mutex<Option<NamedPipeServer>>,
     live: Arc<AtomicUsize>,
+    stopping: Stopping,
 }
 
 /// An accepted connection.
@@ -267,8 +337,18 @@ struct Accepted {
     pipe: NamedPipeServer,
 }
 
+#[cfg(windows)]
+impl Accepted {
+    /// Its instance. A task reaches it through here, never by the field: a block
+    /// that names only the field takes only that, and the connection would stop
+    /// counting as soon as it was accepted.
+    fn pipe(&mut self) -> &mut NamedPipeServer {
+        &mut self.pipe
+    }
+}
+
 /// The instance an accept loop listens on: back in the door when the loop ends,
-/// however it ends.
+/// however it ends, unless the relay is stopping.
 #[cfg(windows)]
 struct Listening<'a> {
     door: &'a Door,
@@ -279,7 +359,15 @@ struct Listening<'a> {
 impl Drop for Listening<'_> {
     fn drop(&mut self) {
         if let Some(server) = self.server.take() {
-            *self.door.kept.locked() = Some(server);
+            let mut kept = self.door.kept.locked();
+            // Looked at under the lock, which `stop_taking` takes after setting
+            // it: nothing is put back behind its back.
+            if self.door.stopping.is_set() {
+                drop(kept);
+                drop(server);
+            } else {
+                *kept = Some(server);
+            }
         }
     }
 }
@@ -287,7 +375,7 @@ impl Drop for Listening<'_> {
 #[cfg(windows)]
 impl Door {
     fn new(name: String) -> Self {
-        Self { name, kept: Mutex::new(None), live: Arc::default() }
+        Self { name, kept: Mutex::new(None), live: Arc::default(), stopping: Stopping::new() }
     }
 
     /// An instance to listen on: the kept one, or one the rule lets us make.
@@ -316,13 +404,24 @@ impl Door {
         }
     }
 
-    /// Accepts connections until it cannot. `accepted` must not wait.
+    /// Accepts connections until it cannot, or until the relay is stopping.
+    /// `accepted` must not wait.
     async fn accept(&self, mut accepted: impl FnMut(Accepted)) -> How {
+        if self.stopping.is_set() {
+            return How::Returned;
+        }
         let Some(server) = self.open() else { return How::NotStarted };
         let mut listening = Listening { door: self, server: Some(server) };
         let mut errors = 0;
         while let Some(server) = listening.server.as_ref() {
-            if server.connect().await.is_err() {
+            let connected = tokio::select! {
+                biased;
+                // Let go of, not kept: a hook finds no pipe. One that had just
+                // connected finds it closed.
+                () = self.stopping.wait() => break,
+                connected = server.connect() => connected,
+            };
+            if connected.is_err() {
                 errors += 1;
                 if errors == CONNECT_ERRORS {
                     // It will not listen any more: nobody is to wait on it.
@@ -341,6 +440,14 @@ impl Door {
             accepted(connected);
         }
         How::Returned
+    }
+
+    /// No request is taken from here on: the accept loop ends and lets go of
+    /// its instance, and the kept one is closed.
+    fn stop_taking(&self) {
+        self.stopping.set();
+        let dropped = self.kept.locked().take();
+        drop(dropped);
     }
 
     /// Frees what a dead accept loop left, before the part is down for `down`.
@@ -367,7 +474,7 @@ async fn serve(app: AppHandle) -> How {
     let accepted = |mut accepted: Accepted| {
         at_work(&app);
         let app = app.clone();
-        connection(async move { handle(app, &mut accepted.pipe).await });
+        connection(async move { handle(app, accepted.pipe()).await });
     };
     door().accept(accepted).await
 }
@@ -378,6 +485,28 @@ fn release(_app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
 }
 
 // ── Linux ────────────────────────────────────────────────────────────────────
+
+/// The connections of ours, and whether the relay is stopping.
+#[cfg(target_os = "linux")]
+struct Door {
+    live: Arc<AtomicUsize>,
+    stopping: Stopping,
+}
+
+#[cfg(target_os = "linux")]
+impl Door {
+    /// No request is taken from here on: the accept loop ends, and removes its
+    /// socket.
+    fn stop_taking(&self) {
+        self.stopping.set();
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn door() -> &'static Door {
+    static DOOR: OnceLock<Door> = OnceLock::new();
+    DOOR.get_or_init(|| Door { live: Arc::default(), stopping: Stopping::new() })
+}
 
 /// The listener closed its socket as it ended: there is nothing left to free.
 #[cfg(target_os = "linux")]
@@ -390,6 +519,9 @@ async fn serve(app: AppHandle) -> How {
     use std::os::unix::fs::PermissionsExt;
     use tokio::net::UnixListener;
 
+    if door().stopping.is_set() {
+        return How::Returned;
+    }
     let Some(path) = crate::platform::relay_socket_path() else {
         log::line("no private runtime directory ($XDG_RUNTIME_DIR) — Claude Code hooks are inactive");
         return How::NotStarted;
@@ -416,7 +548,16 @@ async fn serve(app: AppHandle) -> How {
     // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
     let uid = unsafe { libc::getuid() };
     loop {
-        let mut stream = match listener.accept().await {
+        let accepted = tokio::select! {
+            biased;
+            () = door().stopping.wait() => {
+                // While it is still ours: a hook finds no socket at all.
+                let _ = std::fs::remove_file(&path);
+                return How::Returned;
+            }
+            accepted = listener.accept() => accepted,
+        };
+        let mut stream = match accepted {
             Ok((stream, _)) => stream,
             Err(_) => {
                 tokio::time::sleep(Duration::from_millis(200)).await;
@@ -430,7 +571,11 @@ async fn serve(app: AppHandle) -> How {
         }
         at_work(&app);
         let app = app.clone();
-        connection(async move { handle(app, &mut stream).await });
+        let live = Live::new(&door().live);
+        connection(async move {
+            let _live = live;
+            handle(app, &mut stream).await;
+        });
     }
 }
 
@@ -465,7 +610,9 @@ impl Relay for tokio::net::UnixStream {
     }
 }
 
-async fn handle(app: AppHandle, pipe: &mut impl Relay) {
+/// The line the relay sent. None: there was nothing to take in it, or the app
+/// is stopping.
+async fn take_line(stopping: &Stopping, pipe: &mut impl Relay) -> Option<Value> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
     loop {
@@ -477,17 +624,20 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
                     break;
                 }
             }
-            Err(_) => return,
+            Err(_) => return None,
         }
     }
     let line = match buf.iter().position(|b| *b == b'\n') {
         Some(i) => &buf[..i],
         None => &buf[..],
     };
-    let Ok(mut payload) = serde_json::from_slice::<Value>(line) else { return };
-    if !payload.is_object() {
-        return;
-    }
+    let payload = serde_json::from_slice::<Value>(line).ok()?;
+    // Looked at again once a request is registered (`ask`).
+    (payload.is_object() && !stopping.is_set()).then_some(payload)
+}
+
+async fn handle(app: AppHandle, pipe: &mut impl Relay) {
+    let Some(mut payload) = take_line(&door().stopping, pipe).await else { return };
 
     // Not a hook event: the relay in its MCP mode, carrying a message of the
     // voice turn's cloud model (voice/mcp.rs). It is answered on this
@@ -499,6 +649,7 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
         let _ = pipe.flush().await;
         // The relay hangs up once it has read the line: closing first could
         // take the answer away from under it.
+        let mut chunk = [0u8; 4096];
         let _ = tokio::time::timeout(HANG_UP, pipe.read(&mut chunk)).await;
         pipe.finish();
         return;
@@ -525,13 +676,33 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
     }
 
     let id = format!("{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
-    let (waiting, mut rx) = app.state::<Pending>().inner().wait_for(id.clone());
-    crate::recap::note_request(&app, &id, &payload);
-    payload["request_id"] = json!(id);
-    log::line(format!("hook PermissionRequest id={id}"));
-    let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+    let show = || {
+        crate::recap::note_request(&app, &id, &payload);
+        payload["request_id"] = json!(id);
+        log::line(format!("hook PermissionRequest id={id}"));
+        let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+    };
+    ask(app.state::<Pending>().inner(), &door().stopping, pipe, &id, show, |line| log::line(line)).await;
+}
 
-    let decision = wait_for_decision(&id, &mut rx).await;
+/// Shows a request, waits for what is said about it, and says it to the relay.
+async fn ask(
+    pending: &Pending,
+    stopping: &Stopping,
+    pipe: &mut impl Relay,
+    id: &str,
+    show: impl FnOnce(),
+    note: impl Fn(&str),
+) {
+    let (waiting, mut rx) = pending.wait_for(id.to_string());
+    // The stop sets this, then takes every entry. Either it took ours, or we
+    // see it here: no request is left to wait.
+    if stopping.is_set() {
+        return;
+    }
+    show();
+
+    let decision = wait_for_decision(id, &mut rx, note).await;
     drop(waiting);
 
     // No decision: say nothing at all. peika-hook then writes nothing to stdout
@@ -568,36 +739,36 @@ fn note_session_window(pipe: &impl Relay, payload: &Value, event: &str) {
 }
 
 /// Two waits: a short one for "the card is up", then the long one for a human.
-async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>) -> Option<String> {
+async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, note: impl Fn(&str)) -> Option<String> {
     match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
         Ok(Some(Reply::Ack)) => {}
         // A click that beats the ack is still a click.
         Ok(Some(Reply::Decision(d))) => {
-            log::line(format!("hook id={id} answered {}", loggable(&d)));
+            note(&format!("hook id={id} answered {}", loggable(&d)));
             return Some(d);
         }
         Ok(Some(Reply::Decline)) => {
-            log::line(format!("hook id={id} not shown — terminal takes over"));
+            note(&format!("hook id={id} not shown — terminal takes over"));
             return None;
         }
         Ok(None) => return None,
         Err(_) => {
-            log::line(format!("hook id={id} island never acknowledged — terminal takes over"));
+            note(&format!("hook id={id} island never acknowledged — terminal takes over"));
             return None;
         }
     }
 
     match tokio::time::timeout(DECISION_TIMEOUT, rx.recv()).await {
         Ok(Some(Reply::Decision(d))) => {
-            log::line(format!("hook id={id} answered {}", loggable(&d)));
+            note(&format!("hook id={id} answered {}", loggable(&d)));
             Some(d)
         }
-        Ok(Some(Reply::Decline)) => {
-            log::line(format!("hook id={id} released without a decision"));
+        Ok(Some(Reply::Decline) | None) => {
+            note(&format!("hook id={id} released without a decision"));
             None
         }
         _ => {
-            log::line(format!("hook id={id} timed out — terminal takes over"));
+            note(&format!("hook id={id} timed out — terminal takes over"));
             None
         }
     }
@@ -754,6 +925,132 @@ mod tests {
         let (_second, _rx2) = pending.wait_for("1-7".into());
         drop(first);
         assert_eq!(pending.0.locked().keys().collect::<Vec<_>>(), ["1-7"]);
+    }
+
+    // ── The stop ─────────────────────────────────────────────────────────────
+
+    impl Relay for tokio::io::DuplexStream {}
+
+    /// What a request hears until its channel ends; never a decision.
+    fn hears(rx: &mut mpsc::Receiver<Reply>) -> usize {
+        let mut heard = 0;
+        loop {
+            match rx.try_recv() {
+                Ok(reply) => assert!(!matches!(reply, Reply::Decision(_)), "a decision"),
+                Err(err) => {
+                    assert_eq!(err, mpsc::error::TryRecvError::Disconnected);
+                    return heard;
+                }
+            }
+            heard += 1;
+        }
+    }
+
+    #[test]
+    fn every_request_that_waits_is_released_and_none_is_answered() {
+        let pending = Pending::default();
+        let (_first, mut rx1) = pending.wait_for("1-8".into());
+        let (_second, mut rx2) = pending.wait_for("1-9".into());
+        assert_eq!(pending.release_all(), 2);
+        assert!(pending.0.locked().is_empty());
+        assert_eq!((hears(&mut rx1), hears(&mut rx2)), (1, 1));
+        assert_eq!(pending.release_all(), 0);
+        // A click that comes after it finds nothing.
+        assert_eq!(sent(&pending, "1-8", click(), false), ["reply for id=1-8 — no pending request"]);
+    }
+
+    #[test]
+    fn a_request_whose_channel_is_full_is_released_too() {
+        let pending = Pending::default();
+        let (_waiting, mut rx) = pending.wait_for("1-10".into());
+        for _ in 0..4 {
+            assert!(sent(&pending, "1-10", Reply::Ack, true).is_empty());
+        }
+        assert_eq!(pending.release_all(), 1);
+        assert_eq!(hears(&mut rx), 4);
+    }
+
+    #[test]
+    fn a_click_made_before_the_stop_is_still_the_answer() {
+        let pending = Pending::default();
+        let (_waiting, mut rx) = pending.wait_for("1-11".into());
+        assert!(sent(&pending, "1-11", click(), false).is_empty());
+        assert_eq!(pending.release_all(), 0);
+        assert!(matches!(rx.try_recv(), Ok(Reply::Decision(d)) if d == "allow"));
+    }
+
+    /// The decision and the log's lines, for a request that was released at the
+    /// second wait by `release`. It must not wait for the time limit.
+    fn released(release: impl FnOnce(&Pending)) -> (Option<String>, Vec<String>) {
+        let pending = Pending::default();
+        let (_waiting, mut rx) = pending.wait_for("1-12".into());
+        assert!(sent(&pending, "1-12", Reply::Ack, true).is_empty());
+        release(&pending);
+        let lines = Mutex::new(Vec::new());
+        let decision = tauri::async_runtime::block_on(async {
+            let waits = wait_for_decision("1-12", &mut rx, |line| lines.locked().push(line.to_string()));
+            tokio::time::timeout(Duration::from_secs(1), waits).await.expect("at once")
+        });
+        let lines = lines.locked().clone();
+        (decision, lines)
+    }
+
+    #[test]
+    fn a_request_released_while_a_human_is_waited_for_has_no_decision() {
+        let line = "hook id=1-12 released without a decision";
+        assert_eq!(released(|pending| assert_eq!(pending.release_all(), 1)), (None, vec![line.into()]));
+        // Nothing said, its sender dropped: the same.
+        assert_eq!(released(|pending| pending.0.locked().clear()), (None, vec![line.into()]));
+    }
+
+    #[test]
+    fn a_line_is_not_taken_once_the_relay_is_stopping() {
+        let taken = |stops: bool| {
+            let stopping = Stopping::new();
+            if stops {
+                stopping.set();
+            }
+            let (mut near, mut far) = tokio::io::duplex(64);
+            block_on(async {
+                far.write_all(b"{\"hook_event_name\":\"PermissionRequest\"}\n").await.unwrap();
+                take_line(&stopping, &mut near).await
+            })
+        };
+        assert!(taken(false).is_some_and(|line| line["hook_event_name"] == "PermissionRequest"));
+        assert!(taken(true).is_none());
+    }
+
+    #[test]
+    fn a_request_registered_once_the_relay_is_stopping_is_not_shown_and_leaves_no_entry() {
+        let (pending, stopping) = (Pending::default(), Stopping::new());
+        stopping.set();
+        let (mut near, mut far) = tokio::io::duplex(64);
+        let said = block_on(async {
+            let (show, note) = (|| panic!("shown"), |line: &str| panic!("{line}"));
+            ask(&pending, &stopping, &mut near, "1-13", show, note).await;
+            drop(near);
+            let mut said = Vec::new();
+            far.read_to_end(&mut said).await.unwrap();
+            said
+        });
+        assert!(said.is_empty());
+        assert!(pending.0.locked().is_empty());
+    }
+
+    #[test]
+    fn the_stop_waits_for_the_connections_to_end_and_no_longer_than_its_time() {
+        let count = Arc::new(AtomicUsize::new(0));
+        assert_eq!(none_live(&count, Duration::from_secs(5)), 0);
+        let live = Live::new(&count);
+        assert_eq!(none_live(&count, Duration::from_millis(30)), 1);
+        let started = Instant::now();
+        let ends = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            drop(live);
+        });
+        assert_eq!(none_live(&count, Duration::from_secs(5)), 0);
+        assert!(started.elapsed() < Duration::from_secs(4));
+        ends.join().unwrap();
     }
 
     // ── The pipe's rule ──────────────────────────────────────────────────────
@@ -982,6 +1279,94 @@ mod pipe_tests {
         }
     }
 
+    #[test]
+    fn the_stop_closes_the_kept_instance_and_none_is_kept_after_it() {
+        let door = Door::new(unique());
+        let server = block_on(async { door.open() }).expect("made first");
+        *door.kept.locked() = Some(server);
+        let mut client = connect(&door.name).expect("listening");
+        door.stop_taking();
+        assert!(closes(&mut client) < SOON);
+        assert!(door.kept.locked().is_none());
+        until(|| refused(&door.name) == Some(NOT_FOUND));
+        // An accept loop that ends later, a panic included, puts nothing back.
+        let server = block_on(async { door.open() }).expect("made first");
+        drop(Listening { door: &door, server: Some(server) });
+        assert!(door.kept.locked().is_none());
+        until(|| refused(&door.name) == Some(NOT_FOUND));
+        // And none begins.
+        assert_eq!(block_on(door.accept(|_| panic!("nobody is accepted"))), How::Returned);
+        assert_eq!(refused(&door.name), Some(NOT_FOUND));
+    }
+
+    #[test]
+    fn the_stop_refuses_a_new_hook_then_releases_those_that_wait_without_a_word() {
+        let door = Arc::new(Door::new(unique()));
+        let pending = Arc::new(Pending::default());
+        let (shown, lines) = (Arc::new(AtomicUsize::new(0)), Arc::new(Mutex::new(Vec::new())));
+        let accepts = {
+            let (door, pending, shown, lines) = (door.clone(), pending.clone(), shown.clone(), lines.clone());
+            tauri::async_runtime::spawn(async move {
+                let accepted = |mut accepted: Accepted| {
+                    let (door, pending, shown, lines) = (door.clone(), pending.clone(), shown.clone(), lines.clone());
+                    connection(async move {
+                        if take_line(&door.stopping, accepted.pipe()).await.is_none() {
+                            return;
+                        }
+                        let id = format!("2-{}", COUNTER.fetch_add(1, Ordering::Relaxed));
+                        let show = || {
+                            send_with(&pending, &id, Reply::Ack, true, |line| panic!("{line}"));
+                            shown.fetch_add(1, Ordering::SeqCst);
+                        };
+                        let note = |line: &str| lines.locked().push(line.to_string());
+                        ask(&pending, &door.stopping, accepted.pipe(), &id, show, note).await;
+                    });
+                };
+                door.accept(accepted).await
+            })
+        };
+        let mut waiting = [connected(&door.name), connected(&door.name)];
+        for client in &mut waiting {
+            client.write_all(b"{}\n").unwrap();
+        }
+        // One that has connected and not said anything yet.
+        let mut late = connected(&door.name);
+        until(|| shown.load(Ordering::SeqCst) == 2);
+        until(|| door.live.load(Ordering::SeqCst) == 3);
+
+        door.stop_taking();
+        assert_eq!(block_on(accepts).unwrap(), How::Returned);
+        // What is there holds the name and does not listen: no hook gets in. The
+        // system takes a moment to close the instance that listened, and who
+        // connects in it finds it closed.
+        until(|| match connect(&door.name) {
+            Ok(mut client) => {
+                assert!(closes(&mut client) < SOON);
+                false
+            }
+            Err(err) => err.raw_os_error() == Some(BUSY),
+        });
+        assert!(door.kept.locked().is_none());
+        // It speaks too late: nothing is shown, and it finds its pipe closed.
+        late.write_all(b"{}\n").unwrap();
+        assert!(closes(&mut late) < SOON);
+        assert_eq!(shown.load(Ordering::SeqCst), 2);
+        // Those that wait go on waiting until they are released.
+        assert_eq!((pending.0.locked().len(), door.live.load(Ordering::SeqCst)), (2, 2));
+
+        let started = Instant::now();
+        assert_eq!(pending.release_all(), 2);
+        assert_eq!(none_live(&door.live, 5 * SOON), 0);
+        for client in &mut waiting {
+            closes(client);
+        }
+        assert!(started.elapsed() < SOON);
+        until(|| refused(&door.name) == Some(NOT_FOUND));
+        let lines = lines.locked().clone();
+        assert_eq!(lines.len(), 2);
+        assert!(lines.iter().all(|line| line.ends_with(" released without a decision")), "{lines:?}");
+    }
+
     /// A listener that panics in its loop on its first connections.
     struct Trial {
         door: Door,
@@ -1004,10 +1389,10 @@ mod pipe_tests {
             assert!(left.is_err(), "in the accept loop");
             connection(async move {
                 let mut chunk = [0u8; 64];
-                let _ = accepted.pipe.read(&mut chunk).await;
-                let _ = accepted.pipe.write_all(b"served\n").await;
-                let _ = accepted.pipe.flush().await;
-                let _ = tokio::time::timeout(HANG_UP, accepted.pipe.read(&mut chunk)).await;
+                let _ = accepted.pipe().read(&mut chunk).await;
+                let _ = accepted.pipe().write_all(b"served\n").await;
+                let _ = accepted.pipe().flush().await;
+                let _ = tokio::time::timeout(HANG_UP, accepted.pipe().read(&mut chunk)).await;
             });
         }
     }

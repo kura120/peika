@@ -39,10 +39,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("Peika")
         .menu(&menu)
         .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
-            "quit" => {
-                crate::supervisor::closing();
-                app.exit(0);
-            }
+            "quit" => crate::stop::quit(app),
             "settings" => crate::show_window(app, None),
             id => {
                 let _ = app.emit_to(WINDOW_LABEL, "tray", id.to_string());

@@ -41,6 +41,7 @@ mod sounds;
 mod speech;
 mod spotify;
 mod startup;
+mod stop;
 mod supervisor;
 mod toast;
 mod tray;
@@ -366,8 +367,7 @@ fn open_file_in_vscode(path: String) -> bool {
 
 #[tauri::command]
 fn quit_app(app: AppHandle) {
-    supervisor::closing();
-    app.exit(0);
+    stop::quit(&app);
 }
 
 /// Tray → Pause. Paused means paused: the pollers stop talking to the network,
@@ -1285,7 +1285,11 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while building Peika")
-        .run(|_app, _event| {});
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                stop::on_exit(app);
+            }
+        });
 }
 
 #[cfg(test)]
