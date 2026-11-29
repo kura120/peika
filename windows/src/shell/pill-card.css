@@ -1,0 +1,100 @@
+/* The plain theme's dictation pill: a capsule at the foot of a 340 by 112
+   window. Colours come from tokens.css only. Hidden, it takes no clicks. */
+
+.pk-pill-card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 196px;
+  max-width: 330px;
+  max-height: 94px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
+}
+.pk-pill-card.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+/* A long message would crowd a full capsule: the ends soften. */
+.pk-pill-card[data-state="message"] { border-radius: 28px; }
+
+.pk-pill-dot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+
+.pk-pill-middle {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.pk-pill-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+.pk-pill-bar {
+  display: block;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--iris);
+  transform: scaleY(0.14);
+  transform-origin: center;
+  transition: transform 90ms ease-out;
+}
+
+.pk-pill-caption {
+  max-width: 100%;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.pk-pill-card[data-state="message"] .pk-pill-caption { color: var(--text); }
+
+.pk-pill-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pk-pill-btn.pk-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.pk-pill-primary.pk-icon-btn { background: var(--iris); color: var(--surface); }
+.pk-pill-primary.pk-icon-btn:hover:not(:disabled) { background: var(--iris-hover); color: var(--surface); }
+
+/* The caption breathes while the words are being written, only while shown. */
+.pk-pill-card.is-on .pk-pill-caption.is-pulsing { animation: pk-pill-pulse 1.4s ease-in-out infinite; }
+@keyframes pk-pill-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-pill-card { transform: none; transition: opacity 220ms ease-out; }
+  .pk-pill-card.is-on .pk-pill-caption.is-pulsing { animation: none; }
+  .pk-pill-bar { transition: none; }
+}
