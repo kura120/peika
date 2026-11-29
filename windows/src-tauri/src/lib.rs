@@ -1121,7 +1121,7 @@ pub fn run() {
 
             log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
             hooks::ensure_hook_exe(&handle);
-            supervisor::start(&handle, vec![pipe::part()]);
+            supervisor::start(&handle, vec![pipe::part(), voice::part()]);
             pipe::start();
             integrations::start(handle.clone());
             spotify::sync(&handle, &loaded.active_integrations);
