@@ -66,6 +66,13 @@ export function watchLeaks() {
       const left = Object.entries(counts()).filter(([, n]) => n > 0).map(([kind, n]) => `${n} ${kind}`);
       assert.equal(left.length, 0, `${label}: still alive: ${left.join(", ")}`);
     },
+    /** Cancels whatever is still live, so a failed test cannot keep the process alive. */
+    clear() {
+      for (const id of [...timers]) g.clearTimeout(id);
+      for (const id of [...intervals]) g.clearInterval(id);
+      for (const id of [...frames]) g.cancelAnimationFrame(id);
+      for (const r of [...listeners]) proto.removeEventListener.call(r.target, r.type, r.handler, r.capture);
+    },
     restore() {
       for (const n of names) if (had[n]) g[n] = orig[n]; else delete g[n];
       proto.addEventListener = origAdd;

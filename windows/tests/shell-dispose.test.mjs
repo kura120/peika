@@ -7,7 +7,26 @@ import { watchLeaks } from "./leaks.mjs";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let leaks;
 beforeEach(() => { leaks = watchLeaks(); });
-afterEach(() => { leaks.restore(); });
+afterEach(() => { leaks.clear(); leaks.restore(); });
+
+test("nothing registered after dispose starts", async () => {
+  const own = new Disposer();
+  own.dispose();
+  const target = new EventTarget();
+  let hits = 0;
+  const cancels = [
+    own.listen(target, "x", () => hits++),
+    own.timeout(() => hits++, 5),
+    own.interval(() => hits++, 5),
+    own.frame(() => hits++),
+  ];
+  target.dispatchEvent(new Event("x"));
+  await wait(50);
+  cancels.forEach((c) => c());
+  assert.equal(hits, 0);
+  assert.equal(own.size, 0);
+  leaks.assertNone();
+});
 
 test("listen fires, and after dispose it does not and nothing is counted", () => {
   const target = new EventTarget();

@@ -39,6 +39,7 @@ export class Disposer {
     if (typeof target.removeEventListener !== "function") {
       throw new TypeError("Disposer.listen: the target has no removeEventListener");
     }
+    if (this.#disposed) return () => {};
     const capture = typeof options === "boolean" ? options : options?.capture === true;
     target.addEventListener(type, handler, options);
     // An options object, not a bare boolean: Node's EventTarget ignores `true` here.
@@ -46,6 +47,7 @@ export class Disposer {
   }
 
   timeout(run: () => void, ms: number): () => void {
+    if (this.#disposed) return () => {};
     let handle: ReturnType<typeof setTimeout> | undefined;
     const slot = this.#register(() => {
       if (handle !== undefined) globalThis.clearTimeout(handle);
@@ -59,6 +61,7 @@ export class Disposer {
   }
 
   interval(run: () => void, ms: number): () => void {
+    if (this.#disposed) return () => {};
     const handle = globalThis.setInterval(run, ms);
     return this.add(() => globalThis.clearInterval(handle));
   }
@@ -67,6 +70,7 @@ export class Disposer {
     if (typeof globalThis.requestAnimationFrame !== "function") {
       throw new TypeError("Disposer.frame: requestAnimationFrame does not exist");
     }
+    if (this.#disposed) return () => {};
     let done = false;
     let handle: number | undefined;
     const slot = this.#register(() => {
