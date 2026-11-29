@@ -98,7 +98,7 @@ unsafe fn token_sid(process: HANDLE) -> Option<String> {
         let _ = CloseHandle(token);
         return None;
     }
-    let mut buf = vec![0u8; needed as usize];
+    let mut buf = vec![0u64; (needed as usize).div_ceil(8)];
     let ok = GetTokenInformation(
         token,
         TokenUser,
@@ -112,10 +112,23 @@ unsafe fn token_sid(process: HANDLE) -> Option<String> {
         return None;
     }
 
+    // SAFETY: the call succeeded, so `buf`, which holds at least the bytes it asked for and is aligned for `TOKEN_USER` (no more
+    // than 8, which a test checks), starts with one. Its SID points into `buf`, which outlives its use.
     let user = &*(buf.as_ptr() as *const TOKEN_USER);
     let mut text = PWSTR::null();
     ConvertSidToStringSidW(user.User.Sid, &mut text).ok()?;
     let sid = text.to_string().ok();
     let _ = LocalFree(Some(HLOCAL(text.0 as *mut _)));
     sid
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_account_is_read_from_a_buffer_aligned_for_it() {
+        assert!(std::mem::align_of::<TOKEN_USER>() <= std::mem::align_of::<u64>());
+        assert!(current_user_sid().is_some_and(|sid| sid.starts_with("S-1-")));
+    }
 }
