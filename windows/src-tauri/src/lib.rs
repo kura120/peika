@@ -1095,6 +1095,7 @@ pub fn run() {
                 flow::part(),
                 island::part(),
                 desktop::part(),
+                spotify::part(),
             ];
             supervisor::start(&handle, parts);
             // The Peika window and the capture overlay are made when first

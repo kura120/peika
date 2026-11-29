@@ -32,6 +32,7 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use crate::lock::MutexExt;
+use crate::supervisor::{self, Part};
 
 pub const PILL_ID: &str = "integration_spotify";
 /// Where "Get Spotify" leads when it isn't installed.
@@ -538,6 +539,110 @@ pub fn sync(app: &AppHandle, active_integrations: &[String]) {
     let _ = (app, active_integrations);
 }
 
+/// The listener, as the supervisor knows it.
+pub fn part() -> Part<AppHandle> {
+    #[cfg(target_os = "linux")]
+    use linux as os;
+    #[cfg(windows)]
+    use windows as os;
+    Part {
+        name: supervisor::SPOTIFY,
+        #[cfg(any(target_os = "linux", windows))]
+        start: os::start,
+        #[cfg(not(any(target_os = "linux", windows)))]
+        start: |_, _| Err(supervisor::NotStarted),
+        #[cfg(any(target_os = "linux", windows))]
+        release: os::release,
+        #[cfg(not(any(target_os = "linux", windows)))]
+        release: |_, down| down,
+        failed: |_, _| {},
+    }
+}
+
+/// Whether there is a listener, and which.
+#[derive(Default)]
+struct Life {
+    /// Bumped on every start and stop: a listener from an older one quits.
+    generation: u64,
+    /// The pill is declared.
+    wanted: bool,
+    /// A listener has been started for it, and has not died.
+    active: bool,
+}
+
+impl Life {
+    /// The pill is declared or not: false when that is nothing new. The
+    /// listener there was quits; a new one is for `begin`.
+    fn want(&mut self, on: bool) -> bool {
+        if self.wanted == on {
+            return false;
+        }
+        self.wanted = on;
+        self.let_go();
+        true
+    }
+
+    /// The generation of the listener to start, if one is wanted.
+    fn begin(&mut self) -> Option<u64> {
+        if !self.wanted {
+            return None;
+        }
+        self.let_go();
+        self.active = true;
+        Some(self.generation)
+    }
+
+    /// The listener there was is over: ready for a new one.
+    fn let_go(&mut self) {
+        self.active = false;
+        self.generation += 1;
+    }
+
+    fn current(&self, generation: u64) -> bool {
+        self.active && self.generation == generation
+    }
+}
+
+#[cfg(test)]
+mod life_tests {
+    use super::Life;
+
+    #[test]
+    fn let_go_of_the_listener_is_ready_for_a_new_start() {
+        let mut life = Life::default();
+        assert_eq!(life.begin(), None);
+        assert!(life.want(true));
+        let first = life.begin().expect("wanted");
+        assert!(life.current(first));
+        life.let_go();
+        // It died; the pill is still declared, and saving the settings again is nothing new.
+        assert!(!life.active && !life.current(first) && !life.want(true));
+        let second = life.begin().expect("still wanted");
+        assert!(life.current(second) && !life.current(first));
+    }
+
+    #[test]
+    fn off_and_on_at_once_leaves_one_listener() {
+        let mut life = Life::default();
+        life.want(true);
+        let old = life.begin().expect("wanted");
+        assert!(life.want(false) && life.want(true));
+        assert!(!life.current(old));
+        let new = life.begin().expect("wanted");
+        assert!(life.current(new) && !life.current(old));
+    }
+
+    #[test]
+    fn turned_off_while_it_is_down_nothing_starts() {
+        let mut life = Life::default();
+        life.want(true);
+        life.begin();
+        life.let_go();
+        assert!(life.want(false));
+        assert_eq!(life.begin(), None);
+    }
+}
+
 // ── Windows: what its media session says, as MPRIS properties ─────────────────
 
 /// The plain half of the Windows client: no Windows type in it, so it is
@@ -709,6 +814,7 @@ mod windows {
     use std::sync::{LazyLock, Mutex};
     use std::time::Duration;
 
+    use crate::supervisor::{How, NotStarted, Point, Run};
     use ::windows::Foundation::TypedEventHandler;
     use ::windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession as Session,
@@ -737,10 +843,8 @@ mod windows {
     }
 
     struct Shared {
-        /// Bumped on every start and stop: a listener from an older one quits.
-        generation: u64,
-        active: bool,
-        /// The listener's channel while the pill is declared.
+        life: Life,
+        /// The listener's channel while there is one.
         listener: Option<Sender<Msg>>,
         state: PlayerState,
         /// What the island was last told, to tell it only what changed.
@@ -751,8 +855,7 @@ mod windows {
 
     static SHARED: LazyLock<Mutex<Shared>> = LazyLock::new(|| {
         Mutex::new(Shared {
-            generation: 0,
-            active: false,
+            life: Life::default(),
             listener: None,
             state: PlayerState::default(),
             shown: None,
@@ -762,47 +865,70 @@ mod windows {
 
     // ── Start / stop ──────────────────────────────────────────────────────────
 
+    impl Shared {
+        /// The listener there was is told to stop, and nothing it had read stays.
+        fn forget(&mut self) {
+            if let Some(listener) = self.listener.take() {
+                let _ = listener.send(Msg::Stop);
+            }
+            self.state = PlayerState { installed: installed(), ..PlayerState::default() };
+            self.art = None;
+        }
+    }
+
     pub fn sync(app: &AppHandle, on: bool) {
-        let (stop, generation) = {
+        let generation = {
             let mut s = SHARED.locked();
-            if s.active == on {
+            if !s.life.want(on) {
                 return;
             }
-            let state = PlayerState { installed: installed(), ..PlayerState::default() };
-            s.active = on;
-            s.generation += 1;
-            s.state = state;
-            s.art = None;
-            (s.listener.take(), s.generation)
+            // Before the listener is told to stop: its end is then no failure.
+            supervisor::want(supervisor::SPOTIFY, on);
+            s.forget();
+            s.life.generation
         };
-        if let Some(listener) = stop {
-            let _ = listener.send(Msg::Stop);
-        }
-        if on {
-            let (tx, rx) = mpsc::channel();
-            SHARED.locked().listener = Some(tx.clone());
-            let app = app.clone();
-            let spawned = std::thread::Builder::new()
-                .name("peika-spotify".into())
-                .spawn(move || listen(&app, generation, &tx, &rx));
-            if let Err(err) = spawned {
-                crate::log::line(format!("spotify: no listener thread: {err}"));
-            }
-        } else {
+        if !on {
             tell(app, generation, true);
         }
     }
 
+    pub fn start(app: &AppHandle, run: Run) -> Result<(), NotStarted> {
+        let (tx, rx) = mpsc::channel();
+        let generation = {
+            let mut s = SHARED.locked();
+            // Turned off since the supervisor took it up: `sync` says so to both
+            // under this lock.
+            let begun = if run.current() { s.life.begin() } else { None };
+            let Some(generation) = begun else { return Ok(()) };
+            s.listener = Some(tx.clone());
+            generation
+        };
+        let app = app.clone();
+        run.thread(move || listen(&app, generation, &tx, &rx))
+    }
+
+    /// The listener died: nothing is asked of it any more, and the island shows
+    /// no player. Windows' events and COM went with its thread.
+    pub fn release(app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+        let generation = {
+            let mut s = SHARED.locked();
+            s.life.let_go();
+            s.forget();
+            s.life.generation
+        };
+        tell(app, generation, true);
+        down
+    }
+
     fn current(generation: u64) -> bool {
-        let s = SHARED.locked();
-        s.active && s.generation == generation
+        SHARED.locked().life.current(generation)
     }
 
     /// Tells the island the state, when it is not what it already shows.
     fn tell(app: &AppHandle, generation: u64, always: bool) {
         let (state, art) = {
             let mut s = SHARED.locked();
-            if s.generation != generation {
+            if s.life.generation != generation {
                 return;
             }
             let now = now_ms();
@@ -822,60 +948,113 @@ mod windows {
 
     // ── The listener ──────────────────────────────────────────────────────────
 
-    fn listen(app: &AppHandle, generation: u64, tx: &Sender<Msg>, rx: &Receiver<Msg>) {
-        let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-        if let Err(err) = listen_to_windows(app, generation, tx, rx) {
+    fn listen(app: &AppHandle, generation: u64, tx: &Sender<Msg>, rx: &Receiver<Msg>) -> How {
+        supervisor::trip(supervisor::SPOTIFY, Point::Start);
+        let _com = Com::new();
+        listen_to_windows(app, generation, tx, rx).unwrap_or_else(|err| {
             crate::log::line(format!("spotify: no media sessions: {err}"));
+            How::NotStarted
+        })
+    }
+
+    /// COM on this thread, for as long as this is held.
+    struct Com {
+        taken: bool,
+    }
+
+    impl Com {
+        fn new() -> Self {
+            // SAFETY: given back on this thread, once, and only if it was taken.
+            Self { taken: unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok() }
         }
-        if com.is_ok() {
-            unsafe { CoUninitialize() };
+    }
+
+    impl Drop for Com {
+        fn drop(&mut self) {
+            if self.taken {
+                // SAFETY: `new` took it on this thread.
+                unsafe { CoUninitialize() };
+            }
+        }
+    }
+
+    /// What has `N` events, each listened to with a token Windows gave for it.
+    trait Events<const N: usize> {
+        fn remove(&self, event: usize, token: i64);
+    }
+
+    impl Events<3> for Session {
+        fn remove(&self, event: usize, token: i64) {
+            let _ = match event {
+                0 => self.RemoveMediaPropertiesChanged(token),
+                1 => self.RemovePlaybackInfoChanged(token),
+                _ => self.RemoveTimelinePropertiesChanged(token),
+            };
+        }
+    }
+
+    impl Events<1> for Manager {
+        fn remove(&self, _event: usize, token: i64) {
+            let _ = self.RemoveSessionsChanged(token);
+        }
+    }
+
+    /// A source and the handlers on its events, removed when this is dropped,
+    /// a panic included.
+    struct Link<S: Events<N>, const N: usize> {
+        source: S,
+        tokens: [Option<i64>; N],
+    }
+
+    impl<S: Events<N>, const N: usize> Link<S, N> {
+        fn new(source: S) -> Self {
+            Self { source, tokens: [None; N] }
+        }
+    }
+
+    impl<S: Events<N>, const N: usize> Drop for Link<S, N> {
+        fn drop(&mut self) {
+            for (event, token) in self.tokens.iter_mut().enumerate() {
+                if let Some(token) = token.take() {
+                    self.source.remove(event, token);
+                }
+            }
         }
     }
 
     /// Spotify's session and the three events it is listened to for.
-    struct Link {
-        session: Session,
-        tokens: [i64; 3],
-    }
-
-    impl Link {
-        fn detach(self) {
-            let _ = self.session.RemoveMediaPropertiesChanged(self.tokens[0]);
-            let _ = self.session.RemovePlaybackInfoChanged(self.tokens[1]);
-            let _ = self.session.RemoveTimelinePropertiesChanged(self.tokens[2]);
-        }
-    }
+    type Linked = Link<Session, 3>;
 
     fn listen_to_windows(
         app: &AppHandle,
         generation: u64,
         tx: &Sender<Msg>,
         rx: &Receiver<Msg>,
-    ) -> ::windows::core::Result<()> {
-        let manager = Manager::RequestAsync()?.get()?;
+    ) -> ::windows::core::Result<How> {
+        let mut manager = Link::<Manager, 1>::new(Manager::RequestAsync()?.get()?);
         let post = tx.clone();
-        let sessions = manager.SessionsChanged(&TypedEventHandler::<Manager, SessionsChangedEventArgs>::new(
-            move |_, _| {
+        manager.tokens[0] = Some(manager.source.SessionsChanged(
+            &TypedEventHandler::<Manager, SessionsChangedEventArgs>::new(move |_, _| {
                 let _ = post.send(Msg::Sessions);
                 Ok(())
-            },
-        ))?;
+            }),
+        )?);
         // Spotify may have started before the pill was declared.
-        let mut link = attach(&manager, tx);
+        let mut link = attach(&manager.source, tx);
         read(app, generation, link.as_ref());
 
         while let Ok(msg) = rx.recv() {
             if !current(generation) {
-                break;
+                return Ok(How::Stopped);
             }
+            supervisor::trip(supervisor::SPOTIFY, Point::Work);
             match msg {
-                Msg::Stop => break,
+                Msg::Stop => return Ok(How::Stopped),
                 // Spotify started, quit, or Windows reshuffled its sessions.
                 Msg::Sessions => {
-                    if let Some(old) = link.take() {
-                        old.detach();
-                    }
-                    link = attach(&manager, tx);
+                    // The old one's handlers go first.
+                    drop(link.take());
+                    link = attach(&manager.source, tx);
                     read(app, generation, link.as_ref());
                 }
                 Msg::Changed => read(app, generation, link.as_ref()),
@@ -890,22 +1069,21 @@ mod windows {
                 }
             }
         }
-        if let Some(old) = link.take() {
-            old.detach();
-        }
-        let _ = manager.RemoveSessionsChanged(sessions);
-        Ok(())
+        Ok(How::Returned)
     }
 
     /// Finds Spotify among the sessions and listens to it. Each event only
     /// posts a message: the reading is done on the listener's own thread.
-    fn attach(manager: &Manager, tx: &Sender<Msg>) -> Option<Link> {
+    fn attach(manager: &Manager, tx: &Sender<Msg>) -> Option<Linked> {
         let list = manager.GetSessions().ok()?;
         let session = (0..list.Size().ok()?).filter_map(|i| list.GetAt(i).ok()).find(|s| {
             s.SourceAppUserModelId().map(|id| smtc::is_spotify(&id.to_string())).unwrap_or(false)
         })?;
         let (media, playback, time) = (tx.clone(), tx.clone(), tx.clone());
-        let tokens = [
+        // One that is refused takes the ones before it along.
+        let mut link = Linked::new(session);
+        let session = &link.source;
+        link.tokens[0] = Some(
             session
                 .MediaPropertiesChanged(&TypedEventHandler::<Session, MediaPropertiesChangedEventArgs>::new(
                     move |_, _| {
@@ -914,12 +1092,16 @@ mod windows {
                     },
                 ))
                 .ok()?,
+        );
+        link.tokens[1] = Some(
             session
                 .PlaybackInfoChanged(&TypedEventHandler::<Session, PlaybackInfoChangedEventArgs>::new(move |_, _| {
                     let _ = playback.send(Msg::Changed);
                     Ok(())
                 }))
                 .ok()?,
+        );
+        link.tokens[2] = Some(
             session
                 .TimelinePropertiesChanged(&TypedEventHandler::<Session, TimelinePropertiesChangedEventArgs>::new(
                     move |_, _| {
@@ -928,7 +1110,7 @@ mod windows {
                     },
                 ))
                 .ok()?,
-        ];
+        );
         // What this Spotify lets Windows drive, once per session, for the log.
         if let Ok(c) = session.GetPlaybackInfo().and_then(|info| info.Controls()) {
             crate::log::line(format!(
@@ -938,7 +1120,7 @@ mod windows {
                 c.IsRepeatEnabled().unwrap_or(false),
             ));
         }
-        Some(Link { session, tokens })
+        Some(link)
     }
 
     /// The session as plain values, and its cover's bytes.
@@ -998,11 +1180,11 @@ mod windows {
 
     /// Reads Spotify's session (or its absence) into the state and tells the
     /// island.
-    fn read(app: &AppHandle, generation: u64, link: Option<&Link>) {
-        let seen = link.map(|l| snapshot(&l.session));
+    fn read(app: &AppHandle, generation: u64, link: Option<&Linked>) {
+        let seen = link.map(|l| snapshot(&l.source));
         {
             let mut s = SHARED.locked();
-            if !(s.active && s.generation == generation) {
+            if !s.life.current(generation) {
                 return;
             }
             s.state.running = seen.is_some();
@@ -1026,13 +1208,13 @@ mod windows {
 
     /// Windows says the timeline moved. Spotify says so now and then while it
     /// plays: only a seek, or a length it did not have yet, is worth a read.
-    fn timeline(app: &AppHandle, generation: u64, link: Option<&Link>) {
+    fn timeline(app: &AppHandle, generation: u64, link: Option<&Linked>) {
         let Some(link) = link else { return };
         let (playing, expected, duration) = {
             let s = SHARED.locked();
             (s.state.playing, s.state.position_at_time(now_ms()), s.state.track.as_ref().map_or(0.0, |t| t.duration))
         };
-        let Some((duration_us, position_us)) = clock(&link.session, playing) else { return };
+        let Some((duration_us, position_us)) = clock(&link.source, playing) else { return };
         let longer = (duration_us as f64 / 1_000_000.0 - duration).abs() > 0.5;
         if longer || smtc::is_seek(position_us as f64 / 1_000_000.0, expected) {
             read(app, generation, Some(link));
@@ -1041,10 +1223,10 @@ mod windows {
 
     // ── Controls ──────────────────────────────────────────────────────────────
 
-    fn act(app: &AppHandle, generation: u64, link: Option<&Link>, action: &str, v: f64) -> bool {
+    fn act(app: &AppHandle, generation: u64, link: Option<&Linked>, action: &str, v: f64) -> bool {
         let duration = SHARED.locked().state.track.as_ref().map_or(0.0, |t| t.duration);
         let done = {
-            let Some(session) = link.map(|l| &l.session) else { return false };
+            let Some(session) = link.map(|l| &l.source) else { return false };
             let asked = match action {
                 "playPause" => session.TryTogglePlayPauseAsync(),
                 // Play and pause said as such: asked twice, the second changes nothing.
@@ -1080,7 +1262,7 @@ mod windows {
 
     fn listener() -> Option<Sender<Msg>> {
         let s = SHARED.locked();
-        s.listener.clone().filter(|_| s.active)
+        s.listener.clone().filter(|_| s.life.active)
     }
 
     pub fn refresh() -> Option<PlayerState> {
@@ -1121,6 +1303,54 @@ mod windows {
     mod tests {
         use super::*;
 
+        /// Records the tokens its handlers are removed by.
+        struct Fake(Sender<(usize, i64)>);
+
+        impl Events<3> for Fake {
+            fn remove(&self, event: usize, token: i64) {
+                let _ = self.0.send((event, token));
+            }
+        }
+
+        #[test]
+        fn the_handlers_are_removed_with_the_link_and_by_a_panic() {
+            let (tx, removed) = mpsc::channel();
+            let died = std::thread::spawn(move || {
+                let mut link = Link::new(Fake(tx));
+                link.tokens = [Some(11), Some(12), Some(13)];
+                panic!("in the listener");
+            });
+            assert!(died.join().is_err());
+            assert_eq!(removed.iter().collect::<Vec<_>>(), [(0, 11), (1, 12), (2, 13)]);
+        }
+
+        #[test]
+        fn only_the_handlers_windows_took_are_removed() {
+            let (tx, removed) = mpsc::channel();
+            let mut link = Link::new(Fake(tx));
+            link.tokens[0] = Some(21);
+            drop(link);
+            assert_eq!(removed.iter().collect::<Vec<_>>(), [(0, 21)]);
+        }
+
+        #[test]
+        fn a_listener_that_died_is_forgotten() {
+            let (tx, rx) = mpsc::channel();
+            let mut s = Shared {
+                life: Life::default(),
+                listener: Some(tx),
+                state: PlayerState { running: true, ..PlayerState::default() },
+                shown: None,
+                art: Some((String::new(), String::new())),
+            };
+            s.life.want(true);
+            s.life.begin();
+            s.life.let_go();
+            s.forget();
+            assert!(matches!(rx.recv(), Ok(Msg::Stop)) && rx.recv().is_err());
+            assert!(!s.life.active && s.life.wanted && s.listener.is_none() && s.art.is_none() && !s.state.running);
+        }
+
         /// Needs a Spotify that is playing, so it is not part of the suite:
         /// `cargo test -p peika --lib spotify -- --ignored --nocapture`.
         /// It only reads: nothing is paused, skipped or made louder.
@@ -1132,7 +1362,7 @@ mod windows {
                 let manager = Manager::RequestAsync().unwrap().get().unwrap();
                 let (tx, _rx) = mpsc::channel();
                 let link = attach(&manager, &tx).expect("Spotify has no media session: play something");
-                let (snap, cover) = snapshot(&link.session);
+                let (snap, cover) = snapshot(&link.source);
                 println!("{snap:?}");
                 println!("cover: {:?} bytes, {:?}", cover.as_ref().map(Vec::len), cover.as_deref().and_then(sniff_image));
                 println!("installed: {}", installed());
@@ -1141,7 +1371,6 @@ mod windows {
                 state.apply(&smtc::props(&snap), now_ms());
                 println!("{state:?}");
                 assert!(state.track.is_some());
-                link.detach();
             }
             if com.is_ok() {
                 unsafe { CoUninitialize() };
@@ -1161,6 +1390,7 @@ mod linux {
     use std::sync::{LazyLock, Mutex};
     use std::time::Duration;
 
+    use crate::supervisor::{How, NotStarted, Point, Run};
     use dbus::arg::{ArgType, PropMap, RefArg};
     use dbus::blocking::stdintf::org_freedesktop_dbus::Properties;
     use dbus::blocking::Connection;
@@ -1187,9 +1417,7 @@ mod linux {
     ];
 
     struct Shared {
-        /// Bumped on every start and stop: a listener from an older one quits.
-        generation: u64,
-        active: bool,
+        life: Life,
         /// The listener's unique name, to wake it when it has to stop.
         listener: Option<String>,
         /// Spotify's unique name while it runs: signals from anyone else are ignored.
@@ -1198,7 +1426,7 @@ mod linux {
     }
 
     static SHARED: LazyLock<Mutex<Shared>> = LazyLock::new(|| {
-        Mutex::new(Shared { generation: 0, active: false, listener: None, owner: None, state: PlayerState::default() })
+        Mutex::new(Shared { life: Life::default(), listener: None, owner: None, state: PlayerState::default() })
     });
 
     /// The connection the controls and reads go through, made on first use.
@@ -1282,43 +1510,77 @@ mod linux {
 
     // ── Start / stop ──────────────────────────────────────────────────────────
 
-    pub fn sync(app: &AppHandle, on: bool) {
-        set_active(Out::App(app.clone()), on);
-    }
-
-    pub fn set_active(out: Out, on: bool) {
-        let wake = {
-            let mut s = SHARED.locked();
-            if s.active == on {
-                return;
-            }
-            let state = PlayerState { installed: installed(), ..PlayerState::default() };
-            s.active = on;
-            s.generation += 1;
-            s.owner = None;
-            s.state = state;
-            s.listener.take()
-        };
-        if on {
-            let generation = SHARED.locked().generation;
-            let spawned = std::thread::Builder::new()
-                .name("peika-spotify".into())
-                .spawn(move || listen(out, generation));
-            if let Err(err) = spawned {
-                crate::log::line(format!("spotify: no listener thread: {err}"));
-            }
-        } else {
-            if let Some(name) = wake {
-                wake_listener(&name);
-            }
-            let state = SHARED.locked().state.clone();
-            out.state(&state);
+    impl Shared {
+        /// Nothing the listener there was had read stays. Its name on the bus.
+        fn forget(&mut self) -> Option<String> {
+            self.owner = None;
+            self.state = PlayerState { installed: installed(), ..PlayerState::default() };
+            self.listener.take()
         }
     }
 
+    pub fn sync(app: &AppHandle, on: bool) {
+        set_wanted(&Out::App(app.clone()), on);
+    }
+
+    /// Whether that is news.
+    fn set_wanted(out: &Out, on: bool) -> bool {
+        let wake = {
+            let mut s = SHARED.locked();
+            if !s.life.want(on) {
+                return false;
+            }
+            // Before the listener is told to stop: its end is then no failure.
+            supervisor::want(supervisor::SPOTIFY, on);
+            s.forget()
+        };
+        if let Some(name) = wake {
+            wake_listener(&name);
+        }
+        if !on {
+            let state = SHARED.locked().state.clone();
+            out.state(&state);
+        }
+        true
+    }
+
+    /// As the supervisor does, with what it starts told elsewhere.
+    #[cfg(test)]
+    fn set_active(out: Out, on: bool) {
+        if set_wanted(&out, on) && on {
+            let generation = SHARED.locked().life.begin().expect("wanted");
+            std::thread::spawn(move || listen(out, generation));
+        }
+    }
+
+    pub fn start(app: &AppHandle, run: Run) -> Result<(), NotStarted> {
+        let generation = {
+            let mut s = SHARED.locked();
+            // Turned off since the supervisor took it up: `sync` says so to both
+            // under this lock.
+            let begun = if run.current() { s.life.begin() } else { None };
+            let Some(generation) = begun else { return Ok(()) };
+            generation
+        };
+        let out = Out::App(app.clone());
+        run.thread(move || listen(out, generation))
+    }
+
+    /// The listener died: its connection went with its thread, and the island
+    /// shows no player.
+    pub fn release(app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
+        let state = {
+            let mut s = SHARED.locked();
+            s.life.let_go();
+            s.forget();
+            s.state.clone()
+        };
+        Out::App(app.clone()).state(&state);
+        down
+    }
+
     fn current(generation: u64) -> bool {
-        let s = SHARED.locked();
-        s.active && s.generation == generation
+        SHARED.locked().life.current(generation)
     }
 
     /// Any message to its unique name gets the listener off the bus.
@@ -1337,26 +1599,28 @@ mod linux {
     #[cfg(test)]
     static ALIVE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
-    fn listen(out: Out, generation: u64) {
+    fn listen(out: Out, generation: u64) -> How {
         #[cfg(test)]
         ALIVE.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        listen_on_bus(out, generation);
+        let how = listen_on_bus(out, generation);
         #[cfg(test)]
         ALIVE.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+        how
     }
 
-    fn listen_on_bus(out: Out, generation: u64) {
+    fn listen_on_bus(out: Out, generation: u64) -> How {
+        supervisor::trip(supervisor::SPOTIFY, Point::Start);
         let conn = match Connection::new_session() {
             Ok(c) => c,
             Err(err) => {
                 crate::log::line(format!("spotify: no session bus: {err}"));
-                return;
+                return How::NotStarted;
             }
         };
         {
             let mut s = SHARED.locked();
-            if !(s.active && s.generation == generation) {
-                return;
+            if !s.life.current(generation) {
+                return How::Stopped;
             }
             s.listener = Some(conn.unique_name().to_string());
         }
@@ -1370,14 +1634,20 @@ mod linux {
 
         while current(generation) {
             match conn.channel().blocking_pop_message(IDLE_WAIT) {
-                Ok(Some(msg)) => handle(&conn, &out, generation, &msg),
+                Ok(Some(msg)) => {
+                    if current(generation) {
+                        supervisor::trip(supervisor::SPOTIFY, Point::Work);
+                    }
+                    handle(&conn, &out, generation, &msg);
+                }
                 Ok(None) => {}
                 Err(err) => {
                     crate::log::line(format!("spotify: bus lost: {err}"));
-                    break;
+                    return How::Returned;
                 }
             }
         }
+        How::Stopped
     }
 
     fn handle(conn: &Connection, out: &Out, generation: u64, msg: &Message) {
@@ -1480,7 +1750,7 @@ mod linux {
         });
         let state = {
             let mut s = SHARED.locked();
-            if !(s.active && s.generation == generation) {
+            if !s.life.current(generation) {
                 return;
             }
             s.owner = owner.clone();
@@ -1513,10 +1783,10 @@ mod linux {
     pub fn refresh(out: &Out) -> Option<PlayerState> {
         let generation = {
             let s = SHARED.locked();
-            if !s.active {
+            if !s.life.active {
                 return None;
             }
-            s.generation
+            s.life.generation
         };
         let read = with_control(|c| {
             let owner = name_owner(c);
@@ -1528,7 +1798,7 @@ mod linux {
         });
         let state = {
             let mut s = SHARED.locked();
-            if !(s.active && s.generation == generation) {
+            if !s.life.current(generation) {
                 return None;
             }
             if let Some((owner, props)) = read {
@@ -1552,7 +1822,7 @@ mod linux {
     pub fn control(out: &Out, action: &str, value: Option<f64>) -> bool {
         let (active, state) = {
             let s = SHARED.locked();
-            (s.active && s.owner.is_some(), s.state.clone())
+            (s.life.active && s.owner.is_some(), s.state.clone())
         };
         if !active {
             return false;
