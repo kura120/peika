@@ -1,0 +1,154 @@
+// The dictation pill of the plain theme: the dot, the voice as nine bars, a
+// line of words and, hands-free, Cancel and Paste. It draws plain data and
+// calls plain callbacks; the contract has nothing about dictation yet.
+//
+// No frame loop: a level sets each bar's height once and CSS glides it. The
+// only waits are the settle timeouts, each cleared when a new level comes.
+
+import { el, sizedDot } from "./closed";
+import { iconButton } from "./controls";
+import { Disposer } from "./dispose";
+import type { DotState } from "./dot";
+import { BARS, pushLevel, targets } from "./pill-levels";
+import { PILL_TEXT, pillMessage } from "./pill-text";
+
+export interface PillActions {
+  onCancel(): void;
+  onPaste(): void;
+}
+
+export interface PillView {
+  state: "listening" | "locked" | "working" | "cleaning" | "message" | "hidden";
+  message: string;
+  detail: string;
+}
+
+export interface PillCard {
+  node: HTMLElement;
+  show(view: PillView): void;
+  level(value: number): void;
+  dispose(): void;
+}
+
+/** No level for this long: the voice has stopped and the bars settle. */
+const QUIET_AFTER_MS = 250;
+const SETTLE_EVERY_MS = 90;
+
+const DOT_FOR: Record<Exclude<PillView["state"], "hidden">, DotState> = {
+  listening: "listening",
+  locked: "listening",
+  working: "thinking",
+  cleaning: "thinking",
+  message: "resting",
+};
+
+function caption(view: PillView): string {
+  switch (view.state) {
+    case "listening":
+      return PILL_TEXT.listening;
+    case "locked":
+      return PILL_TEXT.handsFree;
+    case "working":
+      return PILL_TEXT.working;
+    case "cleaning":
+      return view.message === "translate" ? PILL_TEXT.translating : PILL_TEXT.cleaning;
+    case "message":
+      return pillMessage(view.message, view.detail);
+    default:
+      return "";
+  }
+}
+
+const hearsVoice = (state: PillView["state"]): boolean => state === "listening" || state === "locked";
+
+export function drawPillCard(actions: PillActions): PillCard {
+  const owner = new Disposer();
+  const node = el("div", "pk-pill-card pk-text");
+  node.dataset.state = "hidden";
+
+  const bars = Array.from({ length: BARS }, () => el("i", "pk-pill-bar"));
+  const barRow = el("div", "pk-pill-bars");
+  barRow.setAttribute("aria-hidden", "true");
+  barRow.append(...bars);
+  const words = el("div", "pk-pill-caption");
+  words.setAttribute("role", "status");
+  words.setAttribute("aria-live", "polite");
+
+  let current: PillView["state"] = "hidden";
+  let history: number[] = [];
+  let part = owner.child();
+  let cancelSettle: (() => void) | undefined;
+
+  const paint = (): void => {
+    targets(history).forEach((value, i) => {
+      bars[i]!.style.transform = `scaleY(${value})`;
+    });
+  };
+  const stopSettle = (): void => {
+    cancelSettle?.();
+    cancelSettle = undefined;
+  };
+  /** Pushes a zero level, then again after each wait until every bar is at rest. */
+  const settle = (): void => {
+    cancelSettle = undefined;
+    history = pushLevel(history, 0);
+    paint();
+    if (history.some((v) => v > 0)) cancelSettle = owner.timeout(settle, SETTLE_EVERY_MS);
+  };
+
+  function show(view: PillView): void {
+    const wasHearing = hearsVoice(current);
+    current = view.state;
+    node.dataset.state = view.state;
+    part.dispose();
+    part = owner.child();
+    stopSettle();
+    if (view.state === "hidden") {
+      history = [];
+      node.classList.remove("is-on");
+      node.replaceChildren();
+      return;
+    }
+    if (!hearsVoice(view.state) || !wasHearing) history = [];
+    paint();
+    words.textContent = caption(view);
+    words.classList.toggle("is-pulsing", view.state === "working" || view.state === "cleaning");
+
+    const dotBox = el("span", "pk-pill-dot");
+    dotBox.append(sizedDot(DOT_FOR[view.state], 10));
+    const middle = el("div", "pk-pill-middle");
+    if (hearsVoice(view.state)) middle.append(barRow);
+    middle.append(words);
+    node.replaceChildren(dotBox, middle);
+
+    if (view.state === "locked") {
+      const press = (control: HTMLButtonElement, run: () => void): HTMLButtonElement => {
+        // Pressed without taking the keyboard from the window being typed in.
+        part.listen(control, "pointerdown", (event) => event.preventDefault());
+        part.listen(control, "click", run);
+        return control;
+      };
+      const cancel = press(iconButton("x", PILL_TEXT.cancel), () => actions.onCancel());
+      const paste = press(iconButton("ok", PILL_TEXT.paste), () => actions.onPaste());
+      cancel.classList.add("pk-pill-btn");
+      paste.classList.add("pk-pill-btn");
+      paste.classList.add("pk-pill-primary");
+      cancel.title = PILL_TEXT.cancel;
+      paste.title = PILL_TEXT.paste;
+      const row = el("div", "pk-pill-actions");
+      row.append(cancel, paste);
+      node.append(row);
+    }
+    node.classList.add("is-on");
+  }
+
+  function level(value: number): void {
+    if (!hearsVoice(current)) return;
+    history = pushLevel(history, value);
+    paint();
+    stopSettle();
+    cancelSettle = owner.timeout(settle, QUIET_AFTER_MS);
+  }
+
+  return { node, show, level, dispose: () => owner.dispose() };
+}
