@@ -223,20 +223,27 @@ mod imp {
             found: isize,
         }
         unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> BOOL {
-            let search = unsafe { &mut *(lparam.0 as *mut Search) };
-            let mut rect = RECT::default();
-            let candidate = unsafe {
-                IsWindowVisible(hwnd).as_bool()
-                    && !IsIconic(hwnd).as_bool()
-                    && GetWindowRect(hwnd, &mut rect).is_ok()
-            };
-            let p = search.point;
-            let inside = p.x >= rect.left && p.x < rect.right && p.y >= rect.top && p.y < rect.bottom;
-            if candidate && inside && !ours(hwnd) && !cloaked(hwnd) && !SHELL_CLASSES.contains(&class_of(hwnd).as_str()) {
-                search.found = hwnd.0 as isize;
-                return false.into();
-            }
-            true.into()
+            // After a panic: give up, with no window found. Skipping this one
+            // could attach the window behind the one under the point.
+            crate::edge::guarded("the window under the point", BOOL(0), || {
+                // SAFETY: `lparam` is the Search passed below, which nothing else
+                // touches until EnumWindows returns.
+                let search = unsafe { &mut *(lparam.0 as *mut Search) };
+                let mut rect = RECT::default();
+                // SAFETY: `hwnd` is the window being enumerated; `rect` is ours.
+                let candidate = unsafe {
+                    IsWindowVisible(hwnd).as_bool()
+                        && !IsIconic(hwnd).as_bool()
+                        && GetWindowRect(hwnd, &mut rect).is_ok()
+                };
+                let p = search.point;
+                let inside = p.x >= rect.left && p.x < rect.right && p.y >= rect.top && p.y < rect.bottom;
+                if candidate && inside && !ours(hwnd) && !cloaked(hwnd) && !SHELL_CLASSES.contains(&class_of(hwnd).as_str()) {
+                    search.found = hwnd.0 as isize;
+                    return BOOL(0);
+                }
+                BOOL(1)
+            })
         }
         // EnumWindows goes from the top of the stack down.
         let mut search = Search { point: POINT { x, y }, found: 0 };

@@ -551,12 +551,18 @@ mod tests {
         /// The windows a user can see: visible, with a title.
         fn windows_shown() -> Vec<isize> {
             unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
-                unsafe {
-                    if IsWindowVisible(hwnd).as_bool() && GetWindowTextLengthW(hwnd) > 0 {
-                        (*(lparam.0 as *mut Vec<isize>)).push(hwnd.0 as isize);
+                // After a panic: skip this window, the list goes on without it.
+                crate::edge::guarded("the list of shown windows", BOOL(1), || {
+                    // SAFETY: `lparam` is the list passed below, which nothing else
+                    // touches until EnumWindows returns; `hwnd` is the window
+                    // being enumerated.
+                    unsafe {
+                        if IsWindowVisible(hwnd).as_bool() && GetWindowTextLengthW(hwnd) > 0 {
+                            (*(lparam.0 as *mut Vec<isize>)).push(hwnd.0 as isize);
+                        }
                     }
-                }
-                BOOL(1)
+                    BOOL(1)
+                })
             }
             let mut list: Vec<isize> = Vec::new();
             unsafe {

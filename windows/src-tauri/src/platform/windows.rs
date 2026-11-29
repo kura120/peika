@@ -40,6 +40,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::LocalTime;
+use crate::edge::guarded;
 use crate::session_window::{self, Proc};
 
 /// File name of the Claude Code relay.
@@ -374,15 +375,20 @@ pub fn unblock_webview_drops(app: &AppHandle) {
 }
 
 unsafe extern "system" fn revoke_render_widget(hwnd: HWND, _: LPARAM) -> BOOL {
-    let mut name = [0u16; 64];
-    let len = unsafe { GetClassNameW(hwnd, &mut name) };
-    if len > 0 {
-        let class = String::from_utf16_lossy(&name[..len as usize]);
-        if class == "Chrome_RenderWidgetHostHWND" {
-            let _ = unsafe { RevokeDragDrop(hwnd) };
+    // After a panic: skip this window, the others are still looked at.
+    guarded("the webview's windows", BOOL(1), || {
+        let mut name = [0u16; 64];
+        // SAFETY: `hwnd` is the window being enumerated; the buffer is ours.
+        let len = unsafe { GetClassNameW(hwnd, &mut name) };
+        if len > 0 {
+            let class = String::from_utf16_lossy(&name[..len as usize]);
+            if class == "Chrome_RenderWidgetHostHWND" {
+                // SAFETY: only takes the drop target off a window of our own webview.
+                let _ = unsafe { RevokeDragDrop(hwnd) };
+            }
         }
-    }
-    true.into()
+        BOOL(1)
+    })
 }
 
 /// WS_EX_NOACTIVATE keeps clicks from stealing focus; WS_EX_TOOLWINDOW keeps the
@@ -471,20 +477,26 @@ pub fn process_ancestors(pid: u32) -> Vec<u32> {
 /// (handle, process ID, title).
 fn top_windows() -> Vec<(isize, u32, String)> {
     unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
-        let list = unsafe { &mut *(lparam.0 as *mut Vec<(isize, u32, String)>) };
-        unsafe {
-            if !IsWindowVisible(hwnd).as_bool() || GetWindow(hwnd, GW_OWNER).is_ok() {
-                return true.into();
+        // After a panic: skip this window, the list goes on without it.
+        guarded("the list of windows", BOOL(1), || {
+            // SAFETY: `lparam` is the list `top_windows` passes below, which
+            // nothing else touches until EnumWindows returns.
+            let list = unsafe { &mut *(lparam.0 as *mut Vec<(isize, u32, String)>) };
+            // SAFETY: `hwnd` is the window being enumerated; the buffers are ours.
+            unsafe {
+                if !IsWindowVisible(hwnd).as_bool() || GetWindow(hwnd, GW_OWNER).is_ok() {
+                    return BOOL(1);
+                }
+                let mut pid = 0u32;
+                GetWindowThreadProcessId(hwnd, Some(&mut pid as *mut u32));
+                let mut text = [0u16; 512];
+                let len = GetWindowTextW(hwnd, &mut text);
+                if len > 0 {
+                    list.push((hwnd.0 as isize, pid, String::from_utf16_lossy(&text[..len as usize])));
+                }
             }
-            let mut pid = 0u32;
-            GetWindowThreadProcessId(hwnd, Some(&mut pid as *mut u32));
-            let mut text = [0u16; 512];
-            let len = GetWindowTextW(hwnd, &mut text);
-            if len > 0 {
-                list.push((hwnd.0 as isize, pid, String::from_utf16_lossy(&text[..len as usize])));
-            }
-        }
-        true.into()
+            BOOL(1)
+        })
     }
     let mut list: Vec<(isize, u32, String)> = Vec::new();
     unsafe {

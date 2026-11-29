@@ -340,7 +340,8 @@ fn save_status_line_previous(status_line: &Value) -> std::io::Result<()> {
 
 /// Copies the relay (peika-hook.exe / peika-hook) into the local data dir's
 /// bin/ on launch. In a bundled install it comes from the app resources; in
-/// `tauri dev` it sits next to the app binary in the workspace target directory.
+/// `tauri dev` it sits next to the app binary (tauri-build copies the resource
+/// there) and in target/relay, where its own profile builds it.
 ///
 /// Every candidate is tried rather than just the first, because getting this
 /// wrong is silent and fatal: `resources` used to be a glob, which made NSIS
@@ -364,11 +365,11 @@ pub fn ensure_hook_exe(app: &AppHandle) {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(parent) = exe.parent() {
             // Installed build, then `tauri dev` (target/debug) next to the
-            // release hook the pre-build step produces.
+            // relay the pre-build step produces (target/relay).
             candidates.push(parent.join(platform::HOOK_EXE));
-            candidates.push(parent.join("../release").join(platform::HOOK_EXE));
-            // Belt and braces: where the old glob form used to land it.
-            candidates.push(parent.join("_up_/target/release").join(platform::HOOK_EXE));
+            candidates.push(parent.join("../relay").join(platform::HOOK_EXE));
+            // Belt and braces: where the old glob form would land it.
+            candidates.push(parent.join("_up_/target/relay").join(platform::HOOK_EXE));
         }
     }
 

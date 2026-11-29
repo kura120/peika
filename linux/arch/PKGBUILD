@@ -59,7 +59,7 @@ package() {
   cd "$_pkgname"
   install -Dm755 windows/target/release/peika "$pkgdir/usr/bin/peika"
   # Found next to the app, then copied into ~/.local/share/peika/bin at launch.
-  install -Dm755 windows/target/release/peika-hook "$pkgdir/usr/bin/peika-hook"
+  install -Dm755 windows/target/relay/peika-hook "$pkgdir/usr/bin/peika-hook"
   install -Dm644 linux/arch/peika.desktop "$pkgdir/usr/share/applications/peika.desktop"
   install -Dm644 windows/src-tauri/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/peika.png"
   install -Dm644 windows/src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/peika.png"

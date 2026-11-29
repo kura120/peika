@@ -93,11 +93,11 @@ jobs:
           [ "$tag" = "$cargo" ] || bad="$bad Cargo.toml says $cargo;"
           if [ -n "$bad" ]; then echo "tag says $tag but$bad"; exit 1; fi
 
-      # The app bundles target/release/peika-hook as a resource, and its build
+      # The app bundles target/relay/peika-hook as a resource, and its build
       # script refuses to run until that file exists.
       - name: Test
         run: |
-          cargo build --release -p peika-hook
+          cargo build --profile relay -p peika-hook
           cargo test --workspace
 
       # A report, not a gate: Clippy's findings are printed and never fail the

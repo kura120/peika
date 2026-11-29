@@ -13,6 +13,7 @@ mod config_file;
 mod conversations;
 mod crypto;
 mod desktop;
+mod edge;
 mod files;
 mod flow;
 mod github;
