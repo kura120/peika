@@ -30,6 +30,11 @@ struct FileDrop {
 pub fn install(app: &AppHandle) {
     let Some(win) = island::window(app) else { return };
     let handle = app.clone();
+    // SAFETY: `with_webview` runs this closure on the window's own (main) thread, where the WebView2 controller and every interface
+    // taken from it live, which COM requires of single-threaded-apartment objects. The pointers handed to the calls are locals
+    // (`count`, `path`, `token`) that outlive each call; `take_pwstr` takes ownership of the string the file gave us and frees it
+    // once, and each `path` is a fresh null that `Path` fills before it is taken. The handler is reference counted by WebView2,
+    // so it stays alive after this closure ends.
     let result = win.with_webview(move |webview| unsafe {
         let core = match webview.controller().CoreWebView2() {
             Ok(core) => core,

@@ -167,6 +167,9 @@ pub struct KeyListener {
 
 impl Drop for KeyListener {
     fn drop(&mut self) {
+        // SAFETY: `thread_id` is the number the hook's thread sent back from `GetCurrentThreadId`; the call takes no pointer, and if
+        // that thread has already ended it only fails, which is ignored. `WM_QUIT` ends its `GetMessageW` loop, after which the
+        // thread's `Hooked` guard removes the hook and `join` below waits for that.
         unsafe {
             let _ = PostThreadMessageW(self.thread_id, WM_QUIT, WPARAM(0), LPARAM(0));
         }
@@ -187,6 +190,11 @@ pub fn listen(key: FlowKey, sink: Sink) -> Result<KeyListener, String> {
     // Handed over, or not at all: a hook that comes too late, when nobody waits
     // for it any more, is taken away again.
     let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel::<Result<u32, String>>(0);
+    // SAFETY: everything in the thread's closure happens on this one thread, which is what a low-level hook needs: it installs
+    // the hook, owns its message queue (`PeekMessageW` creates it) and pumps it with `GetMessageW`, which is where Windows
+    // calls `hook` from, so the callback never runs without a pump. `module` is this executable's own handle. `msg` is a local
+    // that outlives every call that takes it. The hook is removed once, on the same thread: by `Hooked` when the loop ends or
+    // unwinds, or right here when the caller no longer waits.
     let thread = std::thread::Builder::new()
         .name("peika-flow-keys".into())
         .spawn(move || unsafe {
@@ -232,6 +240,7 @@ pub fn wait_key_released(key: FlowKey) {
     let vk = key_vk(key) as i32;
     let until = Instant::now() + Duration::from_secs(1);
     while Instant::now() < until {
+        // SAFETY: `GetAsyncKeyState` takes a plain virtual-key code (`key_vk` returns one of three constants) and no pointer.
         let state = unsafe { GetAsyncKeyState(vk) } as u16;
         if state & 0x8000 == 0 {
             return;
@@ -257,6 +266,7 @@ fn key_input(vk: u16, up: bool) -> INPUT {
 /// than were sent.
 pub fn send_paste() -> Result<(), String> {
     let keys = [key_input(VK_CONTROL, false), key_input(VK_V, false), key_input(VK_V, true), key_input(VK_CONTROL, true)];
+    // SAFETY: `keys` is a live array of four `INPUT`, and the size passed is `size_of::<INPUT>()`, as the API requires.
     let sent = unsafe { SendInput(&keys, std::mem::size_of::<INPUT>() as i32) };
     if sent as usize == keys.len() {
         Ok(())
@@ -271,12 +281,15 @@ fn hwnd(raw: isize) -> HWND {
 
 fn process_of(window: HWND) -> u32 {
     let mut pid = 0u32;
+    // SAFETY: `window` may be any value, even null or a closed window: the call then fails and leaves `pid` at 0 (the test
+    // below relies on it). `pid` is a local `u32` that outlives the call.
     unsafe { GetWindowThreadProcessId(window, Some(&mut pid as *mut u32)) };
     pid
 }
 
 /// The window in front now.
 pub fn foreground() -> Option<isize> {
+    // SAFETY: `GetForegroundWindow` takes no arguments and returns a handle that may be null, which is checked right below.
     let window = unsafe { GetForegroundWindow() };
     (!window.0.is_null()).then_some(window.0 as isize)
 }
@@ -290,6 +303,10 @@ pub fn front_window() -> Option<isize> {
 /// ("WindowsTerminal"): what picks the style of a dictation. None when the
 /// window is gone or its process refuses to be asked.
 pub fn app_of(raw: isize) -> Option<String> {
+    // SAFETY: `IsWindow` takes any value and only answers whether it is a window; nothing dereferences `window`. `OpenProcess`
+    // gives a handle we own, closed once right after the only call that uses it. `buf` holds 1024 UTF-16 units, `len` starts
+    // at that capacity as the API wants, and `got.ok()?` returns before `len` is used, so on success `len` is the length of the
+    // name written (not counting the NUL) and the slice stays inside `buf`; both locals outlive the call.
     unsafe {
         let window = hwnd(raw);
         if !IsWindow(Some(window)).as_bool() {
@@ -312,6 +329,8 @@ pub fn bring_to_front(raw: isize) -> bool {
     if foreground() == Some(raw) {
         return true;
     }
+    // SAFETY: `IsWindow` and `SetForegroundWindow` take a window handle by value and check it themselves (a stale one makes
+    // them fail, which is ignored); neither dereferences it, and no pointer is passed.
     unsafe {
         if !IsWindow(Some(hwnd(raw))).as_bool() {
             return false;
@@ -328,6 +347,10 @@ pub fn bring_to_front(raw: isize) -> bool {
 /// a program without elevation is refused the token of an elevated one, which
 /// is itself the answer.
 fn elevated(process: HANDLE) -> Option<bool> {
+    // SAFETY: `process` is a handle the caller keeps open for the whole call (a handle from `OpenProcess` with
+    // `PROCESS_QUERY_LIMITED_INFORMATION`, or this process's pseudo handle), which is what `OpenProcessToken` needs. `token`
+    // is ours from the moment that call succeeds (a failure returns before any use) and is closed exactly once below. `info`
+    // is a local `TOKEN_ELEVATION` and the length passed is its exact size, so the write stays inside it.
     unsafe {
         let mut token = HANDLE::default();
         OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
@@ -348,6 +371,8 @@ fn elevated(process: HANDLE) -> Option<bool> {
 
 fn we_are_elevated() -> bool {
     static ELEVATED: OnceLock<bool> = OnceLock::new();
+    // SAFETY: `GetCurrentProcess` takes no arguments and returns this process's pseudo handle, which is always valid and is
+    // only borrowed by `elevated` (it is never closed).
     *ELEVATED.get_or_init(|| elevated(unsafe { GetCurrentProcess() }).unwrap_or(false))
 }
 
@@ -362,6 +387,8 @@ pub fn refuses_input(raw: isize) -> bool {
     if pid == 0 {
         return false;
     }
+    // SAFETY: `pid` is not 0 (checked above) and `OpenProcess` gives a handle we own, which `elevated` only borrows for its
+    // call and which is closed once afterwards, so it is neither used after the close nor closed twice.
     unsafe {
         let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
             // Even this much is refused: a program above us.

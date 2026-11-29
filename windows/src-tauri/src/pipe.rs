@@ -413,6 +413,7 @@ async fn serve(app: AppHandle) -> How {
     };
     // The runtime directory is already 0700; this is belt and braces.
     let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
     let uid = unsafe { libc::getuid() };
     loop {
         let mut stream = match listener.accept().await {

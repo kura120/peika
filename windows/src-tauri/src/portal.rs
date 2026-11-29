@@ -329,6 +329,9 @@ fn wait(channel: &Channel, wake: &UnixStream) -> Result<(), String> {
         libc::pollfd { fd: wake.as_raw_fd(), events: libc::POLLIN, revents: 0 },
     ];
     loop {
+        // SAFETY: `fds` is a local array of two `pollfd` and the count passed is its length. The first descriptor is the bus's,
+        // which `channel` keeps open while it is borrowed here, and the second is `wake`'s, borrowed for the call too, so both
+        // are open for the whole poll. The `-1` timeout only blocks; `revents` is written inside the array.
         let n = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) };
         if n >= 0 {
             return Ok(());

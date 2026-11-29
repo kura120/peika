@@ -74,6 +74,9 @@ mod imp {
 
     /// A block of global memory holding `bytes`, for the clipboard to own.
     fn global(bytes: &[u8]) -> Result<HGLOBAL, String> {
+        // SAFETY: `GlobalAlloc` is sized `bytes.len()` and the lock is checked non-null (a null frees the block and returns), so
+        // the copy of `bytes.len()` bytes stays inside it; it is unlocked before the handle is returned, and the caller becomes
+        // the owner of the block and must free it or give it to the clipboard.
         unsafe {
             let memory = GlobalAlloc(GMEM_MOVEABLE, bytes.len()).map_err(|_| "out of memory".to_string())?;
             let at = GlobalLock(memory) as *mut u8;
@@ -91,6 +94,8 @@ mod imp {
     /// manager reading it): a few tries.
     fn open() -> Result<(), String> {
         for _ in 0..10 {
+            // SAFETY: `OpenClipboard(None)` takes no pointer; when it succeeds the clipboard stays open on this thread until the
+            // caller closes it.
             if unsafe { OpenClipboard(None) }.is_ok() {
                 return Ok(());
             }
@@ -101,6 +106,9 @@ mod imp {
 
     /// Puts `format`'s flag on what the clipboard holds now.
     unsafe fn flag(name: PCWSTR, value: u32) {
+        // SAFETY: the caller (`set_text`) has the clipboard open on this thread and has just emptied it, as `SetClipboardData`
+        // requires. `name` is a `w!` literal, which is a static NUL-terminated string. The block from `global` is ours until
+        // `SetClipboardData` takes it (the clipboard then owns it), so it is freed only when that call fails.
         let format = RegisterClipboardFormatW(name);
         if format == 0 {
             return;
@@ -121,11 +129,16 @@ mod imp {
         let bytes: Vec<u8> = units.iter().flat_map(|u| u.to_le_bytes()).collect();
         let memory = global(&bytes)?;
         if let Err(err) = open() {
+            // SAFETY: `memory` came from `global` and, as `open` failed, was never given to the clipboard, so it is still ours and is
+            // freed here once.
             unsafe {
                 let _ = GlobalFree(Some(memory));
             }
             return Err(err);
         }
+        // SAFETY: `open` succeeded above, so this thread has the clipboard open, which `EmptyClipboard`, `SetClipboardData` and `flag`
+        // need. `memory` is a live block from `global`; the clipboard takes it only when `SetClipboardData` succeeds, so it is
+        // freed here only when that failed, and never used afterwards.
         let set = unsafe {
             let _ = EmptyClipboard();
             // Once set, the clipboard owns the memory.
@@ -139,15 +152,18 @@ mod imp {
             }
             set
         };
+        // SAFETY: this thread opened the clipboard above and has not closed it.
         unsafe {
             let _ = CloseClipboard();
         }
         set.map_err(|_| "the clipboard refused the text".to_string())?;
+        // SAFETY: `GetClipboardSequenceNumber` takes no arguments.
         Ok(unsafe { GetClipboardSequenceNumber() })
     }
 
     pub(super) fn clear() {
         if open().is_ok() {
+            // SAFETY: `open` succeeded, so this thread has the clipboard open, and it is closed again right here.
             unsafe {
                 let _ = EmptyClipboard();
                 let _ = CloseClipboard();
@@ -167,6 +183,7 @@ mod imp {
         }
         // What the clipboard holds, as text. The clipboard may be busy for a
         // moment: a few tries before taking it for empty.
+        // SAFETY: `IsClipboardFormatAvailable` takes a constant format number and no pointer, and needs no open clipboard.
         let had_text = unsafe { IsClipboardFormatAvailable(UNICODE_TEXT) }.is_ok();
         let mut previous = None;
         for _ in 0..3 {
@@ -192,6 +209,7 @@ mod imp {
         }
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(RESTORE_AFTER_MS));
+            // SAFETY: `GetClipboardSequenceNumber` takes no arguments and may be called from any thread.
             if !restore_wanted(sequence, unsafe { GetClipboardSequenceNumber() }) {
                 return;
             }

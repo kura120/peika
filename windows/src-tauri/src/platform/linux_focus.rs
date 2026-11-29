@@ -45,6 +45,7 @@ fn read_proc(pid: u32, uid: u32) -> Option<Proc> {
 }
 
 fn my_uid() -> u32 {
+    // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
     unsafe { libc::getuid() }
 }
 

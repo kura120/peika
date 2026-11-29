@@ -162,6 +162,8 @@ mod imp {
 
     fn pid_of(hwnd: HWND) -> u32 {
         let mut pid = 0u32;
+        // SAFETY: `hwnd` may be any value (a stale or null one only makes the call fail and leave `pid` at 0); `pid` is a local `u32`
+        // that outlives the call.
         unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid as *mut u32)) };
         pid
     }
@@ -172,6 +174,7 @@ mod imp {
 
     /// Called just before the island takes the keyboard.
     pub fn remember_front() {
+        // SAFETY: `GetForegroundWindow` takes no arguments; the handle it returns may be null, which is checked right below.
         let hwnd = unsafe { GetForegroundWindow() };
         if !hwnd.is_invalid() && !ours(hwnd) {
             LAST_EXTERNAL.store(hwnd.0 as isize, Ordering::Relaxed);
@@ -179,16 +182,19 @@ mod imp {
     }
 
     pub fn front() -> Option<isize> {
+        // SAFETY: `GetForegroundWindow` takes no arguments; the handle it returns may be null, which is checked right below.
         let hwnd = unsafe { GetForegroundWindow() };
         if !hwnd.is_invalid() && !ours(hwnd) {
             return Some(hwnd.0 as isize);
         }
         let raw = LAST_EXTERNAL.load(Ordering::Relaxed);
         let hwnd = HWND(raw as *mut _);
+        // SAFETY: `IsWindow` takes any window handle value and only answers whether it is a window; it dereferences nothing.
         (raw != 0 && unsafe { IsWindow(Some(hwnd)) }.as_bool()).then_some(raw)
     }
 
     pub fn ctrl_held() -> bool {
+        // SAFETY: `GetAsyncKeyState` takes a plain virtual-key code and no pointer.
         unsafe { (GetAsyncKeyState(VK_CONTROL.0 as i32) as u16 & 0x8000) != 0 }
     }
 
@@ -197,6 +203,8 @@ mod imp {
 
     fn class_of(hwnd: HWND) -> String {
         let mut buf = [0u16; 128];
+        // SAFETY: `hwnd` may be stale (the call then fails and returns 0); the slice `buf` holds 128 units and its length is the
+        // capacity the call is told, so the name, at most 127 units, cannot overflow, and the returned count is within it.
         let len = unsafe { GetClassNameW(hwnd, &mut buf) };
         String::from_utf16_lossy(&buf[..len.max(0) as usize])
     }
@@ -204,6 +212,8 @@ mod imp {
     /// Hidden by the system (a suspended Store app's frame) though "visible".
     fn cloaked(hwnd: HWND) -> bool {
         let mut value = 0u32;
+        // SAFETY: `DWMWA_CLOAKED` is answered with one `DWORD`, and the pointer is a local `u32` with its size passed as 4, so the
+        // write stays inside it; a stale `hwnd` makes the call fail.
         let got = unsafe {
             DwmGetWindowAttribute(
                 hwnd,
@@ -247,6 +257,9 @@ mod imp {
         }
         // EnumWindows goes from the top of the stack down.
         let mut search = Search { point: POINT { x, y }, found: 0 };
+        // SAFETY: `search` is a local that outlives the call, and `EnumWindows` calls `visit` on this thread, one window at a time,
+        // before it returns, so the `lparam` pointer is a valid `*mut Search` (the type `visit` casts it back to) with no other
+        // reference to it in any callback.
         unsafe {
             let _ = EnumWindows(Some(visit), LPARAM(&mut search as *mut _ as isize));
         }
@@ -254,6 +267,9 @@ mod imp {
     }
 
     fn exe_stem(pid: u32) -> Option<String> {
+        // SAFETY: `OpenProcess` gives a handle we own, closed once right after the only call that uses it. `buf` holds 1024 UTF-16
+        // units and `len` starts at that capacity as the API wants; `got.ok()?` returns before `len` is used, so on success `len`
+        // is the length of the name written and the slice stays inside `buf`; both locals outlive the call.
         unsafe {
             let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
             let mut buf = [0u16; 1024];
@@ -268,12 +284,15 @@ mod imp {
 
     fn title_of(hwnd: HWND) -> String {
         let mut buf = [0u16; 512];
+        // SAFETY: `hwnd` may be stale (the call then returns 0); the slice `buf` holds 512 units and its length is the capacity the
+        // call is told, so the title, at most 511 units, cannot overflow, and the returned count is within it.
         let len = unsafe { GetWindowTextW(hwnd, &mut buf) };
         String::from_utf16_lossy(&buf[..len.max(0) as usize]).trim().to_string()
     }
 
     pub fn read(raw: isize) -> Option<WindowContext> {
         let hwnd = HWND(raw as *mut _);
+        // SAFETY: `IsWindow` takes any window handle value and only answers whether it is a window; it dereferences nothing.
         if !unsafe { IsWindow(Some(hwnd)) }.as_bool() {
             return None;
         }
@@ -299,6 +318,8 @@ mod imp {
     /// A VT_I4 VARIANT: nothing to free, so no VariantClear.
     fn int_variant(value: i32) -> VARIANT {
         let mut v = VARIANT::default();
+        // SAFETY: `v` is a local, default-initialised (all zero, `VT_EMPTY`), so reading its `Anonymous` arm is valid. Setting `vt` and
+        // `lVal` together makes it a `VT_I4`, which holds no pointer, so dropping it frees nothing.
         unsafe {
             (*v.Anonymous.Anonymous).vt = VT_I4;
             (*v.Anonymous.Anonymous).Anonymous.lVal = value;
@@ -311,6 +332,10 @@ mod imp {
     /// changes with the language and the version.
     fn address_bar(raw: isize) -> Option<String> {
         let hwnd = HWND(raw as *mut _);
+        // SAFETY: this thread initialises COM (multithreaded) and `CoUninitialize` runs only if that succeeded, after the closure
+        // has returned, so every interface made inside it is already dropped. `hwnd` is another program's window, which UI
+        // Automation takes by value and checks itself (a stale one just fails the call). The temporary `VARIANT` from `int_variant`
+        // outlives the call it is passed to, and the answer is copied into a `String` before anything is released.
         unsafe {
             let initialised = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
             let value = (|| -> ::windows::core::Result<String> {

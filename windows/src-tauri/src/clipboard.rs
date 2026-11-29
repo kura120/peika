@@ -21,6 +21,12 @@ pub fn text() -> Option<String> {
     /// CF_UNICODETEXT: NUL-terminated UTF-16.
     const UNICODE_TEXT: u32 = 13;
 
+    // SAFETY: the clipboard is opened first and closed at the end of this block on every path past the open (a failed open
+    // returns before anything else is touched), so the handle `GetClipboardData` returns stays valid while it is read: it is
+    // owned by the system, not by us, and other programs cannot change the clipboard meanwhile. The lock is checked non-null
+    // and held until after the copy, and the slice is limited to `GlobalSize / 2` UTF-16 units, so it stays inside the block
+    // (whose start is at least 2-byte aligned) whether or not the text has its terminator, and is copied into a `String`
+    // before the unlock.
     unsafe {
         OpenClipboard(None).ok()?;
         let text = (|| {

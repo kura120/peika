@@ -19,6 +19,7 @@ use crate::CONNECT_TIMEOUT;
 /// directory must be ours and closed to everyone else, or there is no relay.
 /// Must match `platform::relay_socket_path()` in the app exactly.
 fn socket_path() -> Option<PathBuf> {
+    // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
     let dir = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
@@ -31,6 +32,7 @@ fn is_private_dir(dir: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     std::fs::symlink_metadata(dir)
         .map(|m| {
+            // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
             m.file_type().is_dir() && m.uid() == unsafe { libc::getuid() } && m.mode() & 0o077 == 0
         })
         .unwrap_or(false)
@@ -60,6 +62,8 @@ pub fn connect() -> Option<UnixStream> {
 /// parking us until the app gets round to accepting. Blocking again afterwards:
 /// the main thread's budget bounds every read and write.
 fn try_connect(path: &Path) -> io::Result<UnixStream> {
+    // SAFETY: `socket` is given only constants and no pointers; a failure comes back as a negative number, which the check below
+    // turns into an error before `fd` is used.
     let fd = unsafe {
         libc::socket(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK, 0)
     };
@@ -67,8 +71,12 @@ fn try_connect(path: &Path) -> io::Result<UnixStream> {
         return Err(io::Error::last_os_error());
     }
     // Owns the descriptor from here on, so every early return closes it.
+    // SAFETY: `fd` was returned by `socket` just above, checked to be non-negative, and nothing else holds or closes it, so the
+    // `UnixStream` is its only owner and closes it exactly once.
     let stream = unsafe { UnixStream::from_raw_fd(fd) };
 
+    // SAFETY: `sockaddr_un` is a C struct of integers and a char array, for which all-zero bytes are a valid value (and give
+    // `sun_path` its terminating NUL).
     let mut addr: libc::sockaddr_un = unsafe { std::mem::zeroed() };
     addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
     let bytes = path.as_os_str().as_bytes();
@@ -80,6 +88,8 @@ fn try_connect(path: &Path) -> io::Result<UnixStream> {
         *dst = *src as libc::c_char;
     }
 
+    // SAFETY: `fd` is open for as long as `stream` lives, which is past this call. `addr` is an initialised local `sockaddr_un`,
+    // and the length passed is exactly its size; the length check above left room for the NUL inside `sun_path`.
     let rc = unsafe {
         libc::connect(
             fd,
@@ -97,8 +107,11 @@ fn try_connect(path: &Path) -> io::Result<UnixStream> {
 /// True when the process serving the socket runs as the same user we do.
 /// A failure to answer is treated as "not ours", as on Windows.
 fn server_is_same_user(stream: &UnixStream) -> bool {
+    // SAFETY: `ucred` is a C struct of three integers, for which all-zero bytes are a valid value.
     let mut cred: libc::ucred = unsafe { std::mem::zeroed() };
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: the descriptor belongs to `stream`, which the caller borrows for the whole call. The output pointer is `cred`, a
+    // local `ucred`, and `len` starts at its exact size and is passed as the in-out length, so the kernel cannot write past it.
     let rc = unsafe {
         libc::getsockopt(
             stream.as_raw_fd(),
@@ -110,5 +123,6 @@ fn server_is_same_user(stream: &UnixStream) -> bool {
     };
     rc == 0
         && len as usize == std::mem::size_of::<libc::ucred>()
+        // SAFETY: `getuid` takes no arguments, touches no memory and cannot fail.
         && cred.uid == unsafe { libc::getuid() }
 }

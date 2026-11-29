@@ -240,6 +240,10 @@ pub struct Engine {
     _library: Library,
 }
 
+// SAFETY: `recognizer` is a heap object `load` made and only `Drop` destroys; the pointer is never copied out of the struct, so
+// the `Engine` is its one owner and moving it to another thread moves that ownership. c-api.h (1.13.8) ties no recogniser
+// to the thread that made it, `Library` is a module handle and the rest are plain function pointers, and `Engine` is not
+// `Sync`, so only one thread at a time ever calls into it.
 // Used from the one voice thread; the recogniser itself has no thread affinity.
 unsafe impl Send for Engine {}
 
@@ -267,6 +271,12 @@ impl Engine {
                 return Err("the speech model is incomplete".into());
             }
         }
+        // SAFETY: `library` is the pinned 1.13.8 build (engine.rs checks its SHA-256 when it is downloaded) and stays loaded for as long as
+        // the functions taken from it can be called (`_library` is a field of `Engine`, dropped after the `Drop` that destroys the
+        // recogniser). Each function type here or in the struct below is the C signature of its symbol in that header, which is
+        // what `function` requires. `config` is zeroed as c-api.h asks (all its fields are integers, floats or pointers, for
+        // which zero is valid) and then set from CStrings that stay alive until after `create` returns; its `#[repr(C)]` layout
+        // is the header's, checked by `the_layout_is_the_headers`. A null result is refused, so `recognizer` is a live recogniser.
         unsafe {
             // Zeroed, as c-api.h asks; then only what this model needs.
             let mut config: RecognizerConfig = std::mem::zeroed();
@@ -319,6 +329,13 @@ impl Engine {
         if samples.is_empty() {
             return (String::new(), Vec::new());
         }
+        // SAFETY: `self.recognizer` is the non-null recogniser from `load`, alive until `Drop`, and every pointer below comes from the
+        // library for it. `samples` is a live slice and its length is what `accept` is told (as an `i32`: a sentence is far
+        // shorter than 2^31 samples). The result is checked non-null, and `text` non-null before it is read as a C string; `count`
+        // is the length of `tokens_arr` and of `ys_log_probs` (c-api.h), and the loop stays below it, taking each token pointer
+        // only if non-null. The result struct here is a prefix of the header's (size and offsets are tested), so reading it through
+        // this type stays inside the allocation. Everything is copied into owned `String`s and `Vec`s before `destroy_result` and
+        // `destroy_stream` free it, once each, and nothing from it is used afterwards.
         unsafe {
             let stream = (self.create_stream)(self.recognizer);
             if stream.is_null() {
@@ -358,6 +375,8 @@ impl Engine {
 impl Drop for Engine {
     fn drop(&mut self) {
         if !self.recognizer.is_null() {
+            // SAFETY: `recognizer` is non-null (checked) and is the pointer `create` returned; `Drop` runs once, so it is destroyed once, and
+            // `_library`, which holds `destroy`'s code, is dropped only after this returns.
             unsafe { (self.destroy)(self.recognizer) };
         }
     }
@@ -411,6 +430,9 @@ pub struct Detector {
     _library: Library,
 }
 
+// SAFETY: `vad` is a heap object `load` made and only `Drop` destroys; the pointer is never copied out of the struct, so the
+// `Detector` is its one owner and moving it to another thread moves that ownership. c-api.h (1.13.8) ties no detector to
+// the thread that made it, and `Detector` is not `Sync`, so only one thread at a time ever calls into it.
 unsafe impl Send for Detector {}
 
 impl Detector {
@@ -430,6 +452,11 @@ impl Detector {
         }
         let model = CString::new(model.to_string_lossy().as_bytes()).map_err(|_| "a path has a NUL".to_string())?;
         let provider = CString::new("cpu").unwrap();
+        // SAFETY: `library` is the pinned 1.13.8 build (engine.rs checks its SHA-256 when it is downloaded) and stays loaded as long as
+        // the functions taken from it can be called (`_library` is a field of `Detector`). Each function type is the C signature
+        // of its symbol in that header, which is what `function` requires. `config` is zeroed (integers, floats and pointers only,
+        // for which zero is valid), then set from a `CString` that outlives `create`; its layout is the header's, checked by
+        // `the_layout_is_the_headers`. A null result is refused, so `vad` is a live detector.
         unsafe {
             let mut config: VadConfig = std::mem::zeroed();
             config.silero_vad = SileroVad {
@@ -467,6 +494,8 @@ impl Detector {
 
     /// More sound (16 kHz mono). Is someone speaking, now that it has heard it?
     pub fn feed(&self, samples: &[f32]) -> bool {
+        // SAFETY: `self.vad` is the non-null detector from `load`, alive until `Drop`; `samples` is a live slice and its length is what
+        // the library is told (as an `i32`: far less than 2^31 samples are ever fed at once).
         unsafe {
             (self.accept)(self.vad, samples.as_ptr(), samples.len() as i32);
             let speaking = (self.detected)(self.vad) != 0;
@@ -480,6 +509,7 @@ impl Detector {
 
     /// Nobody is speaking, whatever was being said.
     pub fn reset(&self) {
+        // SAFETY: `self.vad` is the non-null detector from `load`, alive until `Drop`.
         unsafe { (self.reset)(self.vad) };
     }
 }
@@ -487,6 +517,8 @@ impl Detector {
 impl Drop for Detector {
     fn drop(&mut self) {
         if !self.vad.is_null() {
+            // SAFETY: `vad` is non-null (checked) and is the pointer `create` returned; `Drop` runs once, so it is destroyed once, and
+            // `_library`, which holds `destroy`'s code, is dropped only after this returns.
             unsafe { (self.destroy)(self.vad) };
         }
     }
@@ -653,6 +685,9 @@ pub struct Speaker {
     _library: Library,
 }
 
+// SAFETY: `tts` is a heap object `load` made and only `Drop` destroys; the pointer is never copied out of the struct, so the
+// `Speaker` is its one owner and moving it to another thread moves that ownership. c-api.h (1.13.8) ties no synthesiser to
+// the thread that made it, and `Speaker` is not `Sync`, so only one thread at a time ever calls into it.
 unsafe impl Send for Speaker {}
 
 impl Speaker {
@@ -673,6 +708,11 @@ impl Speaker {
         let unicode_indexer = file("unicode_indexer.bin")?;
         let voice_style = file("voice.bin")?;
         let provider = CString::new("cpu").unwrap();
+        // SAFETY: `library` is the pinned 1.13.8 build (engine.rs checks its SHA-256 when it is downloaded) and stays loaded as long as
+        // the functions taken from it can be called (`_library` is a field of `Speaker`). Each function type is the C signature of
+        // its symbol in that header, which is what `function` requires. `config` is zeroed (integers, floats and pointers only,
+        // for which zero is valid), then set from `CString`s that outlive `create`; its layout is the header's, checked by
+        // `the_voices_layout_is_the_headers`. A null result is refused, so `tts` is a live synthesiser.
         unsafe {
             let mut config: TtsConfig = std::mem::zeroed();
             config.model.supertonic = TtsSupertonic {
@@ -712,6 +752,11 @@ impl Speaker {
         if text.as_bytes().is_empty() {
             return (Vec::new(), 0);
         }
+        // SAFETY: `self.tts` is the non-null synthesiser from `load`, alive until `Drop`. `config` is zeroed (a plain `#[repr(C)]` struct
+        // of integers, floats and pointers, for which zero is valid) and its reference pointer is left null with a length of 0;
+        // `text` is a `CString` that outlives the call, and the callback and its argument are null, which the API allows. The
+        // audio is checked non-null, and `samples` non-null with `n > 0` before the slice of `n` floats is made; it is copied into
+        // a `Vec` before `destroy_audio` frees it, once, and nothing from it is used afterwards.
         unsafe {
             let mut config: GenerationConfig = std::mem::zeroed();
             config.silence_scale = 0.2;
@@ -736,6 +781,8 @@ impl Speaker {
 impl Drop for Speaker {
     fn drop(&mut self) {
         if !self.tts.is_null() {
+            // SAFETY: `tts` is non-null (checked) and is the pointer `create` returned; `Drop` runs once, so it is destroyed once, and
+            // `_library`, which holds `destroy`'s code, is dropped only after this returns.
             unsafe { (self.destroy)(self.tts) };
         }
     }
@@ -761,6 +808,9 @@ impl Library {
         if !path.is_absolute() || !path.is_file() {
             return Err("the speech engine is not installed".into());
         }
+        // SAFETY: `path` is absolute and a file (checked above), so the call loads exactly that DLL (and, with the altered search path,
+        // looks for what it needs in its own folder), never the current directory or `PATH`. The `HSTRING` is a temporary that
+        // outlives the call. The file is the runtime engine.rs downloaded and checked against its SHA-256.
         unsafe { LoadLibraryExW(&HSTRING::from(path.as_os_str()), None, LOAD_WITH_ALTERED_SEARCH_PATH) }
             .map(Self)
             .map_err(|err| format!("the speech engine could not be loaded: {:#010x}", err.code().0))
@@ -771,8 +821,13 @@ impl Library {
         use windows::core::PCSTR;
         use windows::Win32::System::LibraryLoader::GetProcAddress;
         let symbol = CString::new(name).map_err(|_| "bad name".to_string())?;
+        // SAFETY: `self.0` is the module `open` loaded, which stays loaded until `Drop`, and `symbol` is a NUL-terminated `CString` that
+        // outlives the call.
         let address = unsafe { GetProcAddress(self.0, PCSTR(symbol.as_ptr().cast())) }.ok_or_else(|| format!("{name} is missing from the speech engine"))?;
         assert_eq!(std::mem::size_of::<T>(), std::mem::size_of_val(&address));
+        // SAFETY: the assertion on the line above makes `T` and the function pointer `address` the same size, so the copy reads no more
+        // than `address` holds; that `T` is the function pointer type of this symbol is what the caller promises (see the
+        // function's doc), and every caller uses one of the `unsafe extern "C" fn` aliases declared against the 1.13.8 header.
         Ok(unsafe { std::mem::transmute_copy(&address) })
     }
 }
@@ -780,6 +835,8 @@ impl Library {
 #[cfg(windows)]
 impl Drop for Library {
     fn drop(&mut self) {
+        // SAFETY: `self.0` is the module `open` loaded, `Drop` runs once, so it is freed once, and it is not used afterwards; the
+        // structs that hold a `Library` have already destroyed their objects and stop calling its functions by this point.
         let _ = unsafe { windows::Win32::Foundation::FreeLibrary(self.0) };
     }
 }

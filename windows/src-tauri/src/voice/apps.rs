@@ -309,10 +309,18 @@ fn listed() -> Option<Vec<App>> {
     };
     unsafe fn text(name: windows::core::Result<PWSTR>) -> Option<String> {
         let name = name.ok()?;
+        // SAFETY: `name` is the string the shell returned for a successful `GetDisplayName`: a valid, NUL-terminated UTF-16 buffer that
+        // is not freed until the next line.
         let text = unsafe { name.to_string() }.ok();
+        // SAFETY: the shell allocates `GetDisplayName`'s string with `CoTaskMemAlloc`, which `CoTaskMemFree` pairs with; it is freed
+        // once, and `text` is an owned `String` by now, so nothing refers to the buffer afterwards.
         unsafe { CoTaskMemFree(Some(name.0.cast())) };
         text.filter(|text| !text.is_empty())
     }
+    // SAFETY: COM is initialised here as a single-threaded apartment, and `CoUninitialize` is called only if that succeeded, after the
+    // closure has returned, so every shell interface made inside it (`folder`, `items`, each `item`) has been dropped. The
+    // out parameters passed to `Next` are locals (`one` has one slot and its length is what the call is told, `got` is a
+    // `u32`), and every string comes through `text`, which frees it once.
     unsafe {
         // Balanced below when it was this call that set COM up on the thread.
         let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
@@ -567,6 +575,8 @@ mod tests {
                 })
             }
             let mut list: Vec<isize> = Vec::new();
+            // SAFETY: `list` is a local that outlives the call, and `EnumWindows` calls `collect` on this thread, one window at a time,
+            // before it returns, so the `lparam` pointer is a valid `*mut Vec<isize>` with no other reference to it.
             unsafe {
                 let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
             }

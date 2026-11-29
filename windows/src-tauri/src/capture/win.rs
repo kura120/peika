@@ -30,6 +30,7 @@ use super::{bottom_up, Frame};
 
 /// The whole desktop, every monitor, in physical pixels: (left, top, width, height).
 pub fn virtual_screen() -> (i32, i32, i32, i32) {
+    // SAFETY: `GetSystemMetrics` takes a plain index constant and no pointer, and answers 0 for what it cannot tell.
     unsafe {
         (
             GetSystemMetrics(SM_XVIRTUALSCREEN),
@@ -42,17 +43,21 @@ pub fn virtual_screen() -> (i32, i32, i32, i32) {
 
 pub fn cursor() -> Option<(i32, i32)> {
     let mut p = POINT::default();
+    // SAFETY: `p` is a local `POINT` that outlives the call, which only writes through the pointer.
     unsafe { GetCursorPos(&mut p).ok()? };
     Some((p.x, p.y))
 }
 
 /// The window in front, unless it is Peika's: where Paste goes back to.
 pub fn front_window() -> Option<isize> {
+    // SAFETY: `GetForegroundWindow` takes no arguments; the handle it returns may be null, which is checked right below.
     let hwnd = unsafe { GetForegroundWindow() };
     if hwnd.is_invalid() {
         return None;
     }
     let mut pid = 0u32;
+    // SAFETY: `hwnd` is non-null (checked above) and, should the window have closed since, the call just fails and leaves `pid`
+    // at 0; `pid` is a local `u32` that outlives the call.
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid as *mut u32)) };
     (pid != std::process::id()).then_some(hwnd.0 as isize)
 }
@@ -62,6 +67,12 @@ pub fn grab(left: i32, top: i32, width: i32, height: i32) -> Option<Frame> {
     if width <= 0 || height <= 0 {
         return None;
     }
+    // SAFETY: every GDI handle used below is made in this block and released in it: the screen DC is checked non-invalid and
+    // released at the end, the memory DC is deleted after the bitmap has been deselected and deleted, and a failed
+    // `CreateCompatibleDC` only makes the later GDI calls fail. `info` and `bits` are locals that outlive their calls. A
+    // 32 bits-per-pixel DIB section has no row padding and `CreateDIBSection` sizes it `width * height * 4` bytes, which is
+    // `len`, so the slice stays inside it; `bits` is checked non-null in the match guard and is read while `bitmap` is
+    // alive, into a copy (`to_vec`) that outlives it.
     unsafe {
         let screen = GetDC(None);
         if screen.is_invalid() {
@@ -107,6 +118,11 @@ pub fn grab(left: i32, top: i32, width: i32, height: i32) -> Option<Frame> {
 /// Writes `frame` as a PNG at `path`.
 pub fn write_png(frame: &Frame, path: &Path) -> Result<(), String> {
     let err = |what: &'static str| move |e: ::windows::core::Error| format!("{what}: {:#010x}", e.code().0);
+    // SAFETY: COM is initialised on this thread first (`CoInitializeEx`; a refusal because the thread already has an apartment
+    // leaves that apartment usable, and WIC works in either). Every interface (`factory`, `stream`, `encoder`, `target`) is
+    // created, used and dropped inside this block on this one thread. The `HSTRING` and the GUIDs are temporaries that outlive
+    // their calls (the null passed to `CreateEncoder` is its optional vendor GUID), and `WritePixels` takes `frame.bgra` as a
+    // slice, so WIC is told the buffer's real length and checks it against stride times height.
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let factory: IWICImagingFactory =
@@ -150,6 +166,10 @@ pub fn to_clipboard(frame: &Frame) -> Result<(), String> {
     };
     let rows = bottom_up(frame);
     let head = std::mem::size_of::<BITMAPINFOHEADER>();
+    // SAFETY: `GlobalAlloc` sizes the block `head + rows.len()` and the lock is checked non-null, so the two copies (`head` bytes
+    // from the local `header`, then `rows.len()` bytes after them) stay inside it and cannot overlap their sources, which are
+    // other allocations. The block is unlocked before the clipboard takes it, and is handed to `SetClipboardData` only once;
+    // on success the clipboard owns it, and we do not touch it afterwards.
     unsafe {
         let memory = GlobalAlloc(GMEM_MOVEABLE, head + rows.len()).map_err(|_| "out of memory")?;
         let at = GlobalLock(memory) as *mut u8;
@@ -172,6 +192,8 @@ pub fn to_clipboard(frame: &Frame) -> Result<(), String> {
 pub fn paste_into(window: Option<isize>) -> Result<(), String> {
     if let Some(raw) = window {
         let hwnd = HWND(raw as *mut _);
+        // SAFETY: `hwnd` is only a number taken from `front_window` earlier; `IsWindow` checks it is still a live window before
+        // `SetForegroundWindow` uses it, and neither call dereferences it.
         unsafe {
             if IsWindow(Some(hwnd)).as_bool() {
                 // Allowed: the click on the island's card was the last input.
@@ -193,6 +215,7 @@ pub fn paste_into(window: Option<isize>) -> Result<(), String> {
     };
     let v = VIRTUAL_KEY(b'V' as u16);
     let keys = [key(VK_CONTROL, false), key(v, false), key(v, true), key(VK_CONTROL, true)];
+    // SAFETY: `keys` is a live array of four `INPUT`, and the size passed is `size_of::<INPUT>()`, as the API requires.
     let sent = unsafe { SendInput(&keys, std::mem::size_of::<INPUT>() as i32) };
     // An elevated window refuses input from a normal one (UIPI).
     if sent as usize == keys.len() {

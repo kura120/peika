@@ -57,6 +57,8 @@ pub fn connect() -> Option<std::fs::File> {
 
 /// The SID of the account this process runs as, as `S-1-5-21-…`.
 pub fn current_user_sid() -> Option<String> {
+    // SAFETY: `GetCurrentProcess` takes nothing and returns the always-valid pseudo handle of this process; `token_sid` only
+    // borrows it (it never closes `process`), and the pseudo handle needs no closing.
     unsafe { token_sid(GetCurrentProcess()) }
 }
 
@@ -67,6 +69,9 @@ pub fn current_user_sid() -> Option<String> {
 /// account on this machine the contents of every tool call.
 pub fn pipe_server_is_same_user(handle: HANDLE) -> bool {
     let Some(mine) = current_user_sid() else { return false };
+    // SAFETY: `handle` is the client end of the pipe that `connect` opened and still owns (`file` is moved out only after this
+    // call returns), and `pid` is a local the call writes through. `OpenProcess` hands back a handle we own, which is
+    // closed below after `token_sid` has only borrowed it, so it is neither used after the close nor closed twice.
     unsafe {
         let mut pid = 0u32;
         if GetNamedPipeServerProcessId(handle, &mut pid).is_err() || pid == 0 {

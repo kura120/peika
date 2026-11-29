@@ -45,6 +45,11 @@ pub struct Capture {
 
 impl Capture {
     pub fn open() -> Result<Self, MicError> {
+        // SAFETY: `start` needs COM initialised on this thread, and the line above has just done that (`com` records whether it
+        // succeeded; a refusal because the thread already has an apartment leaves that one usable). `CoUninitialize` is called
+        // only when it did succeed and `start` failed, so the calls are balanced; on success the `com` flag goes to `Capture`,
+        // whose `release_com` makes the matching call, on the same thread (its callers open and release the capture on the thread
+        // that uses it).
         unsafe {
             let com = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
             let opened = Self::start();
@@ -72,6 +77,10 @@ impl Capture {
     }
 
     unsafe fn start() -> Result<(IAudioClient, IAudioCaptureClient, HANDLE), MicError> {
+        // SAFETY: the caller (`open`) has initialised COM on this thread, as every call below needs. `format` is a local that outlives
+        // `Initialize`, which only reads it during the call. `event` is a handle we own: it is closed here when a later step
+        // fails, and otherwise handed to `Capture`, which closes it once in `Drop`. The interfaces keep themselves alive (they
+        // are reference counted), so the early returns release them.
         unsafe {
             let devices: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(MicError::error)?;
@@ -117,6 +126,11 @@ impl Capture {
             played.read(wait, into);
             return Ok(());
         }
+        // SAFETY: `self.event` is open until `Drop`. `data`, `count` and `flags` are locals that outlive `GetBuffer`, which returns a
+        // packet of `count` frames that stays valid until `ReleaseBuffer`; the format given in `start` is one 4-byte float per
+        // frame (`nBlockAlign` 4), so the slice of `count` floats covers exactly the packet, and a null pointer or a silent packet
+        // is never read. The floats are copied into `into` before `ReleaseBuffer` hands the packet back, and a failed
+        // `GetBuffer` returns before there is anything to release.
         unsafe {
             if WaitForSingleObject(self.event, wait.as_millis() as u32) != WAIT_OBJECT_0 {
                 return Ok(());
@@ -144,6 +158,8 @@ impl Capture {
 
 impl Drop for Capture {
     fn drop(&mut self) {
+        // SAFETY: `self.event` is the handle `start` created; `Drop` runs once, so it is closed once, after `Stop` has told the
+        // engine to stop signalling it, and it is not used afterwards (the interfaces are released after this, as fields).
         unsafe {
             let _ = self.client.Stop();
             let _ = CloseHandle(self.event);
@@ -156,6 +172,8 @@ pub fn release_com(capture: Capture) {
     let com = capture.com;
     drop(capture);
     if com {
+        // SAFETY: `com` is true only when this thread's `CoInitializeEx` in `open` succeeded, and `capture` (so every interface from
+        // it) has been dropped just above, so this is the matching call, made once, by the owner on the thread that opened it.
         unsafe { CoUninitialize() };
     }
 }

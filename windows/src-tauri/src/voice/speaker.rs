@@ -68,6 +68,9 @@ pub struct Voiceprints {
     _library: Library,
 }
 
+// SAFETY: `extractor` is a heap object `load` made and only `Drop` destroys; the pointer is never copied out of the struct, so
+// `Voiceprints` is its one owner and moving it to another thread moves that ownership. c-api.h (1.13.8) ties no extractor
+// to the thread that made it, and `Voiceprints` is not `Sync`, so only one thread at a time ever calls into it.
 // Used from one thread at a time, as the recogniser in sherpa.rs is.
 unsafe impl Send for Voiceprints {}
 
@@ -81,6 +84,11 @@ impl Voiceprints {
         }
         let model = CString::new(model.to_string_lossy().as_bytes()).map_err(|_| "a path has a NUL".to_string())?;
         let provider = CString::new("cpu").unwrap();
+        // SAFETY: `library` is the pinned 1.13.8 build (engine.rs checks its SHA-256 when it is downloaded) and stays loaded as long as
+        // the functions taken from it can be called (`_library` is a field of `Voiceprints`). Each function type is the C
+        // signature of its symbol in that header, which is what `function` requires. `config` holds pointers to `model` and
+        // `provider`, which outlive `create`. A null extractor is refused, and so is a dimension that is not positive, so `dim`
+        // is the length of every vector `embed` reads.
         unsafe {
             let config = SpeakerConfig { model: model.as_ptr(), num_threads: 2, debug: 0, provider: provider.as_ptr() };
             let create: Create = library.function("SherpaOnnxCreateSpeakerEmbeddingExtractor")?;
@@ -123,6 +131,10 @@ impl Voiceprints {
         if samples.is_empty() {
             return None;
         }
+        // SAFETY: `self.extractor` is the non-null extractor from `load`, alive until `Drop`. `stream` is checked non-null and destroyed once
+        // at the end. `samples` is a non-empty live slice and its length is what the library is told (as an `i32`: a sentence is far
+        // shorter than 2^31 samples). The vector `compute` returns has `dim` floats (c-api.h) and is checked non-null; it is
+        // copied into a `Vec` before `destroy_embedding` gives it back, once, and nothing from it is used afterwards.
         unsafe {
             let stream = (self.create_stream)(self.extractor);
             if stream.is_null() {
@@ -153,6 +165,8 @@ impl Voiceprints {
 impl Drop for Voiceprints {
     fn drop(&mut self) {
         if !self.extractor.is_null() {
+            // SAFETY: `extractor` is non-null (checked) and is the pointer `create` returned; `Drop` runs once, so it is destroyed once, and
+            // `_library`, which holds `destroy`'s code, is dropped only after this returns.
             unsafe { (self.destroy)(self.extractor) };
         }
     }
