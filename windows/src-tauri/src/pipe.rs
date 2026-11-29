@@ -64,7 +64,31 @@ pub enum Reply {
 
 /// Permission requests the island has been told about.
 #[derive(Default)]
-pub struct Pending(pub Mutex<HashMap<String, mpsc::Sender<Reply>>>);
+pub struct Pending(Mutex<HashMap<String, mpsc::Sender<Reply>>>);
+
+impl Pending {
+    /// Waits for what the island says about `id`, for as long as the first of
+    /// the two is held.
+    fn wait_for(&self, id: String) -> (Waiting<'_>, mpsc::Receiver<Reply>) {
+        let (tx, rx) = mpsc::channel(4);
+        self.0.locked().insert(id.clone(), tx);
+        (Waiting { pending: self, id }, rx)
+    }
+}
+
+/// A request's entry in `Pending`, taken out however its connection ends, a
+/// panic included. It answers nothing: without a decision the relay is released
+/// and Claude Code asks in the terminal.
+struct Waiting<'a> {
+    pending: &'a Pending,
+    id: String,
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        self.pending.0.locked().remove(&self.id);
+    }
+}
 
 static COUNTER: AtomicU64 = AtomicU64::new(1);
 
@@ -249,18 +273,14 @@ async fn handle(app: AppHandle, mut pipe: impl Relay) {
     }
 
     let id = format!("{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
-    let (tx, mut rx) = mpsc::channel::<Reply>(4);
-    {
-        let pending = app.state::<Pending>();
-        pending.0.locked().insert(id.clone(), tx);
-    }
+    let (waiting, mut rx) = app.state::<Pending>().inner().wait_for(id.clone());
     crate::recap::note_request(&app, &id, &payload);
     payload["request_id"] = json!(id);
     log::line(format!("hook PermissionRequest id={id}"));
     let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
 
     let decision = wait_for_decision(&id, &mut rx).await;
-    app.state::<Pending>().0.locked().remove(&id);
+    drop(waiting);
 
     // No decision: say nothing at all. peika-hook then writes nothing to stdout
     // and Claude Code asks in the terminal, exactly as if Peika were closed.
@@ -337,16 +357,21 @@ fn loggable(decision: &str) -> &str {
 }
 
 fn send(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) {
+    send_with(&app.state::<Pending>(), request_id, reply, keep, |line| log::line(line));
+}
+
+fn send_with(pending: &Pending, request_id: &str, reply: Reply, keep: bool, note: impl FnOnce(&str)) {
     let sender = {
-        let pending = app.state::<Pending>();
         let mut map = pending.0.locked();
         if keep { map.get(request_id).cloned() } else { map.remove(request_id) }
     };
-    match sender {
-        Some(tx) => {
-            let _ = tx.try_send(reply);
-        }
-        None => log::line(format!("reply for id={request_id} — no pending request")),
+    let reached = match sender {
+        // An entry whose connection is gone is no request any more.
+        Some(tx) => !matches!(tx.try_send(reply), Err(mpsc::error::TrySendError::Closed(_))),
+        None => false,
+    };
+    if !reached {
+        note(&format!("reply for id={request_id} — no pending request"));
     }
 }
 
@@ -384,4 +409,100 @@ pub fn answer_question(app: &AppHandle, request_id: &str, answers: &HashMap<Stri
     // One line: the relay reads up to the first newline.
     let line = json!({ "answers": answers }).to_string();
     send(app, request_id, Reply::Decision(line), false);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::*;
+
+    fn block_on<F: std::future::Future>(f: F) -> F::Output {
+        tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(f)
+    }
+
+    /// What `send` would write in the log.
+    fn sent(pending: &Pending, id: &str, reply: Reply, keep: bool) -> Vec<String> {
+        let mut lines = Vec::new();
+        send_with(pending, id, reply, keep, |line| lines.push(line.to_string()));
+        lines
+    }
+
+    fn click() -> Reply {
+        Reply::Decision("allow".into())
+    }
+
+    #[test]
+    fn an_answer_reaches_the_request_that_waits() {
+        let pending = Pending::default();
+        let (waiting, mut rx) = pending.wait_for("1-1".into());
+        assert!(sent(&pending, "1-1", Reply::Ack, true).is_empty());
+        assert!(sent(&pending, "1-1", click(), false).is_empty());
+        assert!(matches!(rx.try_recv(), Ok(Reply::Ack)));
+        assert!(matches!(rx.try_recv(), Ok(Reply::Decision(d)) if d == "allow"));
+        // Answered: a second click finds nothing.
+        assert_eq!(sent(&pending, "1-1", click(), false), ["reply for id=1-1 — no pending request"]);
+        drop(waiting);
+        assert!(pending.0.locked().is_empty());
+    }
+
+    #[test]
+    fn a_task_that_panics_while_it_waits_leaves_no_entry_and_no_answer() {
+        let pending = Arc::new(Pending::default());
+        let theirs = pending.clone();
+        let heard = Arc::new(Mutex::new(false));
+        let answered = heard.clone();
+        block_on(async move {
+            let task = tokio::spawn(async move {
+                let (_waiting, mut rx) = theirs.wait_for("1-2".into());
+                assert_eq!(theirs.0.locked().len(), 1);
+                tokio::task::yield_now().await;
+                // Nothing on the way out says anything to the request.
+                *answered.locked() = rx.try_recv().is_ok();
+                panic!("between the two");
+            });
+            assert!(task.await.unwrap_err().is_panic());
+        });
+        assert!(pending.0.locked().is_empty());
+        assert!(!*heard.locked());
+        for (reply, keep) in [(Reply::Ack, true), (click(), false), (Reply::Decline, false)] {
+            assert_eq!(sent(&pending, "1-2", reply, keep), ["reply for id=1-2 — no pending request"]);
+        }
+    }
+
+    #[test]
+    fn the_next_request_goes_through_after_a_panic_with_the_map_held() {
+        let pending = Arc::new(Pending::default());
+        let theirs = pending.clone();
+        let panicked = std::thread::spawn(move || {
+            let (_waiting, _rx) = theirs.wait_for("1-3".into());
+            let _map = theirs.0.locked();
+            panic!("with the map held");
+        });
+        assert!(panicked.join().is_err());
+        let (_waiting, mut rx) = pending.wait_for("1-4".into());
+        assert_eq!(pending.0.locked().keys().collect::<Vec<_>>(), ["1-4"]);
+        assert!(sent(&pending, "1-4", click(), false).is_empty());
+        assert!(matches!(rx.try_recv(), Ok(Reply::Decision(_))));
+    }
+
+    #[test]
+    fn an_entry_whose_receiver_is_gone_is_no_pending_request() {
+        let pending = Pending::default();
+        let (_waiting, rx) = pending.wait_for("1-5".into());
+        drop(rx);
+        let nobody = ["reply for id=1-5 — no pending request"];
+        assert_eq!(sent(&pending, "1-5", Reply::Ack, true), nobody);
+        assert_eq!(sent(&pending, "1-5", click(), false), nobody);
+        assert_eq!(sent(&pending, "1-5", click(), false), nobody);
+    }
+
+    #[test]
+    fn a_request_that_ends_without_an_answer_is_taken_out_alone() {
+        let pending = Pending::default();
+        let (first, _rx1) = pending.wait_for("1-6".into());
+        let (_second, _rx2) = pending.wait_for("1-7".into());
+        drop(first);
+        assert_eq!(pending.0.locked().keys().collect::<Vec<_>>(), ["1-7"]);
+    }
 }
