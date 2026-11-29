@@ -85,6 +85,14 @@ const MODEL_COLORS = ["#EC4899", "#10B981", "#3B82F6", "#EF4444"];
 
 function panel(theme: "light" | "dark"): HTMLElement {
   const host = createPreviewHost();
+  // `?long=1` adds a driver with a very long name and long lists, to look at wrapping.
+  if (params.get("long") === "1") {
+    host.setDriver("d-voice", {
+      name: "A driver with a name that is much too long to fit on one line of the card",
+      needs: Array.from({ length: 24 }, (_, i) => `Needs thing number ${i + 1}, said in a fairly long sentence so that it wraps.`),
+      adds: Array.from({ length: 3 }, (_, i) => `Adds an unbrokenWordThatIsVeryLongAndHasNoSpacesAtAll${i + 1}Indeed.`),
+    });
+  }
   const node = document.createElement("section");
   node.className = "panel pk-text";
   node.dataset.theme = theme;
@@ -111,6 +119,12 @@ function panel(theme: "light" | "dark"): HTMLElement {
         host.setPermission({ modelId: "m-chat", group: "type-and-click", level: order[(order.indexOf(now ?? "never") + 1) % 3]! });
       },
     }),
+    button("Turn a driver on", {
+      onClick: () => {
+        const off = host.snapshot().drivers.find((d) => !d.on);
+        if (off) host.setDriver(off.id, { on: true, state: "running" });
+      },
+    }),
     button("Fail the next ask", { onClick: () => host.failNextAsk("Peika could not do that.") }),
   );
 
@@ -121,7 +135,8 @@ function panel(theme: "light" | "dark"): HTMLElement {
   mountWindow(frame, host, { page: FIRST });
   // `?click=Never` presses that level on the first row that has it, to show what follows a click.
   const click = params.get("click");
-  if (click) [...frame.querySelectorAll<HTMLElement>(".pk-win-seg-btn")].find((b) => b.textContent === click)?.click();
+  if (click === "switch") frame.querySelector<HTMLElement>(".pk-switch")?.click();
+  else if (click) [...frame.querySelectorAll<HTMLElement>(".pk-win-seg-btn")].find((b) => b.textContent === click)?.click();
 
   const note = document.createElement("p");
   note.className = "note";

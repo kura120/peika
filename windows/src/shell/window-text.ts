@@ -6,6 +6,7 @@ export const WINDOW_TEXT = {
   pages: "Pages",
   groups: {
     ai: "AI models",
+    addons: "Add-ons",
   },
   models: {
     label: "Models",
@@ -25,6 +26,18 @@ export const WINDOW_TEXT = {
     },
     levels: { allow: "Allow", ask: "Ask", never: "Never" },
     firstTime: "Asks the first time.",
+    waiting: "Waiting for your click in Peika's window.",
+    failed: "Peika could not do that.",
+  },
+  drivers: {
+    label: "Drivers",
+    none: "No drivers yet.",
+    kinds: { model: "Model", agent: "Agent", service: "Service" },
+    origins: { "built-in": "Built in", verified: "Verified", "added-by-you": "Added by you" },
+    states: { running: "Running", stopped: "Stopped", failed: "Failed" },
+    needs: "What it needs",
+    adds: "What it adds",
+    nothing: "Nothing.",
     waiting: "Waiting for your click in Peika's window.",
     failed: "Peika could not do that.",
   },
