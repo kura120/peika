@@ -171,8 +171,8 @@ test("dispose leaves the root empty and nothing alive; choosing a page then disp
   }
 });
 
-test("the registry lists Models, Permissions, then Drivers", () => {
-  assert.deepEqual(PAGES.map((p) => p.id), ["models", "permissions", "drivers"]);
+test("the registry lists Models, Permissions, Drivers, then History", () => {
+  assert.deepEqual(PAGES.map((p) => p.id), ["models", "permissions", "drivers", "history"]);
 });
 
 test("Models: a row per model with the name and the job as text", () => {
@@ -411,7 +411,7 @@ const openDrivers = (host) => {
   const root = makeRoot();
   return { root, win: mountWindow(root, host, { page: "drivers" }) };
 };
-const drvNote = (card) => withClass(card, "pk-win-perm-note").map((n) => n.textContent);
+const drvNote = (card) => withClass(card, "pk-win-drv-note").map((n) => n.textContent);
 
 test("Drivers: three cards with the plain words for kind, origin and state", () => {
   const { root, win } = openDrivers(makeHost());
@@ -496,6 +496,134 @@ test("Drivers: at most 20 sentences each, and a message when there are none", ()
   assert.ok(root.textContent.includes("No drivers yet."));
   assert.equal(cards(root).length, 0);
   win.dispose();
+});
+
+// ---- History ----
+
+const hrows = (root) => withClass(root, "pk-win-hrow");
+const hbuttons = (row) => row.find("button").map((b) => b.textContent);
+const hnote = (row) => withClass(row, "pk-win-hrow-note").map((n) => n.textContent);
+const openHistory = (host) => {
+  const root = makeRoot();
+  return { root, win: mountWindow(root, host, { page: "history" }) };
+};
+const entry = (id, at, extra = {}) => ({ id, at, who: { kind: "model", id: "m-chat" }, what: "secret-ability", result: `Result ${id}`, undoable: false, ...extra });
+
+test("History: newest first, Undo only where undoable, Forget on each, the ability name never shown", () => {
+  const { root, win } = openHistory(makeHost());
+  const list = hrows(root);
+  assert.equal(list.length, 2);
+  assert.deepEqual(withClass(root, "pk-win-hrow-result").map((n) => n.textContent), ["Shown", "Opened a session"]);
+  assert.deepEqual(hbuttons(list[0]), ["Undo", "Forget"]);
+  assert.deepEqual(hbuttons(list[1]), ["Forget"]);
+  assert.deepEqual(withClass(root, "pk-win-hrow-who").map((n) => n.textContent), ["A driver · Notes", "A model · Sample chat model"]);
+  assert.ok(!root.textContent.includes("open-session") && !root.textContent.includes("show"));
+  assert.ok(withClass(root, "pk-win-hrow-time")[0].textContent.length > 4);
+  win.dispose();
+});
+
+test("History: Undo and Forget ask with the entry id, once, and the row stays until the snapshot says so", async () => {
+  const host = permHost({ ok: true });
+  const { root, win } = openHistory(host);
+  const [first] = hrows(root);
+  first.find("button")[0].fire("click");
+  assert.ok(hrows(root)[0].find("button").every((b) => b.disabled), "disabled while pending");
+  await settle();
+  hrows(root)[0].find("button")[1].fire("click");
+  await settle();
+  assert.deepEqual(host.asks, [{ type: "undo", entryId: "h-2" }, { type: "forget", entryId: "h-2" }]);
+  assert.equal(hrows(root).length, 2);
+  host.change({ history: host.snapshot().history.filter((h) => h.id !== "h-2") });
+  assert.equal(hrows(root).length, 1);
+  win.dispose();
+});
+
+test("History: a refusal shows its reason; waiting ends when the row goes; dispose leaves nothing", async () => {
+  const leaks = watchLeaks();
+  try {
+    const refused = openHistory(permHost({ ok: false, reason: "not now" }));
+    hrows(refused.root)[0].find("button")[1].fire("click");
+    await settle();
+    assert.deepEqual(hnote(hrows(refused.root)[0]), ["not now"]);
+    const waiting = permHost({ ok: true, waitingForClick: true });
+    const second = openHistory(waiting);
+    hrows(second.root)[0].find("button")[1].fire("click");
+    await settle();
+    assert.deepEqual(hnote(hrows(second.root)[0]), ["Waiting for your click in Peika's window."]);
+    waiting.change({ history: waiting.snapshot().history.filter((h) => h.id !== "h-2") });
+    assert.equal(hrows(second.root).length, 1);
+    assert.deepEqual(hnote(hrows(second.root)[0]), []);
+    refused.win.dispose();
+    second.win.dispose();
+    leaks.assertNone("history");
+  } finally {
+    leaks.clear();
+    leaks.restore();
+  }
+});
+
+test("History: a row that goes while its ask is out does not throw", async () => {
+  const host = permHost({ ok: true });
+  const { root, win } = openHistory(host);
+  hrows(root)[0].find("button")[1].fire("click");
+  host.change({ history: [] });
+  await settle();
+  assert.ok(root.textContent.includes("Nothing has been done yet."));
+  win.dispose();
+});
+
+test("History: 250 entries show 200, the newest; empty gives the message", () => {
+  const host = makeHost();
+  host.change({ history: Array.from({ length: 250 }, (_, i) => entry(`e${i}`, 1000 + i)) });
+  const { root, win } = openHistory(host);
+  assert.equal(hrows(root).length, 200);
+  assert.equal(withClass(root, "pk-win-hrow-result")[0].textContent, "Result e249");
+  host.change({ history: [] });
+  assert.equal(hrows(root).length, 0);
+  assert.ok(root.textContent.includes("Nothing has been done yet."));
+  win.dispose();
+});
+
+test("History: markup in a result is text; a who with no name shows only the word", () => {
+  const host = makeHost();
+  const evil = "<img src=x onerror=alert(1)>";
+  host.change({ history: [entry("a", 5, { result: evil, who: { kind: "model", id: "gone" } }), entry("b", 4, { who: { kind: "theme", id: "t" } })] });
+  const { root, win } = openHistory(host);
+  assert.equal(root.find("img").length, 0);
+  assert.deepEqual(withClass(root, "pk-win-hrow-result")[0].textContent, evil);
+  assert.deepEqual(withClass(root, "pk-win-hrow-who").map((n) => n.textContent), ["A model", "A theme"]);
+  win.dispose();
+});
+
+test("History: when the row that had focus goes, focus lands on the next row's button, else the one before, else the list", async () => {
+  const proto = Object.getPrototypeOf(makeRoot());
+  const realFocus = proto.focus;
+  let focused = [];
+  proto.focus = function () { focused.push(this); };
+  try {
+    const host = permHost({ ok: true });
+    host.change({ history: [entry("a", 3), entry("b", 2), entry("c", 1)] });
+    const { root, win } = openHistory(host);
+    hrows(root)[1].find("button")[0].fire("click"); // Forget on b
+    await settle();
+    document.activeElement = hrows(root)[1].find("button")[0];
+    host.change({ history: host.snapshot().history.filter((h) => h.id !== "b") });
+    await settle();
+    const lastRow = (n) => hrows(root)[n].find("button")[0];
+    assert.equal(focused.at(-1), lastRow(1), "the next row (c)");
+    // Now c, the last one, goes: the row before.
+    document.activeElement = lastRow(1);
+    host.change({ history: host.snapshot().history.filter((h) => h.id !== "c") });
+    assert.equal(focused.at(-1), lastRow(0), "the one before (a)");
+    // The only row goes: the list.
+    document.activeElement = lastRow(0);
+    host.change({ history: [] });
+    assert.equal(focused.at(-1), root.find("div").find((d) => d.classList.contains("pk-win-history")));
+    win.dispose();
+  } finally {
+    proto.focus = realFocus;
+    delete document.activeElement;
+  }
 });
 
 const srcDir = fileURLToPath(new URL("../src/shell/", import.meta.url));

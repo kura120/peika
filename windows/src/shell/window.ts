@@ -9,6 +9,7 @@ import { el } from "./closed";
 import { Disposer } from "./dispose";
 import { modelsPage } from "./page-models";
 import { driversPage } from "./page-drivers";
+import { historyPage } from "./page-history";
 import { permissionsPage } from "./page-permissions";
 import { WINDOW_TEXT } from "./window-text";
 
@@ -27,7 +28,7 @@ export interface WindowPage {
 }
 
 /** The pages, in order. A page adds one line here and its own file. */
-export const PAGES: readonly WindowPage[] = [modelsPage, permissionsPage, driversPage];
+export const PAGES: readonly WindowPage[] = [modelsPage, permissionsPage, driversPage, historyPage];
 
 export interface WindowOptions {
   /** The page to show first. */
