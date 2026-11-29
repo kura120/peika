@@ -1136,6 +1136,7 @@ pub fn run() {
         .manage(shortcuts::Registry::default())
         .manage(recap::load())
         .manage(kernel::session_host::Sessions::default())
+        .manage(kernel::requests_host::Requests::default())
         .invoke_handler(tauri::generate_handler![
             boot,
             save_settings,
@@ -1247,6 +1248,7 @@ pub fn run() {
             voice::mcp::capability_publish,
             voice::mcp::capability_result,
             kernel::session_host::kernel_sessions,
+            kernel::requests_host::kernel_requests,
             voice::cloud::voice_cloud,
             voice::voice_open_folder,
             voice::voice_engine_status,

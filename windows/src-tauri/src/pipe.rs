@@ -44,6 +44,7 @@ use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 use tokio::sync::{mpsc, watch};
 
 use crate::island::WINDOW_LABEL;
+use crate::kernel::requests_host::Entry;
 use crate::lock::MutexExt;
 use crate::log;
 use crate::session_window;
@@ -83,7 +84,7 @@ impl Pending {
     fn wait_for(&self, id: String) -> (Waiting<'_>, mpsc::Receiver<Reply>) {
         let (tx, rx) = mpsc::channel(4);
         self.0.locked().insert(id.clone(), tx);
-        (Waiting { pending: self, id }, rx)
+        (Waiting { pending: self, id, entry: None }, rx)
     }
 
     /// Releases every request that waits, without a decision: told so, and its
@@ -105,6 +106,17 @@ impl Pending {
 struct Waiting<'a> {
     pending: &'a Pending,
     id: String,
+    /// Its entry in the kernel's queue, which leaves with it: after `drop`, so
+    /// with the map's lock free.
+    #[allow(dead_code)] // It is only held.
+    entry: Option<Entry>,
+}
+
+impl Waiting<'_> {
+    fn holding(mut self, entry: Option<Entry>) -> Self {
+        self.entry = entry;
+        self
+    }
 }
 
 impl Drop for Waiting<'_> {
@@ -677,13 +689,15 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
     }
 
     let id = format!("{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
+    // A mirror: the request goes on as it is, with an entry or without.
+    let entry = crate::kernel::requests_host::arrive(&app, &id, &payload);
     let show = || {
         crate::recap::note_request(&app, &id, &payload);
         payload["request_id"] = json!(id);
         log::line(format!("hook PermissionRequest id={id}"));
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
     };
-    ask(app.state::<Pending>().inner(), &door().stopping, pipe, &id, show, |line| log::line(line)).await;
+    ask(app.state::<Pending>().inner(), &door().stopping, pipe, &id, entry, show, |line| log::line(line)).await;
 }
 
 /// Shows a request, waits for what is said about it, and says it to the relay.
@@ -692,10 +706,12 @@ async fn ask(
     stopping: &Stopping,
     pipe: &mut impl Relay,
     id: &str,
+    entry: Option<Entry>,
     show: impl FnOnce(),
     note: impl Fn(&str),
 ) {
     let (waiting, mut rx) = pending.wait_for(id.to_string());
+    let waiting = waiting.holding(entry);
     // The stop sets this, then takes every entry. Either it took ours, or we
     // see it here: no request is left to wait.
     if stopping.is_set() {
@@ -802,6 +818,7 @@ fn send_with(pending: &Pending, request_id: &str, reply: Reply, keep: bool, note
 /// The island has the request, on the card or queued; the long wait may begin.
 /// Each request waits on its own task, with its own timeout.
 pub fn acknowledge(app: &AppHandle, request_id: &str) {
+    crate::kernel::requests_host::acked(app, request_id);
     send(app, request_id, Reply::Ack, true);
 }
 
@@ -1028,7 +1045,7 @@ mod tests {
         let (mut near, mut far) = tokio::io::duplex(64);
         let said = block_on(async {
             let (show, note) = (|| panic!("shown"), |line: &str| panic!("{line}"));
-            ask(&pending, &stopping, &mut near, "1-13", show, note).await;
+            ask(&pending, &stopping, &mut near, "1-13", None, show, note).await;
             drop(near);
             let mut said = Vec::new();
             far.read_to_end(&mut said).await.unwrap();
@@ -1052,6 +1069,388 @@ mod tests {
         assert_eq!(none_live(&count, Duration::from_secs(5)), 0);
         assert!(started.elapsed() < Duration::from_secs(4));
         ends.join().unwrap();
+    }
+
+    // ── The mirror in the kernel ─────────────────────────────────────────────
+
+    #[allow(clippy::unwrap_used, clippy::expect_used)]
+    mod mirror {
+        use tokio::io::DuplexStream;
+
+        use super::*;
+        use crate::kernel::requests::Request;
+        use crate::kernel::requests_host::Requests;
+        use crate::kernel::session_feed;
+        use crate::kernel::sessions::{Changed, Millis, State, Table};
+
+        const A_WHILE: Duration = Duration::from_secs(5);
+
+        /// What requests wait in, of the test's own: no app, and nobody is told.
+        #[derive(Default)]
+        struct Desk {
+            pending: Pending,
+            requests: Requests,
+        }
+
+        /// A request under way: its connection, on a task of its own.
+        struct Asked {
+            id: &'static str,
+            far: DuplexStream,
+            task: tokio::task::JoinHandle<()>,
+        }
+
+        fn request(session: &str) -> Value {
+            json!({ "hook_event_name": "PermissionRequest", "session_id": session, "tool_name": "Bash" })
+        }
+
+        impl Desk {
+            fn new() -> Arc<Self> {
+                Arc::default()
+            }
+
+            /// Held, listed and revision.
+            fn counts(&self) -> (usize, usize, u64) {
+                self.requests.look(|queue| (queue.held(), queue.listed().count(), queue.revision()))
+            }
+
+            fn list(&self) -> Vec<String> {
+                self.requests.look(|queue| queue.listed().map(Request::public_id).collect())
+            }
+
+            /// A request arrives and is shown.
+            async fn asks(self: &Arc<Self>, id: &'static str, session: &str) -> Asked {
+                self.asks_with(id, session, |_| ()).await
+            }
+
+            async fn asks_with(self: &Arc<Self>, id: &'static str, session: &str, note: impl Fn(&str) + Send + 'static) -> Asked {
+                let entry = self.requests.arrive(None, id, &request(session));
+                let (mut near, far) = tokio::io::duplex(1024);
+                let (shown, seen) = tokio::sync::oneshot::channel();
+                let desk = self.clone();
+                let task = tokio::spawn(async move {
+                    let show = || assert_eq!(shown.send(()), Ok(()));
+                    ask(&desk.pending, &Stopping::new(), &mut near, id, entry, show, note).await;
+                });
+                seen.await.expect("shown");
+                Asked { id, far, task }
+            }
+
+            /// As `acknowledge` does it.
+            fn acks(&self, asked: &Asked) -> Changed {
+                let changed = self.requests.acked(asked.id);
+                assert!(sent(&self.pending, asked.id, Reply::Ack, true).is_empty());
+                changed
+            }
+
+            fn says(&self, asked: &Asked, reply: Reply) {
+                assert!(sent(&self.pending, asked.id, reply, false).is_empty());
+            }
+        }
+
+        impl Asked {
+            /// What the relay hears until its connection ends.
+            async fn hears(mut self) -> String {
+                let mut said = String::new();
+                let read = tokio::time::timeout(A_WHILE, self.far.read_to_string(&mut said)).await;
+                read.expect("it ends").unwrap();
+                self.task.await.expect("no panic");
+                said
+            }
+        }
+
+        fn decided(decision: &str) -> Reply {
+            Reply::Decision(decision.into())
+        }
+
+        /// With timers, unlike `block_on`.
+        fn run<F: Future>(f: F) -> F::Output {
+            tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(f)
+        }
+
+        #[test]
+        fn an_answer_takes_the_entry_out_before_the_relay_can_read_it() {
+            let question = json!({ "answers": { "Which?": "This" } }).to_string();
+            for decision in ["allow", "deny", "always", question.as_str()] {
+                run(async {
+                    let desk = Desk::new();
+                    let mut asked = desk.asks("3-1", "s").await;
+                    assert_eq!(desk.counts(), (1, 0, 0));
+                    assert_eq!(desk.acks(&asked), Changed::Yes);
+                    assert_eq!(desk.counts(), (1, 1, 1));
+                    desk.says(&asked, decided(decision));
+                    // Nothing else runs between the first byte and this.
+                    let mut first = [0u8; 1];
+                    asked.far.read_exact(&mut first).await.unwrap();
+                    assert_eq!(desk.counts(), (0, 0, 2));
+                    let rest = asked.hears().await;
+                    assert_eq!(format!("{}{rest}", char::from(first[0])), format!("{decision}\n"));
+                    assert!(desk.pending.0.locked().is_empty());
+                });
+            }
+        }
+
+        /// A relay that looks at the queue at the first byte that is written to it.
+        struct Looking {
+            desk: Arc<Desk>,
+            seen: Option<(usize, usize, u64)>,
+        }
+
+        impl Relay for Looking {}
+
+        impl AsyncRead for Looking {
+            fn poll_read(
+                self: std::pin::Pin<&mut Self>,
+                _: &mut std::task::Context<'_>,
+                _: &mut tokio::io::ReadBuf<'_>,
+            ) -> std::task::Poll<std::io::Result<()>> {
+                panic!("it is not read while a request waits");
+            }
+        }
+
+        impl AsyncWrite for Looking {
+            fn poll_write(
+                mut self: std::pin::Pin<&mut Self>,
+                _: &mut std::task::Context<'_>,
+                buf: &[u8],
+            ) -> std::task::Poll<std::io::Result<usize>> {
+                let counts = self.desk.counts();
+                self.seen.get_or_insert(counts);
+                std::task::Poll::Ready(Ok(buf.len()))
+            }
+
+            fn poll_flush(self: std::pin::Pin<&mut Self>, _: &mut std::task::Context<'_>) -> std::task::Poll<std::io::Result<()>> {
+                std::task::Poll::Ready(Ok(()))
+            }
+
+            fn poll_shutdown(self: std::pin::Pin<&mut Self>, _: &mut std::task::Context<'_>) -> std::task::Poll<std::io::Result<()>> {
+                std::task::Poll::Ready(Ok(()))
+            }
+        }
+
+        #[test]
+        fn the_entry_is_gone_when_the_answer_is_written() {
+            let desk = Desk::new();
+            let mut relay = Looking { desk: desk.clone(), seen: None };
+            let entry = desk.requests.arrive(None, "3-2", &request("s"));
+            let show = || {
+                assert_eq!(desk.requests.acked("3-2"), Changed::Yes);
+                assert!(sent(&desk.pending, "3-2", Reply::Ack, true).is_empty());
+                assert!(sent(&desk.pending, "3-2", click(), false).is_empty());
+                assert_eq!(desk.counts(), (1, 1, 1));
+            };
+            run(ask(&desk.pending, &Stopping::new(), &mut relay, "3-2", entry, show, |_| ()));
+            assert_eq!(relay.seen, Some((0, 0, 2)));
+        }
+
+        #[test]
+        fn a_request_declined_before_the_ack_is_never_listed() {
+            run(async {
+                let desk = Desk::new();
+                let asked = desk.asks("3-3", "s").await;
+                desk.says(&asked, Reply::Decline);
+                assert_eq!(asked.hears().await, "");
+                assert_eq!(desk.counts(), (0, 0, 0));
+            });
+        }
+
+        #[test]
+        fn a_request_declined_after_the_ack_leaves() {
+            run(async {
+                let desk = Desk::new();
+                let asked = desk.asks("3-4", "s").await;
+                assert_eq!(desk.acks(&asked), Changed::Yes);
+                assert_eq!(desk.counts(), (1, 1, 1));
+                desk.says(&asked, Reply::Decline);
+                assert_eq!(asked.hears().await, "");
+                assert_eq!(desk.counts(), (0, 0, 2));
+                assert_eq!(desk.requests.acked("3-4"), Changed::No, "a late ack");
+            });
+        }
+
+        #[test]
+        fn a_click_that_beats_the_ack_is_never_listed() {
+            run(async {
+                let desk = Desk::new();
+                let asked = desk.asks("3-5", "s").await;
+                desk.says(&asked, click());
+                assert_eq!(asked.hears().await, "allow\n");
+                assert_eq!(desk.counts(), (0, 0, 0));
+            });
+        }
+
+        #[test]
+        fn a_request_the_island_never_acknowledged_is_never_listed() {
+            run(async {
+                let desk = Desk::new();
+                let started = Instant::now();
+                let asked = desk.asks("3-6", "s").await;
+                assert_eq!(desk.counts(), (1, 0, 0));
+                assert_eq!(asked.hears().await, "");
+                let took = started.elapsed();
+                assert!(took >= ACK_TIMEOUT && took < A_WHILE, "{took:?}");
+                assert_eq!(desk.counts(), (0, 0, 0));
+            });
+        }
+
+        /// The end `ask` comes to when the time is up too: 108 s are not waited for.
+        #[test]
+        fn a_request_that_ends_without_a_decision_leaves() {
+            run(async {
+                let desk = Desk::new();
+                let asked = desk.asks("3-7", "s").await;
+                assert_eq!(desk.acks(&asked), Changed::Yes);
+                desk.pending.0.locked().clear();
+                assert_eq!(asked.hears().await, "");
+                assert_eq!(desk.counts(), (0, 0, 2));
+            });
+        }
+
+        #[test]
+        fn a_relay_that_hung_up_is_not_seen_until_its_request_ends() {
+            run(async {
+                let desk = Desk::new();
+                let Asked { id, far, task } = desk.asks("3-8", "s").await;
+                assert_eq!(desk.requests.acked(id), Changed::Yes);
+                assert!(sent(&desk.pending, id, Reply::Ack, true).is_empty());
+                drop(far);
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                // A fact, not a wish: the pipe is not read while it waits.
+                assert_eq!(desk.counts(), (1, 1, 1));
+                assert!(sent(&desk.pending, id, click(), false).is_empty());
+                tokio::time::timeout(A_WHILE, task).await.expect("it ends").expect("no panic");
+                assert_eq!(desk.counts(), (0, 0, 2));
+            });
+        }
+
+        #[test]
+        fn a_connection_that_panics_while_it_waits_takes_its_entry_along() {
+            run(async {
+                let desk = Desk::new();
+                let mut asked = desk.asks_with("3-9", "s", |_| panic!("at the decision")).await;
+                assert_eq!(desk.acks(&asked), Changed::Yes);
+                assert_eq!(desk.counts(), (1, 1, 1));
+                desk.says(&asked, click());
+                let mut said = Vec::new();
+                let read = tokio::time::timeout(A_WHILE, asked.far.read_to_end(&mut said)).await;
+                assert_eq!(read.expect("closed").unwrap(), 0);
+                assert!(asked.task.await.unwrap_err().is_panic());
+                assert_eq!(desk.counts(), (0, 0, 2));
+                assert!(desk.pending.0.locked().is_empty());
+            });
+        }
+
+        #[test]
+        fn a_connection_whose_task_is_dropped_takes_its_entry_along() {
+            run(async {
+                let desk = Desk::new();
+                let asked = desk.asks("3-10", "s").await;
+                assert_eq!(desk.acks(&asked), Changed::Yes);
+                asked.task.abort();
+                assert!(asked.task.await.unwrap_err().is_cancelled());
+                assert_eq!(desk.counts(), (0, 0, 2));
+                assert!(desk.pending.0.locked().is_empty());
+            });
+        }
+
+        #[test]
+        fn the_stop_takes_every_entry_out() {
+            run(async {
+                let desk = Desk::new();
+                let first = desk.asks("3-11", "s").await;
+                let second = desk.asks("3-12", "t").await;
+                assert_eq!((desk.acks(&first), desk.acks(&second)), (Changed::Yes, Changed::Yes));
+                assert_eq!(desk.counts(), (2, 2, 2));
+                assert_eq!(desk.pending.release_all(), 2);
+                assert_eq!((first.hears().await, second.hears().await), (String::new(), String::new()));
+                assert_eq!(desk.counts(), (0, 0, 4));
+            });
+        }
+
+        #[test]
+        fn a_request_that_comes_once_the_relay_is_stopping_leaves_no_entry() {
+            let (desk, stopping) = (Desk::new(), Stopping::new());
+            stopping.set();
+            let (mut near, _far) = tokio::io::duplex(64);
+            let entry = desk.requests.arrive(None, "3-13", &request("s"));
+            assert_eq!(desk.counts(), (1, 0, 0));
+            run(ask(&desk.pending, &stopping, &mut near, "3-13", entry, || panic!("shown"), |line| panic!("{line}")));
+            assert_eq!(desk.counts(), (0, 0, 0));
+        }
+
+        /// The table as the kernel shows it: the sessions `s` and `t` at work.
+        fn table() -> Table {
+            let mut table = Table::default();
+            for session in ["s", "t"] {
+                let payload = json!({ "hook_event_name": "PreToolUse", "session_id": session, "tool_name": "Bash" });
+                let heard = session_feed::heard(&payload).expect("an event");
+                assert_eq!(table.apply(heard, Millis::new(1)), Changed::Yes);
+            }
+            table
+        }
+
+        /// The states of `s` and `t`, with what waits now.
+        fn states(table: &mut Table, desk: &Desk) -> Vec<State> {
+            let (waiting, at) = desk.requests.look(|queue| (queue.waiting_sessions(), queue.revision()));
+            let _ = table.set_waiting(waiting, at);
+            table.rows().iter().map(|row| row.state()).collect()
+        }
+
+        #[test]
+        fn of_two_that_wait_one_that_leaves_changes_nothing_for_the_other() {
+            run(async {
+                let (desk, mut table) = (Desk::new(), table());
+                let first = desk.asks("3-14", "s").await;
+                let second = desk.asks("3-15", "s").await;
+                assert_eq!(desk.acks(&second), Changed::Yes);
+                assert_eq!(desk.acks(&first), Changed::Yes);
+                assert_eq!(desk.list(), ["r-1", "r-2"]);
+                assert_eq!(states(&mut table, &desk), [State::NeedsYou, State::Working]);
+                desk.says(&first, click());
+                assert_eq!(first.hears().await, "allow\n");
+                assert_eq!(desk.list(), ["r-2"]);
+                assert_eq!(states(&mut table, &desk), [State::NeedsYou, State::Working]);
+                desk.says(&second, decided("deny"));
+                assert_eq!(second.hears().await, "deny\n");
+                assert_eq!(desk.counts(), (0, 0, 4));
+                assert_eq!(states(&mut table, &desk), [State::Working, State::Working]);
+            });
+        }
+
+        #[test]
+        fn a_request_flips_its_own_session_only() {
+            run(async {
+                let (desk, mut table) = (Desk::new(), table());
+                let first = desk.asks("3-16", "s").await;
+                let second = desk.asks("3-17", "t").await;
+                assert_eq!(states(&mut table, &desk), [State::Working, State::Working]);
+                assert_eq!(desk.acks(&second), Changed::Yes);
+                assert_eq!(states(&mut table, &desk), [State::Working, State::NeedsYou]);
+                assert_eq!(desk.acks(&first), Changed::Yes);
+                assert_eq!(states(&mut table, &desk), [State::NeedsYou, State::NeedsYou]);
+                desk.says(&second, click());
+                assert_eq!(second.hears().await, "allow\n");
+                assert_eq!(states(&mut table, &desk), [State::NeedsYou, State::Working]);
+                desk.says(&first, click());
+                assert_eq!(first.hears().await, "allow\n");
+                assert_eq!(states(&mut table, &desk), [State::Working, State::Working]);
+            });
+        }
+
+        #[test]
+        fn a_request_the_full_queue_does_not_hold_is_answered_all_the_same() {
+            run(async {
+                let desk = Desk::new();
+                let held: Vec<_> =
+                    (0..16).filter_map(|n| desk.requests.arrive(None, &format!("4-{n}"), &request("s"))).collect();
+                assert_eq!(held.len(), 16);
+                let asked = desk.asks("3-18", "s").await;
+                assert_eq!(desk.counts(), (16, 0, 0));
+                assert_eq!(desk.acks(&asked), Changed::No);
+                desk.says(&asked, click());
+                assert_eq!(asked.hears().await, "allow\n");
+                assert_eq!(desk.counts(), (16, 0, 0));
+            });
+        }
     }
 
     // ── The pipe's rule ──────────────────────────────────────────────────────
@@ -1320,7 +1719,7 @@ mod pipe_tests {
                             shown.fetch_add(1, Ordering::SeqCst);
                         };
                         let note = |line: &str| lines.locked().push(line.to_string());
-                        ask(&pending, &door.stopping, accepted.pipe(), &id, show, note).await;
+                        ask(&pending, &door.stopping, accepted.pipe(), &id, None, show, note).await;
                     });
                 };
                 door.accept(accepted).await
@@ -1490,5 +1889,123 @@ mod pipe_tests {
         assert!(served(&mut connected(&trial.door.name)));
         drop(accepted);
         parts.close();
+    }
+
+    // ── The mirror in the kernel ─────────────────────────────────────────────
+
+    #[allow(clippy::unwrap_used, clippy::expect_used)]
+    mod mirror {
+        use super::*;
+        use crate::kernel::requests_host::Requests;
+
+        /// A listener whose connections `ask`, with entries in a queue of its own.
+        /// It panics in its loop on its first connections while there are `panics`.
+        struct Asking {
+            door: Door,
+            pending: Pending,
+            requests: Requests,
+            panics: AtomicUsize,
+            ids: Mutex<Vec<String>>,
+        }
+
+        impl Asking {
+            fn new() -> Arc<Self> {
+                Arc::new(Self {
+                    door: Door::new(unique()),
+                    pending: Pending::default(),
+                    requests: Requests::default(),
+                    panics: AtomicUsize::new(0),
+                    ids: Mutex::default(),
+                })
+            }
+
+            fn accepted(self: &Arc<Self>, mut accepted: Accepted) {
+                let left = self.panics.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+                assert!(left.is_err(), "in the accept loop");
+                let desk = self.clone();
+                connection(async move {
+                    let Some(payload) = take_line(&desk.door.stopping, accepted.pipe()).await else { return };
+                    let id = format!("5-{}", COUNTER.fetch_add(1, Ordering::Relaxed));
+                    let entry = desk.requests.arrive(None, &id, &payload);
+                    let show = || {
+                        let _ = desk.requests.acked(&id);
+                        send_with(&desk.pending, &id, Reply::Ack, true, |line| panic!("{line}"));
+                        desk.ids.locked().push(id.clone());
+                    };
+                    ask(&desk.pending, &desk.door.stopping, accepted.pipe(), &id, entry, show, |_| ()).await;
+                });
+            }
+
+            /// Held and listed.
+            fn counts(&self) -> (usize, usize) {
+                self.requests.look(|queue| (queue.held(), queue.listed().count()))
+            }
+
+            /// A hook that asks, and is shown.
+            fn hook(&self) -> File {
+                let before = self.ids.locked().len();
+                let mut client = connected(&self.door.name);
+                client.write_all(b"{\"session_id\":\"s\",\"tool_name\":\"Bash\"}\n").unwrap();
+                until(|| self.ids.locked().len() == before + 1);
+                client
+            }
+        }
+
+        #[test]
+        fn the_stop_leaves_no_entry() {
+            let desk = Asking::new();
+            let accepts = {
+                let desk = desk.clone();
+                tauri::async_runtime::spawn(async move { desk.door.accept(|accepted| desk.accepted(accepted)).await })
+            };
+            let mut waiting = [desk.hook(), desk.hook()];
+            assert_eq!(desk.counts(), (2, 2));
+
+            desk.door.stop_taking();
+            assert_eq!(block_on(accepts).unwrap(), How::Returned);
+            assert_eq!(desk.counts(), (2, 2), "they wait until they are released");
+            assert_eq!(desk.pending.release_all(), 2);
+            assert_eq!(none_live(&desk.door.live, 5 * SOON), 0);
+            assert_eq!(desk.counts(), (0, 0));
+            for client in &mut waiting {
+                closes(client);
+            }
+        }
+
+        #[test]
+        fn an_entry_stays_while_the_listener_is_down_and_leaves_with_its_answer() {
+            let desk = Asking::new();
+            let part = Part {
+                name: supervisor::RELAY,
+                start: |desk: &Arc<Asking>, run| {
+                    let desk = desk.clone();
+                    run.task(async move { desk.door.accept(|accepted| desk.accepted(accepted)).await });
+                    Ok(())
+                },
+                release: |desk: &Arc<Asking>, down| desk.door.release(down),
+                failed: |_, _| {},
+            };
+            let waits = [Duration::from_millis(20), Duration::from_secs(5), Duration::from_secs(30)];
+            let parts = Supervised::new(desk.clone(), vec![part], Schedule { waits, quiet: 600 * SOON }, |_| {});
+            parts.want(supervisor::RELAY, true);
+
+            let mut waiting = desk.hook();
+            assert_eq!(desk.counts(), (1, 1));
+            desk.panics.store(2, Ordering::SeqCst);
+            assert!(closes(&mut connected(&desk.door.name)) < SOON);
+            assert!(closes(&mut connected(&desk.door.name)) < SOON);
+            // Down for 5 s: its own instance is all there is.
+            until(|| refused(&desk.door.name) == Some(BUSY));
+            assert_eq!(parts.state(supervisor::RELAY), State::Stopped);
+            assert_eq!(desk.counts(), (1, 1));
+
+            let id = desk.ids.locked()[0].clone();
+            send_with(&desk.pending, &id, Reply::Decision("allow".into()), false, |line| panic!("{line}"));
+            let mut said = [0u8; 6];
+            waiting.read_exact(&mut said).unwrap();
+            assert_eq!(&said, b"allow\n");
+            assert_eq!(desk.counts(), (0, 0));
+            parts.close();
+        }
     }
 }
