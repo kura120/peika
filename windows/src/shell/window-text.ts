@@ -7,6 +7,7 @@ export const WINDOW_TEXT = {
   groups: {
     ai: "AI models",
     addons: "Add-ons",
+    activity: "Activity",
   },
   models: {
     label: "Models",
@@ -38,6 +39,16 @@ export const WINDOW_TEXT = {
     needs: "What it needs",
     adds: "What it adds",
     nothing: "Nothing.",
+    waiting: "Waiting for your click in Peika's window.",
+    failed: "Peika could not do that.",
+  },
+  history: {
+    label: "History",
+    none: "Nothing has been done yet.",
+    list: "What has been done",
+    who: { model: "A model", driver: "A driver", theme: "A theme" },
+    undo: "Undo",
+    forget: "Forget",
     waiting: "Waiting for your click in Peika's window.",
     failed: "Peika could not do that.",
   },

@@ -27,6 +27,7 @@ interface PreviewHost extends ThemeHost {
   setPermission(row: PermissionRow): void;
   setDriver(id: string, patch: Partial<DriverRow>): void;
   addHistory(entry: HistoryEntry): void;
+  removeHistory(id: string): void;
   failNextAsk(reason: string): void;
 }
 
@@ -54,11 +55,11 @@ function createPreviewHost(): PreviewHost {
         failure = null;
         return { ok: false, reason };
       }
-      if (ask.type === "set-permission" || ask.type === "set-driver") {
+      if (ask.type === "set-permission" || ask.type === "set-driver" || ask.type === "undo" || ask.type === "forget") {
         // `?ask=pending` never answers and `?ask=failed` refuses, so those states can be looked at.
         if (params.get("ask") === "pending") return new Promise<AskResult>(() => {});
         if (params.get("ask") === "failed") return { ok: false, reason: "Peika could not do that." };
-        return { ok: true, waitingForClick: true };
+        return ask.type === "undo" || ask.type === "forget" ? { ok: true } : { ok: true, waitingForClick: true };
       }
       return { ok: true };
     },
@@ -69,6 +70,7 @@ function createPreviewHost(): PreviewHost {
     },
     setDriver: (id, patch) => change({ drivers: state.drivers.map((d) => (d.id === id ? { ...d, ...patch } : d)) }),
     addHistory: (entry) => change({ history: [...state.history, entry] }),
+    removeHistory: (id) => change({ history: state.history.filter((h) => h.id !== id) }),
     failNextAsk(reason) {
       failure = reason;
     },
@@ -92,6 +94,11 @@ function panel(theme: "light" | "dark"): HTMLElement {
       needs: Array.from({ length: 24 }, (_, i) => `Needs thing number ${i + 1}, said in a fairly long sentence so that it wraps.`),
       adds: Array.from({ length: 3 }, (_, i) => `Adds an unbrokenWordThatIsVeryLongAndHasNoSpacesAtAll${i + 1}Indeed.`),
     });
+  }
+  if (params.get("empty") === "1") host.removeHistory("h-1"), host.removeHistory("h-2");
+  if (params.get("long") === "1") {
+    host.addHistory({ id: "h-long", at: 1_700_000_120_000, who: { kind: "theme", id: "t" }, what: "internal-ability-name", result: "Changed the look of the island and then did a great many other things that make this sentence far too long for one line, so it has to wrap.", undoable: true });
+    host.addHistory({ id: "h-long2", at: 1_700_000_180_000, who: { kind: "model", id: "m-chat" }, what: "x", result: "Averyveryverylongwordwithnospacesatalltomakesurethatitwrapsinsidetherowandnevermakesapagescroll", undoable: false });
   }
   const node = document.createElement("section");
   node.className = "panel pk-text";
@@ -125,6 +132,18 @@ function panel(theme: "light" | "dark"): HTMLElement {
         if (off) host.setDriver(off.id, { on: true, state: "running" });
       },
     }),
+    button("Add a history entry", {
+      onClick: () => {
+        added += 1;
+        host.addHistory({ id: `h-new-${added}`, at: Date.now(), who: { kind: "driver", id: "d-notes" }, what: "show", result: `Did thing ${added}`, undoable: added % 2 === 1 });
+      },
+    }),
+    button("Forget the oldest entry", {
+      onClick: () => {
+        const oldest = host.snapshot().history[0];
+        if (oldest) host.removeHistory(oldest.id);
+      },
+    }),
     button("Fail the next ask", { onClick: () => host.failNextAsk("Peika could not do that.") }),
   );
 
@@ -136,7 +155,7 @@ function panel(theme: "light" | "dark"): HTMLElement {
   // `?click=Never` presses that level on the first row that has it, to show what follows a click.
   const click = params.get("click");
   if (click === "switch") frame.querySelector<HTMLElement>(".pk-switch")?.click();
-  else if (click) [...frame.querySelectorAll<HTMLElement>(".pk-win-seg-btn")].find((b) => b.textContent === click)?.click();
+  else if (click) [...frame.querySelectorAll<HTMLElement>(".pk-win-seg-btn, .pk-btn")].find((b) => b.textContent === click)?.click();
 
   const note = document.createElement("p");
   note.className = "note";

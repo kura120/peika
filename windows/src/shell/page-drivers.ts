@@ -76,8 +76,8 @@ function mount(parent: HTMLElement, host: ThemeHost, own: Disposer): PageView {
     const body = el("div", "pk-win-drv-body");
     body.append(sentences(T.needs, driver.needs), sentences(T.adds, driver.adds));
     node.append(head, body);
-    if (state?.kind === "waiting") node.append(el("p", "pk-win-perm-note", T.waiting));
-    else if (state?.kind === "failed") node.append(el("p", "pk-win-perm-note pk-win-perm-error", state.reason));
+    if (state?.kind === "waiting") node.append(el("p", "pk-win-drv-note", T.waiting));
+    else if (state?.kind === "failed") node.append(el("p", "pk-win-drv-note pk-win-perm-error", state.reason));
     return node;
   }
 
