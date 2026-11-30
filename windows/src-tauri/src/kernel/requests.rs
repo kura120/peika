@@ -8,6 +8,7 @@
 // It mirrors what pipe.rs and the island decide, and decides nothing. Nothing
 // of content is kept: no tool name, command, path, question or tool input.
 
+use super::request_face::is_public_id;
 use super::sessions::{Changed, Key, MAX_WAITING};
 
 /// Held, listed or not. So the sessions that wait always fit in the table's list.
@@ -19,7 +20,7 @@ const EDITS: [&str; 7] = ["Edit", "MultiEdit", "Write", "NotebookEdit", "apply_p
 const QUESTION: &str = "AskUserQuestion";
 
 /// The relay's id of a request, as pipe.rs made it. A theme is never told it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RequestId(String);
 
 impl RequestId {
@@ -28,6 +29,11 @@ impl RequestId {
         let allowed = |c: u8| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'-' | b'_');
         let short = !id.is_empty() && id.len() <= MAX_ID;
         (short && id.bytes().all(allowed)).then(|| RequestId(id.to_string()))
+    }
+
+    /// For pipe.rs only: nothing else is told it.
+    pub(super) fn as_str(&self) -> &str {
+        &self.0
     }
 }
 
@@ -94,9 +100,13 @@ pub struct Request {
 }
 
 impl Request {
-    /// `r-<n>`. No command that answers takes it.
+    /// `r-<n>`. Only the request window answers with it.
     pub fn public_id(&self) -> String {
         format!("r-{}", self.public)
+    }
+
+    pub(super) fn relay_id(&self) -> &RequestId {
+        &self.id
     }
 
     pub fn key(&self) -> &Key {
@@ -128,6 +138,12 @@ impl Queue {
     /// Those the island has taken, the oldest arrival first.
     pub fn listed(&self) -> impl Iterator<Item = &Request> {
         self.held.iter().filter(|request| request.is_listed())
+    }
+
+    /// The listed request of that public id, which is written one way.
+    pub fn find_public(&self, public: &str) -> Option<&Request> {
+        let n: u64 = public.strip_prefix("r-").filter(|_| is_public_id(public))?.parse().ok()?;
+        self.listed().find(|request| request.public == n)
     }
 
     /// The sessions of the list, each once, in its order.
@@ -383,6 +399,25 @@ mod tests {
         assert_eq!(waiting(&queue), ["claude-code:t"]);
         assert_eq!(leave(&mut queue, 3), YES);
         assert!(waiting(&queue).is_empty());
+    }
+
+    #[test]
+    fn a_listed_request_is_found_by_its_public_id() {
+        let found = |queue: &Queue, public: &str| queue.find_public(public).map(|request| request.relay_id().clone());
+        let mut queue = Queue::default();
+        for n in 1..=12 {
+            assert_eq!(arrive(&mut queue, n, "s"), NO);
+            assert_eq!(found(&queue, &format!("r-{n}")), None, "not listed yet");
+            assert_eq!(ack(&mut queue, n), YES);
+            assert_eq!(found(&queue, &format!("r-{n}")), id(n));
+        }
+        assert_eq!(found(&queue, "r-12").as_ref().map(RequestId::as_str), Some("1-12"));
+        for bad in ["", "r-", "r-0", "r-01", "r-012", "r-1 ", "R-1", "r-+1", "1", "1-12", "r-1-12", "r-13", "r-99999999999999999999"] {
+            assert_eq!(found(&queue, bad), None, "{bad}");
+        }
+        assert_eq!(leave(&mut queue, 1), YES);
+        assert_eq!(found(&queue, "r-1"), None, "it left");
+        assert_eq!(found(&queue, "r-2"), id(2));
     }
 
     #[test]

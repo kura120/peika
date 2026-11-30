@@ -9,6 +9,7 @@
 // - requests_host.rs: the queue in the app, its event and the command that reads it.
 // - request_face.rs: what the request window draws and may answer, its rules only.
 // - request_state.rs: the request window's life and place, its rules only.
+// - request_feed.rs: what is kept of a request for the window to draw and answer, its rules only.
 // - request_window.rs: the request window in the app, and its five commands.
 // - request_demo.rs: made-up requests to look at the window with, in debug builds only.
 
@@ -20,6 +21,7 @@ pub mod caller;
 #[cfg(debug_assertions)]
 pub mod request_demo;
 pub mod request_face;
+pub mod request_feed;
 pub mod request_state;
 pub mod request_window;
 pub mod requests;
