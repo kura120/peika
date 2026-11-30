@@ -203,7 +203,7 @@ function buildPanel(theme: Theme, scale: number): PanelHandle {
     fillSwatches();
     const style = getComputedStyle(panel);
     const engrave = style.getPropertyValue("--look-engrave").trim();
-    setEngraving(panel, cache.url(mode(), engrave, scale));
+    cache.url(mode(), engrave, scale, (css) => setEngraving(panel, css)).catch(() => {});
     const text = style.getPropertyValue("--look-text").trim();
     const worst = [1, 2].map((n) => textOverEngraving(text, engrave, style.getPropertyValue(`--look-surface-${n}`).trim(), 60));
     const low = Math.min(...worst.map((w) => w.ratio));
@@ -271,16 +271,18 @@ own.listen(dark, "change", () => { for (const h of handles) h.refresh(); });
 // ------------------------------------------------------- the measurements
 
 function measure(): HTMLElement {
-  const lines: string[] = [`machine: ${navigator.hardwareConcurrency} threads, ${navigator.userAgent}`];
-  for (const [mode, colour] of [["light", "#3C5CD2"], ["dark", "#B2C6FF"]] as const) {
-    for (const [s, steps] of [[1, 720], [2, 720]] as const) {
-      const r = renderEngraving(colour, s, undefined, steps);
-      const side = 960 * s;
-      lines.push(`${mode} x${s} ${steps} steps: draw ${r.drawMs.toFixed(1)} ms, encode ${r.encodeMs.toFixed(1)} ms, url ${r.url.length} chars, decoded ${((side * side * 4) / 1e6).toFixed(1)} MB`);
-    }
-  }
   const out = div("pv-measure");
-  out.append(...lines.flatMap((l) => [l, document.createElement("br")]));
+  out.append(`machine: ${navigator.hardwareConcurrency} threads, ${navigator.userAgent}; device pixel ratio ${window.devicePixelRatio}`, document.createElement("br"));
+  const run = async (): Promise<void> => {
+    for (const [mode, colour] of [["light", "#3C5CD2"], ["dark", "#B2C6FF"]] as const) {
+      for (const s of [1, 2] as const) {
+        const r = await renderEngraving(colour, s);
+        const side = 960 * s;
+        out.append(`${mode} x${s}: draw ${r.drawMs.toFixed(1)} ms, encode ${r.encodeMs.toFixed(1)} ms, blob ${(r.blob.size / 1e6).toFixed(2)} MB, decoded ${((side * side * 4) / 1e6).toFixed(1)} MB`, document.createElement("br"));
+      }
+    }
+  };
+  void run();
   return out;
 }
 

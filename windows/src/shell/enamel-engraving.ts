@@ -138,20 +138,20 @@ export function drawEngraving(ctx: EngravingContext, scale: number, colour: stri
 }
 
 /**
- * The scale the bitmap is drawn at. Measured: at 2 the url is 1.84 to 1.93
- * million characters, over the budget of 1.5 million, and fewer steps do not
- * shrink it (the size is the pixels, not the segments). So it is 1 on every
- * screen; the lines are faint and soft, and a dense screen scales them up.
+ * The scale the bitmap is drawn at: 2 on dense screens (above a ratio of
+ * 1.25), else 1, so the lines are crisp where pixels are small. The image
+ * reaches the page as an object URL, so its size no longer counts against a
+ * budget of characters, as the data URL did at scale 2.
  */
-export function engravingScale(_devicePixelRatio: number): 1 | 2 {
-  return 1;
+export function engravingScale(devicePixelRatio: number): 1 | 2 {
+  return devicePixelRatio > 1.25 ? 2 : 1;
 }
 
 export interface EngravingCanvas {
   width: number;
   height: number;
   getContext(kind: "2d"): EngravingContext | null;
-  toDataURL(type: string): string;
+  toBlob(done: (blob: Blob | null) => void, type: string): void;
 }
 
 export type CanvasMaker = () => EngravingCanvas;
@@ -159,53 +159,107 @@ export type CanvasMaker = () => EngravingCanvas;
 const makeCanvas: CanvasMaker = () => document.createElement("canvas");
 
 export interface Rendered {
-  url: string;
+  blob: Blob;
   drawMs: number;
   encodeMs: number;
 }
 
 const now = (): number => performance.now();
 
-/** Draws one bitmap and encodes it. The canvas is emptied and dropped before this returns. */
-export function renderEngraving(colour: string, scale: number, make: CanvasMaker = makeCanvas, steps: number = SPEC.steps): Rendered {
-  const canvas = make();
-  const side = SPEC.size * scale;
-  canvas.width = side;
-  canvas.height = side;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("the engraving needs a 2d canvas");
-  const t0 = now();
-  drawEngraving(ctx, scale, colour, steps);
-  const t1 = now();
-  const png = canvas.toDataURL("image/png");
-  const t2 = now();
-  canvas.width = 0;
-  canvas.height = 0;
-  return { url: `url(${png})`, drawMs: t1 - t0, encodeMs: t2 - t1 };
+/** Draws one bitmap and encodes it as a PNG blob. The canvas is emptied and dropped as soon as the encoder has it. */
+export function renderEngraving(colour: string, scale: number, make: CanvasMaker = makeCanvas, steps: number = SPEC.steps): Promise<Rendered> {
+  return new Promise<Rendered>((resolve, reject) => {
+    const canvas = make();
+    const side = SPEC.size * scale;
+    canvas.width = side;
+    canvas.height = side;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      reject(new Error("the engraving needs a 2d canvas"));
+      return;
+    }
+    const t0 = now();
+    drawEngraving(ctx, scale, colour, steps);
+    const t1 = now();
+    canvas.toBlob((blob) => {
+      const t2 = now();
+      if (blob) resolve({ blob, drawMs: t1 - t0, encodeMs: t2 - t1 });
+      else reject(new Error("the engraving could not be encoded"));
+    }, "image/png");
+    canvas.width = 0;
+    canvas.height = 0;
+  });
+}
+
+/** The two calls of `URL` the cache needs, so a test can count them. */
+export interface UrlPort {
+  createObjectURL(blob: Blob): string;
+  revokeObjectURL(url: string): void;
 }
 
 export interface EngravingCache {
-  /** The css value for this mode, drawn once; a change of mode or scale drops the old image. */
-  url(mode: string, colour: string, scale: number): string;
+  /**
+   * The css value for this mode, drawn once. `apply` is called with it
+   * before the previous image's URL is revoked. A change of mode or scale
+   * drops the old image; a result that arrives after yet another change is
+   * revoked and never applied (the promise gives the newest one instead).
+   */
+  url(mode: string, colour: string, scale: number, apply?: (css: string) => void): Promise<string>;
   /** How many images are held: 0 or 1. */
   size(): number;
+  /** Revokes the held image and forgets any drawing still to come. */
   clear(): void;
 }
 
-export function createEngravingCache(make: CanvasMaker = makeCanvas): EngravingCache {
-  let held: { key: string; url: string } | undefined;
+interface Wanted {
+  key: string;
+  appliers: ((css: string) => void)[];
+  promise: Promise<string>;
+}
+
+export function createEngravingCache(make: CanvasMaker = makeCanvas, port: UrlPort = URL): EngravingCache {
+  let held: { key: string; objectUrl: string; css: string } | undefined;
+  let want: Wanted | undefined;
   return {
-    url(mode, colour, scale) {
+    url(mode, colour, scale, apply) {
       const key = `${mode}|${colour}|${scale}`;
-      if (held?.key === key) return held.url;
-      held = undefined;
-      const rendered = renderEngraving(colour, scale, make);
-      held = { key, url: rendered.url };
-      return rendered.url;
+      if (held?.key === key) {
+        apply?.(held.css);
+        return Promise.resolve(held.css);
+      }
+      if (want?.key === key) {
+        if (apply) want.appliers.push(apply);
+        return want.promise;
+      }
+      const entry: Wanted = { key, appliers: apply ? [apply] : [], promise: Promise.resolve("") };
+      want = entry;
+      entry.promise = renderEngraving(colour, scale, make).then(
+        ({ blob }) => {
+          const objectUrl = port.createObjectURL(blob);
+          if (want !== entry) {
+            port.revokeObjectURL(objectUrl);
+            return want ? want.promise : (held?.css ?? "");
+          }
+          const css = `url("${objectUrl}")`;
+          const previous = held;
+          held = { key, objectUrl, css };
+          want = undefined;
+          for (const run of entry.appliers) run(css);
+          if (previous) port.revokeObjectURL(previous.objectUrl);
+          return css;
+        },
+        (error: unknown) => {
+          if (want === entry) want = undefined;
+          throw error;
+        },
+      );
+      return entry.promise;
     },
     size: () => (held ? 1 : 0),
     clear() {
+      if (held) port.revokeObjectURL(held.objectUrl);
       held = undefined;
+      want = undefined;
     },
   };
 }
@@ -213,8 +267,8 @@ export function createEngravingCache(make: CanvasMaker = makeCanvas): EngravingC
 const shared = createEngravingCache();
 
 /** The shared one-entry cache of the app. */
-export function engravingUrl(mode: string, colour: string, scale: number): string {
-  return shared.url(mode, colour, scale);
+export function engravingUrl(mode: string, colour: string, scale: number, apply?: (css: string) => void): Promise<string> {
+  return shared.url(mode, colour, scale, apply);
 }
 
 /** Sets the image once on the root; every plate below inherits it. */

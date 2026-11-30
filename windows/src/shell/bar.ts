@@ -1,0 +1,554 @@
+// The bar: the new island's two sizes in the Enamel look. At rest it is a tiny
+// tab holding the dot; opened, a plate with who is here, what is running, the
+// lights in use, the ask field and "more", and one panel at a time under its
+// item. Everything is read from the snapshot and asked through `host.ask`; the
+// bar never answers an agent, never presses Allow and sends no ask by itself
+// except the geometry it owes Peika: its press areas and where its dot is.
+//
+// One Disposer owns every listener, observer and subscription. Nothing here
+// runs on a timer or a frame: motion is CSS only (bar.css).
+
+import type { LightId, Point, Rect, Snapshot, ThemeHost } from "../contract/index";
+import {
+  dotPlaces,
+  escStep,
+  feedWords,
+  fitBar,
+  isElsewhere,
+  moveFocus,
+  needsYou,
+  placePanel,
+  pressAreas,
+  PRIORITY,
+  roomBelow,
+  rosetteFor,
+  sameAreas,
+  sameDots,
+  visibleParts,
+  type Fit,
+  type FitItem,
+  type Visible,
+} from "./bar-model";
+import { h, labelNode, newMemory, type DroppedRow, type PanelContext, type PanelPart } from "./bar-dom";
+import { moreIcon } from "./bar-icons";
+import { buildFrame, type Frame } from "./bar-panels";
+import { Disposer } from "./dispose";
+import { createEngravingCache, engravingScale, placeEngraving, setEngraving, type EngravingCache } from "./enamel-engraving";
+import { key as keyCap, lamp, light as lightBlock, plate } from "./enamel-parts";
+import { rosette } from "./enamel-rosette";
+import { dirOf, fill, localeOf } from "./locale";
+import { shellWords } from "./words";
+
+export interface BarOptions {
+  /** A language tag; English without one. */
+  locale?: string;
+  /** The dot was pressed while the bar was open: Home is asked for, nothing else happens. */
+  onHome: () => void;
+  /** The clock, for the panels of the second issue; unused by the four of this one. */
+  now?: () => number;
+  /** For a development page: the reading direction when it is not the language's. */
+  dir?: "ltr" | "rtl";
+  /** The engraving image holder. Without one the bar makes its own; null draws no engraving. The bar clears it at dispose. */
+  engraving?: EngravingCache | null;
+}
+
+export interface BarHandle {
+  dispose(): void;
+}
+
+type Size = "rest" | "bar";
+
+interface Item {
+  readonly key: string;
+  readonly el: HTMLElement;
+}
+
+interface Cell {
+  readonly id: "who" | "running" | "lights";
+  readonly el: HTMLElement;
+  readonly needs: boolean;
+  readonly lights: readonly LightId[];
+  /** The items inside it, for the arrow keys. */
+  readonly items: readonly Item[];
+}
+
+const EDGE = 16;
+let mounts = 0;
+
+const asKeyEvent = (event: Event): KeyboardEvent => event as KeyboardEvent;
+
+export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions): BarHandle {
+  const locale = localeOf(options.locale);
+  const dir = options.dir ?? dirOf(locale);
+  const rtl = dir === "rtl";
+  const words = shellWords(locale).bar;
+  const own = new Disposer();
+  const memory = newMemory();
+  const uid = ++mounts;
+  const panelId = (part: PanelPart): string => `pk-bar-${uid}-${part}`;
+
+  // ------------------------------------------------------------- the nodes
+  const theme = h("div", "pk-look pk-bar-theme");
+  theme.dataset["look"] = "enamel";
+  theme.dataset["size"] = "rest";
+  theme.lang = locale;
+  theme.dir = dir;
+
+  const dotButton = (): HTMLButtonElement => {
+    const node = h("button", "pk-bar-dot");
+    node.type = "button";
+    return node;
+  };
+  const restDot = dotButton();
+  const tab = plate(restDot);
+  tab.classList.add("pk-bar-tab");
+  const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", tab);
+
+  const barDot = dotButton();
+  const group = h("span", "pk-bar-group");
+  const askField = h("button", "pk-bar-ask", h("span", "pk-bar-ask-text", words.ask), keyCap("Ctrl K"));
+  askField.type = "button";
+  askField.setAttribute("aria-disabled", "true");
+  const moreButton = h("button", "pk-bar-item pk-bar-more");
+  moreButton.type = "button";
+  moreButton.setAttribute("aria-label", words.yours.title);
+  moreButton.setAttribute("aria-haspopup", "dialog");
+  moreButton.setAttribute("aria-controls", panelId("bar"));
+  moreButton.setAttribute("aria-expanded", "false");
+  const moreIndicators = h("span", "pk-bar-indicators");
+  const needNote = h("span", "pk-bar-sr", words.needsYou);
+  needNote.id = `pk-bar-${uid}-need`;
+  moreButton.append(moreIcon("pk-bar-more-icon"), moreIndicators, needNote);
+  const bar = plate(barDot, group, h("span", "pk-bar-sep"), askField, h("span", "pk-bar-sep"), moreButton);
+  bar.classList.add("pk-bar");
+  bar.setAttribute("role", "toolbar");
+  bar.setAttribute("aria-label", words.name);
+  bar.setAttribute("aria-orientation", "horizontal");
+  for (const sep of bar.querySelectorAll(".pk-bar-sep")) sep.setAttribute("aria-hidden", "true");
+  const barStage = h("div", "pk-bar-stage pk-bar-stage-bar", bar);
+  const probe = h("span", "pk-bar-probe");
+  probe.setAttribute("aria-hidden", "true");
+  theme.append(restStage, barStage, probe);
+  root.append(theme);
+  own.add(() => theme.remove());
+
+  // ---------------------------------------------------------------- state
+  let size: Size = "rest";
+  let tabKey = "dot";
+  let items: Item[] = [];
+  let fit: Fit = { kept: [], dropped: [], needs: false, lights: [] };
+  let cells: Cell[] = [];
+  let cellOwn = own.child();
+  let viewKey = "";
+  let frame: Frame | null = null;
+  let frameOwn: Disposer | null = null;
+  let open: { part: PanelPart; key: string } | null = null;
+  let panelRect: Rect | null = null;
+  const sent: { rest: Rect[] | null; bar: Rect[] | null; dots: { rest: Point; bar: Point; home: Point } | null } = { rest: null, bar: null, dots: null };
+
+  const snap = (): Snapshot => host.snapshot();
+  const areaOf = (el: Element, origin: DOMRect | { left: number; top: number }): Rect => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height };
+  };
+  const centre = (rect: Rect): Point => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+  const tellHost = (request: Parameters<ThemeHost["ask"]>[0]): void => {
+    host.ask(request).then(undefined, () => {});
+  };
+
+  // ------------------------------------------------------ the dots, items
+  const setLamp = (button: HTMLButtonElement, need: boolean, label: string): void => {
+    const kind = need ? "need" : "lit";
+    if (button.getAttribute("data-lamp") !== kind) {
+      button.replaceChildren(lamp(kind));
+      button.setAttribute("data-lamp", kind);
+    }
+    button.setAttribute("aria-label", label);
+  };
+
+  const setTab = (key: string): void => {
+    tabKey = key;
+    for (const item of items) item.el.setAttribute("tabindex", item.key === tabKey ? "0" : "-1");
+  };
+
+  const focusItem = (key: string): void => {
+    const item = items.find((one) => one.key === key);
+    (item ? item.el : barDot).focus();
+  };
+
+  const updateExpanded = (): void => {
+    for (const item of items) {
+      if (item.el.hasAttribute("aria-expanded")) item.el.setAttribute("aria-expanded", String(open?.key === item.key));
+    }
+  };
+
+  const toggle = (part: PanelPart, key: string, arg: LightId | null): void => {
+    if (open?.key === key) closePanel(true);
+    else openPanel(part, key, arg);
+  };
+
+  const makeItem = (into: Item[], key: string, part: PanelPart, arg: LightId | null, children: (Node | string)[], label: string, className = ""): HTMLButtonElement => {
+    const node = h("button", `pk-bar-item ${className}`.trim(), ...children);
+    node.type = "button";
+    node.setAttribute("aria-label", label);
+    node.setAttribute("aria-haspopup", "dialog");
+    node.setAttribute("aria-controls", panelId(part));
+    node.setAttribute("aria-expanded", String(open?.key === key));
+    cellOwn.listen(node, "click", () => toggle(part, key, arg));
+    into.push({ key, el: node });
+    return node;
+  };
+
+  // -------------------------------------------------------- the bar's cells
+  function buildCells(s: Snapshot, vis: Visible, need: boolean): Cell[] {
+    const out: Cell[] = [];
+    const lightText = (id: LightId, state: Snapshot["lights"]["lights"][number]["state"]): string =>
+      fill(words.lights.label, { light: words.lights.names[id], state: words.lights.states[state] });
+
+    if (vis.who !== "hidden") {
+      const current = s.people.people.find((one) => one.current);
+      const into: Item[] = [];
+      let item: HTMLButtonElement;
+      if (vis.who === "live" && current) {
+        item = makeItem(into, "who", "who", null, [rosette(rosetteFor(current.modelId ?? current.id)), labelNode(current.name, "pk-bar-ellipsis")], fill(words.who.label, { name: current.name.text }), "pk-bar-who");
+        item.title = current.name.text;
+      } else if (vis.who === "live") {
+        item = makeItem(into, "who", "who", null, [h("span", "pk-bar-name", words.who.nobody)], words.who.nobody, "pk-bar-who");
+      } else {
+        const why = feedWords(s.people.feed);
+        item = makeItem(into, "who", "who", null, [h("span", "pk-bar-name", words.who.title), ...(why ? [labelNode(why, "pk-bar-muted pk-bar-ellipsis")] : [])], words.who.title, "pk-bar-who");
+        if (why) item.title = why.text;
+      }
+      out.push({ id: "who", el: item, needs: false, lights: [], items: into });
+    }
+
+    if (vis.running !== "hidden") {
+      const count = s.jobs.jobs.length;
+      const into: Item[] = [];
+      let item: HTMLButtonElement;
+      if (vis.running === "live") {
+        const kids: (Node | string)[] = [h("span", "pk-bar-name", words.running.item)];
+        if (count > 0) kids.push(h("span", "pk-bar-count", String(count)));
+        if (need) kids.push(h("span", "pk-bar-need"));
+        const label = count > 0 ? fill(need ? words.running.labelNeed : words.running.label, { count }) : need ? words.running.needOnly : words.running.item;
+        item = makeItem(into, "running", "running", null, kids, label, "pk-bar-running");
+      } else {
+        const why = feedWords(s.jobs.feed);
+        item = makeItem(into, "running", "running", null, [h("span", "pk-bar-name", words.running.item), ...(why ? [labelNode(why, "pk-bar-muted pk-bar-ellipsis")] : [])], words.running.item, "pk-bar-running");
+        if (why) item.title = why.text;
+      }
+      out.push({ id: "running", el: item, needs: need, lights: [], items: into });
+    }
+
+    if (vis.lights !== "hidden") {
+      const wrap = h("span", "pk-bar-lights");
+      const into: Item[] = [];
+      if (vis.lights === "live") {
+        for (const id of vis.lightIds) {
+          const state = s.lights.lights.find((one) => one.id === id)?.state ?? "unknown";
+          const text = lightText(id, state);
+          wrap.append(makeItem(into, `light:${id}`, "lights", id, [lightBlock(id, state === "in-use", text)], text, "pk-bar-light-button"));
+        }
+      } else {
+        const why = feedWords(s.lights.feed);
+        if (why) {
+          const note = labelNode(why, "pk-bar-muted pk-bar-ellipsis");
+          note.title = why.text;
+          wrap.append(note);
+        }
+      }
+      out.push({ id: "lights", el: wrap, needs: false, lights: vis.lights === "live" ? vis.lightIds.filter((id) => s.lights.lights.find((one) => one.id === id)?.state === "in-use") : [], items: into });
+    }
+    return out;
+  }
+
+  /** Rebuilds the changing cells, measures them, drops what does not fit. Returns whether it rebuilt. */
+  function buildBar(force: boolean): boolean {
+    const s = snap();
+    const vis = visibleParts(s);
+    const need = needsYou(s);
+    const held = s.requestRoom.feed.state === "live" && s.requestRoom.count > 0;
+    const current = s.people.people.find((one) => one.current);
+    const key = JSON.stringify([
+      vis,
+      need,
+      held,
+      s.jobs.jobs.length,
+      current?.name.text ?? null,
+      current?.modelId ?? current?.id ?? null,
+      s.lights.lights.map((one) => [one.id, one.state, one.feed.state]),
+      [s.people.feed, s.jobs.feed, s.lights.feed].map((feed) => (feed.state === "unavailable" ? feed.words.text : "")),
+    ]);
+    setLamp(restDot, held, held ? words.dot.openNeed : words.dot.open);
+    setLamp(barDot, held, held ? words.dot.homeNeed : words.dot.home);
+    if (!force && key === viewKey) return false;
+    viewKey = key;
+
+    const active = document.activeElement;
+    const activeKey = items.find((one) => one.el === active)?.key;
+    cellOwn.dispose();
+    cellOwn = own.child();
+    cells = buildCells(s, vis, need);
+    group.replaceChildren(...cells.map((cell) => cell.el));
+    measure();
+    collect();
+    if (activeKey !== undefined && size === "bar") focusItem(activeKey);
+    return true;
+  }
+
+  /** Measures every cell at its natural width, then drops the lowest priorities until the bar fits the screen. */
+  function measure(): void {
+    const screen = theme.getBoundingClientRect().width;
+    const widths = cells.map((cell) => cell.el.getBoundingClientRect().width);
+    const total = bar.getBoundingClientRect().width;
+    const fixed = Math.max(0, total - widths.reduce((sum, width) => sum + width, 0));
+    const list: FitItem[] = [
+      { id: "fixed", width: fixed, priority: 99, fixed: true },
+      ...cells.map((cell, i) => ({ id: cell.id, width: widths[i] ?? 0, priority: PRIORITY[cell.id], needs: cell.needs, lights: cell.lights })),
+    ];
+    fit = fitBar(list, screen > 0 ? screen - EDGE : Number.POSITIVE_INFINITY);
+    cells = cells.filter((cell) => {
+      if (!fit.dropped.includes(cell.id)) return true;
+      cell.el.remove();
+      return false;
+    });
+    moreIndicators.replaceChildren();
+    if (fit.needs) moreIndicators.append(h("span", "pk-bar-need"));
+    for (const id of fit.lights) {
+      const mini = lightBlock(id, true, words.lights.names[id]);
+      mini.classList.add("pk-bar-mini");
+      moreIndicators.append(mini);
+    }
+    if (fit.needs) moreButton.setAttribute("aria-describedby", needNote.id);
+    else moreButton.removeAttribute("aria-describedby");
+  }
+
+  /** The items in order, for the arrow keys and the one tab stop. */
+  function collect(): void {
+    items = [{ key: "dot", el: barDot }, ...cells.flatMap((cell) => cell.items), { key: "ask", el: askField }, { key: "more", el: moreButton }];
+    if (!items.some((one) => one.key === tabKey)) tabKey = "dot";
+    for (const item of items) cellOwn.listen(item.el, "focus", () => setTab(item.key));
+    setTab(tabKey);
+    updateExpanded();
+  }
+
+  // -------------------------------------------------------------- panels
+  function droppedRows(): readonly DroppedRow[] {
+    const s = snap();
+    const need = needsYou(s);
+    const rows: DroppedRow[] = [];
+    for (const id of fit.dropped) {
+      if (id === "who") {
+        const current = s.people.people.find((one) => one.current);
+        rows.push({ part: "who", text: current ? fill(words.who.label, { name: current.name.text }) : words.who.title, need: false, lights: [] });
+      } else if (id === "running") {
+        const count = s.jobs.jobs.length;
+        const text = count > 0 ? fill(need ? words.running.labelNeed : words.running.label, { count }) : need ? words.running.needOnly : words.running.item;
+        rows.push({ part: "running", text, need, lights: [] });
+      } else if (id === "lights") {
+        rows.push({ part: "lights", text: words.lights.title, need: false, lights: fit.lights });
+      }
+    }
+    return rows;
+  }
+
+  function openPanel(part: PanelPart, key: string, arg: LightId | null): void {
+    closePanel(false);
+    const child = own.child();
+    frameOwn = child;
+    const ctx: PanelContext = {
+      snapshot: snap,
+      ask: (request) => host.ask(request),
+      own: child,
+      words,
+      locale,
+      memory,
+      arg,
+      dropped: droppedRows,
+      openPart: (next) => openPanel(next, "more", null),
+      close: () => closePanel(true),
+    };
+    frame = buildFrame(part, panelId(part), ctx);
+    open = { part, key };
+    barStage.append(frame.node);
+    updateExpanded();
+    place();
+  }
+
+  function closePanel(focus: boolean): void {
+    if (!frame || !open) return;
+    const key = open.key;
+    frameOwn?.dispose();
+    frameOwn = null;
+    frame.node.remove();
+    frame = null;
+    open = null;
+    panelRect = null;
+    updateExpanded();
+    if (focus) focusItem(key);
+    publish();
+  }
+
+  function openBar(): void {
+    if (size === "bar") return;
+    size = "bar";
+    theme.dataset["size"] = "bar";
+    barDot.focus();
+    place();
+  }
+
+  function closeBar(focus: boolean): void {
+    closePanel(false);
+    size = "rest";
+    theme.dataset["size"] = "rest";
+    if (focus) restDot.focus();
+    place();
+  }
+
+  /** Puts the open panel under its item, clear of Peika's request window, and keeps its engraving going. */
+  function positionPanel(): void {
+    if (!frame || !open) return;
+    const s = snap();
+    const origin = theme.getBoundingClientRect();
+    const screen = { width: origin.width, height: origin.height };
+    const item = items.find((one) => one.key === open?.key)?.el ?? moreButton;
+    const anchorRect = areaOf(item, origin);
+    const barRect = areaOf(bar, origin);
+    const node = frame.node;
+    const roomFor = (y: number): void => {
+      if (screen.height > 0) node.style.setProperty("--look-room", `${roomBelow(y, screen.height)}px`);
+    };
+    const anchor = { x: anchorRect.x, width: anchorRect.width, barBottom: barRect.y + barRect.height };
+    roomFor(anchor.barBottom + 10);
+    let box = node.getBoundingClientRect();
+    const at = placePanel(anchor, { width: box.width, height: box.height }, screen, s.requestRoom, rtl);
+    roomFor(at.y);
+    box = node.getBoundingClientRect();
+    node.style.left = `${at.x}px`;
+    node.style.top = `${at.y}px`;
+    panelRect = { x: at.x, y: at.y, width: box.width, height: box.height };
+  }
+
+  // ------------------------------------------------------------- layout
+  const placeRest = placeEngraving(restStage, restDot, own);
+  const placeBar = placeEngraving(barStage, barDot, own);
+  const cache = options.engraving === undefined ? createEngravingCache() : options.engraving;
+  let engravingKey = "";
+  own.add(() => cache?.clear());
+
+  function refreshEngraving(): void {
+    if (!cache || typeof getComputedStyle !== "function") return;
+    const colour = getComputedStyle(theme).getPropertyValue("--look-engrave").trim();
+    if (!/^#[0-9a-f]{6}$/i.test(colour)) return;
+    const scale = engravingScale(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
+    const wanted = `${colour}|${scale}`;
+    if (wanted === engravingKey) return;
+    engravingKey = wanted;
+    cache.url(colour, colour, scale, (css) => {
+      if (!own.disposed) setEngraving(theme, css);
+    }).then(undefined, () => {});
+  }
+
+  /** Tells Peika the geometry, only what changed. */
+  function publish(): void {
+    const origin = theme.getBoundingClientRect();
+    const room = snap().requestRoom;
+    const shown = size === "rest" ? [areaOf(tab, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])];
+    const areas = pressAreas(shown, room, origin.width);
+    if (!sameAreas(sent[size] ?? [{ x: -1, y: -1, width: -1, height: -1 }], areas)) {
+      sent[size] = areas;
+      tellHost({ type: "set-press-areas", size, areas });
+    }
+    const places = dotPlaces(centre(areaOf(restDot, origin)), centre(areaOf(barDot, origin)));
+    if (!sameDots(sent.dots, places)) {
+      sent.dots = places;
+      tellHost({ type: "set-dot-places", places });
+    }
+  }
+
+  /** After a change of size, panel, screen or text: position, engraving, geometry. */
+  function place(): void {
+    positionPanel();
+    placeRest();
+    placeBar();
+    refreshEngraving();
+    publish();
+  }
+
+  function layout(): void {
+    buildBar(true);
+    place();
+  }
+
+  // ------------------------------------------------------------- events
+  own.listen(restDot, "click", openBar);
+  own.listen(barDot, "click", () => options.onHome());
+  own.listen(restDot, "focus", () => setTab("dot"));
+  own.listen(moreButton, "click", () => toggle("bar", "more", null));
+  own.listen(bar, "keydown", (event) => {
+    const e = asKeyEvent(event);
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const at = items.findIndex((one) => one.el === e.target);
+    if (at < 0) return;
+    items[moveFocus(e.key, at, items.length, rtl)]?.el.focus();
+    e.preventDefault();
+  });
+
+  own.listen(document, "keydown", (event) => {
+    const e = asKeyEvent(event);
+    if (e.key !== "Escape") return;
+    const target = e.target as Node | null;
+    if (!target || !(theme.contains(target) || target === document.body)) return;
+    const step = escStep({ form: frame?.view.formOpen() ?? false, panel: frame !== null, bar: size === "bar" });
+    if (step === "none") return;
+    e.preventDefault();
+    if (step === "form") frame?.view.closeForm();
+    else if (step === "panel") closePanel(true);
+    else closeBar(true);
+  });
+
+  // A press elsewhere only closes, one step: it never asks anything and never touches a question or a request.
+  own.listen(theme, "pointerdown", (event) => {
+    if (size !== "bar") return;
+    const e = event as PointerEvent;
+    const origin = theme.getBoundingClientRect();
+    const point = { x: e.clientX - origin.left, y: e.clientY - origin.top };
+    const rects = [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])];
+    if (!isElsewhere(point, rects)) return;
+    const step = escStep({ form: false, panel: frame !== null, bar: true });
+    if (step === "panel") closePanel(false);
+    else closeBar(false);
+  });
+
+  own.add(
+    host.subscribe(() => {
+      const rebuilt = buildBar(false);
+      if (frame) {
+        frame.view.refresh();
+        if (frame.hadData && !frame.view.hasData()) closePanel(true);
+        else frame.hadData = frame.hadData || frame.view.hasData();
+      }
+      if (rebuilt || frame) place();
+      else publish();
+    }),
+  );
+
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(() => layout());
+    observer.observe(theme);
+    observer.observe(probe);
+    own.add(() => observer.disconnect());
+  }
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)");
+    own.listen(dark, "change", refreshEngraving);
+  }
+  if (typeof MutationObserver === "function" && typeof document.documentElement === "object") {
+    const watch = new MutationObserver(refreshEngraving);
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    own.add(() => watch.disconnect());
+  }
+
+  layout();
+  return { dispose: () => own.dispose() };
+}

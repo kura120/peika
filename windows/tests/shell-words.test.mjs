@@ -25,6 +25,7 @@ const { ISLAND_TEXT } = await import("../src/shell/text.ts");
 const { WINDOW_TEXT } = await import("../src/shell/window-text.ts");
 const { PILL_TEXT, PILL_MESSAGES, pillMessage } = await import("../src/shell/pill-text.ts");
 const { CAPTURE_TEXT } = await import("../src/shell/capture-text.ts");
+const { BAR_TEXT } = await import("../src/shell/bar-text.ts");
 const { mountIsland } = await import("../src/shell/island.ts");
 const { orderSessions } = await import("../src/shell/open.ts");
 const { drawClosed } = await import("../src/shell/closed.ts");
@@ -48,13 +49,13 @@ function stringsOf(value, out = []) {
   return out;
 }
 
-const ENGLISH = [...new Set(stringsOf([ISLAND_TEXT, WINDOW_TEXT, PILL_TEXT, PILL_MESSAGES, CAPTURE_TEXT]))].filter((text) => text !== "Peika");
+const ENGLISH = [...new Set(stringsOf([ISLAND_TEXT, WINDOW_TEXT, PILL_TEXT, PILL_MESSAGES, CAPTURE_TEXT, BAR_TEXT]))].filter((text) => text !== "Peika");
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const length = (text) => Array.from(text).length;
 
 // ---------------------------------------------------------------- coverage
 
-test("every English text of the four objects has an entry, and every entry is still used", () => {
+test("every English text of the five objects has an entry, and every entry is still used", () => {
   assert.ok(ENGLISH.length > 80);
   for (const text of ENGLISH) assert.ok(Object.hasOwn(WORDS, text), `no entry for ${JSON.stringify(text)}`);
   for (const key of Object.keys(WORDS)) assert.ok(ENGLISH.includes(key), `the entry ${JSON.stringify(key)} is no longer used: remove it`);
@@ -82,6 +83,8 @@ const SAME_AS_ENGLISH = {
   Agent: { fr: "the same word, as in the app" },
   Drivers: { "pt-BR": "driver is the word users know" },
   Model: { id: "the same word, as in the app" },
+  Questions: { fr: "the same word, as in the app" },
+  "{light}: {state}": { hi: "the same pattern", es: "the same pattern", ar: "the same pattern", bn: "the same pattern", "pt-BR": "the same pattern", ru: "the same pattern", id: "the same pattern" },
   ",": { hi: "the same mark", es: "the same mark", fr: "the same mark", bn: "the same mark", "pt-BR": "the same mark", ru: "the same mark", id: "the same mark" },
 };
 
@@ -213,6 +216,15 @@ test("buttons, levels, statuses and page names fit their boxes", (t) => {
   longest([...Object.values(WINDOW_TEXT.groups), WINDOW_TEXT.models.label, WINDOW_TEXT.permissions.label, WINDOW_TEXT.drivers.label, WINDOW_TEXT.history.label], 22, "page and group names", t);
 });
 
+test("the bar's button words, part names and item names fit their boxes", (t) => {
+  const b = BAR_TEXT;
+  longest([b.stop, b.close, b.more, b.running.suggest, b.running.stopAll, b.lights.turnOn, b.lights.turnOff, ...Object.values(b.yours.modes)], 18, "bar buttons", t);
+  longest(Object.values(b.yours.parts), 22, "bar part names", t);
+  longest([b.who.title, b.running.item, b.running.title, b.lights.title, b.yours.title], 26, "bar item and panel names", t);
+  longest([b.ask], 30, "the ask field", t);
+  longest([...Object.values(b.lights.names), ...Object.values(b.lights.states), b.who.nobody, b.who.now], 24, "bar state words", t);
+});
+
 // -------------------------------------------------- the scan for inner words
 
 /** Words of the inside of Peika, in Latin script, as whole words. */
@@ -282,7 +294,7 @@ test("no shown text, in any of the ten languages, holds a word of the inside of 
 
 test("no English text starts or ends with a space, and no drawing file glues sentences", () => {
   for (const text of ENGLISH) assert.equal(text, text.trim(), JSON.stringify(text));
-  const drawing = readdirSync(shellDir).filter((file) => file.endsWith(".ts") && !/^(text|window-text|pill-text|capture-text|words|locale|icons)\.ts$/.test(file));
+  const drawing = readdirSync(shellDir).filter((file) => file.endsWith(".ts") && !/^(text|window-text|pill-text|capture-text|bar-text|words|locale|icons)\.ts$/.test(file));
   assert.ok(drawing.length >= 12);
   for (const file of drawing) {
     const text = readFileSync(join(shellDir, file), "utf8");

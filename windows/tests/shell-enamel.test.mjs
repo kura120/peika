@@ -260,31 +260,110 @@ test("offsetFor: the dot's offset from the plate, and neighbouring plates agree 
   }
 });
 
+/** A canvas that counts its encodings; `toBlob` answers when `release()` is called, so a test can make a result late. */
 function fakeMaker(counter) {
   return () => ({
     width: 0, height: 0,
     getContext: () => fakeContext().ctx,
-    toDataURL: () => { counter.n++; return `data:image/png;base64,${counter.n}`; },
+    toBlob: (done, type) => {
+      counter.n++;
+      counter.types.push(type);
+      const answer = () => done(new Blob([`png ${counter.n}`], { type }));
+      if (counter.hold) counter.held.push(answer);
+      else answer();
+    },
   });
 }
 
-test("the cache holds one image: the same mode and scale once, a mode change drops the other", () => {
-  const counter = { n: 0 };
-  const cache = eng.createEngravingCache(fakeMaker(counter));
+/** Counts the object URLs made and revoked. */
+function fakePort() {
+  const port = { made: [], revoked: [] };
+  port.createObjectURL = () => { const url = `blob:test/${port.made.length + 1}`; port.made.push(url); return url; };
+  port.revokeObjectURL = (url) => port.revoked.push(url);
+  return port;
+}
+
+test("the cache holds one image: the same mode and scale is one drawing and one object URL, a change revokes the old one after the new is applied", async () => {
+  const counter = { n: 0, types: [], held: [] };
+  const port = fakePort();
+  const cache = eng.createEngravingCache(fakeMaker(counter), port);
   assert.equal(cache.size(), 0);
-  const first = cache.url("dark", "#B2C6FF", 1);
-  assert.equal(cache.url("dark", "#B2C6FF", 1), first);
+  const order = [];
+  const first = await cache.url("dark", "#B2C6FF", 1, (css) => order.push(["apply", css]));
+  assert.equal(first, 'url("blob:test/1")');
+  assert.match(first, /^url\("blob:/);
+  assert.equal(await cache.url("dark", "#B2C6FF", 1), first);
   assert.equal(counter.n, 1);
-  assert.match(first, /^url\(data:image\/png/);
-  cache.url("light", "#3C5CD2", 1);
-  assert.equal(counter.n, 2);
+  assert.equal(port.made.length, 1);
+  assert.deepEqual(counter.types, ["image/png"]);
   assert.equal(cache.size(), 1);
-  cache.url("dark", "#B2C6FF", 1);
+
+  port.revokeObjectURL = (url) => { order.push(["revoke", url]); port.revoked.push(url); };
+  await cache.url("light", "#3C5CD2", 1, (css) => order.push(["apply", css]));
+  assert.deepEqual(order.slice(1), [["apply", 'url("blob:test/2")'], ["revoke", "blob:test/1"]], "applied first, then the old one revoked");
+  assert.equal(cache.size(), 1);
+  await cache.url("light", "#3C5CD2", 2);
   assert.equal(counter.n, 3);
-  cache.url("dark", "#B2C6FF", 2);
-  assert.equal(counter.n, 4);
+  assert.deepEqual(port.revoked, ["blob:test/1", "blob:test/2"]);
+  cache.clear();
+  assert.equal(cache.size(), 0);
+  assert.deepEqual(port.revoked, ["blob:test/1", "blob:test/2", "blob:test/3"], "clear revokes the held image");
+});
+
+test("two requests for the same key while it is drawn are one drawing, and both appliers run", async () => {
+  const counter = { n: 0, types: [], hold: true, held: [] };
+  const port = fakePort();
+  const cache = eng.createEngravingCache(fakeMaker(counter), port);
+  const seen = [];
+  const a = cache.url("dark", "#B2C6FF", 2, (css) => seen.push(["a", css]));
+  const b = cache.url("dark", "#B2C6FF", 2, (css) => seen.push(["b", css]));
+  assert.equal(counter.n, 1);
+  counter.held.shift()();
+  assert.equal(await a, await b);
+  assert.equal(port.made.length, 1);
+  assert.deepEqual(seen.map((x) => x[0]), ["a", "b"]);
+});
+
+test("a result that arrives after the mode changed again is revoked and never applied", async () => {
+  const counter = { n: 0, types: [], hold: true, held: [] };
+  const port = fakePort();
+  const cache = eng.createEngravingCache(fakeMaker(counter), port);
+  const applied = [];
+  const late = cache.url("dark", "#B2C6FF", 1, (css) => applied.push(css));
+  const newer = cache.url("light", "#3C5CD2", 1, (css) => applied.push(css));
+  assert.equal(counter.n, 2);
+  counter.held[1]();
+  const wanted = await newer;
+  counter.held[0]();
+  assert.equal(await late, wanted, "the late request is given the newest image");
+  assert.deepEqual(applied, [wanted], "only the newest was applied");
+  assert.deepEqual(port.revoked, ["blob:test/2"], "the late one's object URL was revoked at once");
   assert.equal(cache.size(), 1);
-  assert.equal(eng.engravingScale(2), 1);
+  // A result that arrives after clear() is dropped the same way.
+  const third = cache.url("dark", "#B2C6FF", 2);
+  cache.clear();
+  counter.held[2]();
+  assert.equal(await third, "");
+  assert.equal(cache.size(), 0);
+  assert.equal(port.made.length, port.revoked.length, "every object URL made was revoked");
+});
+
+test("a failed encoding leaves nothing held and the next request draws again", async () => {
+  const port = fakePort();
+  let fail = true;
+  const cache = eng.createEngravingCache(() => ({
+    width: 0, height: 0, getContext: () => fakeContext().ctx,
+    toBlob: (done) => done(fail ? null : new Blob(["x"])),
+  }), port);
+  await assert.rejects(cache.url("dark", "#B2C6FF", 1), /could not be encoded/);
+  assert.equal(cache.size(), 0);
+  fail = false;
+  assert.match(await cache.url("dark", "#B2C6FF", 1), /^url\("blob:/);
+});
+
+test("the scale is 1 up to a ratio of 1.25 and 2 above it", () => {
+  for (const ratio of [0.5, 1, 1.1, 1.25]) assert.equal(eng.engravingScale(ratio), 1, String(ratio));
+  for (const ratio of [1.26, 1.5, 2, 3]) assert.equal(eng.engravingScale(ratio), 2, String(ratio));
 });
 
 // ----------------------------------------------------------------- rosette
