@@ -103,7 +103,7 @@ const items = <T>(value: unknown, bound: number, read: (item: unknown) => T | nu
 };
 
 const CONTROL = /[\u0000-\u001F\u007F-\u009F]/g;
-const BIDI = /[‪-‮⁦-⁩]/g;
+const BIDI = /[\u202A-\u202E\u2066-\u2069]/g;
 const ID = /^[A-Za-z0-9._:-]+$/;
 
 const isHigh = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff;

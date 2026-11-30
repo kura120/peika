@@ -223,11 +223,11 @@ test("the lights always come back as three, in order", () => {
 });
 
 test("a text that hides its end behind characters that are taken away still says that it was cut", () => {
-  const hidden = `ok${"‮".repeat(400)} and delete the rest`;
+  const hidden = `ok${"\u202E".repeat(400)} and delete the rest`;
   const read = readIsland({ happened: { feed: { state: "live" }, items: [{ id: "h", at: 1, text: hidden, who: {} }] } });
   assert.equal(read.happened.items[0].text.text, "ok…");
   const source = readFileSync(new URL("../src/contract/check.ts", import.meta.url), "utf8");
-  assert.ok(!/[‪-‮⁦-⁩]/.test(source), "no bidirectional character is written in the file itself");
+  assert.ok(!/[\u202A-\u202E\u2066-\u2069]/.test(source), "no bidirectional character is written in the file itself");
 });
 
 test("the readers are idempotent on good data: readIsland(sample()) equals sample()", () => {
