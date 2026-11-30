@@ -251,7 +251,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
 
   /** Words handed to someone off this computer leave it, which only the user's click may do. */
   const moveTo = (person: Presence): AskResult => {
-    if (state.line.answerer?.place === "this-computer" && person.place !== "this-computer") {
+    if (person.place !== "this-computer" && state.line.answerer?.place !== "online") {
       pendingAnswerer = person.id;
       return { ok: true, waitingForClick: true };
     }

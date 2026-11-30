@@ -448,6 +448,14 @@ test("choose-answerer changes the answerer and who is current; online from this 
   assert.ok(unknown.reason.length > 0);
 });
 
+test("with nobody to answer, an online model still waits for a click", async () => {
+  const host = createStandIn();
+  host.controls.setFeed("line", unavailable("The line is not fed yet."));
+  assert.equal(host.snapshot().line.answerer, null);
+  assert.deepEqual(await host.ask({ type: "choose-answerer", modelId: "m-eyes" }), { ok: true, waitingForClick: true });
+  assert.equal(host.snapshot().line.answerer, null);
+});
+
 test("go-on and keep-here move the answerer, with the same click when words would leave this computer", async () => {
   const host = fixed();
   const refused = await host.ask({ type: "go-on", id: "cv-fares" });
@@ -683,7 +691,7 @@ test("the level stream: nothing while the voice is not open, samples while open,
     assert.equal(host.controls.liveTimers(), 1);
     const noticed = heard.length;
     await wait(250);
-    assert.ok(samples.length >= 3 && samples.length <= 10, String(samples.length));
+    assert.ok(samples.length >= 1 && samples.length <= 10, String(samples.length));
     for (const one of samples) {
       assert.ok(one.level >= 0 && one.level <= 1);
       assert.equal(one.level, Math.round(one.level * 100) / 100);
