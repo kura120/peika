@@ -371,7 +371,7 @@ export class Island {
       captureAsk: () => askAboutCapture(this),
       capturePaste: () => void pasteCapture(this),
       captureClose: () => closeCapture(this),
-      // A card's own button is the user's click: nothing is asked, nothing is confirmed twice.
+      // A card's own button asks for an ability as the interface; a `confirm` ability is still confirmed.
       capability: (call) => this.registry.execute(call, { origin: "ui", ask: async () => ({ kind: "dropped" }), working: () => {} }),
       previewOutfit: (outfit) => {
         State.wardrobePreview = outfit;

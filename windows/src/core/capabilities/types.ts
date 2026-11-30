@@ -77,7 +77,7 @@ export type ArgSpec = {
 
 export type Args = Record<string, unknown>;
 
-/** Which of the three tiers of reasoning proposed a call (doc/voice-brain.md, section 4). */
+/** Which of the three tiers of reasoning proposed a call. `ui` is where a call came from; it is not a click and confirms nothing. */
 export type Origin = "instant" | "local" | "cloud" | "ui";
 
 /** What a capability is given besides its arguments. */

@@ -387,10 +387,55 @@ test("a tier that depends on the arguments is worked out from them", async () =>
   assert.equal(log.confirmed.length, 1);
 });
 
-test("the app's own interface is the click already", async () => {
+test("the origin `ui` is not a click", async () => {
+  for (const origin of ["local", "cloud", "ui"]) {
+    const { call, log } = setup({ click: true });
+    const result = await call("tell_agent", { text: "ship it" }, origin);
+    assert.deepEqual(log.confirmed, [{ title: "Send this?", change: "ship it", action: "Send" }], origin);
+    assert.equal(result.status, "done");
+    assert.deepEqual(log.ran, [{ name: "tell_agent", args: { text: "ship it" } }], origin);
+  }
   const { call, log } = setup({ click: false });
-  assert.equal((await call("tell_agent", { text: "ship it" }, "ui")).line, "Sent");
+  const result = await call("tell_agent", { text: "ship it" }, "ui");
+  assert.equal(log.confirmed.length, 1);
+  assert.deepEqual({ status: result.status, verified: result.verified, line: result.line }, { status: "done", verified: false, line: "Nothing was changed." });
+  assert.match(result.detail, /did not click/);
+  assert.deepEqual(log.ran, []);
+});
+
+test("from `ui`, a guard that throws or answers anything but true runs nothing", async () => {
+  for (const answer of [() => { throw new Error("no toast"); }, () => "yes", () => 1, () => undefined, () => null]) {
+    const { context } = setup();
+    const ran = [];
+    const guarded = createRegistry({ guard: { confirm: async () => answer() }, words: WORDS });
+    guarded.declare({
+      name: "send", area: "test", description: "Sends.", args: {}, tier: "confirm",
+      describe: () => ({ title: "t", change: "c", action: "a" }),
+      run: async () => (ran.push(1), done("Ran")),
+    });
+    const result = await guarded.execute({ name: "send", arguments: {} }, context("ui"));
+    assert.deepEqual(ran, []);
+    assert.ok(result.status !== "done" || result.verified === false);
+  }
+});
+
+test("from `ui`, what reads, is free or can be put back still runs with no guard; the instant tier is still refused", async () => {
+  const { call, log, registry, context } = setup({ click: false });
+  assert.equal((await call("now_playing", {}, "ui")).status, "done");
+  assert.equal((await call("show_pill", { pill: "stripe" }, "ui")).status, "done");
+  assert.equal((await call("set_setting", { key: "sound", value: "off" }, "ui")).line, "Changed");
+  assert.equal((await call("set_volume", { percent: 10 }, "ui")).status, "done");
   assert.deepEqual(log.confirmed, []);
+  // The reversible change is remembered, and put back with no guard either.
+  assert.equal(registry.lastChange().call.name, "set_volume");
+  assert.equal((await registry.undo(context("ui"))).status, "done");
+  assert.deepEqual(log.confirmed, []);
+  // A confirm setting takes the guard once.
+  assert.equal((await call("set_setting", { key: "language", value: "hi" }, "ui")).line, "Nothing was changed.");
+  assert.equal(log.confirmed.length, 1);
+  const instant = await call("tell_agent", { text: "ship it" }, "instant");
+  assert.equal(instant.status, "refused");
+  assert.equal(log.confirmed.length, 1);
 });
 
 test("the guard is not in what a capability is given, whatever the caller's context carries", async () => {

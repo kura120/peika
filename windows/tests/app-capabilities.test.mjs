@@ -781,6 +781,28 @@ for (const name of ["stop_listening", "pause_peika"]) {
   });
 }
 
+// The origin `ui` is where a call came from, not a click: a `confirm` ability from it asks the guard like any other.
+const CONFIRMED = [
+  { name: "quit_peika", args: {}, change: {}, did: (made) => made.s.quit },
+  { name: "send_chat_message", args: {}, change: { chat: { provider: "claudecode", model: "claude-sonnet-5-5", busy: false, draft: "Run the tests again", conversationId: "c1", messages: 2 } }, did: (made) => made.s.chat.messages === 3 },
+  { name: "decline_permission", args: {}, change: {}, did: (made) => made.s.permission === null },
+  { name: "answer_agent_question", args: { options: ["1.2", "2.1", "2.2"] }, change: { question: QUESTION, permission: null }, did: (made) => made.s.answered !== null },
+  { name: "set_setting", args: { setting: "language", option: "fr" }, change: {}, did: (made) => made.s.settings.language !== "" },
+];
+
+for (const { name, args, change, did } of CONFIRMED) {
+  test(`${name}: from \`ui\` it takes the guard, and runs only on a yes`, async () => {
+    for (const answer of [false, true]) {
+      const made = app(change);
+      const reg = createRegistry({ guard: { confirm: async () => answer }, words: WORDS });
+      registerApp(reg, made.host);
+      await reg.execute({ name, arguments: args }, { ...context({ kind: "dropped" }), origin: "ui" });
+      assert.equal(did(made), answer, `${name} with ${answer}`);
+      if (!answer) assert.deepEqual(made.log, [], "the app was not asked to do anything");
+    }
+  });
+}
+
 test("a no to pause_peika remembers nothing: the last change is what it was", async () => {
   const made = app();
   const reg = real(made);
