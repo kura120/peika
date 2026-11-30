@@ -241,8 +241,10 @@ impl Life {
         }
     }
 
+    /// Only while it is shown: a parked window cannot be clicked, so what its page
+    /// sends then is not the user's.
     fn answer(&self, id: &str, sent: &Value) -> Result<(), Refusal> {
-        if !is_public_id(id) {
+        if !is_public_id(id) || !self.with(|inner| inner.shown) {
             return Err(Refusal::NoSuchRequest);
         }
         let answer = parse_answer(sent).ok_or(Refusal::NotUnderstood)?;
@@ -896,7 +898,8 @@ mod tests {
 
     #[test]
     fn an_answer_reaches_the_feed_when_it_is_offered() {
-        let (life, feed, _seen) = window(1, false);
+        let (life, feed, seen) = window(1, false);
+        life.changed(ms(1), &seen);
         assert_eq!(life.answer("r-01", &json!({ "kind": "allow" })), Err(Refusal::NoSuchRequest));
         assert_eq!(life.answer("77-1", &json!({ "kind": "allow" })), Err(Refusal::NoSuchRequest));
         assert_eq!(life.answer("r-2", &json!({ "kind": "allow" })), Err(Refusal::NoSuchRequest));
@@ -910,10 +913,32 @@ mod tests {
 
     #[test]
     fn a_refusal_of_the_feed_comes_back_and_changes_nothing() {
-        let (life, _feed, _seen) = window(1, true);
+        let (life, _feed, seen) = window(1, true);
+        life.changed(ms(1), &seen);
         let refused = life.answer("r-1", &json!({ "kind": "allow" }));
         assert_eq!(refused.map_err(Refusal::words), Err("no such request"));
-        assert_eq!((life.waiting(), placement(&life)), (1, 0));
+        assert_eq!((life.waiting(), placement(&life)), (1, 1));
+    }
+
+    #[test]
+    fn a_parked_window_answers_nothing() {
+        let (life, feed, seen) = window(2, false);
+        let allow = || life.answer("r-1", &json!({ "kind": "allow" }));
+        assert_eq!(allow(), Err(Refusal::NoSuchRequest), "never shown");
+        life.changed(ms(0), &seen);
+        seen.nudged();
+        // Its page does not answer: it is parked, and the request still waits.
+        let _ = life.beat(Beat::Nudged, ms(100), &seen);
+        if let Some(turn) = seen.turn() {
+            life.tick(turn, ms(1700), &seen);
+        }
+        assert!(!life.with(|inner| inner.shown) && life.waiting() == 2);
+        assert_eq!(allow(), Err(Refusal::NoSuchRequest), "parked");
+        assert!(feed.answered.locked().is_empty());
+        seen.nudged();
+        let _ = life.pull(ms(5000), "en", Words::default(), &seen);
+        assert_eq!(allow(), Ok(()), "shown again");
+        assert_eq!(*feed.answered.locked(), [Answer::Allow]);
     }
 
     #[test]

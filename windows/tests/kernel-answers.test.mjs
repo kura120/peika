@@ -1,0 +1,270 @@
+// Every answer to an agent's request goes through one function
+// (src-tauri/src/kernel/answers_host.rs), which looks its caller up in a table
+// (answers.rs): nothing else reaches pipe.rs's replies, no page but the island
+// asks for them, and every window has a row. Read as text; every check is tried
+// on made-up samples first.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const read = (path) => readFileSync(ROOT + path, "utf8").replaceAll("\r\n", "\n");
+const list = (dir, end) =>
+  readdirSync(ROOT + dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(end))
+    .map((entry) => `${entry.parentPath ?? entry.path}/${entry.name}`.replaceAll("\\", "/"))
+    .map((path) => path.slice(path.lastIndexOf(`${dir}/`)));
+
+const RUST = "src-tauri/src";
+const KERNEL = `${RUST}/kernel`;
+const RULES = `${KERNEL}/answers.rs`;
+const GUARD = `${KERNEL}/answers_host.rs`;
+const HOST = `${KERNEL}/requests_host.rs`;
+const WINDOW = `${KERNEL}/request_window.rs`;
+const PIPE = `${RUST}/pipe.rs`;
+const RECAP = `${RUST}/recap.rs`;
+const LIB = `${RUST}/lib.rs`;
+
+const COMMANDS = ["approval_decision", "approval_answer", "approval_ack", "approval_decline"];
+const BRIDGE = ["approvalDecision", "approvalAnswer", "approvalAck", "approvalDecline"];
+
+const withoutComments = (text) => text.replace(/^\s*\/\/.*$/gm, "");
+/** The code before the tests, without comments. */
+const code = (text) => withoutComments(text.split("\n#[cfg(test)]\nmod tests")[0]);
+
+/** The text from `open` to the bracket that closes it. */
+function balanced(text, open) {
+  const pair = { "{": "}", "(": ")" }[text[open]];
+  for (let at = open, depth = 0; at < text.length; at++) {
+    if (text[at] === text[open]) depth++;
+    else if (text[at] === pair && --depth === 0) return text.slice(open, at + 1);
+  }
+  return text.slice(open);
+}
+
+/** The block after the first `head`, or "". */
+function block(text, head) {
+  const at = text.indexOf(head);
+  return at < 0 ? "" : balanced(text, text.indexOf("{", at));
+}
+
+const RUST_FILES = list(RUST, ".rs").map((file) => ({ file, text: code(read(file)) }));
+
+const IMPURE = [
+  ["tauri", /\btauri\b/], ["tokio", /\btokio\b/], ["std::fs", /\bstd::fs\b/], ["File", /\bFile\b/], ["SystemTime", /\bSystemTime\b/],
+  ["Instant", /\bInstant\b/], ["thread", /\bthread\b/], ["async", /\basync\b/], ["await", /\bawait\b/], ["Mutex", /\bMutex\b/],
+  ["unwrap(", /\bunwrap\(/], ["expect(", /\bexpect\(/], ["panic!", /\bpanic!/], ["log::", /\blog::/],
+];
+const impure = (text) => IMPURE.filter(([, form]) => form.test(withoutComments(text))).map(([name]) => name);
+/** A `match` arm that takes whatever is left of an enum; a text's `_other` is no enum's. */
+const hasWildcardArm = (text) => /(?:^|[\s|(])_\s*(?:if [^=]*)?=>/m.test(text);
+
+/** The commands of a file: name and arguments. */
+const commandsOf = (text) =>
+  [...text.matchAll(/#\[tauri::command\]\s*pub fn (\w+)\(/g)].map(({ index, 0: head, 1: name }) => ({
+    name,
+    args: balanced(text, index + head.length - 1),
+  }));
+const callerFirst = (args) => /^\(\s*caller: Caller,/.test(args);
+
+/** Where a reply of pipe.rs, or the recap's word on one, is called; imported or named in full. */
+const REPLIES = /\bpipe::(?:\{[^}]*\b)?(?:answer|answer_question|decline|acknowledge)\b/;
+const COUNTS = /\brecap::(?:\{[^}]*\b)?(?:record_decision|forget_request)\b/;
+const having = (form, files = RUST_FILES) => files.filter(({ text }) => form.test(text)).map(({ file }) => file);
+/** What is left of a text once its `head` block is taken out. */
+const outside = (text, head) => text.replace(block(text, head), "");
+
+/** The strings of a Rust list or a JSON one. */
+const quoted = (text) => [...text.matchAll(/"([^"]+)"/g)].map(([, said]) => said);
+const rustList = (text, name) => quoted(new RegExp(`const ${name}: \\[[^\\]]*\\] = \\[([^\\]]*)\\]`).exec(text)?.[1] ?? "");
+
+/** The names of the four that a page's text holds. */
+const namesIn = (text) => [...COMMANDS, ...BRIDGE].filter((name) => new RegExp(`\\b${name}\\b`).test(text));
+
+/** The calls of the bridge's four in a block: name and arguments. */
+const calls = (body) => [...body.matchAll(/\bBridge\.(approval\w+)(\([^)]*\))/g)].map(([, name, args]) => name + args);
+
+test("the checks see what they should (made-up samples)", () => {
+  for (const [name, sample] of [
+    ["tauri", "use tauri::A;"], ["tokio", "use tokio::a;"], ["std::fs", "use std::fs;"], ["File", "a: File"], ["SystemTime", "SystemTime::a"],
+    ["Instant", "a: Instant"], ["thread", "thread::a()"], ["async", "async fn a()"], ["await", "a.await"], ["Mutex", "Mutex<A>"],
+    ["unwrap(", "a.unwrap()"], ["expect(", 'a.expect("b")'], ["panic!", "panic!()"], ["log::", "log::a"],
+  ]) {
+    assert.deepEqual(impure(sample), [name], sample);
+  }
+  assert.deepEqual(impure("// tauri\na.unwrap_or_default();"), []);
+  assert.ok(hasWildcardArm("match a {\n    _ => 1,\n}") && hasWildcardArm("A | _ => 1") && hasWildcardArm("(A, _) | _ if b => 1"));
+  assert.ok(!hasWildcardArm("Some(_) => 3,\n_other => 2"));
+
+  const sample = "#[tauri::command]\npub fn a(caller: Caller, b: Vec<(u8, u8)>) -> X {}\n#[tauri::command]\npub fn c(app: A, caller: Caller) {}";
+  assert.deepEqual(commandsOf(sample).map(({ name, args }) => [name, callerFirst(args)]), [["a", true], ["c", false]]);
+
+  for (const call of ["crate::pipe::answer(&a)", "pipe::answer_question(a)", "pipe::decline(", "use crate::pipe::{Pending, acknowledge};", "let f = pipe::answer;"]) {
+    assert.ok(REPLIES.test(call), call);
+  }
+  for (const call of ["pipe::part()", "self.answer(a)", "pipe::release_waiting", "pipe::{start, stop}"]) assert.ok(!REPLIES.test(call), call);
+  assert.ok(COUNTS.test("recap::record_decision(") && COUNTS.test("recap::{observe, forget_request}") && !COUNTS.test("recap::note_request("));
+  assert.equal(outside("a impl X { b } c", "impl X").includes("b"), false);
+
+  assert.deepEqual(rustList('const A: [&str; 2] = ["b", "c"];', "A"), ["b", "c"]);
+  assert.deepEqual(rustList("const B: u8 = 1;", "A"), []);
+  assert.deepEqual(namesIn('call("approval_ack") + Bridge.approvalAnswer(a)'), ["approval_ack", "approvalAnswer"]);
+  assert.deepEqual(namesIn("approvalPreview approvals approval_fields"), []);
+  assert.deepEqual(calls('{ void Bridge.approvalDecision(a.b, "deny"); Bridge.log(c); }'), ['approvalDecision(a.b, "deny")']);
+});
+
+test("the table is made by rules alone", () => {
+  const rules = read(RULES);
+  // Its tests too.
+  assert.deepEqual(impure(rules), []);
+  assert.match(rules, /^\/\/[^]*?pure and must stay so/);
+  for (const file of [RULES, GUARD]) assert.ok(!hasWildcardArm(code(read(file))), file);
+  const kernel = list(KERNEL, ".rs");
+  assert.ok(kernel.includes(RULES) && kernel.includes(GUARD));
+  for (const file of kernel) assert.ok(!read(file).includes("Deserialize"), file);
+  for (const name of ["answers", "answers_host"]) {
+    assert.match(read(`${KERNEL}/mod.rs`), new RegExp(`\\npub mod ${name};\\n`));
+    assert.match(read(`${KERNEL}/mod.rs`), new RegExp(`\\n// - ${name}\\.rs: `));
+  }
+  // One arm per surface in the table, and no test of a name.
+  const table = block(code(rules), "pub fn permitted(surface: Surface, verb: Verb) -> bool");
+  assert.deepEqual([...table.matchAll(/Surface::(\w+)/g)].map(([, name]) => name), ["RequestWindow", "Island", "OtherShell", "Machine"]);
+  assert.doesNotMatch(table, /\bif\b|matches!|==/);
+});
+
+test("the guard holds nothing, waits for nothing, and logs one fixed line", () => {
+  const guard = code(read(GUARD));
+  assert.doesNotMatch(guard, /\bMutex\b|\.locked\(|\.lock\(|\basync\b|\.await\b|\bspawn|\bthread\b|\bsleep\b|\bemit|(?<!')\bstatic\b|unwrap\(|expect\(|panic!|request_window/);
+  assert.equal(guard.match(/\blog::/g)?.length, 1);
+  assert.equal(guard.match(/\.note\(/g)?.length, 1);
+  assert.match(guard, /replies\.note\(&format!\("answer refused: \{\} \{\}", surface\.word\(\), verb\.word\(\)\)\);/);
+  // The table comes first, and what is refused goes no further.
+  assert.match(block(guard, "fn allowed("), /^\{\s*if answers::permitted\(surface, verb\) \{\s*return Ok\(\(\)\);\s*\}\s*replies\.note\([^]*?\);\s*Err\(Refused::NotYours\)\s*\}$/);
+  assert.match(block(guard, "fn send("), /^\{\s*allowed\(replies, surface, answers::verb_of\(said\)\)\?;\s*answers::bounded\(said\)\?;\s*let reached = match said/);
+  assert.match(block(guard, "fn decline(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Decline\)\?;\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*Ok\(\(\)\)\s*\}$/);
+  assert.match(block(guard, "fn acknowledge(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Ack\)\?;\s*replies\.acknowledge\(id\);\s*Ok\(\(\)\)\s*\}$/);
+});
+
+test("the four commands are the guard's, and each is told who calls", () => {
+  const commands = commandsOf(code(read(GUARD)));
+  assert.deepEqual(commands.map(({ name }) => name), COMMANDS);
+  assert.equal(read(GUARD).split("#[tauri::command").length - 1, COMMANDS.length);
+  const lib = code(read(LIB));
+  for (const { name, args } of commands) {
+    assert.ok(callerFirst(args), name);
+    assert.match(block(code(read(GUARD)), `pub fn ${name}(`), /&Real\(app\), Surface::of\(&caller\), &request_id\b/, name);
+    assert.deepEqual(having(new RegExp(`\\bfn ${name}\\b`)), [GUARD], name);
+    // Named once in the whole of the code outside its file: its registration.
+    assert.deepEqual(having(new RegExp(`\\b${name}\\b`)).filter((file) => file !== GUARD), [LIB], name);
+    assert.equal(lib.match(new RegExp(`\\b${name}\\b`, "g"))?.length, 1, name);
+    assert.ok(lib.includes(`kernel::answers_host::${name},`), name);
+  }
+});
+
+test("the replies of pipe.rs and the recap's count are reached from one place", () => {
+  for (const form of [REPLIES, COUNTS]) {
+    assert.deepEqual(having(form), [GUARD]);
+    const rest = outside(code(read(GUARD)), "impl Replies for Real {");
+    assert.ok(form.test(block(code(read(GUARD)), "impl Replies for Real {")) && !form.test(rest));
+  }
+  // Nor by another name: no glob, and no import of either as something else.
+  for (const { file, text } of RUST_FILES) {
+    assert.doesNotMatch(text, /\buse [^;]*\b(?:pipe|recap)(?:::\*| as\b)/, file);
+  }
+  // Inside pipe.rs they are only defined, and in recap.rs each passes on to its store.
+  for (const name of ["answer", "answer_question", "decline", "acknowledge"]) {
+    assert.equal(code(read(PIPE)).match(new RegExp(`(?<!\\.)\\b${name}\\(`, "g"))?.length, 1, name);
+  }
+  for (const name of ["record_decision", "forget_request"]) {
+    assert.equal(code(read(RECAP)).match(new RegExp(`\\b${name}\\(`, "g"))?.length, 3, name);
+  }
+  // `Real` is made by the commands and by the window's feed.
+  assert.deepEqual(having(/\bReal\(app(?:\.clone\(\))?\)/), [GUARD, HOST]);
+  assert.equal(code(read(HOST)).match(/\bReal\(/g)?.length, 1);
+});
+
+test("a surface is made by Peika, in two places", () => {
+  const made = RUST_FILES.filter(({ file, text }) => file !== RULES && /\bSurface::RequestWindow\b/.test(text)).map(({ file }) => file);
+  assert.deepEqual(made, [HOST]);
+  const host = code(read(HOST));
+  assert.equal(host.match(/\bSurface::\w+/g)?.length, 1);
+  assert.match(block(host, "pub(super) fn feed(app: &AppHandle)"), /Surface::RequestWindow/);
+  assert.deepEqual(having(/\bSurface::of\b/), [GUARD]);
+  assert.equal(code(read(GUARD)).match(/\bSurface::\w+/g)?.join(), COMMANDS.map(() => "Surface::of").join());
+  assert.doesNotMatch(block(code(read(RULES)), "pub fn of(caller: &Caller) -> Surface"), /RequestWindow/);
+  // Behind the window's own check, and only while it is shown.
+  const source = code(read(WINDOW));
+  assert.match(block(source, "pub fn request_window_answer("), /^\{\s*only_here\(&webview\)\?;/);
+  assert.match(block(source, "fn answer(&self, id: &str, sent: &Value) -> Result<(), Refusal> {"), /^\{\s*if !is_public_id\(id\) \|\| !self\.with\(\|inner\| inner\.shown\) \{\s*return Err\(Refusal::NoSuchRequest\);/);
+});
+
+test("every caller has a row", () => {
+  // What each window may do: the four commands, its own, or nothing.
+  const MAY = {
+    island: "the four commands",
+    settings: "nothing", peika: "nothing", pill: "nothing", capture: "nothing",
+    toast: "no caller",
+    request: "no caller; its own command",
+  };
+  const caller = read(`${KERNEL}/caller.rs`);
+  const shells = rustList(caller, "SHELLS");
+  const own = rustList(caller, "REQUEST_WINDOW");
+  const labels = ["default", "request"].flatMap((name) => JSON.parse(read(`src-tauri/capabilities/${name}.json`)).windows);
+  assert.ok(shells.length && own.length && labels.length);
+  assert.deepEqual(list("src-tauri/capabilities", ".json").length, 2);
+  for (const label of [...shells, ...own, ...labels]) assert.ok(label in MAY, label);
+  assert.deepEqual(shells.filter((label) => MAY[label] === "the four commands"), ["island"]);
+  assert.deepEqual(own.filter((label) => MAY[label].startsWith("no caller")), own);
+  assert.match(code(read(RULES)), /const ISLAND: &str = "island";/);
+  assert.equal(code(read(RULES)).match(/\bISLAND\b/g)?.length, 2);
+});
+
+test("pipe.rs is as it was: it knows nothing of the guard, and the stop answers nothing", () => {
+  const pipe = code(read(PIPE));
+  assert.doesNotMatch(read(PIPE), /answers_host|request_window|request_feed|request_face/);
+  assert.deepEqual([...pipe.matchAll(/\brequests_host::(\w+)\(/g)].map(([, name]) => name), ["arrive", "acked"]);
+  assert.match(block(pipe, "pub fn acknowledge(app: &AppHandle, request_id: &str) {"), /^\{\s*crate::kernel::requests_host::acked\(app, request_id\);\s*send\(app, request_id, Reply::Ack, true\);\s*\}$/);
+  assert.match(block(pipe, "pub fn decline(app: &AppHandle, request_id: &str) {"), /^\{\s*log::line\(format!\("decline id=\{request_id\}"\)\);\s*send\(app, request_id, Reply::Decline, false\);\s*\}$/);
+  // What these give is what `send_with` found.
+  assert.match(block(pipe, "pub fn answer(app: &AppHandle, request_id: &str, decision: &str) -> bool"), /send\(app, request_id, Reply::Decision\(word\.to_string\(\)\), false\)\s*\}$/);
+  assert.match(block(pipe, "pub fn answer_question("), /send\(app, request_id, Reply::Decision\(line\), false\)\s*\}$/);
+  assert.match(block(pipe, "fn send(app: &AppHandle"), /send_with\([^;]*\)\s*\}$/);
+  for (const name of ["fn release_all(", "pub fn release_waiting(", "async fn wait_for_decision("]) {
+    assert.ok(block(pipe, name).length > 2, name);
+    assert.doesNotMatch(block(pipe, name), /\bkernel\b|\banswer(?:_question)?\(/, name);
+  }
+});
+
+test("no page but the island calls the four", () => {
+  const pages = [...list("src", ".ts"), ...list("src", ".html"), ...list("src", ".js")];
+  const said = pages.map((file) => [file, namesIn(read(file))]).filter(([, names]) => names.length);
+  assert.deepEqual(said.map(([file]) => file).sort(), ["src/core/bridge.ts", "src/island/hooks.ts", "src/island/island.ts"]);
+  const of = Object.fromEntries(said);
+  // The command strings are the bridge's alone.
+  assert.deepEqual(of["src/core/bridge.ts"].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
+  assert.deepEqual(of["src/island/hooks.ts"], ["approvalAck", "approvalDecline"]);
+  assert.deepEqual(of["src/island/island.ts"], ["approvalDecision", "approvalAnswer", "approvalDecline"]);
+  for (const folder of ["capabilities", "contract", "request", "shell", "toast", "views"]) {
+    assert.ok(pages.some((file) => file.startsWith(`src/${folder}/`)), folder);
+  }
+});
+
+test("voice cannot allow", () => {
+  const island = read("src/island/island.ts");
+  const declines = block(island, "private declineWaiting(): boolean");
+  assert.deepEqual(calls(declines), ['approvalDecision(pending.requestId, "deny")']);
+  assert.match(declines, /if \(!pending \|\| pending\.questions\) return false;/);
+  const answers = block(island, "private answerWaiting(answers: Record<string, string | string[]>): boolean");
+  assert.deepEqual(calls(answers), ["approvalAnswer(pending.requestId, answers)"]);
+  assert.match(answers, /if \(!pending\?\.questions\) return false;/);
+  // These two are what the abilities reach.
+  const app = read("src/island/app.ts");
+  assert.match(app, /declinePermission: \(\) => island\.declineWaiting\(\),/);
+  assert.match(app, /answerAgentQuestion: \(answers\) => island\.answerWaiting\(answers\),/);
+  const abilities = list("src/capabilities", ".ts").flatMap((file) => [...read(file).matchAll(/\bname: "([a-z_]+)"/g)].map(([, name]) => name));
+  assert.ok(abilities.includes("decline_permission") && abilities.includes("answer_agent_question"));
+  const allowing = abilities.filter((name) => name.split("_").some((part) => /^(?:approve|allow|accept|always|grant)$/.test(part)));
+  assert.deepEqual(allowing, ["approve_permission_request"]);
+});

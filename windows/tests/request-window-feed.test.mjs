@@ -22,6 +22,7 @@ const KERNEL = `${RUST}/kernel`;
 const FEED = `${KERNEL}/request_feed.rs`;
 const HOST = `${KERNEL}/requests_host.rs`;
 const WINDOW = `${KERNEL}/request_window.rs`;
+const GUARD = `${KERNEL}/answers_host.rs`;
 const PIPE = `${RUST}/pipe.rs`;
 
 const withoutComments = (text) => text.replace(/^\s*\/\/.*$/gm, "");
@@ -172,18 +173,19 @@ test("the text of a request is never in an event or in the log", () => {
 });
 
 test("an answer is passed on in one place, once it is checked", () => {
-  assert.deepEqual(having(ANSWERS), [HOST]);
+  assert.deepEqual(having(ANSWERS), [GUARD]);
+  const guard = code(read(GUARD));
+  assert.equal(guard.match(/\bpipe::answer(?:_question)?\(/g)?.length, 2);
+  // Answered, and only then counted, when it reached a request.
+  assert.match(
+    block(guard, "fn send("),
+    /Said::Decision\(word\) => replies\.answer\(id, word\),\s*Said::Answers\(answers\) => replies\.answer_question\(id, answers\),\s*\};\s*if !reached \{\s*return Ok\(Outcome::TooLate\);\s*\}\s*match said \{\s*Said::Decision\(word\) => replies\.record_decision\(id, word\),\s*Said::Answers\(_\) => replies\.forget_request\(id\),/,
+  );
+  // The window's answers go the way of the island's.
   const host = code(read(HOST));
-  assert.equal(host.match(/\bpipe::/g)?.length, 2);
+  assert.doesNotMatch(host, /\b(?:pipe|recap)::/);
   const made = block(host, "pub(super) fn feed(app: &AppHandle)");
-  assert.equal(made.match(/\bpipe::/g)?.length, 2);
-  // As approval_decision and approval_answer do it (lib.rs).
-  assert.match(made, /Said::Decision\(word\) => \{\s*crate::recap::record_decision\(&app, id, word\);\s*crate::pipe::answer\(&app, id, word\);\s*\}/);
-  assert.match(made, /Said::Answers\(answers\) => \{\s*crate::recap::forget_request\(&app, id\);\s*crate::pipe::answer_question\(&app, id, answers\);\s*\}/);
-  assert.match(made, /\}\s*request_window::changed\(&app\);\s*\}\)\)\)/);
-  const lib = withoutComments(read(`${RUST}/lib.rs`));
-  assert.match(block(lib, "fn approval_decision("), /recap::record_decision\(&app, &request_id, &decision\);\s*pipe::answer\(&app, &request_id, &decision\);/);
-  assert.match(block(lib, "fn approval_answer("), /recap::forget_request\(&app, &request_id\);\s*pipe::answer_question\(&app, &request_id, &answers\);/);
+  assert.match(made, /\|id, said\| \{\s*let _ = answers_host::send\(&replies, Surface::RequestWindow, id\.as_str\(\), said\);\s*request_window::changed\(&app\);\s*\}\)\)\)/);
 
   // Found, checked, taken out, and only then passed on.
   const answer = block(host, "fn answer(&self, public: &str");

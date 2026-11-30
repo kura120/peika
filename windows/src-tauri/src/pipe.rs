@@ -810,11 +810,12 @@ fn loggable(decision: &str) -> &str {
     if decision.starts_with('{') { "a question" } else { decision }
 }
 
-fn send(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) {
-    send_with(&app.state::<Pending>(), request_id, reply, keep, |line| log::line(line));
+/// Whether it reached a request that waits.
+fn send(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) -> bool {
+    send_with(&app.state::<Pending>(), request_id, reply, keep, |line| log::line(line))
 }
 
-fn send_with(pending: &Pending, request_id: &str, reply: Reply, keep: bool, note: impl FnOnce(&str)) {
+fn send_with(pending: &Pending, request_id: &str, reply: Reply, keep: bool, note: impl FnOnce(&str)) -> bool {
     let sender = {
         let mut map = pending.0.locked();
         if keep { map.get(request_id).cloned() } else { map.remove(request_id) }
@@ -827,6 +828,7 @@ fn send_with(pending: &Pending, request_id: &str, reply: Reply, keep: bool, note
     if !reached {
         note(&format!("reply for id={request_id} — no pending request"));
     }
+    reached
 }
 
 /// The island has the request, on the card or queued; the long wait may begin.
@@ -843,8 +845,9 @@ pub fn decline(app: &AppHandle, request_id: &str) {
 }
 
 /// Called by the island's Allow / Deny buttons. Only ever a bare word: turning
-/// it into Claude Code's JSON is peika-hook's job.
-pub fn answer(app: &AppHandle, request_id: &str, decision: &str) {
+/// it into Claude Code's JSON is peika-hook's job. Gives whether it reached a
+/// request that still waited.
+pub fn answer(app: &AppHandle, request_id: &str, decision: &str) -> bool {
     let word = match decision {
         "allow" => "allow",
         // The relay turns it into an allow that Claude Code remembers (reply.rs),
@@ -853,17 +856,18 @@ pub fn answer(app: &AppHandle, request_id: &str, decision: &str) {
         _ => "deny",
     };
     log::line(format!("decision id={request_id} {word}"));
-    send(app, request_id, Reply::Decision(word.to_string()), false);
+    send(app, request_id, Reply::Decision(word.to_string()), false)
 }
 
 /// Called when an option is picked for a question Claude Code asked. `answers`
 /// maps each question's text to the chosen label, which is the shape
-/// AskUserQuestion takes them in.
-pub fn answer_question(app: &AppHandle, request_id: &str, answers: &HashMap<String, serde_json::Value>) {
+/// AskUserQuestion takes them in. Gives whether it reached a request that still
+/// waited.
+pub fn answer_question(app: &AppHandle, request_id: &str, answers: &HashMap<String, serde_json::Value>) -> bool {
     log::line(format!("decision id={request_id} answered a question"));
     // One line: the relay reads up to the first newline.
     let line = json!({ "answers": answers }).to_string();
-    send(app, request_id, Reply::Decision(line), false);
+    send(app, request_id, Reply::Decision(line), false)
 }
 
 #[cfg(test)]
@@ -900,6 +904,30 @@ mod tests {
         assert_eq!(sent(&pending, "1-1", click(), false), ["reply for id=1-1 — no pending request"]);
         drop(waiting);
         assert!(pending.0.locked().is_empty());
+    }
+
+    #[test]
+    fn an_answer_says_whether_it_reached_a_request() {
+        // What `answer` and `answer_question` send.
+        let question = || Reply::Decision(json!({ "answers": { "q": ["a", "b"] } }).to_string());
+        for reply in [click, question] {
+            let reaches = |pending: &Pending| send_with(pending, "1-20", reply(), false, |_| ());
+            let pending = Pending::default();
+            assert!(!reaches(&pending), "none");
+            let (waiting, rx) = pending.wait_for("1-20".into());
+            assert!(reaches(&pending), "it waits");
+            assert!(!reaches(&pending), "answered");
+            drop((waiting, rx));
+
+            let (_waiting, rx) = pending.wait_for("1-20".into());
+            drop(rx);
+            assert!(!reaches(&pending), "its connection is gone");
+
+            let (waiting, _rx) = pending.wait_for("1-20".into());
+            assert_eq!(pending.release_all(), 1);
+            assert!(!reaches(&pending), "released by the stop");
+            drop(waiting);
+        }
     }
 
     #[test]
