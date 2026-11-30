@@ -266,7 +266,15 @@ fn create_window(app: &AppHandle) -> Option<WebviewWindow> {
         builder = builder.position(PARKED.0 as f64, PARKED.1 as f64);
     }
     match builder.build() {
-        Ok(win) => Some(win),
+        Ok(win) => {
+            // The position asked for in the builder is not always kept (the
+            // window can land at the system's default spot, where its
+            // see-through page blocks clicks): it is moved once made.
+            if PARK {
+                let _ = win.set_position(PhysicalPosition::new(PARKED.0, PARKED.1));
+            }
+            Some(win)
+        }
         Err(err) => {
             crate::log::line(format!("toast window failed: {err}"));
             None

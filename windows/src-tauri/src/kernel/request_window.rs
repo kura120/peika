@@ -316,6 +316,10 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
         }
     });
     let real = Real { app: app.clone(), life: state.life.clone(), mode };
+    // The position asked for in the builder is not always kept (the window can
+    // land at the system's default spot, where its page would be seen before it
+    // is ready and would block clicks): it is moved once made.
+    real.place_parked(&win);
     let _ = state.life.made_at.set(Instant::now());
     let _ = state.real.set(real.clone());
     state.life.made.store(true, Ordering::Release);
@@ -416,6 +420,12 @@ impl Real {
         self.app.get_webview_window(LABEL)
     }
 
+    fn place_parked(&self, win: &WebviewWindow) {
+        if PARK {
+            let _ = win.set_position(PhysicalPosition::new(PARKED.0, PARKED.1));
+        }
+    }
+
     fn on_main(&self, work: impl FnOnce(&Life, &Real) + Send + 'static) {
         let real = self.clone();
         let _ = self.app.run_on_main_thread(move || work(&real.life, &real));
@@ -466,7 +476,7 @@ impl Hands for Real {
     fn park(&self) {
         let Some(win) = self.window() else { return };
         if PARK {
-            let _ = win.set_position(PhysicalPosition::new(PARKED.0, PARKED.1));
+            self.place_parked(&win);
         } else {
             let _ = win.hide();
         }
