@@ -4,18 +4,37 @@
 // request is answered only by a click in Peika's own window (here, `controls`).
 
 import type { Ask, AskResult } from "./asks";
-import { MAX_HAPPENED } from "./bounds";
-import { readAsk } from "./check";
+import { MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
+import { isVoiceOpen, readAsk } from "./check";
 import type { ThemeHost } from "./host";
-import type { AgentQuestion, Happened, Job, Light, LightId, LightUse, RequestRoom, ShelfItem } from "./island";
+import type { AgentQuestion, Happened, Job, Light, LightId, LightUse, Presence, RequestRoom, ShelfItem } from "./island";
+import type { FindResult, Found, IslandSize, MusicState, Point, Rect, TimerItem, VoiceName } from "./island-more";
 import type { Feed, Support } from "./label";
-import { no, ours, outside } from "./label";
+import { no, ours, outside, yes } from "./label";
 import { sample } from "./sample";
+import type { LevelSample } from "./stream";
+import { createRateLimit } from "./stream";
 import type { SessionRow, Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
 
-/** The seven areas of the new island. */
-export type IslandArea = "lights" | "jobs" | "questions" | "requestRoom" | "people" | "happened" | "shelf";
+/** The sixteen areas of the new island. */
+export type IslandArea =
+  | "lights"
+  | "jobs"
+  | "questions"
+  | "requestRoom"
+  | "people"
+  | "happened"
+  | "shelf"
+  | "music"
+  | "timers"
+  | "usage"
+  | "today"
+  | "conversations"
+  | "line"
+  | "voice"
+  | "quick"
+  | "bar";
 
 /** Only for development pages: it stands for what the user does outside the theme. */
 export interface StandInControls {
@@ -31,6 +50,22 @@ export interface StandInControls {
   /** Stands for the user clicking, or not, on a proposed answer in Peika's own window. */
   resolveQuestion(id: string, clicked: boolean): void;
   setRequestRoom(room: RequestRoom): void;
+  /** Sets what the voice is doing, and the words so far. Opening it starts the level stream if someone listens. */
+  setVoice(state: VoiceName, words?: string): void;
+  setMusic(partial: Partial<Omit<MusicState, "feed">>): void;
+  /** Stands for the user's click in Peika's own window on a change of answerer that was waiting. */
+  resolveAnswerer(clicked: boolean): void;
+  /** The last press areas set for a size (a copy), or an empty list. */
+  pressAreas(size: IslandSize): Rect[];
+  /** The last dot places set (a copy), or null. */
+  dotPlaces(): { rest: Point; bar: Point; home: Point } | null;
+  /** How many timers the stand-in has running: the level stream's interval and replies still to come. */
+  liveTimers(): number;
+}
+
+export interface StandInOptions {
+  /** The clock, in ms since 1970. Without it, the real one. */
+  now?: () => number;
 }
 
 export interface StandIn extends ThemeHost {
@@ -72,13 +107,71 @@ const emptied = (area: IslandArea, feed: Feed, now: Snapshot): Partial<Snapshot>
       return { happened: { feed, items: [] } };
     case "shelf":
       return { shelf: { feed, items: [], room: 0 } };
+    case "music":
+      return { music: { ...now.music, feed, app: null, track: null, playing: false, position: null, duration: null, volume: null } };
+    case "timers":
+      return { timers: { ...now.timers, feed, items: [] } };
+    case "usage":
+      return { usage: { feed, meters: [] } };
+    case "today":
+      return { today: { feed, cards: [] } };
+    case "conversations":
+      return { conversations: { feed, items: [] } };
+    case "line":
+      return { line: { ...now.line, feed, answerer: null, goesWith: [] } };
+    case "voice":
+      return { voice: { ...now.voice, feed, state: "unknown", open: false, words: null, reason: null } };
+    case "quick":
+      return { quick: { ...now.quick, feed, quiet: false, voiceOn: false, mode: "unknown", look: "", looks: [] } };
+    case "bar":
+      return { bar: { feed, choices: [] } };
   }
 };
 
-export function createStandIn(): StandIn {
-  let state: Snapshot = freeze(sample());
+/** A small fixed list for `find`: nothing real is searched. */
+const FIND_LIST: readonly { readonly kind: Found["kind"]; readonly name: string; readonly place: string | null; readonly mine: boolean; readonly needsClick: boolean }[] = [
+  { kind: "app", name: "Table", place: null, mine: false, needsClick: false },
+  { kind: "file", name: "Fares 2027.table", place: "Documents", mine: false, needsClick: false },
+  { kind: "command", name: "Set a timer for 10 minutes", place: null, mine: true, needsClick: false },
+  { kind: "command", name: "Send the draft", place: null, mine: true, needsClick: true },
+];
+
+/** Tracks the stand-in's player moves through. */
+interface Track {
+  readonly title: string;
+  readonly artist: string;
+  readonly album: string;
+  readonly duration: number;
+}
+const LOW_TIDE: Track = { title: "Low Tide", artist: "The Quay Band", album: "Slack Water", duration: 212 };
+const TRACKS: readonly Track[] = [
+  LOW_TIDE,
+  { title: "Harbour Lights", artist: "The Quay Band", album: "Slack Water", duration: 187 },
+  { title: "Night Ferry", artist: "Marta Vale", album: "Crossings", duration: 241 },
+];
+
+const LEVEL_EVERY_MS = 33;
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+export function createStandIn(options?: StandInOptions): StandIn {
+  const now = options?.now ?? Date.now;
+  let state: Snapshot = freeze(sample(now()));
   const listeners = new Set<(change: Partial<Snapshot>) => void>();
   let replies = 0;
+  let pendingReplies = 0;
+  let finds = 0;
+  /** What the last `find` returned: only ids and whether they need a click. Never the query. */
+  let lastFound = new Map<string, boolean>();
+  const findTimes: number[] = [];
+  /** A change of answerer that waits for the user's click in Peika's own window. */
+  let pendingAnswerer: string | null = null;
+  const areasBySize = new Map<IslandSize, Rect[]>();
+  let dots: { rest: Point; bar: Point; home: Point } | null = null;
+  // The level stream: one interval, only while a listener exists and the voice is open.
+  const levelListeners = new Set<(sample: LevelSample) => void>();
+  let levelTimer: ReturnType<typeof setInterval> | null = null;
+  let levelPass: (() => boolean) | null = null;
+  let phase = 0;
   let events = 0;
   let drops = 0;
   /** Answers proposed and waiting for the user's click in Peika's own window. */
@@ -90,7 +183,38 @@ export function createStandIn(): StandIn {
     const told: Partial<Snapshot> = {};
     for (const key of Object.keys(part)) Object.assign(told, { [key]: state[key as keyof Snapshot] });
     for (const listener of [...listeners]) listener(told);
+    syncLevel();
   };
+
+  const emitLevel = (one: LevelSample): void => {
+    for (const listener of [...levelListeners]) {
+      try {
+        listener(one);
+      } catch {
+        // A listener that throws costs only its own sample.
+      }
+    }
+  };
+
+  /** Starts the interval only when someone listens and the voice is open; stops it when either ends. */
+  function syncLevel(): void {
+    if (levelListeners.size > 0 && state.voice.open) {
+      if (levelTimer !== null) return;
+      levelPass = createRateLimit(MAX_LEVEL_PER_SECOND, now);
+      levelTimer = setInterval(() => {
+        if (levelPass === null || !levelPass()) return;
+        phase += 0.35;
+        emitLevel({ level: round2(0.5 + 0.4 * Math.sin(phase)), who: state.voice.state === "speaking" ? "peika" : "you" });
+      }, LEVEL_EVERY_MS);
+      return;
+    }
+    if (levelTimer === null) return;
+    clearInterval(levelTimer);
+    levelTimer = null;
+    levelPass = null;
+    // The voice closed with someone still listening: one last zero, then silence.
+    if (levelListeners.size > 0) emitLevel({ level: 0, who: "you" });
+  }
 
   const hasSession = (id: string): boolean => state.sessions.some((row) => row.id === id);
 
@@ -98,7 +222,7 @@ export function createStandIn(): StandIn {
   const happened = (text: string, reason: string): Happened[] => {
     const item: Happened = {
       id: `ha-s${++events}`,
-      at: Date.now(),
+      at: now(),
       who: { kind: "you", id: null, name: ours("You") },
       text: ours(text),
       undo: { state: "none", reason: ours(reason) },
@@ -113,6 +237,28 @@ export function createStandIn(): StandIn {
       return uses.length === light.uses.length ? light : { ...light, uses, state: uses.length === 0 && light.state === "in-use" ? "idle" : light.state };
     });
 
+  /** Words for an area that is not fed, or null when it is. */
+  const gone = (feed: Feed): string | null => (feed.state === "live" ? null : feed.words.text);
+  let started = 0;
+
+  const applyAnswerer = (person: Presence): void => {
+    pendingAnswerer = null;
+    change({
+      line: { ...state.line, answerer: { id: person.modelId ?? person.id, name: person.name, place: person.place } },
+      people: { ...state.people, people: state.people.people.map((one) => ({ ...one, current: one.id === person.id })) },
+    });
+  };
+
+  /** Words handed to someone off this computer leave it, which only the user's click may do. */
+  const moveTo = (person: Presence): AskResult => {
+    if (person.place !== "this-computer" && state.line.answerer?.place !== "online") {
+      pendingAnswerer = person.id;
+      return { ok: true, waitingForClick: true };
+    }
+    applyAnswerer(person);
+    return { ok: true };
+  };
+
   const ask = async (raw: Ask): Promise<AskResult> => {
     const request = readAsk(raw);
     if (request === null) return refuse("Peika does not know that ask.");
@@ -120,7 +266,11 @@ export function createStandIn(): StandIn {
       case "send-words": {
         if (request.to.kind === "session" && !hasSession(request.to.id)) return refuse("Peika has no such session.");
         const question = request.text;
-        setTimeout(() => change({ answer: { id: `a-${++replies}`, question, text: "Sample reply: this is what an answer looks like." } }), REPLY_DELAY_MS);
+        pendingReplies += 1;
+        setTimeout(() => {
+          pendingReplies -= 1;
+          change({ answer: { id: `a-${++replies}`, question, text: "Sample reply: this is what an answer looks like." } });
+        }, REPLY_DELAY_MS);
         return { ok: true };
       }
       case "open-session":
@@ -212,7 +362,7 @@ export function createStandIn(): StandIn {
           name: outside(`Dropped file ${drops}.txt`),
           kind: "file",
           from: "dropped",
-          at: Date.now(),
+          at: now(),
           bytes: 1200,
           heldFor: null,
           send: { ok: true },
@@ -245,6 +395,162 @@ export function createStandIn(): StandIn {
         const item = state.shelf.items.find((one) => one.id === request.id);
         if (item === undefined) return refuse("Peika has no such item.");
         return item.dragOut.ok ? { ok: true } : refuse(why(item.dragOut));
+      }
+      case "music-control": {
+        const music = state.music;
+        const away = gone(music.feed);
+        if (away !== null) return refuse(away);
+        const support = request.action === "play-pause" ? music.playPause : request.action === "next" ? music.next : music.previous;
+        if (!support.ok) return refuse(why(support));
+        const at = now();
+        if (request.action === "play-pause") {
+          let position = music.position;
+          if (position !== null) {
+            const run = music.playing ? Math.max(0, at - position.at) / 1000 : 0;
+            position = { seconds: Math.min(music.duration ?? Number.POSITIVE_INFINITY, position.seconds + run), at };
+          }
+          change({ music: { ...music, playing: !music.playing, position } });
+          return { ok: true };
+        }
+        const index = TRACKS.findIndex((one) => one.title === music.track?.title.text);
+        const track = TRACKS[(Math.max(index, 0) + (request.action === "next" ? 1 : TRACKS.length - 1)) % TRACKS.length] ?? LOW_TIDE;
+        change({
+          music: {
+            ...music,
+            track: { title: outside(track.title), artist: outside(track.artist), album: outside(track.album) },
+            position: { seconds: 0, at },
+            duration: track.duration,
+          },
+        });
+        return { ok: true };
+      }
+      case "start-timer": {
+        const away = gone(state.timers.feed);
+        if (away !== null) return refuse(away);
+        if (!state.timers.start.ok) return refuse(why(state.timers.start));
+        if (state.timers.items.length >= MAX_TIMERS) return refuse(`There are already ${MAX_TIMERS} timers.`);
+        const name = request.name?.trim() ?? "";
+        const item: TimerItem = {
+          id: `ti-s${++started}`,
+          name: outside(name === "" ? "Timer" : name),
+          endsAt: now() + request.minutes * 60_000,
+          total: request.minutes * 60,
+          state: "running",
+        };
+        change({ timers: { ...state.timers, items: [...state.timers.items, item] } });
+        return { ok: true };
+      }
+      case "stop-timer": {
+        if (!state.timers.items.some((one) => one.id === request.id)) return refuse("Peika has no such timer.");
+        change({ timers: { ...state.timers, items: state.timers.items.filter((one) => one.id !== request.id) } });
+        return { ok: true };
+      }
+      case "card-action": {
+        const card = state.today.cards.find((one) => one.id === request.id);
+        if (card === undefined) return refuse("Peika has no such card.");
+        if (card.action === null) return refuse("This card has nothing to do.");
+        return card.action.support.ok ? { ok: true } : refuse(why(card.action.support));
+      }
+      case "go-on": {
+        const row = state.conversations.items.find((one) => one.id === request.id);
+        if (row === undefined) return refuse("Peika has no such conversation.");
+        if (!row.goOn.ok) return refuse(why(row.goOn));
+        const person = row.with.id === null ? undefined : state.people.people.find((one) => one.modelId === row.with.id);
+        return person === undefined ? { ok: true } : moveTo(person);
+      }
+      case "choose-answerer": {
+        const person = state.people.people.find((one) => one.modelId === request.modelId);
+        return person === undefined ? refuse("Peika has no such model.") : moveTo(person);
+      }
+      case "keep-here": {
+        const away = gone(state.line.feed);
+        if (away !== null) return refuse(away);
+        if (!state.line.keepHere.ok) return refuse(why(state.line.keepHere));
+        const person = state.people.people.find((one) => one.kind === "model" && one.place === "this-computer");
+        if (person === undefined) return refuse("No model on this computer is ready.");
+        applyAnswerer(person);
+        return { ok: true };
+      }
+      case "run-result": {
+        const needsClick = lastFound.get(request.id);
+        if (needsClick === undefined) return refuse("That result is out of date; look again.");
+        return needsClick ? { ok: true, waitingForClick: true } : { ok: true };
+      }
+      case "voice-interrupt": {
+        const voice = state.voice;
+        const away = gone(voice.feed);
+        if (away !== null) return refuse(away);
+        if (!voice.interrupt.ok) return refuse(why(voice.interrupt));
+        if (voice.state !== "speaking" && voice.state !== "thinking") return refuse("Nothing is being said.");
+        change({ voice: { ...voice, state: "ready", open: false, words: null, reason: null } });
+        return { ok: true };
+      }
+      case "voice-stop": {
+        const voice = state.voice;
+        const away = gone(voice.feed);
+        if (away !== null) return refuse(away);
+        if (!voice.open) return refuse(voice.stop.ok ? "Nothing is open to stop." : why(voice.stop));
+        if (!voice.stop.ok) return refuse(why(voice.stop));
+        change({ voice: { ...voice, state: "stopped", open: false, words: null, reason: ours("You stopped it.") } });
+        return { ok: true };
+      }
+      case "voice-mute": {
+        const voice = state.voice;
+        const away = gone(voice.feed);
+        if (away !== null) return refuse(away);
+        if (!voice.mute.ok) return refuse(why(voice.mute));
+        // Giving the microphone back is asked in Peika's own window.
+        if (!request.muted) return { ok: true, waitingForClick: true };
+        change({ voice: { ...voice, state: "muted", open: false, words: null, reason: null } });
+        return { ok: true };
+      }
+      case "set-press-areas":
+        areasBySize.set(request.size, request.areas.map((one) => ({ ...one })));
+        return { ok: true };
+      case "set-dot-places": {
+        const { rest, bar, home } = request.places;
+        dots = { rest: { ...rest }, bar: { ...bar }, home: { ...home } };
+        return { ok: true };
+      }
+      case "set-quiet": {
+        const away = gone(state.quick.feed);
+        if (away !== null) return refuse(away);
+        change({ quick: { ...state.quick, quiet: request.on } });
+        return { ok: true };
+      }
+      case "set-voice": {
+        const quick = state.quick;
+        const away = gone(quick.feed);
+        if (away !== null) return refuse(away);
+        if (!quick.voice.ok) return refuse(why(quick.voice));
+        // Turning it on gives the microphone, so it is asked in Peika's own window.
+        if (request.on) return { ok: true, waitingForClick: true };
+        change(
+          state.voice.open
+            ? { quick: { ...quick, voiceOn: false }, voice: { ...state.voice, state: "stopped", open: false, words: null, reason: ours("The voice is off.") } }
+            : { quick: { ...quick, voiceOn: false } },
+        );
+        return { ok: true };
+      }
+      case "set-look": {
+        const look = state.quick.looks.find((one) => one.id === request.id);
+        if (look === undefined) return refuse("Peika has no such look.");
+        if (!look.ready) return refuse("That look is not ready yet.");
+        change({ quick: { ...state.quick, look: look.id } });
+        return { ok: true };
+      }
+      case "set-mode": {
+        const away = gone(state.quick.feed);
+        if (away !== null) return refuse(away);
+        change({ quick: { ...state.quick, mode: request.mode } });
+        return { ok: true };
+      }
+      case "set-bar-choice": {
+        const choice = state.bar.choices.find((one) => one.part === request.part);
+        if (choice === undefined) return refuse("Peika has no such part.");
+        if (choice.locked && request.mode === "never") return refuse("This part stays on the bar.");
+        change({ bar: { ...state.bar, choices: state.bar.choices.map((one) => (one.part === request.part ? { ...one, mode: request.mode } : one)) } });
+        return { ok: true };
       }
       default:
         // A theme written in plain JavaScript may send what is not in the list.
@@ -288,6 +594,58 @@ export function createStandIn(): StandIn {
     setRequestRoom(room) {
       change({ requestRoom: structuredClone(room) });
     },
+    setVoice(next, words) {
+      if (state.voice.feed.state !== "live") return;
+      const open = isVoiceOpen(next);
+      change({
+        voice: {
+          ...state.voice,
+          state: next,
+          open,
+          words: words === undefined ? null : { text: outside(words), by: next === "speaking" ? "peika" : "you", final: false },
+          reason: next === "error" ? ours("The voice did not work.") : next === "stopped" ? ours("You stopped it.") : null,
+          stop: open ? yes : no("Nothing is open to stop."),
+        },
+      });
+    },
+    setMusic(partial) {
+      change({ music: structuredClone({ ...state.music, ...partial }) });
+    },
+    resolveAnswerer(clicked) {
+      const id = pendingAnswerer;
+      pendingAnswerer = null;
+      if (id === null || !clicked) return;
+      const person = state.people.people.find((one) => one.id === id);
+      if (person !== undefined) applyAnswerer(person);
+    },
+    pressAreas: (size) => (areasBySize.get(size) ?? []).map((one) => ({ ...one })),
+    dotPlaces: () => (dots === null ? null : { rest: { ...dots.rest }, bar: { ...dots.bar }, home: { ...dots.home } }),
+    liveTimers: () => (levelTimer === null ? 0 : 1) + pendingReplies,
+  };
+
+  /** Read only, from a small fixed list. The query is used for this one match and kept nowhere. */
+  const find = async (query: string): Promise<FindResult> => {
+    const at = now();
+    for (let first = findTimes[0]; first !== undefined && at - first >= 1000; first = findTimes[0]) findTimes.shift();
+    if (findTimes.length >= MAX_FIND_PER_SECOND) return { ok: false, reason: ours("Looking too fast; wait a moment.") };
+    findTimes.push(at);
+    const text = typeof query === "string" ? query.slice(0, MAX_QUERY).trim().toLowerCase() : "";
+    finds += 1;
+    const found = new Map<string, boolean>();
+    const list: Found[] = [];
+    if (text !== "") {
+      for (const one of FIND_LIST) {
+        if (list.length >= MAX_FOUND || !` ${one.name.toLowerCase()}`.includes(` ${text}`)) continue;
+        const id = `f${finds}-${list.length}`;
+        found.set(id, one.needsClick);
+        const label = one.mine ? ours : outside;
+        list.push({ id, kind: one.kind, name: label(one.name), place: one.place === null ? null : outside(one.place), needsClick: one.needsClick });
+      }
+    }
+    lastFound = found;
+    const result: FindResult = { ok: true, items: list };
+    deepFreeze(result);
+    return result;
   };
 
   return {
@@ -300,6 +658,22 @@ export function createStandIn(): StandIn {
       };
     },
     ask,
+    find,
+    streams: {
+      voiceLevel(listener) {
+        if (typeof listener !== "function") return () => {};
+        const mine = (one: LevelSample): void => listener(one);
+        levelListeners.add(mine);
+        syncLevel();
+        let left = false;
+        return () => {
+          if (left) return;
+          left = true;
+          levelListeners.delete(mine);
+          syncLevel();
+        };
+      },
+    },
     controls,
   };
 }

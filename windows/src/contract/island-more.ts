@@ -1,0 +1,179 @@
+// The rest of what the new island is told, as nine more areas of a snapshot.
+// The same rules as island.ts: every free text is a `Label`, every list is
+// bounded (bounds.ts), every enum has "unknown" for a value a newer host may
+// send (the one exception is `BarPart`), and every area says in `feed`
+// whether the real app can fill it. No path, address, key or raw command is
+// carried, and no cover art: an address would let a page reach the network.
+
+import type { Feed, Label, Support } from "./label";
+
+export type IslandSize = "rest" | "bar" | "home";
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+export interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+// (h) music
+export interface MusicState {
+  readonly feed: Feed;
+  /** For example "Spotify". */
+  readonly app: Label | null;
+  readonly track: { readonly title: Label; readonly artist: Label; readonly album: Label | null } | null;
+  readonly playing: boolean;
+  /** Seconds at `at` (ms since 1970); a theme runs it on while playing. */
+  readonly position: { readonly seconds: number; readonly at: number } | null;
+  /** Seconds. */
+  readonly duration: number | null;
+  /** 0 to 100, null when unknown. */
+  readonly volume: number | null;
+  readonly playPause: Support;
+  readonly next: Support;
+  readonly previous: Support;
+}
+
+// (i) timers
+export interface TimerItem {
+  readonly id: string;
+  readonly name: Label;
+  /** Milliseconds since 1970. */
+  readonly endsAt: number;
+  /** Seconds, more than 0. */
+  readonly total: number;
+  readonly state: "running" | "done" | "unknown";
+}
+export interface TimersState {
+  readonly feed: Feed;
+  readonly items: readonly TimerItem[];
+  readonly start: Support;
+}
+
+// (j) plan usage
+export interface UsageMeter {
+  readonly id: string;
+  /** For example "Claude, five hours". */
+  readonly label: Label;
+  readonly of: { readonly id: string; readonly name: Label } | null;
+  readonly window: "five-hours" | "day" | "week" | "other" | "unknown";
+  /** An integer, 0 to 100. */
+  readonly usedPercent: number;
+  /** Milliseconds since 1970. */
+  readonly resetsAt: number | null;
+}
+export interface UsageState {
+  readonly feed: Feed;
+  readonly meters: readonly UsageMeter[];
+}
+
+// (k) today and service cards
+export interface TodayCard {
+  readonly id: string;
+  readonly kind: "calendar" | "mail" | "review" | "build" | "service" | "unknown";
+  readonly title: Label;
+  /** For example "Calendar, at 14:30". */
+  readonly where: Label;
+  readonly at: number | null;
+  readonly attention: boolean;
+  /** For example "Join": the host opens it; the theme never gets an address. */
+  readonly action: { readonly label: Label; readonly support: Support } | null;
+}
+export interface TodayState {
+  readonly feed: Feed;
+  readonly cards: readonly TodayCard[];
+}
+
+// (l) conversations
+export interface ConversationRow {
+  readonly id: string;
+  readonly title: Label;
+  readonly with: { readonly id: string | null; readonly name: Label };
+  readonly updatedAt: number;
+  readonly held: "peika" | "agent-app" | "unknown";
+  readonly goOn: Support;
+}
+export interface ConversationsState {
+  readonly feed: Feed;
+  readonly items: readonly ConversationRow[];
+}
+
+// (m) the ask line: where a question will go, before it is sent
+export interface GoesWith {
+  readonly kind: "screen-view" | "shelf-item" | "picture" | "unknown";
+  readonly name: Label | null;
+}
+export interface LineState {
+  readonly feed: Feed;
+  readonly answerer: { readonly id: string; readonly name: Label; readonly place: "this-computer" | "online" | "unknown" } | null;
+  /** Besides the user's words; empty means words only. */
+  readonly goesWith: readonly GoesWith[];
+  /** Answer with a model on this computer instead. */
+  readonly keepHere: Support;
+}
+
+// (n) voice
+export type VoiceName = "ready" | "listening" | "thinking" | "speaking" | "stopped" | "muted" | "error" | "unknown";
+export interface VoiceState {
+  readonly feed: Feed;
+  readonly state: VoiceName;
+  /** Listening, thinking or speaking. Always computed from `state`. */
+  readonly open: boolean;
+  /** The words so far; when long, the end is kept. */
+  readonly words: { readonly text: Label; readonly by: "you" | "peika" | "unknown"; readonly final: boolean } | null;
+  /** For stopped and error. */
+  readonly reason: Label | null;
+  readonly interrupt: Support;
+  readonly stop: Support;
+  readonly mute: Support;
+}
+
+// (p) quick controls
+export interface LookChoice {
+  readonly id: string;
+  readonly name: Label;
+  /** False: listed, not yet usable. */
+  readonly ready: boolean;
+}
+export interface QuickState {
+  readonly feed: Feed;
+  /** No light and no words on the island; requests still come. */
+  readonly quiet: boolean;
+  readonly voiceOn: boolean;
+  readonly voice: Support;
+  readonly mode: "follow" | "light" | "dark" | "unknown";
+  /** The id of the look in use. */
+  readonly look: string;
+  readonly looks: readonly LookChoice[];
+}
+
+// (q) the bar's choices
+export type BarPart = "who" | "running" | "lights" | "ask" | "music" | "timers" | "usage" | "today" | "happened" | "shelf" | "quick";
+export type BarMode = "always" | "when-in-use" | "never" | "unknown";
+export interface BarChoice {
+  readonly part: BarPart;
+  readonly mode: BarMode;
+  /** May not be "never". */
+  readonly locked: boolean;
+}
+export interface BarState {
+  readonly feed: Feed;
+  readonly choices: readonly BarChoice[];
+}
+
+// `find`
+export interface Found {
+  readonly id: string;
+  readonly kind: "app" | "file" | "command" | "agent" | "model" | "conversation" | "unknown";
+  readonly name: Label;
+  /** A place's name such as "Documents", never a path. */
+  readonly place: Label | null;
+  /** Running it is asked in Peika's own window. */
+  readonly needsClick: boolean;
+}
+export type FindResult =
+  | { readonly ok: true; readonly items: readonly Found[] }
+  | { readonly ok: false; readonly reason: Label };

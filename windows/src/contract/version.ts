@@ -9,3 +9,9 @@ export const CONTRACT_VERSION = 1 as const;
 // inside version 1: they are new Snapshot fields, new asks and new helpers,
 // and nothing was removed or renamed. A theme built for the first set ignores
 // what it does not know; one that needs an area reads that area's `feed`.
+//
+// The second set is made inside version 1 the same way: nine more areas
+// (music, timers, usage, today, conversations, the ask line, voice, quick
+// controls, the bar's choices), a read-only `find`, a separate stream for the
+// voice's loudness, and the asks for them, including the press areas and the
+// dot place of each size.

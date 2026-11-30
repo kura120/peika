@@ -53,7 +53,8 @@ const labels = (snapshot) => {
   const found = [];
   walk(snapshot, (key, inner) => {
     if (inner && typeof inner === "object" && typeof inner.text === "string" && "source" in inner) found.push(inner);
-    if (key === "words" || key === "reason") found.push(inner);
+    // A null reason or words, and the voice's words object (its text is a label found above), are not labels themselves.
+    if ((key === "words" || key === "reason") && inner !== null && typeof inner.text !== "object") found.push(inner);
   });
   return found;
 };
@@ -179,7 +180,7 @@ test("a hostile whole value gives seven unavailable areas and does not throw", (
   revoked.revoke();
   for (const hostile of [null, undefined, 7, [], "x", true, throwing, everything, revoked.proxy, Symbol("s")]) {
     const read = readIsland(hostile);
-    assert.deepEqual(Object.keys(read), AREAS);
+    assert.deepEqual(Object.keys(read).slice(0, AREAS.length), AREAS);
     for (const area of AREAS) assert.equal(read[area].feed.state, "unavailable", area);
     assert.equal(read.lights.lights.length, 3);
   }
@@ -268,7 +269,9 @@ const EXAMPLES = {
 
 test("the accepted ask names are exactly the old eleven and the new ten", () => {
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
-  const named = [...new Set([...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]))].sort();
+  // The second part's eighteen asks are checked in contract-island-more.test.mjs.
+  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-bar-choice"];
+  const named = [...new Set([...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]))].filter((name) => !SECOND.includes(name)).sort();
   assert.deepEqual(named, [...OLD, ...NEW].sort());
   assert.equal(NEW.length, 10);
   for (const type of [...OLD, ...NEW]) {
@@ -499,7 +502,7 @@ test("the room a request takes carries nothing that answers, and only the place 
   assert.ok(createStandIn().snapshot().requests.some((request) => request.id === room.notes[0].id));
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   const types = [...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]);
-  assert.ok(!types.some((type) => /request|allow|approve|deny|press|secret|caller/.test(type) && type !== "set-permission"));
+  assert.ok(!types.some((type) => /request|allow|approve|deny|press|secret|caller/.test(type) && type !== "set-permission" && type !== "set-press-areas"));
   assert.ok(!types.some((type) => /^answer/.test(type) && type !== "answer-question"));
 });
 

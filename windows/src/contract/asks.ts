@@ -3,13 +3,17 @@
 //
 // There is no ask that answers a request, presses Allow, moves or closes the
 // request window, reads a secret, or changes who the caller is. Those belong
-// to Peika's own window and to the user's own click; do not add one.
+// to Peika's own window and to the user's own click; do not add one. The asks
+// of the second part hold the same: none gives the microphone back, sends
+// words off the computer or runs what needs a click by itself; each may be
+// `waitingForClick`, and none claims a click.
 //
 // `answer-question` only ever proposes an answer. A theme cannot prove a
 // click, so the agent is told nothing until the user's click in Peika's own
 // window. It has no default, no timer and no "answer all" form.
 
 import type { LightId } from "./island";
+import type { BarMode, BarPart, IslandSize, Point, Rect } from "./island-more";
 import type { PermissionGroup, PermissionLevel } from "./types";
 
 export type Ask =
@@ -40,7 +44,33 @@ export type Ask =
       readonly id: string;
       readonly to: { readonly kind: "next-words" } | { readonly kind: "model"; readonly id: string } | { readonly kind: "session"; readonly id: string };
     }
-  | { readonly type: "shelf-drag-out"; readonly id: string };
+  | { readonly type: "shelf-drag-out"; readonly id: string }
+  // Music, timers and cards.
+  | { readonly type: "music-control"; readonly action: "play-pause" | "next" | "previous" }
+  // `minutes` is an integer, 1 to 1440; `name` at most 80.
+  | { readonly type: "start-timer"; readonly minutes: number; readonly name?: string }
+  | { readonly type: "stop-timer"; readonly id: string }
+  // The host opens it; the theme never gets an address.
+  | { readonly type: "card-action"; readonly id: string }
+  // The ask line. Moving from a model on this computer to an online one waits for a click.
+  | { readonly type: "go-on"; readonly id: string }
+  | { readonly type: "choose-answerer"; readonly modelId: string }
+  | { readonly type: "keep-here" }
+  // `id` is from the last `find`. A result that needs a click says so.
+  | { readonly type: "run-result"; readonly id: string }
+  // Voice. Unmuting and turning the voice on give the microphone again: a click.
+  | { readonly type: "voice-interrupt" }
+  | { readonly type: "voice-stop" }
+  | { readonly type: "voice-mute"; readonly muted: boolean }
+  // Geometry in the theme's own window, logical pixels. Never the request window.
+  | { readonly type: "set-press-areas"; readonly size: IslandSize; readonly areas: readonly Rect[] }
+  | { readonly type: "set-dot-places"; readonly places: { readonly rest: Point; readonly bar: Point; readonly home: Point } }
+  // Quick controls and the bar.
+  | { readonly type: "set-quiet"; readonly on: boolean }
+  | { readonly type: "set-voice"; readonly on: boolean }
+  | { readonly type: "set-look"; readonly id: string }
+  | { readonly type: "set-mode"; readonly mode: "follow" | "light" | "dark" }
+  | { readonly type: "set-bar-choice"; readonly part: BarPart; readonly mode: BarMode };
 
 /**
  * The outcome of an ask. It is always a value: an ask never throws and never

@@ -2,7 +2,7 @@
 
 export { CONTRACT_VERSION } from "./version";
 export { createStandIn } from "./standin";
-export type { IslandArea, StandIn, StandInControls } from "./standin";
+export type { IslandArea, StandIn, StandInControls, StandInOptions } from "./standin";
 export type { Ask, AskResult } from "./asks";
 export type { ThemeHost } from "./host";
 export type {
@@ -41,7 +41,35 @@ export type {
   UndoState,
   Who,
 } from "./island";
+export type {
+  BarChoice,
+  BarMode,
+  BarPart,
+  BarState,
+  ConversationRow,
+  ConversationsState,
+  FindResult,
+  Found,
+  GoesWith,
+  IslandSize,
+  LineState,
+  LookChoice,
+  MusicState,
+  Point,
+  QuickState,
+  Rect,
+  TimerItem,
+  TimersState,
+  TodayCard,
+  TodayState,
+  UsageMeter,
+  UsageState,
+  VoiceName,
+  VoiceState,
+} from "./island-more";
+export type { LevelSample, ThemeStreams } from "./stream";
+export { createRateLimit } from "./stream";
 export type { Feed, Label, Support } from "./label";
 export { live, no, ours, outside, unavailable, yes } from "./label";
-export { readAsk, readIsland } from "./check";
+export { readAsk, readFind, readIsland, readLevel } from "./check";
 export * from "./bounds";
