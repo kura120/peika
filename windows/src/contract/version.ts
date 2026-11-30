@@ -3,3 +3,9 @@
 // theme written for this version keeps working as long as Peika serves it.
 
 export const CONTRACT_VERSION = 1 as const;
+
+// The first additions of the new island (the lights, jobs, questions, the
+// room a request takes, who is here, what happened and the shelf) are made
+// inside version 1: they are new Snapshot fields, new asks and new helpers,
+// and nothing was removed or renamed. A theme built for the first set ignores
+// what it does not know; one that needs an area reads that area's `feed`.

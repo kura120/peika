@@ -2,7 +2,7 @@
 
 export { CONTRACT_VERSION } from "./version";
 export { createStandIn } from "./standin";
-export type { StandIn, StandInControls } from "./standin";
+export type { IslandArea, StandIn, StandInControls } from "./standin";
 export type { Ask, AskResult } from "./asks";
 export type { ThemeHost } from "./host";
 export type {
@@ -19,3 +19,29 @@ export type {
   Snapshot,
   WaitingItem,
 } from "./types";
+export type {
+  AgentQuestion,
+  Choice,
+  Happened,
+  HappenedState,
+  Job,
+  JobsState,
+  Light,
+  LightId,
+  LightsState,
+  LightUse,
+  PeopleState,
+  Presence,
+  PresenceKind,
+  QuestionsState,
+  RequestNote,
+  RequestRoom,
+  ShelfItem,
+  ShelfState,
+  UndoState,
+  Who,
+} from "./island";
+export type { Feed, Label, Support } from "./label";
+export { live, no, ours, outside, unavailable, yes } from "./label";
+export { readAsk, readIsland } from "./check";
+export * from "./bounds";
