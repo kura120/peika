@@ -142,7 +142,7 @@ test("the guard holds nothing, waits for nothing, and logs one fixed line", () =
   assert.match(guard, /replies\.note\(&format!\("answer refused: \{\} \{\}", surface\.word\(\), verb\.word\(\)\)\);/);
   // The table comes first, and what is refused goes no further.
   assert.match(block(guard, "fn allowed("), /^\{\s*if answers::permitted\(surface, verb\) \{\s*return Ok\(\(\)\);\s*\}\s*replies\.note\([^]*?\);\s*Err\(Refused::NotYours\)\s*\}$/);
-  assert.match(block(guard, "fn send("), /^\{\s*allowed\(replies, surface, answers::verb_of\(said\)\)\?;\s*answers::bounded\(said\)\?;\s*let reached = match said/);
+  assert.match(block(guard, "fn send("), /^\{\s*allowed\(replies, surface, answers::verb_of\(said\)\)\?;\s*if let Err\(refused\) = answers::bounded\(said\) \{\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*return Err\(refused\);\s*\}\s*let reached = match said/);
   assert.match(block(guard, "fn decline(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Decline\)\?;\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*Ok\(\(\)\)\s*\}$/);
   assert.match(block(guard, "fn acknowledge(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Ack\)\?;\s*replies\.acknowledge\(id\);\s*Ok\(\(\)\)\s*\}$/);
 });
