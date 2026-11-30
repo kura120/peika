@@ -1,4 +1,4 @@
-// The words of the bar and its four panels, in English. They are the keys of
+// The words of the bar and its panels, in English. They are the keys of
 // words.json, where the other languages are. The group and level names are the
 // Peika window's own, taken by reference so the two never say it differently.
 
@@ -10,6 +10,9 @@ export const BAR_TEXT = {
   failed: "Peika could not do that.",
   close: "Close",
   stop: "Stop",
+  remove: "Remove",
+  send: "Send",
+  settings: "Settings",
   needsYou: "Needs you",
   working: "Working",
   dot: {
@@ -19,6 +22,61 @@ export const BAR_TEXT = {
     homeNeed: "Open Home. Something needs you",
   },
   ask: "Ask, find or do",
+  items: {
+    music: { playing: "Music: {title}, playing", paused: "Music: {title}, paused" },
+    timer: "Timer: {name}",
+    done: "Done",
+    used: "Used",
+    usage: "Plan used: {n}%",
+    today: "Today: {count}",
+    happened: "Happened",
+    shelf: "Shelf: {count}",
+  },
+  asking: {
+    none: "Nothing found.",
+    click: "Asks for your click in Peika's window",
+    answer: "Answer",
+    goesTo: "Goes to {name}",
+    wordsOnly: "Words only",
+    screen: "Screen view",
+    shelfItem: "Shelf item: {name}",
+    picture: "Picture",
+    keepHere: "Keep it on this computer",
+    unknownLine: "Where it goes is not known.",
+    kinds: { app: "App", file: "File", command: "Command", agent: "Agent", model: "Model", conversation: "Conversation" },
+  },
+  music: { none: "Nothing is playing.", previous: "Previous", play: "Play", pause: "Pause", next: "Next" },
+  timers: {
+    start: "Start",
+    minutes: "Minutes",
+    name: "Name (optional)",
+    range: "Enter minutes from 1 to 1440.",
+    full: "There are 8 timers already.",
+  },
+  usage: { used: "{n}% used", resets: "Resets {time}", none: "No plan is being counted." },
+  today: { none: "Nothing for today." },
+  happened: { undo: "Undo", undone: "Undone", none: "Nothing has happened yet." },
+  shelf: {
+    dropped: "Dropped",
+    captured: "Captured",
+    held: "Held for your next words",
+    removeTitle: "Remove from the shelf",
+    stays: "Your original stays where it is.",
+    drop: "Drop here to keep it",
+    room: "Room for {count} more",
+    full: "The shelf is full.",
+    none: "Nothing on the shelf.",
+  },
+  quick: {
+    quiet: "Quiet",
+    voice: "Voice",
+    look: "Look",
+    mode: "Light or dark",
+    follow: "Follow the system",
+    light: "Light",
+    dark: "Dark",
+    notReady: "Not ready yet",
+  },
   who: {
     title: "Who's here",
     label: "Who's here: {name} answers",

@@ -83,6 +83,10 @@ const SAME_AS_ENGLISH = {
   Agent: { fr: "the same word, as in the app" },
   Drivers: { "pt-BR": "driver is the word users know" },
   Model: { id: "the same word, as in the app" },
+  File: { id: "the same word, as in the app" },
+  Pause: { fr: "the same word, as in the app" },
+  Conversation: { fr: "the same word" },
+  Minutes: { fr: "the same word" },
   Questions: { fr: "the same word, as in the app" },
   "{light}: {state}": { hi: "the same pattern", es: "the same pattern", ar: "the same pattern", bn: "the same pattern", "pt-BR": "the same pattern", ru: "the same pattern", id: "the same pattern" },
   ",": { hi: "the same mark", es: "the same mark", fr: "the same mark", bn: "the same mark", "pt-BR": "the same mark", ru: "the same mark", id: "the same mark" },
@@ -122,6 +126,7 @@ const OVERRIDES = {
   "Peika could not go back to the window you were in. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
   "Windows refused the keystroke. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
   Ask: { "zh-Hans": "the permission level is 询问 (ask me first); the app's 提问 is the chat's Ask button" },
+  Next: { "zh-Hans": "the app's 下一步 is a wizard's next step; a track is 下一首, as its 上一首 says" },
 };
 
 test("a text the app already has is translated as the app translates it", () => {
@@ -219,6 +224,10 @@ test("buttons, levels, statuses and page names fit their boxes", (t) => {
 test("the bar's button words, part names and item names fit their boxes", (t) => {
   const b = BAR_TEXT;
   longest([b.stop, b.close, b.more, b.running.suggest, b.running.stopAll, b.lights.turnOn, b.lights.turnOff, ...Object.values(b.yours.modes)], 18, "bar buttons", t);
+  longest([b.remove, b.send, b.settings, b.timers.start, b.happened.undo, b.music.previous, b.music.play, b.music.pause, b.music.next, b.quick.light, b.quick.dark, b.quick.follow], 18, "the buttons of the panels", t);
+  longest([b.quick.notReady], 24, "the note on a look that is not ready", t);
+  longest([b.asking.keepHere], 36, "the button that keeps a question here", t);
+  longest([b.items.used, b.items.happened, b.timers.minutes, b.quick.quiet, b.quick.voice, b.quick.look], 22, "item and row names", t);
   longest(Object.values(b.yours.parts), 22, "bar part names", t);
   longest([b.who.title, b.running.item, b.running.title, b.lights.title, b.yours.title], 26, "bar item and panel names", t);
   longest([b.ask], 30, "the ask field", t);

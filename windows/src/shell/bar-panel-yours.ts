@@ -88,11 +88,15 @@ export function buildYours(ctx: PanelContext): PanelView {
       const snap = ctx.snapshot().bar;
       if (snap.feed.state === "unavailable") {
         out.push(labelNode(snap.feed.words, "pk-bar-muted"));
-        return out;
+      } else {
+        const list = h("div", "pk-bar-parts");
+        for (const choice of snap.choices) list.append(partRow(choice, reg));
+        out.push(list);
       }
-      const list = h("div", "pk-bar-parts");
-      for (const choice of snap.choices) list.append(partRow(choice, reg));
-      out.push(list);
+      // Quick controls have no item in the bar: they are reached from here, swapping this panel for theirs.
+      const quick = actionWith([words.parts.quick], { onClick: () => ctx.openPart("quick") });
+      quick.classList.add("pk-bar-quick-open");
+      out.push(h("div", "pk-bar-foot", reg("quick-open", quick)));
       return out;
     },
     () => body.focus(),

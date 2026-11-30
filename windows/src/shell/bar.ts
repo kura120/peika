@@ -1,19 +1,24 @@
 // The bar: the new island's two sizes in the Enamel look. At rest it is a tiny
 // tab holding the dot; opened, a plate with who is here, what is running, the
-// lights in use, the ask field and "more", and one panel at a time under its
-// item. Everything is read from the snapshot and asked through `host.ask`; the
-// bar never answers an agent, never presses Allow and sends no ask by itself
-// except the geometry it owes Peika: its press areas and where its dot is.
+// lights in use, the ask field, music, timers, plan used, today, what happened,
+// the shelf and "more", and one panel at a time under its item. Everything is
+// read from the snapshot and asked through `host.ask`; the bar never answers an
+// agent, never presses Allow and sends no ask by itself except the geometry it
+// owes Peika: its press areas and where its dot is.
 //
-// One Disposer owns every listener, observer and subscription. Nothing here
-// runs on a timer or a frame: motion is CSS only (bar.css).
+// One Disposer owns every listener, observer and subscription. The only clock
+// is the one ticker (bar-ticker.ts), held only while a countdown or a playing
+// position is on show; motion is CSS only (bar.css).
 
 import type { LightId, Point, Rect, Snapshot, ThemeHost } from "../contract/index";
+import type { PanelAnchor } from "./bar-model";
 import {
+  anyRunning,
   dotPlaces,
   escStep,
   feedWords,
   fitBar,
+  formatLeft,
   isElsewhere,
   moveFocus,
   needsYou,
@@ -24,14 +29,21 @@ import {
   rosetteFor,
   sameAreas,
   sameDots,
+  soonestTimer,
   visibleParts,
+  type ExtraPart,
   type Fit,
   type FitItem,
+  type How,
   type Visible,
 } from "./bar-model";
-import { h, labelNode, newMemory, type DroppedRow, type PanelContext, type PanelPart } from "./bar-dom";
-import { moreIcon } from "./bar-icons";
+import { dropTarget } from "./bar-controls";
+import { h, labelNode, newMemory, send, type DroppedRow, type PanelContext, type PanelPart } from "./bar-dom";
+import { clockIcon, moreIcon, noteIcon } from "./bar-icons";
 import { buildFrame, type Frame } from "./bar-panels";
+import { canTake } from "./bar-panel-shelf";
+import { percentOf } from "./bar-panel-usage";
+import { createTicker } from "./bar-ticker";
 import { Disposer } from "./dispose";
 import { createEngravingCache, engravingScale, placeEngraving, setEngraving, type EngravingCache } from "./enamel-engraving";
 import { key as keyCap, lamp, light as lightBlock, plate } from "./enamel-parts";
@@ -44,7 +56,7 @@ export interface BarOptions {
   locale?: string;
   /** The dot was pressed while the bar was open: Home is asked for, nothing else happens. */
   onHome: () => void;
-  /** The clock, for the panels of the second issue; unused by the four of this one. */
+  /** The clock, in ms since 1970, for countdowns and times; the real one without it. */
   now?: () => number;
   /** For a development page: the reading direction when it is not the language's. */
   dir?: "ltr" | "rtl";
@@ -64,13 +76,19 @@ interface Item {
 }
 
 interface Cell {
-  readonly id: "who" | "running" | "lights";
+  readonly id: "who" | "running" | "lights" | ExtraPart;
   readonly el: HTMLElement;
   readonly needs: boolean;
   readonly lights: readonly LightId[];
   /** The items inside it, for the arrow keys. */
   readonly items: readonly Item[];
+  /** Before the ask field (who, running, lights) or after it (the six that follow). */
+  readonly zone: "front" | "back";
+  /** Rewrites the text nodes of a countdown; the bar holds the ticker for it only while it is on show. */
+  readonly tick?: ((now: number) => void) | undefined;
 }
+
+const isExtra = (part: string): part is ExtraPart => ["music", "timers", "usage", "today", "happened", "shelf"].includes(part);
 
 const EDGE = 16;
 let mounts = 0;
@@ -84,6 +102,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const words = shellWords(locale).bar;
   const own = new Disposer();
   const memory = newMemory();
+  const now = options.now ?? Date.now;
+  const ticker = createTicker(own, now);
   const uid = ++mounts;
   const panelId = (part: PanelPart): string => `pk-bar-${uid}-${part}`;
 
@@ -106,9 +126,12 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   const barDot = dotButton();
   const group = h("span", "pk-bar-group");
+  const extras = h("span", "pk-bar-group pk-bar-extras");
   const askField = h("button", "pk-bar-ask", h("span", "pk-bar-ask-text", words.ask), keyCap("Ctrl K"));
   askField.type = "button";
-  askField.setAttribute("aria-disabled", "true");
+  askField.setAttribute("aria-haspopup", "dialog");
+  askField.setAttribute("aria-controls", panelId("ask"));
+  askField.setAttribute("aria-expanded", "false");
   const moreButton = h("button", "pk-bar-item pk-bar-more");
   moreButton.type = "button";
   moreButton.setAttribute("aria-label", words.yours.title);
@@ -119,7 +142,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const needNote = h("span", "pk-bar-sr", words.needsYou);
   needNote.id = `pk-bar-${uid}-need`;
   moreButton.append(moreIcon("pk-bar-more-icon"), moreIndicators, needNote);
-  const bar = plate(barDot, group, h("span", "pk-bar-sep"), askField, h("span", "pk-bar-sep"), moreButton);
+  const bar = plate(barDot, group, h("span", "pk-bar-sep"), askField, extras, h("span", "pk-bar-sep"), moreButton);
   bar.classList.add("pk-bar");
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label", words.name);
@@ -145,6 +168,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let open: { part: PanelPart; key: string } | null = null;
   let panelRect: Rect | null = null;
   const sent: { rest: Rect[] | null; bar: Rect[] | null; dots: { rest: Point; bar: Point; home: Point } | null } = { rest: null, bar: null, dots: null };
+  /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
+  let anchorSeen: PanelAnchor | null = null;
+  let barTicks: (() => void)[] = [];
 
   const snap = (): Snapshot => host.snapshot();
   const areaOf = (el: Element, origin: DOMRect | { left: number; top: number }): Rect => {
@@ -187,6 +213,18 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     else openPanel(part, key, arg);
   };
 
+  /** Holds the ticker for each countdown that is on show: only with the bar open and the cell kept. */
+  const syncTicks = (): void => {
+    for (const release of barTicks) release();
+    barTicks = [];
+    if (size !== "bar") return;
+    for (const cell of cells) if (cell.tick) barTicks.push(ticker.retain(cell.tick));
+  };
+  own.add(() => {
+    for (const release of barTicks) release();
+    barTicks = [];
+  });
+
   const makeItem = (into: Item[], key: string, part: PanelPart, arg: LightId | null, children: (Node | string)[], label: string, className = ""): HTMLButtonElement => {
     const node = h("button", `pk-bar-item ${className}`.trim(), ...children);
     node.type = "button";
@@ -219,7 +257,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         item = makeItem(into, "who", "who", null, [h("span", "pk-bar-name", words.who.title), ...(why ? [labelNode(why, "pk-bar-muted pk-bar-ellipsis")] : [])], words.who.title, "pk-bar-who");
         if (why) item.title = why.text;
       }
-      out.push({ id: "who", el: item, needs: false, lights: [], items: into });
+      out.push({ id: "who", el: item, needs: false, lights: [], items: into, zone: "front" });
     }
 
     if (vis.running !== "hidden") {
@@ -237,7 +275,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         item = makeItem(into, "running", "running", null, [h("span", "pk-bar-name", words.running.item), ...(why ? [labelNode(why, "pk-bar-muted pk-bar-ellipsis")] : [])], words.running.item, "pk-bar-running");
         if (why) item.title = why.text;
       }
-      out.push({ id: "running", el: item, needs: need, lights: [], items: into });
+      out.push({ id: "running", el: item, needs: need, lights: [], items: into, zone: "front" });
     }
 
     if (vis.lights !== "hidden") {
@@ -257,7 +295,89 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
           wrap.append(note);
         }
       }
-      out.push({ id: "lights", el: wrap, needs: false, lights: vis.lights === "live" ? vis.lightIds.filter((id) => s.lights.lights.find((one) => one.id === id)?.state === "in-use") : [], items: into });
+      out.push({ id: "lights", el: wrap, needs: false, lights: vis.lights === "live" ? vis.lightIds.filter((id) => s.lights.lights.find((one) => one.id === id)?.state === "in-use") : [], items: into, zone: "front" });
+    }
+    return out;
+  }
+
+  /** What an item or a dropped row says: the words of the label, from the snapshot. */
+  function extraLabel(id: ExtraPart, s: Snapshot): string {
+    switch (id) {
+      case "music":
+        return s.music.track ? fill(s.music.playing ? words.items.music.playing : words.items.music.paused, { title: s.music.track.title.text }) : words.yours.parts.music;
+      case "timers": {
+        const soon = soonestTimer(s.timers.items);
+        return soon ? fill(words.items.timer, { name: soon.name.text }) : words.yours.parts.timers;
+      }
+      case "usage":
+        return s.usage.meters.length > 0 ? fill(words.items.usage, { n: Math.max(...s.usage.meters.map(percentOf)) }) : words.yours.parts.usage;
+      case "today":
+        return s.today.cards.length > 0 ? fill(words.items.today, { count: s.today.cards.length }) : words.yours.parts.today;
+      case "happened":
+        return words.yours.parts.happened;
+      case "shelf":
+        return s.shelf.items.length > 0 ? fill(words.items.shelf, { count: s.shelf.items.length }) : words.yours.parts.shelf;
+    }
+  }
+  const extraNeed = (id: ExtraPart, s: Snapshot): boolean => id === "today" && s.today.feed.state === "live" && s.today.cards.some((card) => card.attention);
+  const extraFeed = (id: ExtraPart, s: Snapshot) => s[id].feed;
+
+  /** The six items after the ask field, each by what the snapshot has; a feed that is down shows its words and no number. */
+  function buildExtras(s: Snapshot, vis: Visible): Cell[] {
+    const out: Cell[] = [];
+    for (const id of ["music", "timers", "usage", "today", "happened", "shelf"] as const) {
+      const how: How = vis[id];
+      if (how === "hidden") continue;
+      const into: Item[] = [];
+      const name = words.yours.parts[id];
+      const label = how === "live" ? extraLabel(id, s) : name;
+      const nameNode = h("span", "pk-bar-name", name);
+      const why = how === "feed" ? feedWords(extraFeed(id, s)) : null;
+      const note = why ? labelNode(why, "pk-bar-muted pk-bar-ellipsis") : null;
+      let kids: (Node | string)[] = [nameNode];
+      let tick: ((at: number) => void) | undefined;
+      let extra = "";
+      let describedBy: HTMLElement | null = null;
+      if (id === "music") {
+        const music = s.music;
+        kids = [noteIcon("pk-bar-item-icon")];
+        if (how === "live" && music.track) kids.push(labelNode(music.track.title, "pk-bar-ellipsis"));
+        else kids.push(nameNode);
+        if (how === "live" && !music.playing) extra = " is-paused";
+      } else if (id === "timers") {
+        kids = [clockIcon("pk-bar-item-icon")];
+        const soon = how === "live" ? soonestTimer(s.timers.items) : null;
+        if (soon?.state === "running") {
+          const text = document.createTextNode(formatLeft(soon.endsAt, now()));
+          kids.push(h("span", "pk-bar-time", text));
+          if (anyRunning(s.timers.items)) tick = (at) => (text.data = formatLeft(soon.endsAt, at));
+        } else if (soon) {
+          kids.push(h("span", "pk-bar-time", words.items.done));
+        } else kids.push(nameNode);
+      } else if (id === "usage") {
+        kids = how === "live" && s.usage.meters.length > 0 ? [h("span", "pk-bar-name", words.items.used), h("span", "pk-bar-count", `${Math.max(...s.usage.meters.map(percentOf))}%`)] : [nameNode];
+      } else if (id === "today") {
+        kids = [nameNode];
+        if (how === "live" && s.today.cards.length > 0) kids.push(h("span", "pk-bar-count", String(s.today.cards.length)));
+        if (extraNeed(id, s)) {
+          kids.push(h("span", "pk-bar-need"));
+          describedBy = h("span", "pk-bar-sr", words.needsYou);
+          describedBy.id = `pk-bar-${uid}-today-need`;
+          kids.push(describedBy);
+        }
+      } else if (id === "happened") {
+        kids = [h("span", "pk-bar-name", words.items.happened)];
+      } else {
+        kids = [nameNode];
+        if (how === "live" && s.shelf.items.length > 0) kids.push(h("span", "pk-bar-count", String(s.shelf.items.length)));
+      }
+      if (note) kids.push(note);
+      const item = makeItem(into, id, id, null, kids, label, `pk-bar-x pk-bar-x-${id}${extra}`);
+      if (describedBy) item.setAttribute("aria-describedby", describedBy.id);
+      if (id === "music" && s.music.track && how === "live") item.title = s.music.track.title.text;
+      else if (why) item.title = why.text;
+      if (id === "shelf") dropTarget(cellOwn, item, () => canTake(snap().shelf), () => send({ memory, ask: (request) => host.ask(request), own }, "shelf-drop", { type: "shelf-take-drop" }, () => {}));
+      out.push({ id, el: item, needs: extraNeed(id, s), lights: [], items: into, zone: "back", tick });
     }
     return out;
   }
@@ -277,7 +397,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       current?.name.text ?? null,
       current?.modelId ?? current?.id ?? null,
       s.lights.lights.map((one) => [one.id, one.state, one.feed.state]),
-      [s.people.feed, s.jobs.feed, s.lights.feed].map((feed) => (feed.state === "unavailable" ? feed.words.text : "")),
+      [s.people.feed, s.jobs.feed, s.lights.feed, s.music.feed, s.timers.feed, s.usage.feed, s.today.feed, s.happened.feed, s.shelf.feed].map((feed) => (feed.state === "unavailable" ? feed.words.text : "")),
+      (["music", "timers", "usage", "today", "happened", "shelf"] as const).map((id) => [extraLabel(id, s), extraNeed(id, s)]),
+      soonestTimer(s.timers.items) === null ? null : [soonestTimer(s.timers.items)?.state, soonestTimer(s.timers.items)?.endsAt],
     ]);
     setLamp(restDot, held, held ? words.dot.openNeed : words.dot.open);
     setLamp(barDot, held, held ? words.dot.homeNeed : words.dot.home);
@@ -288,10 +410,12 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const activeKey = items.find((one) => one.el === active)?.key;
     cellOwn.dispose();
     cellOwn = own.child();
-    cells = buildCells(s, vis, need);
-    group.replaceChildren(...cells.map((cell) => cell.el));
+    cells = [...buildCells(s, vis, need), ...buildExtras(s, vis)];
+    group.replaceChildren(...cells.filter((cell) => cell.zone === "front").map((cell) => cell.el));
+    extras.replaceChildren(...cells.filter((cell) => cell.zone === "back").map((cell) => cell.el));
     measure();
     collect();
+    syncTicks();
     if (activeKey !== undefined && size === "bar") focusItem(activeKey);
     return true;
   }
@@ -325,7 +449,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   /** The items in order, for the arrow keys and the one tab stop. */
   function collect(): void {
-    items = [{ key: "dot", el: barDot }, ...cells.flatMap((cell) => cell.items), { key: "ask", el: askField }, { key: "more", el: moreButton }];
+    const front = cells.filter((cell) => cell.zone === "front").flatMap((cell) => cell.items);
+    const back = cells.filter((cell) => cell.zone === "back").flatMap((cell) => cell.items);
+    items = [{ key: "dot", el: barDot }, ...front, { key: "ask", el: askField }, ...back, { key: "more", el: moreButton }];
     if (!items.some((one) => one.key === tabKey)) tabKey = "dot";
     for (const item of items) cellOwn.listen(item.el, "focus", () => setTab(item.key));
     setTab(tabKey);
@@ -347,6 +473,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         rows.push({ part: "running", text, need, lights: [] });
       } else if (id === "lights") {
         rows.push({ part: "lights", text: words.lights.title, need: false, lights: fit.lights });
+      } else if (isExtra(id)) {
+        rows.push({ part: id, text: extraLabel(id, s), need: extraNeed(id, s), lights: [] });
       }
     }
     return rows;
@@ -359,6 +487,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const ctx: PanelContext = {
       snapshot: snap,
       ask: (request) => host.ask(request),
+      find: (query) => host.find(query),
+      now,
+      retain: (update) => ticker.retain(update),
       own: child,
       words,
       locale,
@@ -373,6 +504,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     barStage.append(frame.node);
     updateExpanded();
     place();
+    frame.view.focus?.();
   }
 
   function closePanel(focus: boolean): void {
@@ -384,6 +516,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     frame = null;
     open = null;
     panelRect = null;
+    anchorSeen = null;
     updateExpanded();
     if (focus) focusItem(key);
     publish();
@@ -393,6 +526,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (size === "bar") return;
     size = "bar";
     theme.dataset["size"] = "bar";
+    syncTicks();
     barDot.focus();
     place();
   }
@@ -401,6 +535,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     closePanel(false);
     size = "rest";
     theme.dataset["size"] = "rest";
+    syncTicks();
     if (focus) restDot.focus();
     place();
   }
@@ -411,17 +546,24 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const s = snap();
     const origin = theme.getBoundingClientRect();
     const screen = { width: origin.width, height: origin.height };
-    const item = items.find((one) => one.key === open?.key)?.el ?? moreButton;
-    const anchorRect = areaOf(item, origin);
+    const item = items.find((one) => one.key === open?.key)?.el;
     const barRect = areaOf(bar, origin);
     const node = frame.node;
     const roomFor = (y: number): void => {
       if (screen.height > 0) node.style.setProperty("--look-room", `${roomBelow(y, screen.height)}px`);
     };
-    const anchor = { x: anchorRect.x, width: anchorRect.width, barBottom: barRect.y + barRect.height };
+    let anchor: PanelAnchor;
+    if (item) {
+      const anchorRect = areaOf(item, origin);
+      anchor = { x: anchorRect.x, width: anchorRect.width, barBottom: barRect.y + barRect.height };
+      anchorSeen = anchor;
+    } else {
+      const anchorRect = areaOf(moreButton, origin);
+      anchor = anchorSeen ?? { x: anchorRect.x, width: anchorRect.width, barBottom: barRect.y + barRect.height };
+    }
     roomFor(anchor.barBottom + 10);
     let box = node.getBoundingClientRect();
-    const at = placePanel(anchor, { width: box.width, height: box.height }, screen, s.requestRoom, rtl);
+    const at = placePanel(anchor, { width: box.width, height: box.height }, screen, s.requestRoom, rtl, open.part === "ask" ? "centre" : "edge");
     roomFor(at.y);
     box = node.getBoundingClientRect();
     node.style.left = `${at.x}px`;
@@ -485,6 +627,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   own.listen(barDot, "click", () => options.onHome());
   own.listen(restDot, "focus", () => setTab("dot"));
   own.listen(moreButton, "click", () => toggle("bar", "more", null));
+  own.listen(askField, "click", () => toggle("ask", "ask", null));
   own.listen(bar, "keydown", (event) => {
     const e = asKeyEvent(event);
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -496,9 +639,17 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   own.listen(document, "keydown", (event) => {
     const e = asKeyEvent(event);
-    if (e.key !== "Escape") return;
     const target = e.target as Node | null;
     if (!target || !(theme.contains(target) || target === document.body)) return;
+    // Ctrl K, anywhere in the theme's window: the ask panel, and the field to type in. It asks nothing.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openBar();
+      if (open?.part === "ask") frame?.view.focus?.();
+      else openPanel("ask", "ask", null);
+      return;
+    }
+    if (e.key !== "Escape" || e.isComposing) return;
     const step = escStep({ form: frame?.view.formOpen() ?? false, panel: frame !== null, bar: size === "bar" });
     if (step === "none") return;
     e.preventDefault();
