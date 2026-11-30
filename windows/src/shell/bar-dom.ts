@@ -2,14 +2,14 @@
 // text (a `bdi` when it came from outside), one ask per press, and a panel
 // body that is rebuilt from the snapshot without losing the focus.
 
-import type { Ask, AskResult, Label, LightId, Snapshot } from "../contract/index";
+import type { Ask, AskResult, FindResult, Label, LightId, Snapshot } from "../contract/index";
 import type { Disposer } from "./dispose";
 import { action } from "./enamel-parts";
 import type { Locale } from "./locale";
 import type { Words } from "./words";
 
 export type BarWords = Words["bar"];
-export type PanelPart = "running" | "who" | "lights" | "bar";
+export type PanelPart = "running" | "who" | "lights" | "bar" | "ask" | "music" | "timers" | "usage" | "today" | "happened" | "shelf" | "quick";
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -56,7 +56,7 @@ export function actionWith(children: (Node | string)[], opts: ButtonOptions = {}
 }
 
 export interface DroppedRow {
-  readonly part: "who" | "running" | "lights";
+  readonly part: "who" | "running" | "lights" | "music" | "timers" | "usage" | "today" | "happened" | "shelf";
   readonly text: string;
   readonly need: boolean;
   readonly lights: readonly LightId[];
@@ -77,6 +77,12 @@ export const newMemory = (): Memory => ({ pending: new Set(), failed: new Set(),
 export interface PanelContext {
   snapshot(): Snapshot;
   ask(ask: Ask): Promise<AskResult>;
+  /** Read only and local; the host refuses more than ten a second. */
+  find(query: string): Promise<FindResult>;
+  /** The clock, in ms since 1970. */
+  now(): number;
+  /** Holds the bar's one ticker until the release is called; the panel also releases it when it closes. */
+  retain(update: (now: number) => void): () => void;
   /** Released when the panel closes. */
   readonly own: Disposer;
   readonly words: BarWords;
@@ -98,10 +104,16 @@ export interface PanelView {
   /** A form inside is open: Esc closes it before the panel. */
   formOpen(): boolean;
   closeForm(): void;
+  /** The one place focus moves into a panel when it opens: the ask field. */
+  focus?(): void;
+  /** Called once with the panel's frame, for a panel that is a drop target as a whole. */
+  attach?(frame: HTMLElement): void;
 }
 
 export interface PanelDef {
   title(words: BarWords): string;
+  /** No title bar: the content starts at the top (the ask panel, whose field is the point). */
+  readonly bare?: boolean;
   build(ctx: PanelContext): PanelView;
 }
 
@@ -110,19 +122,25 @@ export interface PanelDef {
  * a second press is no second ask, even if the panel was closed and opened
  * again. `onOk` and the memory are updated even when the panel has gone.
  */
-export function send(ctx: PanelContext, key: string, request: Ask, render: () => void, onOk?: () => void): void {
+export function send(
+  ctx: Pick<PanelContext, "memory" | "ask" | "own">,
+  key: string,
+  request: Ask,
+  render: () => void,
+  onOk?: (result: Extract<AskResult, { ok: true }>) => void,
+): void {
   const memory = ctx.memory;
   if (memory.pending.has(key)) return;
   memory.pending.add(key);
   memory.failed.delete(key);
   render();
-  const settle = (ok: boolean): void => {
+  const settle = (result: AskResult | null): void => {
     memory.pending.delete(key);
-    if (ok) onOk?.();
+    if (result?.ok === true) onOk?.(result);
     else memory.failed.add(key);
     if (!ctx.own.disposed) render();
   };
-  ctx.ask(request).then((result) => settle(result.ok), () => settle(false));
+  ctx.ask(request).then(settle, () => settle(null));
 }
 
 const isDisabled = (node: HTMLElement): boolean => "disabled" in node && node.disabled === true;

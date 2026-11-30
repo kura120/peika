@@ -67,11 +67,19 @@ const deferred = () => {
 };
 
 /** A host over the stand-in with a spy on `ask`, and a way to change what the theme sees. */
-function setup({ locale = "en", ask, patch, dir } = {}) {
+const LATER = ["music", "timers", "usage", "today", "happened", "shelf"];
+/** The six parts of the second issue are tested in shell-bar-panels.test.mjs; here they are chosen "never" so this file reads the first issue's bar. */
+const hideLater = (snap) => ({ bar: { feed: snap.bar.feed, choices: snap.bar.choices.map((c) => (LATER.includes(c.part) ? { ...c, mode: "never" } : c)) } });
+
+function setup({ locale = "en", ask, patch, dir, later = false } = {}) {
   const standIn = createStandIn();
   const calls = [];
   const homes = [];
-  const view = () => (patch ? { ...standIn.snapshot(), ...(typeof patch === "function" ? patch(standIn.snapshot()) : patch) } : standIn.snapshot());
+  const view = () => {
+    const base = standIn.snapshot();
+    const hidden = later ? base : { ...base, ...hideLater(base) };
+    return patch ? { ...hidden, ...(typeof patch === "function" ? patch(hidden) : patch) } : hidden;
+  };
   const host = {
     version: standIn.version,
     snapshot: view,
@@ -266,11 +274,11 @@ test("the structure: roles, one tab stop, the items in order, nothing drawn for 
   assert.deepEqual(items.map((e) => e.getAttribute("aria-label")), ["Open Home. Something needs you", WHO_LABEL, RUNNING_LABEL, "Seeing: In use", "Hearing: In use", null, "Your bar"]);
   assert.deepEqual(items.map((e) => e.getAttribute("tabindex")), ["0", "-1", "-1", "-1", "-1", "-1", "-1"], "one tab stop");
   const field = byClass(s.toolbar, "pk-bar-ask")[0];
-  assert.equal(field.getAttribute("aria-disabled"), "true");
+  assert.equal(field.getAttribute("aria-expanded"), "false", "the field opens the ask panel");
+  assert.equal(field.getAttribute("aria-disabled"), null);
   assert.equal(textOf(field), "Ask, find or doCtrl K");
-  assert.equal(field.listeners.get("click"), undefined, "the field opens nothing");
-  assert.equal(field.listeners.get("keydown"), undefined, "and binds no key");
-  assert.equal(document.listeners.get("keydown").length, 1, "the only key listener of the document is the Esc one");
+  assert.equal(field.listeners.get("keydown"), undefined, "and binds no key of its own");
+  assert.equal(document.listeners.get("keydown").length, 1, "the only key listener of the document is the one for Esc and Ctrl K");
   assert.equal(byLabel(s.theme, "Open the bar. Something needs you").tagName, "BUTTON", "the rest dot");
   for (const word of ["Music", "Timers", "Plan used", "Today", "What happened", "Shelf", "Quick controls"]) assert.ok(!textOf(s.theme).includes(word), word);
   assert.equal(items[1].getAttribute("aria-controls") !== null, true);
@@ -860,7 +868,8 @@ test("the bar's sources and its preview: no timers, no frames, no markup writers
   for (const [file, raw] of files) {
     const code = file.endsWith(".css") ? stripCss(raw) : raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
     for (const banned of ["requestAnimationFrame", "setInterval", "setTimeout", "innerHTML", "outerHTML", "insertAdjacentHTML", "cssText", 'setAttribute("style"', "style=", "<style", "localStorage", "sessionStorage", "fetch(", "@import", "url(http", "eval(", "new Function"]) {
-      assert.ok(!code.includes(banned), `${file} has ${banned}`);
+      // Only the preview page may name setInterval: it counts the intervals the bar leaves alive.
+      assert.ok(!code.includes(banned) || (banned === "setInterval" && file === "bar-preview.ts"), `${file} has ${banned}`);
     }
     if (file.endsWith(".ts") && !file.startsWith("bar-preview")) {
       for (const m of raw.matchAll(/(?:from|import)\s+"([^"]+)"/g)) assert.ok(/^\.\//.test(m[1]) || m[1] === "../contract/index", `${file} imports ${m[1]}`);

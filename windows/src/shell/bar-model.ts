@@ -3,13 +3,13 @@
 // counts as a press elsewhere, what Esc closes, where the arrows move, and the
 // geometry the bar tells Peika. bar.ts only draws what these say.
 
-import type { BarMode, BarPart, Feed, Label, LightId, Point, Rect, RequestRoom, Snapshot } from "../contract/index";
-import { MAX_AREAS, MAX_COORD } from "../contract/index";
+import type { BarMode, BarPart, Feed, Label, LightId, MusicState, Point, Rect, RequestRoom, Snapshot, TimerItem } from "../contract/index";
+import { MAX_AREAS, MAX_COORD, MAX_NAME, MAX_TIMER_MINUTES } from "../contract/index";
 
 // ------------------------------------------------------------------ parts
 
 /** What the bar needs of a snapshot. */
-export type BarInput = Pick<Snapshot, "bar" | "people" | "jobs" | "questions" | "lights">;
+export type BarInput = Pick<Snapshot, "bar" | "people" | "jobs" | "questions" | "lights" | "music" | "timers" | "usage" | "today" | "happened" | "shelf">;
 
 /** How a part is drawn: not at all, as itself, or as the words of its unavailable feed. */
 export type How = "hidden" | "live" | "feed";
@@ -20,12 +20,19 @@ export interface Visible {
   readonly lights: How;
   /** The lights to draw when `lights` is "live". */
   readonly lightIds: readonly LightId[];
+  readonly music: How;
+  readonly timers: How;
+  readonly usage: How;
+  readonly today: How;
+  readonly happened: How;
+  readonly shelf: How;
   readonly ask: true;
   readonly quick: true;
 }
 
-/** The parts whose panels come with the second issue: their choices are kept, nothing is drawn. */
-export const LATER_PARTS: readonly BarPart[] = ["music", "timers", "usage", "today", "happened", "shelf"];
+/** The six parts that sit after the ask field, in bar order. */
+export const EXTRA_PARTS = ["music", "timers", "usage", "today", "happened", "shelf"] as const;
+export type ExtraPart = (typeof EXTRA_PARTS)[number];
 
 /** The mode in effect: `ask` and `quick` always show; a missing or unknown row acts as "when in use". */
 export function modeOf(choices: readonly { readonly part: BarPart; readonly mode: BarMode }[], part: BarPart): "always" | "when-in-use" | "never" {
@@ -49,7 +56,7 @@ const decide = (mode: "always" | "when-in-use" | "never", feed: Feed, inUse: boo
   return mode === "always" || inUse ? "live" : "hidden";
 };
 
-/** Which of the three drawn parts show, from the choices and what is in use. Never a zero, never an invented row. */
+/** Which parts show, from the choices and what is in use. Never a zero, never an invented row. */
 export function visibleParts(snap: BarInput): Visible {
   const choices = snap.bar.choices;
   const inUseLights = snap.lights.lights.filter((one) => one.feed.state === "live" && one.state === "in-use").map((one) => one.id);
@@ -62,7 +69,21 @@ export function visibleParts(snap: BarInput): Visible {
   const lightsMode = modeOf(choices, "lights");
   const lights = decide(lightsMode, snap.lights.feed, inUseLights.length > 0);
   const lightIds = lightsMode === "always" ? snap.lights.lights.map((one) => one.id) : inUseLights;
-  return { who, running, lights, lightIds: lights === "live" ? lightIds : [], ask: true, quick: true };
+  const part = (name: ExtraPart, feed: Feed, inUse: boolean): How => decide(modeOf(choices, name), feed, inUse);
+  return {
+    who,
+    running,
+    lights,
+    lightIds: lights === "live" ? lightIds : [],
+    music: part("music", snap.music.feed, snap.music.track !== null && snap.music.playing),
+    timers: part("timers", snap.timers.feed, snap.timers.items.length > 0),
+    usage: part("usage", snap.usage.feed, snap.usage.meters.length > 0),
+    today: part("today", snap.today.feed, snap.today.cards.length > 0),
+    happened: part("happened", snap.happened.feed, snap.happened.items.length > 0),
+    shelf: part("shelf", snap.shelf.feed, snap.shelf.items.length > 0),
+    ask: true,
+    quick: true,
+  };
 }
 
 export type RosetteKind = "claude" | "gemini" | "codex" | "local" | "other";
@@ -76,8 +97,8 @@ export function rosetteFor(id: string | null | undefined): RosetteKind {
 
 // -------------------------------------------------------------------- fit
 
-/** Lowest is dropped first. The later parts are not drawn here; their number is for the second issue. */
-export const PRIORITY = { later: 0, lights: 1, who: 2, running: 3 } as const;
+/** Lowest is dropped first; of two equals the later one goes first, so the shelf goes before music. */
+export const PRIORITY = { music: 0, timers: 0, usage: 0, today: 0, happened: 0, shelf: 0, lights: 1, who: 2, running: 3 } as const;
 
 export interface FitItem {
   readonly id: string;
@@ -149,17 +170,21 @@ export function requestRect(room: RequestRoom | null, screenWidth: number): Rect
   return { x: (screenWidth - width) / 2, y: top, width, height };
 }
 
+export type Align = "edge" | "centre";
+
 /**
- * The top-left of a panel. On the start half of the screen its start edge is
+ * The top-left of a panel. With `align: "centre"` it is centred on the item
+ * and then kept 8 from each edge. Otherwise, on the start half of the screen its start edge is
  * the item's start edge minus 8, else its end edge is the item's end edge plus
  * 8 (so a right-to-left bar mirrors), then it is kept 8 from each edge. It sits
  * 10 below the bar, and 12 below Peika's request window if it would cover it.
  */
-export function placePanel(item: PanelAnchor, size: Size, screen: Size, room: RequestRoom | null, rtl = false): Point {
+export function placePanel(item: PanelAnchor, size: Size, screen: Size, room: RequestRoom | null, rtl = false, align: Align = "edge"): Point {
   const centre = item.x + item.width / 2;
   const onStart = rtl ? centre > screen.width / 2 : centre < screen.width / 2;
   let x: number;
-  if (onStart) x = rtl ? item.x + item.width + EDGE - size.width : item.x - EDGE;
+  if (align === "centre") x = centre - size.width / 2;
+  else if (onStart) x = rtl ? item.x + item.width + EDGE - size.width : item.x - EDGE;
   else x = rtl ? item.x - EDGE : item.x + item.width + EDGE - size.width;
   x = Math.max(EDGE, Math.min(x, screen.width - size.width - EDGE));
   let y = item.barBottom + GAP_BELOW_BAR;
@@ -266,4 +291,77 @@ export function clockTime(ms: number, locale: string, timeZone?: string): string
   const base = locale.length > 0 ? locale : "en";
   const format = new Intl.DateTimeFormat(`${base}-u-nu-latn`, { hour: "2-digit", minute: "2-digit", ...(timeZone ? { timeZone } : {}) });
   return format.format(new Date(ms));
+}
+
+/** Seconds as m:ss, or h:mm:ss from one hour; never negative; Latin digits whatever the language. */
+export function formatDuration(seconds: number): string {
+  const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const s = whole % 60;
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
+/** The time left until `endsAt` (ms since 1970), rounded up to a whole second and never below 0:00. */
+export const formatLeft = (endsAt: number, now: number): string => formatDuration(Math.ceil((endsAt - now) / 1000));
+
+/** The timer the bar names: the soonest running one, else the first that is done. Unknown ones are not shown. */
+export function soonestTimer(items: readonly TimerItem[]): TimerItem | null {
+  let best: TimerItem | null = null;
+  for (const item of items) if (item.state === "running" && (best === null || item.endsAt < best.endsAt)) best = item;
+  return best ?? items.find((item) => item.state === "done") ?? null;
+}
+
+/** Whether any timer is counting down: the only thing the ticker is for besides a playing track. */
+export const anyRunning = (items: readonly TimerItem[]): boolean => items.some((item) => item.state === "running");
+
+/** Where the track is now: the snapshot's position run on while playing, never past the duration, never below 0. */
+export function musicPosition(music: Pick<MusicState, "position" | "playing" | "duration">, now: number): number | null {
+  const at = music.position;
+  if (at === null) return null;
+  const run = music.playing ? Math.max(0, now - at.at) / 1000 : 0;
+  const ceiling = music.duration ?? Number.POSITIVE_INFINITY;
+  return Math.max(0, Math.min(ceiling, at.seconds + run));
+}
+
+/** A whole number of minutes from 1 to 1440 typed in Latin digits, else null. */
+export function parseMinutes(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^[0-9]{1,5}$/.test(trimmed)) return null;
+  const minutes = Number(trimmed);
+  return minutes >= 1 && minutes <= MAX_TIMER_MINUTES ? minutes : null;
+}
+
+/** A timer's name, trimmed and cut at MAX_NAME without splitting a character; empty gives undefined. */
+export function cutName(text: string): string | undefined {
+  let name = text.trim().slice(0, MAX_NAME);
+  const last = name.charCodeAt(name.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) name = name.slice(0, -1);
+  return name === "" ? undefined : name;
+}
+
+/** The active result after an arrow key: none at first (-1); Down goes on, Up goes back and ends on none. */
+export function moveActive(key: string, active: number, count: number): number {
+  if (count <= 0) return -1;
+  if (key === "ArrowDown") return Math.min(count - 1, active + 1);
+  if (key === "ArrowUp") return Math.max(-1, Math.min(count - 1, active) - 1);
+  return Math.min(active, count - 1);
+}
+
+/** KB below a megabyte, else MB with one decimal; Latin digits; null when the size is not known. */
+export function formatBytes(bytes: number | null): string | null {
+  if (bytes === null || !Number.isFinite(bytes) || bytes < 0) return null;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const dayKey = (ms: number, timeZone?: string): string =>
+  new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...(timeZone ? { timeZone } : {}) }).format(new Date(ms));
+
+/** A clock time when it is today, else the weekday and the time; the language's own format, Latin digits. */
+export function formatClock(ms: number, now: number, locale: string, timeZone?: string): string {
+  if (dayKey(ms, timeZone) === dayKey(now, timeZone)) return clockTime(ms, locale, timeZone);
+  const base = locale.length > 0 ? locale : "en";
+  return new Intl.DateTimeFormat(`${base}-u-nu-latn`, { weekday: "short", hour: "2-digit", minute: "2-digit", ...(timeZone ? { timeZone } : {}) }).format(new Date(ms));
 }

@@ -1,9 +1,11 @@
-// Dev harness: the bar (rest and bar, four panels) over the stand-in, in a frame
+// Dev harness: the bar (rest and bar, every panel) over the stand-in, in a frame
 // of a chosen width, with a strip of scenes. Not part of the app bundle;
 // nothing in the app imports it. A scene replaces the stand-in with a new one
 // and drives it through its `controls` (and, where it stands for the user's own
 // choice in Peika's window, its `ask`), so the bar is only ever shown what a
-// host could tell it.
+// host could tell it. A state the stand-in cannot reach (a timer that is done,
+// a shelf full of items) is told through `patch`, which changes only what the
+// theme is shown, the way a host with that state would.
 //   ?width=1366|800|400   ?scene=<id>   ?mode=light|dark|system   ?text=200
 //   ?dir=rtl   ?lang=<code>
 
@@ -11,10 +13,24 @@ import "../src/shell/enamel-tokens.css";
 import "../src/shell/enamel-blocks.css";
 import "../src/shell/bar.css";
 import "./bar-preview.css";
-import { createStandIn, no, ours, outside, yes, type AgentQuestion, type Job, type LightUse, type StandIn } from "../src/contract/index";
+import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart, type Job, type LightUse, type ShelfItem, type Snapshot, type StandIn, type UsageMeter } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
 import { engravingScale, renderEngraving } from "../src/shell/enamel-engraving";
 import { languagePicker, pickedLocale } from "./lang";
+
+// The intervals this page has alive, counted from here on: the bar's one ticker is the only one it may start.
+const alive = new Set<number>();
+const startInterval = window.setInterval.bind(window);
+const stopInterval = window.clearInterval.bind(window);
+window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+  const id = startInterval(handler, timeout, ...args);
+  alive.add(id);
+  return id;
+}) as typeof window.setInterval;
+window.clearInterval = (id?: number) => {
+  if (id !== undefined) alive.delete(id);
+  stopInterval(id);
+};
 
 const params = new URLSearchParams(location.search);
 const root = document.documentElement;
@@ -72,11 +88,37 @@ interface Scene {
   id: string;
   label: string;
   apply(stand: StandIn): void;
+  /** What the theme is shown instead, for a state the stand-in cannot reach. */
+  patch?(snap: Snapshot): Partial<Snapshot>;
 }
 
-const setChoices = (stand: StandIn, mode: ChoiceMode, parts: readonly ("who" | "running" | "lights")[] = ["who", "running", "lights"]): void => {
+const FIRST: readonly BarPart[] = ["who", "running", "lights"];
+const SECOND: readonly BarPart[] = ["music", "timers", "usage", "today", "happened", "shelf"];
+const setChoices = (stand: StandIn, mode: ChoiceMode, parts: readonly BarPart[] = FIRST): void => {
   for (const part of parts) void stand.ask({ type: "set-bar-choice", part, mode });
 };
+
+const shelfItem = (n: number, extra: Partial<ShelfItem> = {}): ShelfItem => ({
+  id: `sh-p${n}`,
+  name: outside(n % 3 === 0 ? `Screen picture ${n}` : `Harbour notes ${n}.txt`),
+  kind: n % 3 === 0 ? "picture" : "file",
+  from: n % 3 === 0 ? "captured" : "dropped",
+  at: NOW - n * 600_000,
+  bytes: n % 4 === 0 ? 3_400_000 : n % 3 === 0 ? null : 18_000 * n,
+  heldFor: n === 1 ? "next-words" : null,
+  send: yes,
+  dragOut: no("Dragging out is not built yet."),
+  ...extra,
+});
+
+const meter = (id: string, label: string, percent: number, hours: number): UsageMeter => ({
+  id,
+  label: ours(label),
+  of: null,
+  window: "five-hours",
+  usedPercent: percent,
+  resetsAt: NOW + hours * 3_600_000,
+});
 
 const SCENES: readonly Scene[] = [
   { id: "sample", label: "Sample", apply() {} },
@@ -125,6 +167,11 @@ const SCENES: readonly Scene[] = [
   {
     id: "long",
     label: "Long names",
+    patch: (snap) => ({
+      shelf: { ...snap.shelf, items: [shelfItem(1, { name: outside(LONG_WORD) }), shelfItem(2, { name: outside(LONG_RU) })] },
+      happened: { ...snap.happened, items: [{ ...snap.happened.items[0]!, who: { kind: "agent", id: null, name: outside(LONG_WORD) }, text: outside(LONG_RU) }, ...snap.happened.items.slice(1)] },
+      today: { ...snap.today, cards: [{ ...snap.today.cards[0]!, title: outside(LONG_RU), where: outside(LONG_WORD) }, ...snap.today.cards.slice(1)] },
+    }),
     apply(stand) {
       stand.controls.addJob(job("j-long", LONG_WORD, LONG_WORD, { owner: { id: "local-model", name: outside(LONG_WORD) } }));
       stand.controls.addJob(job("j-ru", LONG_RU, LONG_RU, { needsYou: true }));
@@ -137,6 +184,9 @@ const SCENES: readonly Scene[] = [
         stop: yes,
       };
       stand.controls.setLight("see", "in-use", [use]);
+      stand.controls.setMusic({ track: { title: outside(LONG_WORD), artist: outside(LONG_RU), album: outside(LONG_WORD) }, app: outside(LONG_WORD) });
+      void stand.ask({ type: "start-timer", minutes: 7, name: LONG_RU.slice(0, 80) });
+      setChoices(stand, "always", SECOND);
       stand.controls.addQuestion(
         question("q-long", LONG_RU, {
           from: { kind: "agent", id: null, name: outside(LONG_WORD) },
@@ -146,6 +196,88 @@ const SCENES: readonly Scene[] = [
           ],
         }),
       );
+    },
+  },
+  {
+    id: "everything",
+    label: "Everything on",
+    apply: (stand) => setChoices(stand, "always", [...FIRST, ...SECOND]),
+  },
+  {
+    id: "timer",
+    label: "Timers",
+    apply(stand) {
+      void stand.ask({ type: "start-timer", minutes: 12, name: "Pasta" });
+      void stand.ask({ type: "start-timer", minutes: 95, name: "Laundry" });
+    },
+  },
+  {
+    id: "done",
+    label: "Timer done",
+    apply: () => {},
+    patch: (snap) => ({ timers: { ...snap.timers, items: [{ id: "ti-done", name: outside("Tea"), endsAt: NOW - 5_000, total: 300, state: "done" }, { id: "ti-pasta", name: outside("Pasta"), endsAt: Date.now() + 700_000, total: 720, state: "running" }] } }),
+  },
+  { id: "music", label: "Music playing", apply: (stand) => setChoices(stand, "always", ["music"]) },
+  {
+    id: "paused",
+    label: "Music paused",
+    apply(stand) {
+      setChoices(stand, "always", ["music"]);
+      stand.controls.setMusic({ playing: false });
+    },
+  },
+  {
+    id: "nomusic",
+    label: "No music",
+    apply(stand) {
+      setChoices(stand, "always", ["music"]);
+      stand.controls.setMusic({ track: null, playing: false, position: null, duration: null });
+    },
+  },
+  {
+    id: "usage",
+    label: "Plan used high",
+    apply: (stand) => setChoices(stand, "always", ["usage"]),
+    patch: (snap) => ({ usage: { feed: snap.usage.feed, meters: [meter("u1", "Claude, five hours", 94, 1.5), meter("u2", "Claude, this week", 63, 80), { ...meter("u3", "Codex, this week", 18, 40), resetsAt: null }] } }),
+  },
+  { id: "today", label: "Today", apply: (stand) => setChoices(stand, "always", ["today"]) },
+  { id: "happened", label: "What happened", apply: (stand) => setChoices(stand, "always", ["happened"]) },
+  {
+    id: "shelf",
+    label: "Shelf",
+    apply: (stand) => setChoices(stand, "always", ["shelf"]),
+    patch: (snap) => ({ shelf: { ...snap.shelf, items: [1, 2, 3, 4, 5, 6].map((n) => shelfItem(n)), room: 18 } }),
+  },
+  {
+    id: "fullshelf",
+    label: "Shelf full",
+    apply: (stand) => setChoices(stand, "always", ["shelf"]),
+    patch: (snap) => ({ shelf: { ...snap.shelf, items: Array.from({ length: 24 }, (_, i) => shelfItem(i + 1)), room: 0 } }),
+  },
+  {
+    id: "emptyshelf",
+    label: "Shelf empty",
+    apply(stand) {
+      setChoices(stand, "always", ["shelf"]);
+      void stand.ask({ type: "shelf-remove", id: "sh-1" });
+      void stand.ask({ type: "shelf-remove", id: "sh-2" });
+    },
+  },
+  {
+    id: "quick",
+    label: "Quiet on",
+    apply(stand) {
+      void stand.ask({ type: "set-quiet", on: true });
+    },
+  },
+  {
+    id: "feedsmore",
+    label: "Feeds down (the rest)",
+    apply(stand) {
+      setChoices(stand, "always", [...FIRST, ...SECOND]);
+      for (const area of ["music", "timers", "usage", "today", "happened", "shelf", "quick", "line"] as const) {
+        stand.controls.setFeed(area, { state: "unavailable", words: ours("Peika cannot say this yet.") });
+      }
     },
   },
   { id: "always", label: "Bar: always", apply: (stand) => setChoices(stand, "always") },
@@ -184,8 +316,11 @@ function mount(): void {
   );
   stand = createStandIn();
   stand.subscribe(watch);
-  SCENES.find((one) => one.id === sceneId)?.apply(stand);
-  handle = mountBar(frame, stand, { locale, dir: direction, onHome: () => { homes += 1; report(); } });
+  const scene = SCENES.find((one) => one.id === sceneId);
+  scene?.apply(stand);
+  const patch = scene?.patch;
+  const host = patch === undefined ? stand : { ...stand, snapshot: () => ({ ...stand.snapshot(), ...patch(stand.snapshot()) }) };
+  handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); } });
   report();
 }
 
@@ -196,7 +331,7 @@ function report(): void {
   const rect = bar?.getBoundingClientRect();
   const areas = stand.controls.pressAreas(size === "bar" ? "bar" : "rest");
   const dots = stand.controls.dotPlaces();
-  readout.textContent = `size ${size}; frame ${Math.round(frame.getBoundingClientRect().width)} px; bar ${size === "bar" && rect ? Math.round(rect.width) : "-"} px wide; press areas ${JSON.stringify(areas)}; dots ${JSON.stringify(dots)}`;
+  readout.textContent = `size ${size}; frame ${Math.round(frame.getBoundingClientRect().width)} px; bar ${size === "bar" && rect ? Math.round(rect.width) : "-"} px wide; press areas ${JSON.stringify(areas)}; dots ${JSON.stringify(dots)}; intervals ${alive.size}`;
   drawRequest();
   homeLine.textContent = `Home asked for: ${homes} time${homes === 1 ? "" : "s"}`;
 }
