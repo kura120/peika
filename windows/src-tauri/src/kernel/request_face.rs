@@ -21,19 +21,19 @@ pub const MAX_WHAT: usize = 2000;
 const MAX_PATH: usize = 400;
 const MAX_FOLDER: usize = 120;
 const MAX_TOOL: usize = 64;
-const MAX_ALWAYS: usize = 200;
+pub(super) const MAX_ALWAYS: usize = 200;
 const MAX_TITLE: usize = 200;
-const MAX_LINES: usize = 40;
+pub(super) const MAX_LINES: usize = 40;
 const MAX_LINE: usize = 300;
-const MAX_QUESTIONS: usize = 4;
-const MAX_QUESTION: usize = 500;
-const MAX_OPTIONS: usize = 8;
-const MAX_LABEL: usize = 120;
+pub(super) const MAX_QUESTIONS: usize = 4;
+pub(super) const MAX_QUESTION: usize = 500;
+pub(super) const MAX_OPTIONS: usize = 8;
+pub(super) const MAX_LABEL: usize = 120;
 const MAX_DESCRIPTION: usize = 300;
 
 /// Where a tool says what it works on, the first one that is text
 /// (`approvalTarget` in src/island/hooks.ts).
-const TARGETS: [&str; 7] = ["command", "file_path", "path", "url", "query", "pattern", "prompt"];
+pub(super) const TARGETS: [&str; 7] = ["command", "file_path", "path", "url", "query", "pattern", "prompt"];
 
 /// The first `max` characters, and whether there were more. A text that the
 /// relay cut has 2000 of them and a `…`, so it has more than any bound here.
@@ -74,7 +74,7 @@ pub enum Kind {
 #[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct What {
     text: String,
-    cut: bool,
+    pub(super) cut: bool,
 }
 
 impl What {
@@ -107,7 +107,7 @@ enum LineKind {
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize)]
-struct Line {
+pub(super) struct Line {
     kind: LineKind,
     text: String,
 }
@@ -123,11 +123,11 @@ impl fmt::Debug for Line {
 #[serde(rename_all = "camelCase")]
 pub struct Changes {
     path: String,
-    added: usize,
-    removed: usize,
+    pub(super) added: usize,
+    pub(super) removed: usize,
     is_new: bool,
-    cut: bool,
-    lines: Vec<Line>,
+    pub(super) cut: bool,
+    pub(super) lines: Vec<Line>,
 }
 
 impl Changes {
@@ -183,8 +183,8 @@ impl fmt::Debug for Choice {
 
 #[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct Question {
-    text: String,
-    multi: bool,
+    pub(super) text: String,
+    pub(super) multi: bool,
     options: Vec<Choice>,
 }
 
@@ -365,8 +365,8 @@ impl Refusal {
 /// What was picked for one question.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Picked {
-    question: String,
-    labels: Vec<String>,
+    pub(super) question: String,
+    pub(super) labels: Vec<String>,
 }
 
 impl fmt::Debug for Picked {
