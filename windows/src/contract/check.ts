@@ -120,7 +120,10 @@ export const clip = (text: string, max: number): string => {
 const clean = (text: string, max: number): string => {
   let cut = text.slice(0, max + 64);
   if (cut.length > 0 && isHigh(cut.charCodeAt(cut.length - 1))) cut = cut.slice(0, -1);
-  return clip(cut.replace(CONTROL, " ").replace(BIDI, ""), max);
+  const read = cut.replace(CONTROL, " ").replace(BIDI, "");
+  // What was left out is said, even when what was taken away made room for it.
+  if (cut.length < text.length) return clip(read + "…", max);
+  return clip(read, max);
 };
 
 export const isId = (value: unknown): value is string =>

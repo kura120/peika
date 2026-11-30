@@ -135,7 +135,7 @@ test("every selector of the blocks starts with .pk-look; no :root and no plain-t
     for (const part of sel.split(",")) assert.ok(part.trim().startsWith(".pk-look"), `selector ${part.trim()}`);
   }
   assert.ok(!blocksCss.includes(":root"));
-  const outside = tokensCss.replace(/@media[^{]*\{[\s\S]*?\n\}\n/, "");
+  const outside = tokensCss.replace(/@media[^{]*\{[\s\S]*?\n\}\r?\n/, "");
   for (const sel of selectors(outside)) {
     assert.ok(sel.includes(".pk-look"), sel);
   }
@@ -145,7 +145,7 @@ test("every selector of the blocks starts with .pk-look; no :root and no plain-t
 });
 
 test("the rules in text: no motion outside reduced-motion, weights, font sizes, forced colours", () => {
-  const outside = blocksCss.replace(/@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?\n\}\n/, "");
+  const outside = blocksCss.replace(/@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?\n\}\r?\n/, "");
   for (const css of [tokensCss, outside]) {
     assert.ok(!/@keyframes|animation|transition/.test(css));
   }
