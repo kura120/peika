@@ -129,7 +129,7 @@ function keysOf(text, name) {
 }
 
 /** The sentences that name the agent. */
-const sentences = (text) => [...code(text).matchAll(/const \w+: &str = "([^"]*\{agent\}[^"]*)";/g)].map(([, said]) => said);
+const sentences = (text) => [...code(text).matchAll(/const \w+: &str = (?:crate::i18n::n_\()?"([^"]*\{agent\}[^"]*)"\)?;/g)].map(([, said]) => said);
 /** The words a user does not know. */
 const OURS = ["kernel", "queue", "session", "hook", "relay"];
 const oursIn = (said) => OURS.filter((word) => said.toLowerCase().includes(word));

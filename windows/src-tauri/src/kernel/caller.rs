@@ -19,9 +19,9 @@ const MAX_ID: usize = 64;
 /// The windows that are a shell: their labels, which are their ids too.
 const SHELLS: [&str; 5] = ["island", "settings", "peika", "pill", "capture"];
 
-/// The request window. It is Peika's own and not a theme, and a click in it is
-/// the user, who is not a caller.
-const REQUEST_WINDOW: &str = "toast";
+/// The toasts' window and the request window. They are Peika's own and not
+/// themes, and a click in one is the user, who is not a caller.
+const REQUEST_WINDOW: [&str; 2] = ["toast", "request"];
 
 /// Why there is no caller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +84,7 @@ impl Caller {
 
     /// The shell in the window of that label.
     pub fn shell(window_label: &str) -> Result<Caller, Error> {
-        if window_label == REQUEST_WINDOW {
+        if REQUEST_WINDOW.contains(&window_label) {
             return Err(Error::NotAShell);
         }
         if !SHELLS.contains(&window_label) {
@@ -136,8 +136,10 @@ mod tests {
             assert_eq!(shell.as_ref().map(Caller::kind), Ok(Kind::Shell), "{label}");
             assert_eq!(shell.as_ref().map(Caller::id), Ok(&Id(label.to_string())), "{label}");
         }
-        assert_eq!(Caller::shell("toast"), Err(Error::NotAShell));
-        for label in ["x", "", "Island", "island ", "toast2"] {
+        for label in ["toast", "request"] {
+            assert_eq!(Caller::shell(label), Err(Error::NotAShell), "{label}");
+        }
+        for label in ["x", "", "Island", "island ", "toast2", "request2", "Request"] {
             assert_eq!(Caller::shell(label), Err(Error::UnknownWindow), "{label:?}");
         }
     }

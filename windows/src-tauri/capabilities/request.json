@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "request",
+  "description": "What the request window is allowed to do: hear that something changed. It asks and answers through Peika's own commands.",
+  "windows": ["request"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

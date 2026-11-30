@@ -611,6 +611,21 @@ pub fn set_activating(win: &WebviewWindow, activating: bool) {
     }
 }
 
+/// Puts a window that is kept above the others back above them. Asked twice,
+/// since a window that already is in that state is not looked at again.
+pub fn raise_topmost(win: &WebviewWindow) {
+    let _ = win.set_always_on_top(false);
+    let _ = win.set_always_on_top(true);
+}
+
+/// Gives the keyboard back from a window that has it: the window manager passes
+/// it on when a window is hidden, and this one no longer takes it.
+pub fn pass_focus_on(win: &WebviewWindow) {
+    set_activating(win, false);
+    let _ = win.hide();
+    let _ = win.show();
+}
+
 /// Only this rectangle (window-logical pixels) takes the mouse; `None` means
 /// the whole window does. Everything outside goes to the window underneath.
 pub fn set_input_region(win: &WebviewWindow, rect: Region) {

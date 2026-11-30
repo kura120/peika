@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Request preview</title>
+    <link rel="stylesheet" href="../src/request/colors.css" />
+    <link rel="stylesheet" href="../src/request/request.css" />
+    <style>
+      html, body { height: auto; overflow: auto; }
+      body { background: #888; font-family: system-ui, "Segoe UI", sans-serif; }
+      #bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; background: #fff; color: #111; font-size: 13px; }
+      #bar a { color: inherit; padding: 3px 9px; border: 1px solid #bbb; border-radius: 7px; text-decoration: none; }
+      #bar a[aria-current="true"] { background: #17191C; color: #fff; }
+      #panels { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px; }
+      .desk { padding: 20px; border-radius: 12px; background: #C5CCD4; }
+      .desk[data-theme="dark"] { background: #2A2D33; }
+      /* The window: its width, and the height its page asked for. */
+      .window { width: 368px; height: 96px; overflow: hidden; color: var(--text); }
+      /* As #request in request.css, which a page has one of. */
+      .window > .root { display: flex; flex-direction: column; box-sizing: border-box; max-height: 100%; padding: 2px 10px 16px; font-size: 13.5px; line-height: 1.4; user-select: none; cursor: default; }
+      .window [hidden] { display: none; }
+      .said { margin: 6px 0 0; font-size: 12.5px; color: #111; width: 368px; min-height: 1.4em; overflow-wrap: anywhere; }
+      .desk[data-theme="dark"] .said { color: #eee; }
+    </style>
+  </head>
+  <body>
+    <div id="bar"></div>
+    <div id="panels"></div>
+    <script type="module" src="./request-preview.ts"></script>
+  </body>
+</html>

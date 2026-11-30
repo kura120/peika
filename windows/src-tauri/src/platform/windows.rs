@@ -33,10 +33,10 @@ use ::windows::Win32::UI::Shell::{
     SIGDN_FILESYSPATH,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, EnumWindows, GetClassNameW, GetCursorPos, GetWindow, GetWindowLongPtrW,
+    EnumChildWindows, EnumWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
     GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow,
-    SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_RESTORE, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW,
+    SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GW_OWNER, HWND_TOPMOST, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SW_HIDE, SW_RESTORE, SW_SHOWNA, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
 
 use super::LocalTime;
@@ -427,6 +427,32 @@ pub fn make_non_activating(win: &WebviewWindow) {
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
         let want = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, want);
+    }
+}
+
+/// Puts a topmost window above the other topmost ones. Neither shown, moved nor
+/// activated by it.
+pub fn raise_topmost(win: &WebviewWindow) {
+    let Some(hwnd) = hwnd_of(win) else { return };
+    // SAFETY: the call takes the window handle by value and no pointer; a handle that is no longer a window only makes it
+    // fail, and `hwnd_of` already refused a null one.
+    let _ = unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) };
+}
+
+/// Gives the keyboard back to the window that was in front, from one that has
+/// it: Windows passes the activation on when a window is hidden. It is shown
+/// again at once, without asking for the activation as Tauri's `show` does.
+pub fn pass_focus_on(win: &WebviewWindow) {
+    set_activating(win, false);
+    let Some(hwnd) = hwnd_of(win) else { return };
+    // SAFETY: `GetForegroundWindow` takes no arguments, and the rest is as in `raise_topmost`.
+    unsafe {
+        // The user went elsewhere already: there is nothing to pass on.
+        if GetForegroundWindow() != hwnd {
+            return;
+        }
+        let _ = ShowWindow(hwnd, SW_HIDE);
+        let _ = ShowWindow(hwnd, SW_SHOWNA);
     }
 }
 
