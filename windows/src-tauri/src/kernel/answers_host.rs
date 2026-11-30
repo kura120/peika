@@ -74,7 +74,13 @@ fn allowed(replies: &impl Replies, surface: Surface, verb: Verb) -> Result<(), R
 /// reached a request the recap.
 pub(super) fn send(replies: &impl Replies, surface: Surface, id: &str, said: &Said) -> Result<Outcome, Refused> {
     allowed(replies, surface, answers::verb_of(said))?;
-    answers::bounded(said)?;
+    if let Err(refused) = answers::bounded(said) {
+        // The card closes on its answer, so nobody would answer again: the
+        // terminal asks at once instead of after the long wait.
+        replies.forget_request(id);
+        replies.decline(id);
+        return Err(refused);
+    }
     let reached = match said {
         Said::Decision(word) => replies.answer(id, word),
         Said::Answers(answers) => replies.answer_question(id, answers),
@@ -263,15 +269,17 @@ mod tests {
     }
 
     #[test]
-    fn what_is_not_understood_is_not_sent_and_is_no_deny() {
-        let fake = Fake::waiting();
-        for word in ["", "yes", "ALLOW", "MARKER"] {
-            assert_eq!(send(&fake, Surface::Island, ID, &answers::decision(word)), Err(Refused::NotUnderstood), "{word}");
-        }
+    fn what_is_not_understood_is_no_answer_and_goes_to_the_terminal() {
         let many = Said::Answers((0..17).map(|n| (n.to_string(), json!("a"))).collect());
-        assert_eq!(send(&fake, Surface::Island, ID, &many), Err(Refused::NotUnderstood));
-        assert!(fake.take().is_empty() && fake.lines.take().is_empty());
-        assert!(fake.waits.get(), "it can still be answered");
+        let words = ["", "yes", "ALLOW", "MARKER"].map(answers::decision);
+        for surface in [Surface::Island, Surface::RequestWindow] {
+            for said in words.iter().chain([&many]) {
+                let fake = Fake::waiting();
+                assert_eq!(send(&fake, surface, ID, said), Err(Refused::NotUnderstood));
+                assert_eq!(fake.take(), [format!("forget {ID}"), format!("decline {ID}")]);
+                assert!(fake.lines.take().is_empty());
+            }
+        }
     }
 
     #[test]
