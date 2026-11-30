@@ -1,0 +1,290 @@
+/* The Enamel blocks: type, plate, buttons, switch, fold, light, key, rosette,
+   dot. Every selector starts with .pk-look, and every size that carries text
+   is in rem or em, so a larger text size scales the controls with it. Weights
+   are 400, 500 and 600 only. Nothing moves at rest; the only movement is a
+   state change, inside the no-preference block below. The .is-hover and
+   .is-focus classes show a state without a pointer or a key. */
+
+/* ---------------------------------------------------------------- type */
+
+.pk-look .pk-display {
+  font: 400 1.125rem/1.25 var(--look-font-display);
+  letter-spacing: .005em;
+  color: var(--look-text);
+  margin: 0;
+}
+.pk-look .pk-display-big {
+  font: 400 1.625rem/1.18 var(--look-font-display);
+  letter-spacing: -.005em;
+  color: var(--look-text);
+  margin: 0;
+}
+.pk-look .pk-display-group {
+  font: 400 1rem/1.3 var(--look-font-display);
+  color: var(--look-muted);
+  margin: 0;
+}
+.pk-look .pk-small {
+  font: 400 .8125rem/1.4 var(--look-font-ui);
+  color: var(--look-muted);
+}
+.pk-look .pk-code {
+  font: 400 .8125rem/1.45 var(--look-font-mono);
+  color: var(--look-text);
+  background: var(--look-code);
+  border-radius: 6px;
+  padding: .125rem .5rem;
+}
+.pk-look .pk-key {
+  display: inline-block;
+  font: 500 .75rem/1 var(--look-font-ui);
+  color: var(--look-muted);
+  border: 1px solid var(--look-wire);
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+
+/* ---------------------------------------------------------------- focus */
+
+.pk-look :focus-visible,
+.pk-look .is-focus {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------- plate */
+/* Layers, top to bottom: gloss, engraving, gradient, metal. The metal is the
+   border-box layer seen through the transparent border. The engraving image
+   is one image set on the root; each plate only moves it so the lines start
+   at the dot (the border is taken off, since the position counts from the
+   padding box). */
+
+.pk-look .pk-plate {
+  position: relative;
+  box-sizing: border-box;
+  border: 1.25px solid transparent;
+  border-radius: var(--look-radius);
+  background:
+    radial-gradient(130% 70px at 50% -8px, var(--look-gloss), transparent) padding-box,
+    var(--look-engraving, none) calc(var(--look-ex, 50%) - 480px - 1.25px) calc(var(--look-ey, 0px) - 480px - 1.25px) / 960px 960px no-repeat padding-box,
+    linear-gradient(var(--look-surface-1), var(--look-surface-2)) padding-box,
+    var(--look-metal) border-box;
+  box-shadow: var(--look-shadow);
+  color: var(--look-text);
+}
+.pk-look .pk-plate::before {
+  content: "";
+  position: absolute;
+  inset: 3.75px;
+  border: 1px solid var(--look-keyline);
+  border-radius: calc(var(--look-radius) - 5px);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- actions */
+
+.pk-look .pk-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 1.875rem;
+  padding: .3125rem .75rem;
+  border: 1px solid var(--look-wire);
+  border-radius: var(--look-radius-small);
+  background: linear-gradient(var(--look-surface-1), var(--look-surface-2));
+  color: var(--look-text);
+  font: 500 .8125rem/1.3 var(--look-font-ui);
+  cursor: pointer;
+}
+.pk-look .pk-action:hover:not(:disabled),
+.pk-look .pk-action.is-hover {
+  border-color: var(--look-text);
+}
+.pk-look .pk-action:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.pk-look .pk-action:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.pk-look .pk-action-primary {
+  background: var(--look-primary);
+  border-color: var(--look-primary);
+  color: var(--look-on-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- switch */
+
+.pk-look .pk-toggle {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  flex: none;
+  width: 2.625rem;
+  min-height: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1.5px solid var(--look-off);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.pk-look .pk-toggle::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - .46875rem);
+  inset-inline-start: .1875rem;
+  width: .9375rem;
+  height: .9375rem;
+  border-radius: 50%;
+  background: var(--look-off);
+}
+.pk-look .pk-toggle[aria-checked="true"] {
+  background: var(--look-primary);
+  border-color: var(--look-primary);
+}
+.pk-look .pk-toggle[aria-checked="true"]::after {
+  inset-inline-start: 1.3125rem;
+  background: var(--look-on-primary);
+}
+.pk-look .pk-toggle:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- fold */
+
+.pk-look .pk-fold + .pk-fold {
+  border-top: 1px solid var(--look-hair);
+}
+.pk-look .pk-fold-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: .5rem .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--look-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pk-look .pk-fold-head:hover,
+.pk-look .pk-fold-head.is-hover {
+  background: var(--look-surface-3);
+}
+.pk-look .pk-fold-lead {
+  display: inline-flex;
+  min-width: 0;
+}
+.pk-look .pk-fold-text {
+  display: grid;
+  min-width: 0;
+}
+.pk-look .pk-fold-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-fold-sub {
+  font-size: .8125rem;
+  line-height: 1.4;
+  color: var(--look-muted);
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-chevron {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  color: var(--look-muted);
+}
+.pk-look .pk-chevron-open {
+  transform: rotate(180deg);
+}
+.pk-look .pk-fold-body {
+  padding: .25rem .25rem .75rem;
+}
+
+/* --------------------------------------------------------------- light */
+
+.pk-look .pk-light {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: calc(1.0625rem + 9px);
+  color: var(--look-off);
+}
+.pk-look .pk-light-on {
+  color: var(--look-text);
+}
+.pk-look .pk-light-icon {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+.pk-look .pk-light-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--look-dot);
+}
+
+/* ------------------------------------------------------------- rosette */
+
+.pk-look .pk-rosette {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  color: var(--look-text);
+}
+.pk-look .pk-rosette-claude { color: var(--look-claude); }
+.pk-look .pk-rosette-gemini { color: var(--look-gemini); }
+.pk-look .pk-rosette-local { color: var(--look-local); }
+.pk-look .pk-rosette-codex { color: var(--look-codex); }
+
+/* ----------------------------------------------------------------- dot */
+
+.pk-look .pk-lamp {
+  width: 1.875rem;
+  height: 1.875rem;
+  flex: none;
+}
+.pk-look .pk-lamp-lit {
+  color: var(--look-dot);
+  filter: drop-shadow(0 0 6px rgb(var(--look-dot-rgb) / .55));
+}
+.pk-look .pk-lamp-need { color: var(--look-need-dot); }
+.pk-look .pk-lamp-quiet { color: var(--look-off); }
+
+/* -------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-look .pk-toggle { transition: background-color .18s, border-color .18s; }
+  .pk-look .pk-toggle::after { transition: inset-inline-start .2s, background-color .2s; }
+  .pk-look .pk-chevron { transition: transform .18s; }
+}
+
+/* ------------------------------------------------------- forced colours */
+
+@media (forced-colors: active) {
+  .pk-look .pk-plate {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+  .pk-look .pk-plate::before {
+    display: none;
+  }
+  .pk-look .pk-lamp-lit {
+    filter: none;
+  }
+  .pk-look .pk-toggle::after {
+    background: CanvasText;
+  }
+}

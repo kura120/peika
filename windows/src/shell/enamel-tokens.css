@@ -1,0 +1,118 @@
+/* The Enamel look: colours, shapes and type as custom properties on an
+   element, never on :root, so the plain theme is untouched. A second look
+   replaces the values by another data-look. Light is the base; dark follows
+   the system, the page's data-theme, or a data-theme on the element (which
+   wins). The three blocks carry the same names. */
+
+.pk-look[data-look="enamel"] {
+  --look-surface-1: #FEFEFF;
+  --look-surface-2: #EEF2F9;
+  --look-surface-3: #E3E9F4;
+  --look-text: #10182F;
+  --look-muted: #46516D;
+  --look-wire: #A9B4CB;
+  --look-hair: #D3DAE8;
+  --look-primary: #1C2C6A;
+  --look-on-primary: #FFFFFF;
+  --look-dot: #1C2C6A;
+  --look-dot-rgb: 28 44 106;
+  --look-need: #8A4300;
+  --look-need-dot: #C26600;
+  --look-claude: #B24A22;
+  --look-gemini: #1F63C9;
+  --look-local: #14785C;
+  --look-codex: #0D7480;
+  --look-metal-hi: #93A4D8;
+  --look-metal-lo: #2A3F95;
+  --look-engrave: #3C5CD2;
+  --look-focus: #1C4BD6;
+  --look-off: #6A7389;
+  --look-code: #E8EDF6;
+  --look-metal: linear-gradient(155deg, var(--look-metal-lo), var(--look-metal-hi) 28%, #D9E1F4 48%, #3B52A6 76%, #8C9DD2);
+  --look-keyline: rgba(42, 64, 150, .20);
+  --look-gloss: rgba(255, 255, 255, .90);
+  --look-shadow: 0 1px 2px rgba(20, 30, 70, .16), 0 18px 44px rgba(20, 30, 70, .20);
+  --look-radius: 14px;
+  --look-radius-small: 9px;
+  --look-font-display: "Sitka Display", "Sitka Text", Georgia, serif;
+  --look-font-ui: system-ui, "Segoe UI", sans-serif;
+  --look-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pk-look[data-look="enamel"]:not([data-theme="light"]) {
+    --look-surface-1: #1B2754;
+    --look-surface-2: #0F1739;
+    --look-surface-3: #26346B;
+    --look-text: #F2F5FD;
+    --look-muted: #B9C4E2;
+    --look-wire: #5A688F;
+    --look-hair: #2E3C6E;
+    --look-primary: #EDF1FB;
+    --look-on-primary: #101A40;
+    --look-dot: #E2E9FF;
+    --look-dot-rgb: 226 233 255;
+    --look-need: #FFCB85;
+    --look-need-dot: #F2AC4E;
+    --look-claude: #FF9F7A;
+    --look-gemini: #8DBBFF;
+    --look-local: #74DDB6;
+    --look-codex: #7FD9E4;
+    --look-metal-hi: #E9EDF6;
+    --look-metal-lo: #39456B;
+    --look-engrave: #B2C6FF;
+    --look-focus: #A9C2FF;
+    --look-off: #8E9ABD;
+    --look-code: #0B1230;
+    --look-metal: linear-gradient(155deg, var(--look-metal-hi), #67739A 28%, #B9C2D8 50%, var(--look-metal-lo) 76%, #8E99B6);
+    --look-keyline: rgba(170, 190, 255, .20);
+    --look-gloss: rgba(196, 212, 255, .13);
+    --look-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 22px 54px rgba(0, 0, 0, .52);
+    --look-radius: 14px;
+    --look-radius-small: 9px;
+    --look-font-display: "Sitka Display", "Sitka Text", Georgia, serif;
+    --look-font-ui: system-ui, "Segoe UI", sans-serif;
+    --look-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+}
+
+:root[data-theme="dark"] .pk-look[data-look="enamel"]:not([data-theme="light"]),
+.pk-look[data-look="enamel"][data-theme="dark"] {
+  --look-surface-1: #1B2754;
+  --look-surface-2: #0F1739;
+  --look-surface-3: #26346B;
+  --look-text: #F2F5FD;
+  --look-muted: #B9C4E2;
+  --look-wire: #5A688F;
+  --look-hair: #2E3C6E;
+  --look-primary: #EDF1FB;
+  --look-on-primary: #101A40;
+  --look-dot: #E2E9FF;
+  --look-dot-rgb: 226 233 255;
+  --look-need: #FFCB85;
+  --look-need-dot: #F2AC4E;
+  --look-claude: #FF9F7A;
+  --look-gemini: #8DBBFF;
+  --look-local: #74DDB6;
+  --look-codex: #7FD9E4;
+  --look-metal-hi: #E9EDF6;
+  --look-metal-lo: #39456B;
+  --look-engrave: #B2C6FF;
+  --look-focus: #A9C2FF;
+  --look-off: #8E9ABD;
+  --look-code: #0B1230;
+  --look-metal: linear-gradient(155deg, var(--look-metal-hi), #67739A 28%, #B9C2D8 50%, var(--look-metal-lo) 76%, #8E99B6);
+  --look-keyline: rgba(170, 190, 255, .20);
+  --look-gloss: rgba(196, 212, 255, .13);
+  --look-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 22px 54px rgba(0, 0, 0, .52);
+  --look-radius: 14px;
+  --look-radius-small: 9px;
+  --look-font-display: "Sitka Display", "Sitka Text", Georgia, serif;
+  --look-font-ui: system-ui, "Segoe UI", sans-serif;
+  --look-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.pk-look {
+  font: .875rem/1.45 var(--look-font-ui);
+  color: var(--look-text);
+}

@@ -1,0 +1,84 @@
+/* The Enamel preview page only. The look itself is in src/shell/enamel-*.css;
+   this file lays the page out and gives each panel a wall to stand on. Sizes
+   are in rem so a larger text size scales the page with it. */
+
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+  font: .875rem/1.45 system-ui, "Segoe UI", sans-serif;
+}
+
+.pv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  align-items: center;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+}
+.pv-group { display: inline-flex; align-items: center; gap: .375rem; }
+.pv-group > span { margin-inline-end: .25rem; opacity: .75; }
+.pv-bar button {
+  font: inherit;
+  padding: .25rem .625rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, CanvasText 40%, transparent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pv-bar button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+.pv-bar button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+
+.pv-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  align-items: start;
+}
+
+.pv-panel {
+  min-width: 0;
+  padding: 1.5rem 1.5rem 2rem;
+  border-radius: 1rem;
+  background: #CFD7E8;
+  --pv-line: rgba(16, 24, 47, .16);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pv-panel:not([data-theme="light"]) { background: #060A1C; --pv-line: rgba(178, 198, 255, .2); }
+}
+:root[data-theme="dark"] .pv-panel:not([data-theme="light"]),
+.pv-panel[data-theme="dark"] { background: #060A1C; --pv-line: rgba(178, 198, 255, .2); }
+
+.pv-panel > .pk-display-group { margin: 2rem 0 .75rem; }
+.pv-panel > .pk-display-big { margin-bottom: .25rem; }
+
+.pv-stage { display: grid; gap: 1rem; justify-items: center; margin-top: 1.25rem; }
+.pv-stage > .pk-plate { width: 100%; box-sizing: border-box; }
+.pv-top { max-width: 26rem; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .75rem; padding: .5rem 1rem; min-height: 3rem; }
+.pv-top > :first-child { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
+.pv-top > :last-child { justify-self: end; text-align: end; }
+.pv-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; width: 100%; align-items: stretch; }
+.pv-body { padding: 1.25rem 1.25rem 1.5rem; display: grid; gap: .625rem; align-content: start; }
+.pv-sample { max-width: 26rem; padding: 1.25rem 1.5rem 1.5rem; display: grid; gap: .5rem; }
+
+.pv-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem .75rem; }
+.pv-swatch { display: flex; align-items: center; gap: .625rem; min-width: 0; font-size: .8125rem; }
+.pv-swatch i { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 6px; border: 1px solid var(--look-wire); }
+.pv-swatch span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.pv-swatch code { font: .75rem/1.3 var(--look-font-mono); color: var(--look-muted); }
+
+.pv-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem 1rem; align-items: center; justify-items: start; }
+.pv-cell { display: grid; gap: .375rem; justify-items: start; }
+.pv-cell > .pk-small { font-size: .75rem; }
+.pv-inline { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.pv-type { display: grid; gap: .5rem; }
+
+.pv-note { margin: .5rem 0 0; }
+.pv-measure { padding: 0 1rem 2rem; font: .8125rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }

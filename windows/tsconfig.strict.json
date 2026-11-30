@@ -5,5 +5,5 @@
     "exactOptionalPropertyTypes": true,
     "noImplicitReturns": true
   },
-  "include": ["src/capture"]
+  "include": ["src/capture", "src/shell/enamel-*.ts"]
 }
