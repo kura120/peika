@@ -9,7 +9,8 @@ import { CONTRACT_VERSION } from "./version";
 
 const NOW = 1_700_000_000_000;
 
-export const sample = (): Snapshot => ({
+/** `now` is the stand-in's clock: the track's position and the timer are set against it. */
+export const sample = (now: number = NOW): Snapshot => ({
   version: CONTRACT_VERSION,
   sessions: [
     { id: "s-web", title: "web", agent: { id: "codex", name: "Codex", color: "#14B8A6" }, state: "needs-you", detail: "Wants to run a command" },
@@ -267,5 +268,105 @@ export const sample = (): Snapshot => ({
       },
     ],
     room: 22,
+  },
+  music: {
+    feed: live,
+    app: outside("Spotify"),
+    track: { title: outside("Low Tide"), artist: outside("The Quay Band"), album: outside("Slack Water") },
+    playing: true,
+    position: { seconds: 74, at: now },
+    duration: 212,
+    volume: null,
+    playPause: yes,
+    next: yes,
+    previous: yes,
+  },
+  timers: {
+    feed: live,
+    items: [{ id: "ti-tea", name: outside("Tea"), endsAt: now + 252_000, total: 300, state: "running" }],
+    start: yes,
+  },
+  usage: {
+    feed: live,
+    meters: [
+      { id: "us-claude-5h", label: ours("Claude, five hours"), of: { id: "claude", name: outside("Claude") }, window: "five-hours", usedPercent: 41, resetsAt: NOW + 3 * 3_600_000 },
+      { id: "us-claude-week", label: ours("Claude, this week"), of: { id: "claude", name: outside("Claude") }, window: "week", usedPercent: 63, resetsAt: NOW + 4 * 86_400_000 },
+      { id: "us-codex-week", label: ours("Codex, this week"), of: { id: "codex", name: outside("Codex") }, window: "week", usedPercent: 18, resetsAt: NOW + 2 * 86_400_000 },
+    ],
+  },
+  today: {
+    feed: live,
+    cards: [
+      {
+        id: "td-harbour",
+        kind: "calendar",
+        title: outside("Harbour call"),
+        where: ours("Calendar, at 14:30"),
+        at: NOW + 1_800_000,
+        attention: false,
+        action: { label: ours("Join"), support: yes },
+      },
+      { id: "td-mail", kind: "mail", title: ours("Two new messages"), where: ours("Mail"), at: null, attention: false, action: null },
+      { id: "td-review", kind: "review", title: ours("One review is waiting"), where: ours("Reviews"), at: null, attention: true, action: null },
+    ],
+  },
+  conversations: {
+    feed: live,
+    items: [
+      { id: "cv-timetable", title: outside("Timetable planning"), with: { id: "m-chat", name: outside("Sample chat model") }, updatedAt: NOW - 3_600_000, held: "peika", goOn: yes },
+      {
+        id: "cv-fares",
+        title: outside("The fares table"),
+        with: { id: null, name: outside("Claude Code") },
+        updatedAt: NOW - 7_200_000,
+        held: "agent-app",
+        goOn: no("Claude Code holds this one; open it there."),
+      },
+      { id: "cv-pages", title: outside("Summer pages"), with: { id: "m-eyes", name: outside("Sample screen model") }, updatedAt: NOW - 86_400_000, held: "peika", goOn: yes },
+    ],
+  },
+  line: {
+    feed: live,
+    answerer: { id: "claude", name: outside("Claude"), place: "online" },
+    goesWith: [{ kind: "screen-view", name: ours("What is on the screen") }],
+    keepHere: yes,
+  },
+  voice: {
+    feed: live,
+    state: "ready",
+    open: false,
+    words: null,
+    reason: null,
+    interrupt: yes,
+    stop: no("Nothing is open to stop."),
+    mute: yes,
+  },
+  quick: {
+    feed: live,
+    quiet: false,
+    voiceOn: true,
+    voice: yes,
+    mode: "follow",
+    look: "enamel",
+    looks: [
+      { id: "enamel", name: ours("Enamel"), ready: true },
+      { id: "engraved", name: ours("Engraved"), ready: false },
+    ],
+  },
+  bar: {
+    feed: live,
+    choices: [
+      { part: "who", mode: "when-in-use", locked: false },
+      { part: "running", mode: "when-in-use", locked: false },
+      { part: "lights", mode: "when-in-use", locked: false },
+      { part: "ask", mode: "always", locked: true },
+      { part: "music", mode: "when-in-use", locked: false },
+      { part: "timers", mode: "when-in-use", locked: false },
+      { part: "usage", mode: "never", locked: false },
+      { part: "today", mode: "when-in-use", locked: false },
+      { part: "happened", mode: "when-in-use", locked: false },
+      { part: "shelf", mode: "when-in-use", locked: false },
+      { part: "quick", mode: "always", locked: true },
+    ],
   },
 });

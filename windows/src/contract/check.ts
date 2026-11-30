@@ -6,13 +6,22 @@
 
 import type { Ask } from "./asks";
 import {
+  MAX_AREAS,
+  MAX_BAR,
+  MAX_CARDS,
   MAX_CHOICE_LABEL,
   MAX_CHOICE_NOTE,
   MAX_CHOICES,
+  MAX_CONVERSATIONS,
+  MAX_COORD,
+  MAX_FOUND,
+  MAX_GOES_WITH,
   MAX_HAPPENED,
   MAX_ID,
   MAX_JOBS,
   MAX_LINE,
+  MAX_LOOKS,
+  MAX_METERS,
   MAX_NAME,
   MAX_PEOPLE,
   MAX_QUESTION_TEXT,
@@ -21,8 +30,36 @@ import {
   MAX_REQUEST_NOTES,
   MAX_SENT_WORDS,
   MAX_SHELF,
+  MAX_TIMER_MINUTES,
+  MAX_TIMERS,
   MAX_USES,
+  MAX_WORDS,
 } from "./bounds";
+import type {
+  BarChoice,
+  BarPart,
+  BarState,
+  ConversationRow,
+  ConversationsState,
+  FindResult,
+  Found,
+  GoesWith,
+  IslandSize,
+  LineState,
+  LookChoice,
+  MusicState,
+  Point,
+  QuickState,
+  Rect,
+  TimerItem,
+  TimersState,
+  TodayCard,
+  TodayState,
+  UsageMeter,
+  UsageState,
+  VoiceState,
+} from "./island-more";
+import type { LevelSample } from "./stream";
 import type {
   AgentQuestion,
   Choice,
@@ -48,7 +85,25 @@ import type { Feed, Label, Support } from "./label";
 import { ours, outside, unavailable } from "./label";
 import type { PermissionGroup, Snapshot } from "./types";
 
-export type IslandAreas = Pick<Snapshot, "lights" | "jobs" | "questions" | "requestRoom" | "people" | "happened" | "shelf">;
+export type IslandAreas = Pick<
+  Snapshot,
+  | "lights"
+  | "jobs"
+  | "questions"
+  | "requestRoom"
+  | "people"
+  | "happened"
+  | "shelf"
+  | "music"
+  | "timers"
+  | "usage"
+  | "today"
+  | "conversations"
+  | "line"
+  | "voice"
+  | "quick"
+  | "bar"
+>;
 
 /** A list is walked this far past its bound, so a bad item cannot make the walk long. */
 const MARGIN = 8;
@@ -432,7 +487,272 @@ export const readShelf = (value: unknown): ShelfState => {
   return { feed, items: items(get(box, "items"), MAX_SHELF, readShelfItem), room: Math.min(MAX_SHELF, Math.max(0, room)) };
 };
 
-/** The seven new areas of a snapshot, read from anything. Never throws. */
+// ---- the rest of the new island -----------------------------------------------
+
+const clamp100 = (n: number): number => Math.min(100, Math.max(0, Math.round(n)));
+const secondsOf = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
+const stampOf = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+const isLow = (unit: number): boolean => unit >= 0xdc00 && unit <= 0xdfff;
+
+/** The state of an area and, when it is not fed, that its lists are empty. */
+const feedOf = (box: Rec | null): Feed => (box === null ? unavailable(NOTHING_YET) : readFeed(get(box, "feed")));
+
+export const readMusic = (value: unknown): MusicState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  const base = {
+    playPause: readSupport(get(box, "playPause")),
+    next: readSupport(get(box, "next")),
+    previous: readSupport(get(box, "previous")),
+  };
+  if (feed.state !== "live") return { feed, app: null, track: null, playing: false, position: null, duration: null, volume: null, ...base };
+  const trackBox = rec(get(box, "track"));
+  const title = readLabel(get(trackBox, "title"), MAX_NAME);
+  const positionBox = rec(get(box, "position"));
+  const seconds = secondsOf(get(positionBox, "seconds"));
+  const at = stampOf(get(positionBox, "at"));
+  const volume = get(box, "volume");
+  return {
+    feed,
+    app: readLabel(get(box, "app"), MAX_NAME, true),
+    track: title === null ? null : { title, artist: labelOr(get(trackBox, "artist"), MAX_NAME, ""), album: readLabel(get(trackBox, "album"), MAX_NAME) },
+    playing: flag(get(box, "playing")),
+    position: seconds !== null && at !== null ? { seconds, at } : null,
+    duration: secondsOf(get(box, "duration")),
+    volume: typeof volume === "number" && Number.isFinite(volume) ? clamp100(volume) : null,
+    ...base,
+  };
+};
+
+const readTimer = (value: unknown): TimerItem | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const endsAt = stampOf(get(box, "endsAt"));
+  const total = secondsOf(get(box, "total"));
+  if (box === null || !isId(id) || endsAt === null || total === null || total <= 0) return null;
+  return { id, name: labelOr(get(box, "name"), MAX_NAME, "", true), endsAt, total, state: oneOf(get(box, "state"), ["running", "done"]) };
+};
+
+export const readTimers = (value: unknown): TimersState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  return { feed, items: feed.state === "live" ? items(get(box, "items"), MAX_TIMERS, readTimer) : [], start: readSupport(get(box, "start")) };
+};
+
+const readMeter = (value: unknown): UsageMeter | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const label = readLabel(get(box, "label"), MAX_NAME);
+  const used = get(box, "usedPercent");
+  if (box === null || !isId(id) || label === null || typeof used !== "number" || !Number.isFinite(used)) return null;
+  return {
+    id,
+    label,
+    of: ownerOf(get(box, "of")),
+    window: oneOf(get(box, "window"), ["five-hours", "day", "week", "other"]),
+    usedPercent: clamp100(used),
+    resetsAt: stampOf(get(box, "resetsAt")),
+  };
+};
+
+export const readUsage = (value: unknown): UsageState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  return { feed, meters: feed.state === "live" ? items(get(box, "meters"), MAX_METERS, readMeter) : [] };
+};
+
+const readCard = (value: unknown): TodayCard | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const title = readLabel(get(box, "title"), MAX_LINE);
+  if (box === null || !isId(id) || title === null) return null;
+  const act = rec(get(box, "action"));
+  const actLabel = readLabel(get(act, "label"), MAX_NAME);
+  return {
+    id,
+    kind: oneOf(get(box, "kind"), ["calendar", "mail", "review", "build", "service"]),
+    title,
+    where: labelOr(get(box, "where"), MAX_LINE, ""),
+    at: stampOf(get(box, "at")),
+    attention: flag(get(box, "attention")),
+    action: actLabel === null ? null : { label: actLabel, support: readSupport(get(act, "support")) },
+  };
+};
+
+export const readToday = (value: unknown): TodayState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  return { feed, cards: feed.state === "live" ? items(get(box, "cards"), MAX_CARDS, readCard) : [] };
+};
+
+const readConversation = (value: unknown): ConversationRow | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const title = readLabel(get(box, "title"), MAX_LINE);
+  if (box === null || !isId(id) || title === null) return null;
+  const withBox = rec(get(box, "with"));
+  return {
+    id,
+    title,
+    with: { id: maybeId(get(withBox, "id")), name: labelOr(get(withBox, "name"), MAX_NAME, "", true) },
+    updatedAt: finite(get(box, "updatedAt"), 0),
+    held: oneOf(get(box, "held"), ["peika", "agent-app"]),
+    goOn: readSupport(get(box, "goOn")),
+  };
+};
+
+export const readConversations = (value: unknown): ConversationsState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  return { feed, items: feed.state === "live" ? items(get(box, "items"), MAX_CONVERSATIONS, readConversation) : [] };
+};
+
+const readGoesWith = (value: unknown): GoesWith | null => {
+  const box = rec(value);
+  if (box === null) return null;
+  return { kind: oneOf(get(box, "kind"), ["screen-view", "shelf-item", "picture"]), name: readLabel(get(box, "name"), MAX_NAME, true) };
+};
+
+export const readLine = (value: unknown): LineState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  const keepHere = readSupport(get(box, "keepHere"));
+  if (feed.state !== "live") return { feed, answerer: null, goesWith: [], keepHere };
+  const who = rec(get(box, "answerer"));
+  const id = get(who, "id");
+  return {
+    feed,
+    answerer: isId(id) ? { id, name: labelOr(get(who, "name"), MAX_NAME, "", true), place: oneOf(get(who, "place"), ["this-computer", "online"]) } : null,
+    goesWith: items(get(box, "goesWith"), MAX_GOES_WITH, readGoesWith),
+    keepHere,
+  };
+};
+
+const VOICE_NAMES = ["ready", "listening", "thinking", "speaking", "stopped", "muted", "error"] as const;
+const OPEN_VOICE = ["listening", "thinking", "speaking"] as const;
+
+/** Whether a voice state is one where the microphone or the speaker is in use. */
+export const isVoiceOpen = (state: VoiceState["state"]): boolean => (OPEN_VOICE as readonly string[]).includes(state);
+
+/** Control characters out, then cut from the start so the end is kept, with "…" first. */
+const cleanTail = (text: string, max: number): string => {
+  let cut = text.length > max + 64 ? text.slice(-(max + 64)) : text;
+  const was = cut.length < text.length;
+  if (was && cut.length > 0 && isLow(cut.charCodeAt(0))) cut = cut.slice(1);
+  const read = cut.replace(CONTROL, " ").replace(BIDI, "");
+  const out = was ? `…${read}` : read;
+  if (out.length <= max) return out;
+  let start = out.length - (max - 1);
+  if (isLow(out.charCodeAt(start))) start += 1;
+  return `…${out.slice(start)}`;
+};
+
+const readWords = (value: unknown): VoiceState["words"] => {
+  const box = rec(value);
+  const given = get(box, "text");
+  const raw = typeof given === "string" ? given : get(rec(given), "text");
+  if (typeof raw !== "string") return null;
+  const source = typeof given === "string" || get(rec(given), "source") !== "peika" ? "outside" : "peika";
+  return { text: { text: cleanTail(raw, MAX_WORDS), source }, by: oneOf(get(box, "by"), ["you", "peika"]), final: flag(get(box, "final")) };
+};
+
+export const readVoice = (value: unknown): VoiceState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  const supports = { interrupt: readSupport(get(box, "interrupt")), stop: readSupport(get(box, "stop")), mute: readSupport(get(box, "mute")) };
+  if (feed.state !== "live") return { feed, state: "unknown", open: false, words: null, reason: null, ...supports };
+  const state = oneOf(get(box, "state"), VOICE_NAMES);
+  return {
+    feed,
+    state,
+    open: isVoiceOpen(state),
+    words: readWords(get(box, "words")),
+    reason: readLabel(get(box, "reason"), MAX_REASON),
+    ...supports,
+  };
+};
+
+const readLook = (value: unknown): LookChoice | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  if (box === null || !isId(id)) return null;
+  return { id, name: labelOr(get(box, "name"), MAX_NAME, "", true), ready: flag(get(box, "ready")) };
+};
+
+export const readQuick = (value: unknown): QuickState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  const voice = readSupport(get(box, "voice"));
+  if (feed.state !== "live") return { feed, quiet: false, voiceOn: false, voice, mode: "unknown", look: "", looks: [] };
+  return {
+    feed,
+    quiet: flag(get(box, "quiet")),
+    voiceOn: flag(get(box, "voiceOn")),
+    voice,
+    mode: oneOf(get(box, "mode"), ["follow", "light", "dark"]),
+    look: maybeId(get(box, "look")) ?? "",
+    looks: items(get(box, "looks"), MAX_LOOKS, readLook),
+  };
+};
+
+const BAR_PARTS = ["who", "running", "lights", "ask", "music", "timers", "usage", "today", "happened", "shelf", "quick"] as const;
+const BAR_MODES = ["always", "when-in-use", "never"] as const;
+
+export const readBar = (value: unknown): BarState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  if (feed.state !== "live") return { feed, choices: [] };
+  const seen = new Set<BarPart>();
+  // A part this theme does not know cannot be drawn, so the item is dropped; a repeated part keeps its first.
+  const choices = items(get(box, "choices"), MAX_BAR, (one): BarChoice | null => {
+    const choice = rec(one);
+    const part = only(get(choice, "part"), BAR_PARTS);
+    if (part === null || seen.has(part)) return null;
+    seen.add(part);
+    return { part, mode: oneOf(get(choice, "mode"), BAR_MODES), locked: flag(get(choice, "locked")) };
+  });
+  if (choices.length === 0) return { feed: unavailable("Peika has no choices for the bar yet."), choices };
+  return { feed, choices };
+};
+
+const readFound = (value: unknown): Found | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const name = readLabel(get(box, "name"), MAX_NAME, true);
+  if (box === null || !isId(id) || name === null) return null;
+  return {
+    id,
+    kind: oneOf(get(box, "kind"), ["app", "file", "command", "agent", "model", "conversation"]),
+    name,
+    place: readLabel(get(box, "place"), MAX_NAME, true),
+    needsClick: flag(get(box, "needsClick")),
+  };
+};
+
+/** The answer of `find`, read from anything. Never throws. */
+export const readFind = (value: unknown): FindResult => {
+  try {
+    const box = rec(value);
+    if (get(box, "ok") === true) return { ok: true, items: items(get(box, "items"), MAX_FOUND, readFound) };
+    return { ok: false, reason: readLabel(get(box, "reason"), MAX_REASON) ?? ours(NO_WHY) };
+  } catch {
+    return { ok: false, reason: ours(NO_WHY) };
+  }
+};
+
+/** One loudness sample, or null. The level is kept between 0 and 1, with two decimals. */
+export const readLevel = (value: unknown): LevelSample | null => {
+  try {
+    const box = rec(value);
+    const level = get(box, "level");
+    if (typeof level !== "number" || !Number.isFinite(level)) return null;
+    return { level: Math.round(Math.min(1, Math.max(0, level)) * 100) / 100, who: oneOf(get(box, "who"), ["you", "peika"]) };
+  } catch {
+    return null;
+  }
+};
+
+/** The sixteen new areas of a snapshot, read from anything. Never throws. */
 export const readIsland = (value: unknown): IslandAreas => {
   const box = rec(value);
   return {
@@ -443,6 +763,15 @@ export const readIsland = (value: unknown): IslandAreas => {
     people: readPeople(get(box, "people")),
     happened: readHappenedState(get(box, "happened")),
     shelf: readShelf(get(box, "shelf")),
+    music: readMusic(get(box, "music")),
+    timers: readTimers(get(box, "timers")),
+    usage: readUsage(get(box, "usage")),
+    today: readToday(get(box, "today")),
+    conversations: readConversations(get(box, "conversations")),
+    line: readLine(get(box, "line")),
+    voice: readVoice(get(box, "voice")),
+    quick: readQuick(get(box, "quick")),
+    bar: readBar(get(box, "bar")),
   };
 };
 
@@ -546,10 +875,90 @@ export const readAsk = (value: unknown): Ask | null => {
         const to = readTarget(get(box, "to"));
         return id !== null && to !== null ? { type, id, to } : null;
       }
+      case "music-control": {
+        const action = only(get(box, "action"), ["play-pause", "next", "previous"] as const);
+        return action === null ? null : { type, action };
+      }
+      case "start-timer": {
+        const minutes = get(box, "minutes");
+        if (typeof minutes !== "number" || !Number.isInteger(minutes) || minutes < 1 || minutes > MAX_TIMER_MINUTES) return null;
+        const name = get(box, "name");
+        if (name === undefined) return { type, minutes };
+        return typeof name === "string" && name.length <= MAX_NAME ? { type, minutes, name: clean(name, MAX_NAME) } : null;
+      }
+      case "stop-timer":
+      case "card-action":
+      case "go-on":
+      case "run-result":
+      case "set-look": {
+        const id = idOf(box, "id");
+        return id === null ? null : { type, id };
+      }
+      case "choose-answerer": {
+        const modelId = idOf(box, "modelId");
+        return modelId === null ? null : { type, modelId };
+      }
+      case "keep-here":
+      case "voice-interrupt":
+      case "voice-stop":
+        return { type };
+      case "voice-mute": {
+        const muted = get(box, "muted");
+        return typeof muted === "boolean" ? { type, muted } : null;
+      }
+      case "set-quiet":
+      case "set-voice": {
+        const on = get(box, "on");
+        return typeof on === "boolean" ? { type, on } : null;
+      }
+      case "set-mode": {
+        const mode = only(get(box, "mode"), ["follow", "light", "dark"] as const);
+        return mode === null ? null : { type, mode };
+      }
+      case "set-bar-choice": {
+        const part = only(get(box, "part"), BAR_PARTS);
+        const mode = only(get(box, "mode"), BAR_MODES);
+        return part !== null && mode !== null ? { type, part, mode } : null;
+      }
+      case "set-press-areas": {
+        const size = only(get(box, "size"), SIZES);
+        const given = get(box, "areas");
+        if (size === null || !Array.isArray(given) || given.length < 1 || given.length > MAX_AREAS) return null;
+        const areas = items(given, MAX_AREAS, readRect);
+        return areas.length === given.length ? { type, size, areas } : null;
+      }
+      case "set-dot-places": {
+        const places = rec(get(box, "places"));
+        const rest = readPoint(get(places, "rest"));
+        const bar = readPoint(get(places, "bar"));
+        const home = readPoint(get(places, "home"));
+        return rest !== null && bar !== null && home !== null ? { type, places: { rest, bar, home } } : null;
+      }
       default:
         return null;
     }
   } catch {
     return null;
   }
+};
+
+const SIZES: readonly IslandSize[] = ["rest", "bar", "home"];
+
+const coord = (value: unknown, least: number): number | null =>
+  typeof value === "number" && Number.isFinite(value) && value >= least && value <= MAX_COORD ? value : null;
+
+const readPoint = (value: unknown): Point | null => {
+  const box = rec(value);
+  const x = coord(get(box, "x"), 0);
+  const y = coord(get(box, "y"), 0);
+  return x !== null && y !== null ? { x, y } : null;
+};
+
+const readRect = (value: unknown): Rect | null => {
+  const box = rec(value);
+  const x = coord(get(box, "x"), 0);
+  const y = coord(get(box, "y"), 0);
+  const width = coord(get(box, "width"), 1);
+  const height = coord(get(box, "height"), 1);
+  return x !== null && y !== null && width !== null && height !== null ? { x, y, width, height } : null;
 };

@@ -43,3 +43,37 @@ export const MAX_SENT_WORDS = 4000;
  * flushes every 100 ms, so ten; it is a promise to the theme, and a test.
  */
 export const MAX_CHANGES_PER_SECOND = 10;
+
+// ---- the rest of the new island: music, timers, usage, today, conversations,
+// the ask line, voice, quick controls, the bar's choices, find and geometry ----
+
+/** Timers at once. */
+export const MAX_TIMERS = 8;
+/** Usage meters. */
+export const MAX_METERS = 8;
+/** Cards for today. */
+export const MAX_CARDS = 12;
+/** Past conversations listed. */
+export const MAX_CONVERSATIONS = 12;
+/** Things a question goes with, besides the words. */
+export const MAX_GOES_WITH = 8;
+/** Looks to choose from. */
+export const MAX_LOOKS = 8;
+/** Choices of the bar: one per part. */
+export const MAX_BAR = 11;
+/** Results of one `find`. */
+export const MAX_FOUND = 8;
+/** The query of `find`, in units. */
+export const MAX_QUERY = 200;
+/** The voice's words so far; the end is kept. */
+export const MAX_WORDS = 500;
+/** Press areas for one size. */
+export const MAX_AREAS = 16;
+/** The largest x, y, width or height, in logical pixels. */
+export const MAX_COORD = 4000;
+/** The longest timer a theme may start, in minutes. */
+export const MAX_TIMER_MINUTES = 1440;
+/** Voice loudness samples a second, at most. They are not state. */
+export const MAX_LEVEL_PER_SECOND = 60;
+/** `find` calls a second, at most. */
+export const MAX_FIND_PER_SECOND = 10;
