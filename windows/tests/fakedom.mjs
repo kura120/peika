@@ -70,6 +70,9 @@ class FakeElement {
   getAttribute(k) {
     return this.attributes.get(k) ?? null;
   }
+  hasAttribute(k) {
+    return this.attributes.has(k);
+  }
   removeAttribute(k) {
     this.attributes.delete(k);
   }
@@ -80,11 +83,34 @@ class FakeElement {
   addEventListener(type, fn) {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
   }
-  /** Calls the listeners of `type` with a minimal event. */
-  fire(type) {
-    const event = { type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} };
-    for (const fn of this.listeners.get(type) ?? []) fn(event);
+  removeEventListener(type, fn) {
+    this.listeners.set(type, (this.listeners.get(type) ?? []).filter((x) => x !== fn));
+  }
+  /**
+   * Calls the listeners of `type` with a minimal event. `init` fields (key, clientX,
+   * clientY, target...) are copied onto it; `bubbles: true` goes on up through the parents.
+   */
+  fire(type, init = {}) {
+    let stopped = false;
+    const event = { type, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { stopped = true; }, ...init };
+    for (let node = this; node && !stopped; node = init.bubbles ? node.parentNode : null) {
+      event.currentTarget = node;
+      for (const fn of node.listeners?.get(type) ?? []) fn(event);
+    }
     return event;
+  }
+  /** True for this node and every descendant. */
+  contains(node) {
+    for (let n = node; n; n = n.parentNode) if (n === this) return true;
+    return false;
+  }
+  /** `.a.b` class selectors only: every descendant carrying every class. */
+  querySelectorAll(selector) {
+    const wanted = selector.split(".").filter(Boolean);
+    return [...this.walk()].filter((e) => wanted.every((c) => e.classList.contains(c)));
+  }
+  blur() {
+    if (globalThis.document?.activeElement === this) globalThis.document.activeElement = null;
   }
   append(...nodes) {
     for (const n of nodes) {
@@ -94,6 +120,8 @@ class FakeElement {
     }
   }
   replaceChildren(...nodes) {
+    const active = globalThis.document?.activeElement;
+    if (active && this !== active && this.contains(active)) globalThis.document.activeElement = null;
     this.childNodes = [];
     this.append(...nodes);
   }
@@ -102,6 +130,7 @@ class FakeElement {
     return node;
   }
   remove() {
+    if (globalThis.document?.activeElement && this.contains(globalThis.document.activeElement)) globalThis.document.activeElement = null;
     this.parentNode?.removeChild(this);
   }
   /** `.a.b` class selectors only: the first descendant carrying every class. */
@@ -110,7 +139,9 @@ class FakeElement {
     return [...this.walk()].find((e) => wanted.every((c) => e.classList.contains(c))) ?? null;
   }
   scrollIntoView() {}
-  focus() {}
+  focus() {
+    if (globalThis.document) globalThis.document.activeElement = this;
+  }
   select() {}
   /** Every descendant element, depth first. */
   *walk() {
@@ -135,6 +166,16 @@ export function installFakeDom() {
     createElementNS: (ns, tag) => new FakeElement(tag, ns),
     createTextNode: (text) => new FakeText(text),
     body: new FakeElement("body"),
+    activeElement: null,
+    listeners: new Map(),
+    addEventListener(type, fn) { this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]); },
+    removeEventListener(type, fn) { this.listeners.set(type, (this.listeners.get(type) ?? []).filter((x) => x !== fn)); },
+    /** Calls the document listeners of `type` with a minimal event. */
+    fire(type, init = {}) {
+      const event = { type, target: this.body, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...init };
+      for (const fn of this.listeners.get(type) ?? []) fn(event);
+      return event;
+    },
   };
   return { root: () => new FakeElement("div") };
 }

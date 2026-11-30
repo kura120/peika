@@ -4,6 +4,7 @@
 // like the app's own tables. Nothing here keeps a language: every call is told
 // the locale, so two mounts in two languages never meet.
 
+import { BAR_TEXT } from "./bar-text";
 import { CAPTURE_TEXT } from "./capture-text";
 import { fill, localeOf, type Locale } from "./locale";
 import { PILL_MESSAGES, PILL_TEXT } from "./pill-text";
@@ -31,6 +32,7 @@ export interface Words {
   readonly window: Widen<typeof WINDOW_TEXT>;
   readonly pill: Widen<typeof PILL_TEXT & { readonly messages: typeof PILL_MESSAGES }>;
   readonly capture: Widen<typeof CAPTURE_TEXT>;
+  readonly bar: Widen<typeof BAR_TEXT>;
 }
 
 /** The one place the JSON is read as a table: anything that is not `{ strings: { text: { code: string } } }` is dropped. */
@@ -66,7 +68,7 @@ export function mapStrings(value: unknown, look: (text: string) => string): unkn
   return value;
 }
 
-/** The four text objects of the theme in one language (English without a locale). */
+/** The five text objects of the theme in one language (English without a locale). */
 export function shellWords(locale?: string): Words {
   const look = (text: string): string => translate(text, locale);
   return {
@@ -74,5 +76,6 @@ export function shellWords(locale?: string): Words {
     window: mapStrings(WINDOW_TEXT, look),
     pill: mapStrings({ ...PILL_TEXT, messages: PILL_MESSAGES }, look),
     capture: mapStrings(CAPTURE_TEXT, look),
+    bar: mapStrings(BAR_TEXT, look),
   } as Words;
 }

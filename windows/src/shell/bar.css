@@ -1,0 +1,613 @@
+/* The bar and its panels in the Enamel look. Every selector starts with
+   .pk-look and uses only the --look-* tokens. Text and sizes are in rem and em
+   so a larger text size scales the bar with it; borders, the press areas and
+   the focus ring stay in px. Weights are 400, 500 and 600. Nothing moves at
+   rest: the only motion is the opening of the bar and of a panel, in the two
+   reduced-motion blocks at the end. Sides are logical so a right-to-left bar
+   mirrors by itself. */
+
+.pk-look.pk-bar-theme {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font: 400 .875rem/1.45 var(--look-font-ui);
+}
+.pk-look .pk-bar-stage {
+  display: contents;
+}
+.pk-look[data-size="rest"] .pk-bar-stage-bar,
+.pk-look[data-size="bar"] .pk-bar-stage-rest {
+  visibility: hidden;
+  pointer-events: none;
+}
+.pk-look .pk-bar-probe {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 1rem;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pk-look .pk-bar-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------- rest */
+
+.pk-look .pk-plate.pk-bar-tab {
+  --look-radius: 16px;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  padding: 3px .25rem;
+  border-block-start-width: 0;
+  border-radius: 0 0 16px 16px;
+  background:
+    radial-gradient(130% 70px at 50% -8px, var(--look-gloss), transparent) padding-box,
+    var(--look-engraving, none) calc(var(--look-ex, 50%) - 480px - 1.25px) calc(var(--look-ey, 0px) - 480px) / 960px 960px no-repeat padding-box,
+    linear-gradient(var(--look-surface-1), var(--look-surface-2)) padding-box,
+    var(--look-metal) border-box;
+}
+.pk-look .pk-bar-tab::before,
+.pk-look .pk-bar::before {
+  border-block-start: 0;
+  border-radius: 0 0 11px 11px;
+}
+.pk-look .pk-bar::before {
+  border-radius: 0 0 17px 17px;
+}
+
+.pk-look .pk-bar-dot {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 2.5rem;
+  min-height: 1.875rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--look-text);
+  cursor: pointer;
+}
+.pk-look .pk-bar-tab .pk-bar-dot {
+  min-width: 54px;
+}
+.pk-look .pk-bar .pk-bar-dot {
+  min-height: 2.75rem;
+  margin-inline-start: .25rem;
+}
+
+/* ------------------------------------------------------------------ bar */
+
+.pk-look .pk-plate.pk-bar {
+  --look-radius: 22px;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  min-height: 2.875rem;
+  display: flex;
+  align-items: stretch;
+  padding-inline: 0 .25rem;
+  border-block-start-width: 0;
+  border-radius: 0 0 22px 22px;
+  background:
+    radial-gradient(130% 70px at 50% -8px, var(--look-gloss), transparent) padding-box,
+    var(--look-engraving, none) calc(var(--look-ex, 50%) - 480px - 1.25px) calc(var(--look-ey, 0px) - 480px) / 960px 960px no-repeat padding-box,
+    linear-gradient(var(--look-surface-1), var(--look-surface-2)) padding-box,
+    var(--look-metal) border-box;
+}
+.pk-look .pk-bar-group,
+.pk-look .pk-bar-lights {
+  display: inline-flex;
+  align-items: stretch;
+}
+.pk-look .pk-bar-lights {
+  align-items: center;
+  gap: .4375rem;
+  padding-inline: .125rem;
+}
+
+.pk-look .pk-bar-item {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .4375rem;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: .25rem .6875rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--look-text);
+  font: 500 .875rem/1.3 var(--look-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pk-look .pk-bar-item::after {
+  content: "";
+  position: absolute;
+  inset-inline: .6875rem;
+  inset-block-end: .3125rem;
+  height: 2px;
+  background: transparent;
+}
+.pk-look .pk-bar-item:hover::after {
+  background: var(--look-wire);
+}
+.pk-look .pk-bar-item[aria-expanded="true"]::after {
+  background: var(--look-text);
+}
+.pk-look .pk-bar-name {
+  font-weight: 600;
+}
+.pk-look .pk-bar-count {
+  color: var(--look-muted);
+  font-weight: 400;
+}
+.pk-look .pk-bar-muted {
+  color: var(--look-muted);
+  font-size: .8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-bar-item .pk-bar-muted {
+  font-weight: 400;
+}
+.pk-look .pk-bar-ellipsis {
+  display: inline-block;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.pk-look .pk-bar-need {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: .5rem;
+  height: .5rem;
+  border: 2px solid var(--look-need-dot);
+  border-radius: 50%;
+}
+.pk-look .pk-bar-item .pk-rosette {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.pk-look .pk-bar-light-button {
+  min-width: 2.125rem;
+  min-height: 2.5rem;
+  justify-content: center;
+  padding: 0;
+  border-radius: 9px;
+}
+/* The light is an icon with a dot under it; sit the icon on the text's line. */
+.pk-look .pk-bar-light-button .pk-light {
+  margin-block-start: .5625rem;
+}
+.pk-look .pk-bar-light-button::after {
+  inset-inline: 6px;
+  inset-block-end: -3px;
+}
+
+.pk-look .pk-bar-sep {
+  align-self: center;
+  flex: none;
+  width: 3px;
+  height: 1.625rem;
+  margin-inline: .5rem;
+  background: linear-gradient(90deg, var(--look-wire) 0 1px, transparent 1px 2px, var(--look-wire) 2px 3px);
+  opacity: .75;
+}
+
+.pk-look .pk-bar-ask {
+  appearance: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  box-sizing: border-box;
+  min-width: 12rem;
+  min-height: 2rem;
+  padding: 0 .5rem 0 .75rem;
+  border: 1px solid var(--look-wire);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--look-muted);
+  font: 400 .875rem/1.3 var(--look-font-ui);
+  cursor: default;
+}
+.pk-look .pk-bar-ask-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pk-look .pk-bar-more {
+  justify-content: center;
+  min-width: 2.5rem;
+  padding-inline: .375rem;
+  gap: .3125rem;
+}
+.pk-look .pk-bar-more-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--look-text);
+}
+.pk-look .pk-bar-more::after {
+  inset-inline: .5rem;
+}
+.pk-look .pk-bar-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pk-look .pk-bar-indicators:empty {
+  display: none;
+}
+.pk-look .pk-bar-mini {
+  min-height: 0;
+  flex-direction: row;
+  gap: 0;
+}
+.pk-look .pk-bar-mini .pk-light-icon {
+  width: .8125rem;
+  height: .8125rem;
+}
+.pk-look .pk-bar-mini .pk-light-dot {
+  display: none;
+}
+
+/* --------------------------------------------------------------- panels */
+
+.pk-look .pk-plate.pk-bar-panel {
+  --look-radius: 16px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(22.5rem, calc(100% - 16px));
+  max-height: min(30rem, calc(100% - 116px), var(--look-room, 100%));
+}
+.pk-look .pk-bar-panel-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .625rem .625rem .125rem 1.125rem;
+}
+.pk-look .pk-bar-panel-head .pk-display {
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-bar-close {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--look-muted);
+  cursor: pointer;
+}
+.pk-look .pk-bar-close:hover {
+  background: var(--look-surface-3);
+  color: var(--look-text);
+}
+.pk-look .pk-bar-close-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.pk-look .pk-bar-panel-body {
+  position: relative;
+  min-height: 0;
+  margin-block-start: .25rem;
+  padding: .25rem 1.125rem 1.125rem;
+  border-block-start: 1px solid var(--look-hair);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--look-wire) transparent;
+}
+.pk-look .pk-bar-panel-body > div:focus {
+  outline: none;
+}
+.pk-look .pk-bar-panel-body > div:focus-visible {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 2px;
+}
+
+.pk-look .pk-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+  padding: .625rem 0;
+}
+.pk-look .pk-bar-row + .pk-bar-row,
+.pk-look .pk-bar-q,
+.pk-look .pk-bar-person + .pk-bar-person,
+.pk-look .pk-bar-light-section + .pk-bar-light-section,
+.pk-look .pk-bar-part + .pk-bar-part {
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-bar-copy {
+  display: grid;
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+.pk-look .pk-bar-strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-bar-copy .pk-bar-muted,
+.pk-look .pk-bar-copy .pk-bar-strong {
+  display: block;
+}
+.pk-look .pk-bar-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  color: var(--look-muted);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.pk-look .pk-bar-status {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--look-text);
+}
+.pk-look .pk-bar-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  padding-block-start: .5rem;
+}
+.pk-look .pk-bar-section {
+  display: grid;
+  gap: .25rem;
+  margin-block-start: .75rem;
+}
+.pk-look .pk-bar-section .pk-display-group {
+  font-size: .9375rem;
+}
+.pk-look .pk-bar-running > .pk-bar-muted {
+  margin: .5rem 0;
+}
+
+.pk-look .pk-bar-q {
+  display: grid;
+  gap: .5rem;
+  padding-block: .75rem;
+}
+.pk-look .pk-bar-q > p {
+  margin: 0;
+}
+.pk-look .pk-bar-choices,
+.pk-look .pk-bar-form,
+.pk-look .pk-bar-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.pk-look .pk-bar-choice {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.pk-look .pk-bar-note {
+  padding-inline-start: 1.5rem;
+}
+.pk-look .pk-bar-check {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--look-primary);
+}
+.pk-look .pk-bar-field {
+  flex: 1 1 8rem;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 1.875rem;
+  padding: .3125rem .625rem;
+  border: 1px solid var(--look-wire);
+  border-radius: var(--look-radius-small);
+  background: transparent;
+  color: var(--look-text);
+  font: 400 .875rem/1.3 var(--look-font-ui);
+}
+.pk-look .pk-bar-field:disabled {
+  opacity: .55;
+}
+.pk-look .pk-bar-panel .pk-action {
+  max-width: 100%;
+  min-height: 2.25rem;
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-bar-panel .pk-action[aria-pressed="true"],
+.pk-look .pk-bar-radio[aria-checked="true"] {
+  border-color: var(--look-text);
+  box-shadow: inset 0 0 0 1px var(--look-text);
+  font-weight: 600;
+}
+.pk-look .pk-bar-panel .pk-action[aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+
+.pk-look .pk-bar-person {
+  padding-block: .25rem .5rem;
+}
+.pk-look .pk-bar-fact + .pk-bar-fact::before {
+  content: " · ";
+}
+.pk-look .pk-bar-person .pk-display-group,
+.pk-look .pk-bar-light-section .pk-display-group {
+  margin: .25rem 0 .125rem;
+  font-size: .875rem;
+}
+.pk-look .pk-bar-may {
+  display: grid;
+  gap: .125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pk-look .pk-bar-may-row {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  font-size: .8125rem;
+}
+.pk-look .pk-bar-level {
+  flex: none;
+  font-weight: 500;
+}
+
+.pk-look .pk-bar-light-section {
+  padding-block: .25rem .5rem;
+}
+.pk-look .pk-bar-light-section.is-here {
+  background: color-mix(in srgb, var(--look-surface-3) 55%, transparent);
+  margin-inline: -.5rem;
+  padding-inline: .5rem;
+}
+.pk-look .pk-bar-light-section .pk-light {
+  align-self: flex-start;
+  min-width: 1.5rem;
+  color: var(--look-text);
+}
+.pk-look .pk-bar-light-section .pk-light-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.pk-look .pk-bar-droplist {
+  display: grid;
+  gap: .375rem;
+  margin-block-end: .75rem;
+}
+.pk-look .pk-bar-dropped {
+  justify-content: flex-start;
+  width: 100%;
+  gap: .5rem;
+}
+.pk-look .pk-bar-part {
+  display: grid;
+  gap: .375rem;
+  padding-block: .625rem;
+}
+.pk-look .pk-bar-parts {
+  margin-block-start: .25rem;
+}
+.pk-look .pk-bar-radio {
+  min-height: 2rem;
+  padding-inline: .625rem;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-look[data-size="bar"] .pk-plate.pk-bar {
+    animation: pk-bar-open 460ms cubic-bezier(.16, 1, .3, 1);
+  }
+  .pk-look .pk-plate.pk-bar-panel {
+    animation: pk-bar-panel-in 260ms cubic-bezier(.16, 1, .3, 1);
+  }
+  @keyframes pk-bar-open {
+    from { clip-path: inset(0 -80px 100% -80px); }
+    to { clip-path: inset(0 -80px -80px -80px); }
+  }
+  @keyframes pk-bar-panel-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-look[data-size="bar"] .pk-plate.pk-bar,
+  .pk-look .pk-plate.pk-bar-panel {
+    animation: pk-bar-fade 140ms cubic-bezier(.16, 1, .3, 1);
+  }
+  @keyframes pk-bar-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+/* -------------------------------------------------------- forced colours */
+
+@media (forced-colors: active) {
+  .pk-look .pk-plate.pk-bar,
+  .pk-look .pk-plate.pk-bar-tab,
+  .pk-look .pk-plate.pk-bar-panel {
+    border: 1px solid CanvasText;
+    border-block-start-width: 0;
+    background: Canvas;
+    box-shadow: none;
+  }
+  .pk-look .pk-plate.pk-bar-panel {
+    border-block-start-width: 1px;
+  }
+  .pk-look :focus-visible {
+    outline-color: Highlight;
+  }
+  .pk-look svg.pk-rosette,
+  .pk-look svg.pk-lamp,
+  .pk-look .pk-light,
+  .pk-look .pk-bar-more-icon,
+  .pk-look .pk-bar-close,
+  .pk-look .pk-bar-dot {
+    color: CanvasText;
+  }
+  .pk-look .pk-bar-item[aria-expanded="true"]::after {
+    background: Highlight;
+  }
+  .pk-look .pk-bar-item:hover::after {
+    background: LinkText;
+  }
+  .pk-look .pk-bar-need {
+    border-color: CanvasText;
+  }
+  .pk-look .pk-bar-sep {
+    background: CanvasText;
+    opacity: 1;
+    width: 1px;
+  }
+  .pk-look .pk-bar-ask,
+  .pk-look .pk-bar-field {
+    border-color: CanvasText;
+  }
+  .pk-look .pk-bar-radio[aria-checked="true"],
+  .pk-look .pk-bar-panel .pk-action[aria-pressed="true"] {
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 2px Highlight;
+  }
+}
