@@ -7,12 +7,21 @@
 // - session_host.rs: the table in the app, its event and the command that reads it.
 // - requests.rs: the queue of requests that wait for the user, its rules only.
 // - requests_host.rs: the queue in the app, its event and the command that reads it.
+// - request_face.rs: what the request window draws and may answer, its rules only.
+// - request_state.rs: the request window's life and place, its rules only.
+// - request_window.rs: the request window in the app, and its five commands.
+// - request_demo.rs: made-up requests to look at the window with, in debug builds only.
 
 #![forbid(unsafe_code)]
 #![deny(clippy::wildcard_enum_match_arm)]
 #![deny(clippy::unwrap_used, clippy::expect_used)]
 
 pub mod caller;
+#[cfg(debug_assertions)]
+pub mod request_demo;
+pub mod request_face;
+pub mod request_state;
+pub mod request_window;
 pub mod requests;
 pub mod requests_host;
 pub mod session_feed;

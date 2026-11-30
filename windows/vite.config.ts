@@ -67,6 +67,7 @@ export default defineConfig({
         toast: resolve(__dirname, "toast.html"),
         capture: resolve(__dirname, "capture.html"),
         pill: resolve(__dirname, "pill.html"),
+        request: resolve(__dirname, "request.html"),
       },
     },
   },

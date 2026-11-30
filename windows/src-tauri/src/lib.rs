@@ -933,6 +933,7 @@ enum Step {
     Desktop,
     Toast,
     Capture,
+    RequestWindow,
     Island,
     StartedLine,
     HookExe,
@@ -957,6 +958,8 @@ const START_LIST: &[(Step, &str, &[&str], Role)] = &[
     (Step::Desktop, "desktop", &["supervisor"], Role::Optional),
     (Step::Toast, "toast", &[], Role::Optional),
     (Step::Capture, "capture", &[], Role::Optional),
+    // Nothing depends on it: the island answers everything without it.
+    (Step::RequestWindow, "request-window", &[], Role::Optional),
     // Optional, as a start without it has always gone on. A stricter design
     // would make it essential.
     (Step::Island, "island", &["supervisor"], Role::Optional),
@@ -1016,6 +1019,7 @@ fn start_of(step: Step) -> fn(&Start) -> Result<(), String> {
             capture::setup(&s.app);
             Ok(())
         },
+        Step::RequestWindow => |s| kernel::request_window::setup(&s.app),
         Step::Island => start_island,
         Step::StartedLine => |_| {
             log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
@@ -1137,6 +1141,7 @@ pub fn run() {
         .manage(recap::load())
         .manage(kernel::session_host::Sessions::default())
         .manage(kernel::requests_host::Requests::default())
+        .manage(kernel::request_window::RequestWindow::default())
         .invoke_handler(tauri::generate_handler![
             boot,
             save_settings,
@@ -1249,6 +1254,11 @@ pub fn run() {
             voice::mcp::capability_result,
             kernel::session_host::kernel_sessions,
             kernel::requests_host::kernel_requests,
+            kernel::request_window::request_window_ready,
+            kernel::request_window::request_window_pull,
+            kernel::request_window::request_window_fit,
+            kernel::request_window::request_window_answer,
+            kernel::request_window::request_window_give_back,
             voice::cloud::voice_cloud,
             voice::voice_open_folder,
             voice::voice_engine_status,
@@ -1333,6 +1343,7 @@ mod start_units_tests {
             "desktop",
             "toast",
             "capture",
+            "request-window",
             "island",
             "started-line",
             "hook-exe",

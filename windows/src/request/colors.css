@@ -1,0 +1,70 @@
+/* The request window's own colours, copied once from the plain theme: a theme
+   may change its file, and this window must look the same. The page follows
+   the system; data-theme is for the preview only. */
+
+:root,
+[data-theme="light"] {
+  --scheme: light;
+  --surface: #FFFFFF;
+  --border: #D9DDE2;
+  --divider: #E6E8EB;
+  --code: #F3F4F6;
+  --btn-border: #CDD2D8;
+  --text: #17191C;
+  --text-muted: #5A6068;
+  --iris: #5B4FE9;
+  --iris-hover: #2F27A8;
+  --iris-tint: #EEEDFD;
+  --iris-tint-border: #CBC6F7;
+  --iris-tint-text: #3F36B8;
+  --amber: #E0780B;
+  --amber-tint: #FFF1DB;
+  --amber-text: #7A3B00;
+  --red: #C4292B;
+  --card-shadow: 0 1px 2px rgba(20, 24, 28, .06), 0 6px 14px rgba(20, 24, 28, .16);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Not when light is forced on the page. */
+  :root:not([data-theme="light"]) {
+    --scheme: dark;
+    --surface: #1E2024;
+    --border: #383C43;
+    --divider: #2E3238;
+    --code: #26292E;
+    --btn-border: #454A52;
+    --text: #ECEEF1;
+    --text-muted: #A9B0B8;
+    --iris: #8E85FF;
+    --iris-hover: #B0A9FF;
+    --iris-tint: #2A2750;
+    --iris-tint-border: #3F3A80;
+    --iris-tint-text: #C9C4FF;
+    --amber: #F29A38;
+    --amber-tint: #3A2A12;
+    --amber-text: #FFC989;
+    --red: #FF6B6D;
+    --card-shadow: 0 6px 14px rgba(0, 0, 0, .45);
+  }
+}
+
+[data-theme="dark"] {
+  --scheme: dark;
+  --surface: #1E2024;
+  --border: #383C43;
+  --divider: #2E3238;
+  --code: #26292E;
+  --btn-border: #454A52;
+  --text: #ECEEF1;
+  --text-muted: #A9B0B8;
+  --iris: #8E85FF;
+  --iris-hover: #B0A9FF;
+  --iris-tint: #2A2750;
+  --iris-tint-border: #3F3A80;
+  --iris-tint-text: #C9C4FF;
+  --amber: #F29A38;
+  --amber-tint: #3A2A12;
+  --amber-text: #FFC989;
+  --red: #FF6B6D;
+  --card-shadow: 0 6px 14px rgba(0, 0, 0, .45);
+}

@@ -6614,6 +6614,127 @@
    "pt-BR": "O Peika não está ouvindo o Claude Code no momento, então os pedidos de permissão são feitos no terminal. Reinicie o Peika para tentar de novo.",
    "ru": "Peika сейчас не слушает Claude Code, поэтому запросы разрешений появляются в терминале. Перезапустите Peika, чтобы попробовать снова.",
    "id": "Peika sedang tidak mendengarkan Claude Code, jadi permintaan izin ditanyakan di terminal. Mulai ulang Peika untuk mencoba lagi."
+  },
+  "{agent} wants to run a command": {
+   "zh-Hans": "{agent} 想要运行一条命令",
+   "hi": "{agent} एक कमांड चलाना चाहता है",
+   "es": "{agent} quiere ejecutar un comando",
+   "ar": "يريد {agent} تشغيل أمر",
+   "fr": "{agent} veut exécuter une commande",
+   "bn": "{agent} একটি কমান্ড চালাতে চায়",
+   "pt-BR": "{agent} quer executar um comando",
+   "ru": "{agent} хочет выполнить команду",
+   "id": "{agent} ingin menjalankan perintah"
+  },
+  "{agent} wants to change a file": {
+   "zh-Hans": "{agent} 想要更改一个文件",
+   "hi": "{agent} एक फ़ाइल बदलना चाहता है",
+   "es": "{agent} quiere cambiar un archivo",
+   "ar": "يريد {agent} تغيير ملف",
+   "fr": "{agent} veut modifier un fichier",
+   "bn": "{agent} একটি ফাইল পরিবর্তন করতে চায়",
+   "pt-BR": "{agent} quer alterar um arquivo",
+   "ru": "{agent} хочет изменить файл",
+   "id": "{agent} ingin mengubah file"
+  },
+  "{agent} has a question for you": {
+   "zh-Hans": "{agent} 有一个问题要问你",
+   "hi": "{agent} का आपके लिए एक सवाल है",
+   "es": "{agent} tiene una pregunta para ti",
+   "ar": "لدى {agent} سؤال لك",
+   "fr": "{agent} a une question pour vous",
+   "bn": "{agent}-এর আপনার জন্য একটি প্রশ্ন আছে",
+   "pt-BR": "{agent} tem uma pergunta para você",
+   "ru": "У {agent} есть вопрос к вам",
+   "id": "{agent} punya pertanyaan untuk Anda"
+  },
+  "{agent} wants to use a tool": {
+   "zh-Hans": "{agent} 想要使用一个工具",
+   "hi": "{agent} एक टूल इस्तेमाल करना चाहता है",
+   "es": "{agent} quiere usar una herramienta",
+   "ar": "يريد {agent} استخدام أداة",
+   "fr": "{agent} veut utiliser un outil",
+   "bn": "{agent} একটি টুল ব্যবহার করতে চায়",
+   "pt-BR": "{agent} quer usar uma ferramenta",
+   "ru": "{agent} хочет использовать инструмент",
+   "id": "{agent} ingin menggunakan alat"
+  },
+  "{n} of {total}": {
+   "zh-Hans": "第 {n} 个，共 {total} 个",
+   "hi": "{total} में से {n}",
+   "es": "{n} de {total}",
+   "ar": "{n} من {total}",
+   "fr": "{n} sur {total}",
+   "bn": "{total}-এর মধ্যে {n}",
+   "pt-BR": "{n} de {total}",
+   "ru": "{n} из {total}",
+   "id": "{n} dari {total}"
+  },
+  "Only the first {n} characters are shown": {
+   "zh-Hans": "仅显示前 {n} 个字符",
+   "hi": "केवल पहले {n} अक्षर दिखाए गए हैं",
+   "es": "Solo se muestran los primeros {n} caracteres",
+   "ar": "تظهر أول {n} من الأحرف فقط",
+   "fr": "Seuls les {n} premiers caractères sont affichés",
+   "bn": "শুধু প্রথম {n}টি অক্ষর দেখানো হচ্ছে",
+   "pt-BR": "Só os primeiros {n} caracteres são mostrados",
+   "ru": "Показаны только первые символы: {n}",
+   "id": "Hanya {n} karakter pertama yang ditampilkan"
+  },
+  "Characters you cannot see are marked with their code": {
+   "zh-Hans": "看不见的字符以其代码标出",
+   "hi": "जो अक्षर दिखाई नहीं देते, उन्हें उनके कोड से दिखाया गया है",
+   "es": "Los caracteres que no se ven están marcados con su código",
+   "ar": "الأحرف غير المرئية معلَّمة برمزها",
+   "fr": "Les caractères invisibles sont signalés par leur code",
+   "bn": "যে অক্ষরগুলো দেখা যায় না সেগুলো কোড দিয়ে চিহ্নিত",
+   "pt-BR": "Os caracteres que não se veem estão marcados com o código",
+   "ru": "Невидимые символы отмечены своим кодом",
+   "id": "Karakter yang tidak terlihat ditandai dengan kodenya"
+  },
+  "Scroll to see the rest": {
+   "zh-Hans": "滚动查看其余内容",
+   "hi": "बाकी देखने के लिए स्क्रॉल करें",
+   "es": "Desplázate para ver el resto",
+   "ar": "مرِّر لرؤية الباقي",
+   "fr": "Faites défiler pour voir la suite",
+   "bn": "বাকিটা দেখতে স্ক্রল করুন",
+   "pt-BR": "Role para ver o resto",
+   "ru": "Прокрутите, чтобы увидеть остальное",
+   "id": "Gulir untuk melihat sisanya"
+  },
+  "A request is waiting: {summary}": {
+   "zh-Hans": "有一个请求在等待：{summary}",
+   "hi": "एक अनुरोध इंतज़ार कर रहा है: {summary}",
+   "es": "Hay una solicitud en espera: {summary}",
+   "ar": "طلب في الانتظار: {summary}",
+   "fr": "Une demande est en attente : {summary}",
+   "bn": "একটি অনুরোধ অপেক্ষা করছে: {summary}",
+   "pt-BR": "Há um pedido à espera: {summary}",
+   "ru": "Ожидает запрос: {summary}",
+   "id": "Ada permintaan yang menunggu: {summary}"
+  },
+  "Choose one": {
+   "zh-Hans": "选择一项",
+   "hi": "एक चुनें",
+   "es": "Elige una opción",
+   "ar": "اختر واحدًا",
+   "fr": "Choisissez une réponse",
+   "bn": "একটি বেছে নিন",
+   "pt-BR": "Escolha uma opção",
+   "ru": "Выберите один вариант",
+   "id": "Pilih satu"
+  },
+  "Choose all that apply": {
+   "zh-Hans": "选择所有适用项",
+   "hi": "जो भी लागू हों, सब चुनें",
+   "es": "Elige todas las que correspondan",
+   "ar": "اختر كل ما ينطبق",
+   "fr": "Choisissez toutes les réponses qui conviennent",
+   "bn": "প্রযোজ্য সবগুলো বেছে নিন",
+   "pt-BR": "Escolha todas as que se aplicam",
+   "ru": "Выберите все подходящие варианты",
+   "id": "Pilih semua yang sesuai"
   }
  }
 }

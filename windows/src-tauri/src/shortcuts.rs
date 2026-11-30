@@ -357,6 +357,8 @@ pub fn dispatch<R: Runtime>(app: &AppHandle<R>, action: &str) {
     } else if action == "captureScreen" {
         // The screen is copied now, before anything of Peika's moves over it.
         crate::capture::start(app);
+    } else if action == "goToAlert" && crate::kernel::request_window::take_keyboard(app) {
+        // The request window had something to answer, and has the keyboard.
     } else {
         let _ = app.emit_to(WINDOW_LABEL, "shortcut", action.to_string());
     }

@@ -32,10 +32,10 @@ const EVENT: &str = "kernel-requests";
 /// How long changes are gathered before they are sent.
 const FLUSH_AFTER: Duration = Duration::from_millis(100);
 
-const RUNS_A_COMMAND: &str = "{agent} wants to run a command";
-const CHANGES_A_FILE: &str = "{agent} wants to change a file";
-const ASKS: &str = "{agent} has a question for you";
-const USES_A_TOOL: &str = "{agent} wants to use a tool";
+const RUNS_A_COMMAND: &str = crate::i18n::n_("{agent} wants to run a command");
+const CHANGES_A_FILE: &str = crate::i18n::n_("{agent} wants to change a file");
+const ASKS: &str = crate::i18n::n_("{agent} has a question for you");
+const USES_A_TOOL: &str = crate::i18n::n_("{agent} wants to use a tool");
 
 /// `RequestInfo` of the contract (src/contract/types.ts).
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -231,7 +231,7 @@ fn request_info(request: &Request, say: impl Fn(&str, &[(&str, &str)]) -> String
     }
 }
 
-fn sentence(kind: Kind) -> &'static str {
+pub(super) fn sentence(kind: Kind) -> &'static str {
     match kind {
         Kind::Command => RUNS_A_COMMAND,
         Kind::Edit => CHANGES_A_FILE,
