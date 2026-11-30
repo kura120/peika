@@ -259,7 +259,6 @@ export function createRegistry(options: RegistryOptions): Registry {
       // With no model there is nobody to have meant it: the instant tier never reaches a confirmation.
       if (context.origin === "instant") return refused(words.refused(), `"${capability.name}" needs a click to confirm and is never run without a model.`);
       if (!capability.describe) return refused(words.refused(), `"${capability.name}" needs a click to confirm and does not say what it changes.`);
-      // The app's own interface is the user's click already.
       if ((await guard.confirm(await capability.describe(args))) !== true) {
         return { ...done(words.unchanged(), false), detail: "Nothing was changed: the user did not click to confirm." };
       }
