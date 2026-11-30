@@ -545,6 +545,22 @@ test("results: kind, name and place as text; Down moves the active row; Enter on
   s.bar.dispose();
 });
 
+test("a key that ends a word being composed sends nothing, runs nothing and closes nothing", async () => {
+  const s = setup();
+  askPanel(s);
+  s.typeText("t");
+  await wait(230);
+  s.input().fire("keydown", { key: "Enter", isComposing: true, target: s.input() });
+  s.key(s.input(), "ArrowDown");
+  s.input().fire("keydown", { key: "Enter", isComposing: true, target: s.input() });
+  await flush();
+  assert.deepEqual(real(s.calls), []);
+  for (const name of ["../src/shell/bar.ts", "../src/shell/bar-panel-timers.ts"]) {
+    assert.match(readFileSync(new URL(name, import.meta.url), "utf8"), /(?:"Escape"|"Enter") \|\| .*isComposing\) return;/, name);
+  }
+  s.bar.dispose();
+});
+
 test("results: a press on a row runs it once; a result that needs a click only says so", async () => {
   const s = setup();
   askPanel(s);

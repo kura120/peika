@@ -129,6 +129,8 @@ export function buildAsk(ctx: PanelContext): PanelView {
 
   ctx.own.listen(input, "keydown", (event) => {
     const e = event as KeyboardEvent;
+    // Enter that ends a word being composed (Chinese, Japanese, Korean) is not the user sending it.
+    if (e.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       active = moveActive(e.key, active, results.length);

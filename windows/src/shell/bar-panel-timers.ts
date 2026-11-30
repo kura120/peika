@@ -70,7 +70,7 @@ export function buildTimers(ctx: PanelContext): PanelView {
       render();
     });
     ctx.own.listen(field, "keydown", (event) => {
-      if ((event as KeyboardEvent).key !== "Enter") return;
+      if ((event as KeyboardEvent).key !== "Enter" || (event as KeyboardEvent).isComposing) return;
       event.preventDefault();
       press();
     });

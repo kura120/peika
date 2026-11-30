@@ -649,7 +649,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       else openPanel("ask", "ask", null);
       return;
     }
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || e.isComposing) return;
     const step = escStep({ form: frame?.view.formOpen() ?? false, panel: frame !== null, bar: size === "bar" });
     if (step === "none") return;
     e.preventDefault();
