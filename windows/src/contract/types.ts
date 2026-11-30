@@ -3,6 +3,8 @@
 // here carries content read from another app (a control's name, a window's
 // title, a field's text): that is never stored or passed on.
 
+import type { HappenedState, JobsState, LightsState, PeopleState, QuestionsState, RequestRoom, ShelfState } from "./island";
+
 /** One agent session, as one row of the island. */
 export interface SessionRow {
   readonly id: string;
@@ -106,4 +108,12 @@ export interface Snapshot {
   readonly drivers: readonly DriverRow[];
   readonly marks: readonly MarkRow[];
   readonly history: readonly HistoryEntry[];
+  // The areas of the new island. Each says in its `feed` whether the real app fills it.
+  readonly lights: LightsState;
+  readonly jobs: JobsState;
+  readonly questions: QuestionsState;
+  readonly requestRoom: RequestRoom;
+  readonly people: PeopleState;
+  readonly happened: HappenedState;
+  readonly shelf: ShelfState;
 }
