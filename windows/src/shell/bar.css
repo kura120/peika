@@ -204,7 +204,7 @@
 }
 .pk-look .pk-bar-light-button::after {
   inset-inline: 6px;
-  inset-block-end: 2px;
+  inset-block-end: -3px;
 }
 
 .pk-look .pk-bar-sep {
@@ -493,12 +493,11 @@
 
 .pk-look .pk-bar-light-section {
   padding-block: .25rem .5rem;
-  border-radius: var(--look-radius-small);
 }
 .pk-look .pk-bar-light-section.is-here {
-  border-inline-start: 3px solid var(--look-text);
-  padding-inline-start: .625rem;
-  border-radius: 0;
+  background: color-mix(in srgb, var(--look-surface-3) 55%, transparent);
+  margin-inline: -.5rem;
+  padding-inline: .5rem;
 }
 .pk-look .pk-bar-light-section .pk-light {
   align-self: flex-start;
