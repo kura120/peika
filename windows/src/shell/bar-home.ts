@@ -49,6 +49,8 @@ export interface HomeView {
   readonly node: HTMLElement;
   readonly dot: HTMLButtonElement;
   readonly voiceSlot: HTMLElement;
+  /** The voice fills the slot (the sentence makes room), and is open (the wings step back). */
+  setVoice(shown: boolean, open: boolean): void;
   /** The snapshot changed. */
   refresh(): void;
   /** The screen or the request window changed. */
@@ -303,6 +305,10 @@ export function buildHome(deps: HomeDeps): HomeView {
     node: stage,
     dot,
     voiceSlot: voice,
+    setVoice(shown, open) {
+      frame.classList.toggle("has-voice", shown);
+      frame.classList.toggle("is-voice-open", open);
+    },
     refresh,
     layout,
     rects() {

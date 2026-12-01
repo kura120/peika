@@ -47,6 +47,8 @@ import { buildFrame, type Frame } from "./bar-panels";
 import { canTake } from "./bar-panel-shelf";
 import { percentOf } from "./bar-panel-usage";
 import { createTicker } from "./bar-ticker";
+import { createVoice, type VoiceDev } from "./bar-voice";
+import { CARD_WIDTH, VEIL, voiceLayout } from "./bar-voice-model";
 import { Disposer } from "./dispose";
 import { createEngravingCache, engravingScale, placeEngraving, setEngraving, type EngravingCache } from "./enamel-engraving";
 import { key as keyCap, lamp, light as lightBlock, plate } from "./enamel-parts";
@@ -65,13 +67,15 @@ export interface BarOptions {
   now?: () => number;
   /** For a development page: the reading direction when it is not the language's. */
   dir?: "ltr" | "rtl";
+  /** For a development page: the veil's threads and what its pictures cost. */
+  voice?: VoiceDev;
   /** The engraving image holder. Without one the bar makes its own; null draws no engraving. The bar clears it at dispose. */
   engraving?: EngravingCache | null;
 }
 
 export interface BarHandle {
   dispose(): void;
-  /** Where the voice draws in Home: the same empty element while Home is open, else null. */
+  /** Where the voice draws in Home: the same element while Home is open (empty when the voice is ready), else null. */
   voiceSlot(): HTMLElement | null;
 }
 
@@ -181,6 +185,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
   let anchorSeen: PanelAnchor | null = null;
   let barTicks: (() => void)[] = [];
+  /** The voice hangs under a dot tab in the bar's place; what is there again when it goes. */
+  let voiceHere = false;
+  let voiceBack: "rest" | "bar" = "bar";
 
   const snap = (): Snapshot => host.snapshot();
   const areaOf = (el: Element, origin: DOMRect | { left: number; top: number }): Rect => {
@@ -227,7 +234,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const syncTicks = (): void => {
     for (const release of barTicks) release();
     barTicks = [];
-    if (size !== "bar") return;
+    if (size !== "bar" || voiceHere) return;
     for (const cell of cells) if (cell.tick) barTicks.push(ticker.retain(cell.tick));
   };
   own.add(() => {
@@ -562,6 +569,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     }
     if (size === "rest") openBar();
     closePanel(false);
+    leaveVoice();
     size = "home";
     theme.dataset["size"] = "home";
     syncTicks();
@@ -588,6 +596,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       changed: () => publish(),
     });
     theme.append(home.node);
+    showVoiceInHome();
     home.layout();
     refreshEngraving();
     publish();
@@ -598,6 +607,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   function closeHome(focus: boolean): void {
     if (!home || !homeOwn) return;
+    voice.attach(null);
     homeOwn.dispose();
     homeOwn = null;
     home.node.remove();
@@ -607,6 +617,106 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.append(restStage, barStage, probe);
     layout();
     if (focus) barDot.focus();
+    syncVoice();
+  }
+
+  // ------------------------------------------------------------- the voice
+  const voice = createVoice({
+    own,
+    snapshot: snap,
+    ask: (request) => host.ask(request),
+    streams: host.streams,
+    words,
+    memory,
+    uid,
+    theme,
+    now,
+    onTalk: options.onTalk,
+    changed: () => syncVoice(),
+    dev: options.voice,
+  });
+
+  /** In Home the voice fills the slot under the big dot. */
+  function showVoiceInHome(): void {
+    if (!home) return;
+    const up = voice.up();
+    if (up && voice.panel.parentNode !== home.voiceSlot) voice.attach(home.voiceSlot, home.dot);
+    else if (!up) {
+      const had = voice.hasFocus();
+      if (home.voiceSlot.firstChild) voice.attach(null);
+      if (had) home.dot.focus();
+    }
+    home.setVoice(up, voice.open());
+    home.voiceSlot.classList.toggle("has-veil", voice.veiled());
+    voice.room(up ? VEIL.x : null);
+  }
+
+  function leaveVoice(): void {
+    if (!voiceHere) return;
+    voiceHere = false;
+    delete theme.dataset["voice"];
+    voice.stage.remove();
+  }
+
+  /** The voice came, went or changed: it takes the bar's place, or Home's slot, and gives it back. */
+  function syncVoice(): void {
+    if (own.disposed) return;
+    if (size === "home") {
+      showVoiceInHome();
+      publish();
+      return;
+    }
+    const up = voice.up();
+    if (up && !voiceHere) {
+      const active = document.activeElement;
+      const had = active !== null && (barStage.contains(active) || restStage.contains(active));
+      closePanel(false);
+      voiceBack = size === "rest" ? "rest" : "bar";
+      size = "bar";
+      voiceHere = true;
+      theme.dataset["size"] = "bar";
+      theme.dataset["voice"] = "on";
+      voice.attach(null);
+      theme.append(voice.stage);
+      syncTicks();
+      if (had) voice.tabDot.focus();
+    } else if (!up && voiceHere) {
+      const had = voice.hasFocus();
+      leaveVoice();
+      voice.room(null);
+      if (voiceBack === "rest") closeBar(had);
+      else {
+        syncTicks();
+        if (had) barDot.focus();
+        place();
+      }
+      return;
+    }
+    if (voiceHere) place();
+  }
+
+  /** Where the threads hang from: the middle, at the height of the bar's dot. */
+  const voiceDot = (origin: DOMRect): { x: number; y: number } => ({ x: origin.width / 2, y: centre(areaOf(barDot, origin)).y });
+
+  /** Hangs the voice in the middle of the top edge, where the dot rests, clear of Peika's request window. */
+  function positionVoice(): void {
+    if (!voiceHere) return;
+    const origin = theme.getBoundingClientRect();
+    const screen = { width: origin.width, height: origin.height };
+    const dot = voiceDot(origin);
+    const px = (value: number): string => `${Math.round(value)}px`;
+    voice.tab.style.left = px(dot.x - areaOf(voice.tab, origin).width / 2);
+    voice.panel.style.setProperty("--look-room", `${screen.height}px`);
+    const box = areaOf(voice.panel, origin);
+    const { veil, card } = voiceLayout(dot, screen, snap().requestRoom, rtl, { width: box.width || CARD_WIDTH, height: box.height }, voice.veiled());
+    voice.panel.style.left = px(card.x);
+    voice.panel.style.top = px(card.y);
+    if (screen.height > 0) voice.panel.style.setProperty("--look-room", `${roomBelow(card.y, screen.height)}px`);
+    if (veil) {
+      voice.veil.style.left = `${veil.x}px`;
+      voice.veil.style.top = `${veil.y}px`;
+    }
+    voice.room(veil ? dot.x - veil.x : null);
   }
 
   function closeBar(focus: boolean): void {
@@ -652,6 +762,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   // ------------------------------------------------------------- layout
   const placeRest = placeEngraving(restStage, restDot, own);
   const placeBar = placeEngraving(barStage, barDot, own);
+  const placeVoice = placeEngraving(voice.stage, voice.tabDot, own);
   const cache = options.engraving === undefined ? createEngravingCache() : options.engraving;
   let engravingKey = "";
   own.add(() => cache?.clear());
@@ -669,6 +780,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     }).then(undefined, () => {});
   }
 
+  function refreshLook(): void {
+    refreshEngraving();
+    voice.recolour();
+  }
+
   /** Tells Peika the geometry, only what changed. */
   function publish(): void {
     const origin = theme.getBoundingClientRect();
@@ -676,7 +792,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const areas =
       size === "home" && home
         ? homeAreas(home.rects(), room, origin.width)
-        : pressAreas(size === "rest" ? [areaOf(tab, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
+        : pressAreas(size === "rest" ? [areaOf(tab, origin)] : voiceHere ? [areaOf(voice.tab, origin), areaOf(voice.panel, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
     if (!sameAreas(sent[size] ?? [{ x: -1, y: -1, width: -1, height: -1 }], areas)) {
       sent[size] = areas;
       tellHost({ type: "set-press-areas", size, areas });
@@ -685,7 +801,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const places =
       size === "home" && home
         ? dotPlaces(sent.dots?.rest ?? { x: 0, y: 0 }, sent.dots?.bar ?? { x: 0, y: 0 }, (homeDotSeen = home.dotPoint()))
-        : dotPlaces(centre(areaOf(restDot, origin)), centre(areaOf(barDot, origin)), homeDotSeen ?? undefined);
+        : dotPlaces(centre(areaOf(restDot, origin)), voiceHere ? voiceDot(origin) : centre(areaOf(barDot, origin)), homeDotSeen ?? undefined);
     if (!sameDots(sent.dots, places)) {
       sent.dots = places;
       tellHost({ type: "set-dot-places", places });
@@ -695,8 +811,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** After a change of size, panel, screen or text: position, engraving, geometry. */
   function place(): void {
     positionPanel();
+    positionVoice();
     placeRest();
     placeBar();
+    if (voiceHere) placeVoice();
     refreshEngraving();
     publish();
   }
@@ -744,26 +862,37 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         home?.focusField();
         return;
       }
+      // The voice is in the bar's place: the field that is there is Home's.
+      if (voiceHere) {
+        openHome("field");
+        return;
+      }
       openBar();
       if (open?.part === "ask") frame?.view.focus?.();
       else openPanel("ask", "ask", null);
       return;
     }
     if (e.key !== "Escape" || e.isComposing) return;
-    const step = escStep({ form: size === "home" ? (home?.formOpen() ?? false) : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
+    const step = escStep({ voice: voice.escStops(), form: size === "home" ? (home?.formOpen() ?? false) : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
     if (step === "none") return;
     e.preventDefault();
-    if (step === "form") {
+    if (step === "voice") voice.esc();
+    else if (step === "form") {
       if (size === "home") home?.closeForm();
       else frame?.view.closeForm();
     } else if (step === "home") closeHome(true);
     else if (step === "panel") closePanel(true);
-    else closeBar(true);
+    else if (voiceHere) {
+      // An open voice stays on show; what is stopped, muted or failed goes.
+      if (voice.open()) voiceBack = "rest";
+      else voice.dismiss();
+    } else closeBar(true);
   });
 
   // A press elsewhere only closes, one step: it never asks anything and never touches a question or a request.
   own.listen(theme, "pointerdown", (event) => {
-    if (size === "rest") return;
+    // The voice is not closed by a press elsewhere.
+    if (size === "rest" || voiceHere) return;
     const e = event as PointerEvent;
     const origin = theme.getBoundingClientRect();
     const point = { x: e.clientX - origin.left, y: e.clientY - origin.top };
@@ -780,6 +909,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   own.add(
     host.subscribe(() => {
+      voice.refresh();
       if (size === "home") {
         home?.refresh();
         publish();
@@ -791,7 +921,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         if (frame.hadData && !frame.view.hasData()) closePanel(true);
         else frame.hadData = frame.hadData || frame.view.hasData();
       }
-      if (rebuilt || frame) place();
+      if (rebuilt || frame || voiceHere) place();
       else publish();
     }),
   );
@@ -804,14 +934,15 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
     const dark = window.matchMedia("(prefers-color-scheme: dark)");
-    own.listen(dark, "change", refreshEngraving);
+    own.listen(dark, "change", refreshLook);
   }
   if (typeof MutationObserver === "function" && typeof document.documentElement === "object") {
-    const watch = new MutationObserver(refreshEngraving);
+    const watch = new MutationObserver(refreshLook);
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     own.add(() => watch.disconnect());
   }
 
   layout();
+  voice.refresh();
   return { dispose: () => own.dispose(), voiceSlot: () => home?.voiceSlot ?? null };
 }

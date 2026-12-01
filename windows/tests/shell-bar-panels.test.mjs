@@ -1247,7 +1247,7 @@ test("the new files exist flat with the bar- prefix; no timer by name, no frame,
   }
   assert.ok(readFileSync(join(shellDir, "bar-ticker.ts"), "utf8").includes("own.interval"), "the one interval is the Disposer's");
   const ticks = all.filter((f) => /^bar.*\.ts$/.test(f)).filter((f) => /\.interval\(/.test(read(join(shellDir, f))));
-  assert.deepEqual(ticks, ["bar-ticker.ts"], "the only interval in the bar is the ticker's");
+  assert.deepEqual(ticks, ["bar-ticker.ts", "bar-voice.ts"], "the only intervals in the bar are the ticker's and the slow look of the voice under reduced motion");
 });
 
 test("bar.css: the new rules keep the first part's: .pk-look, tokens, weights, rem, no new motion, logical sides", () => {

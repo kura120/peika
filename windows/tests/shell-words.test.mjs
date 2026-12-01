@@ -226,6 +226,7 @@ test("the bar's button words, part names and item names fit their boxes", (t) =>
   const b = BAR_TEXT;
   longest([b.stop, b.close, b.more, b.running.suggest, b.running.stopAll, b.lights.turnOn, b.lights.turnOff, ...Object.values(b.yours.modes)], 18, "bar buttons", t);
   longest([b.remove, b.send, b.settings, b.timers.start, b.happened.undo, b.music.previous, b.music.play, b.music.pause, b.music.next, b.quick.light, b.quick.dark, b.quick.follow], 18, "the buttons of the panels", t);
+  longest([b.voice.mute, b.voice.unmute, b.voice.interrupt, b.voice.talkAgain], 18, "the buttons of the voice", t);
   longest([b.quick.notReady], 24, "the note on a look that is not ready", t);
   longest([b.asking.keepHere], 36, "the button that keeps a question here", t);
   longest([b.items.used, b.items.happened, b.timers.minutes, b.quick.quiet, b.quick.voice, b.quick.look], 22, "item and row names", t);
