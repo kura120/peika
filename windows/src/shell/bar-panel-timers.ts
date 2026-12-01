@@ -9,6 +9,39 @@ import { MAX_NAME, MAX_TIMERS } from "../contract/index";
 import { actionWith, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";
 import { anyRunning, cutName, formatLeft, parseMinutes } from "./bar-model";
 
+/** One timer: its name, the time left (a text node the ticker rewrites, added to `counters`) and Stop, or Remove when it is done. */
+export function timerRow(
+  ctx: PanelContext,
+  item: TimerItem,
+  reg: <T extends HTMLElement>(key: string, node: T) => T,
+  render: () => void,
+  counters: { readonly node: Text; readonly endsAt: number }[],
+): HTMLElement {
+  const memory = ctx.memory;
+  const key = `stop-timer:${item.id}`;
+  const done = item.state === "done";
+  const copy = h("span", "pk-bar-copy", labelNode(item.name, "pk-bar-strong"));
+  const line = h("div", "pk-bar-row", copy);
+  if (done) {
+    line.append(h("span", "pk-bar-time", ctx.words.items.done));
+  } else if (item.state === "running") {
+    const text = document.createTextNode(formatLeft(item.endsAt, ctx.now()));
+    counters.push({ node: text, endsAt: item.endsAt });
+    line.append(h("span", "pk-bar-time", text));
+  }
+  line.append(
+    reg(
+      key,
+      actionWith([done ? ctx.words.remove : ctx.words.stop], {
+        disabled: memory.pending.has(key),
+        onClick: () => send(ctx, key, { type: "stop-timer", id: item.id }, render),
+      }),
+    ),
+  );
+  if (memory.failed.has(key)) line.append(h("p", "pk-bar-status", ctx.words.failed));
+  return line;
+}
+
 export function buildTimers(ctx: PanelContext): PanelView {
   const words = ctx.words.timers;
   const memory = ctx.memory;
@@ -76,30 +109,7 @@ export function buildTimers(ctx: PanelContext): PanelView {
     });
   }
 
-  const row = (item: TimerItem, reg: <T extends HTMLElement>(key: string, node: T) => T): HTMLElement => {
-    const key = `stop-timer:${item.id}`;
-    const done = item.state === "done";
-    const copy = h("span", "pk-bar-copy", labelNode(item.name, "pk-bar-strong"));
-    const line = h("div", "pk-bar-row", copy);
-    if (done) {
-      line.append(h("span", "pk-bar-time", ctx.words.items.done));
-    } else if (item.state === "running") {
-      const text = document.createTextNode(formatLeft(item.endsAt, ctx.now()));
-      counters.push({ node: text, endsAt: item.endsAt });
-      line.append(h("span", "pk-bar-time", text));
-    }
-    line.append(
-      reg(
-        key,
-        actionWith([done ? ctx.words.remove : ctx.words.stop], {
-          disabled: memory.pending.has(key),
-          onClick: () => send(ctx, key, { type: "stop-timer", id: item.id }, render),
-        }),
-      ),
-    );
-    if (memory.failed.has(key)) line.append(h("p", "pk-bar-status", ctx.words.failed));
-    return line;
-  };
+  const row = (item: TimerItem, reg: <T extends HTMLElement>(key: string, node: T) => T): HTMLElement => timerRow(ctx, item, reg, () => render(), counters);
 
   const render = keyedRender(
     body,

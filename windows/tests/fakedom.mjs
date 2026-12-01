@@ -90,6 +90,9 @@ class FakeElement {
    * Calls the listeners of `type` with a minimal event. `init` fields (key, clientX,
    * clientY, target...) are copied onto it; `bubbles: true` goes on up through the parents.
    */
+  dispatchEvent(event) {
+    return this.fire(event.type, { bubbles: event.bubbles === true });
+  }
   fire(type, init = {}) {
     let stopped = false;
     const event = { type, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { stopped = true; }, ...init };

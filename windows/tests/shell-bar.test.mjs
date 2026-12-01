@@ -286,7 +286,7 @@ test("the structure: roles, one tab stop, the items in order, nothing drawn for 
   s.bar.dispose();
 });
 
-test("the dot: at rest it opens the bar; in the bar it asks for Home once and does nothing else", () => {
+test("the dot: at rest it opens the bar; in the bar it opens Home, tells onHome once and sends nothing else", () => {
   const s = setup();
   assert.equal(s.theme.dataset.size, "rest");
   const before = s.calls.length;
@@ -296,7 +296,7 @@ test("the dot: at rest it opens the bar; in the bar it asks for Home once and do
   assert.equal(s.homes.length, 0, "opening is not Home");
   s.item("Open Home. Something needs you").fire("click");
   assert.equal(s.homes.length, 1);
-  assert.equal(s.theme.dataset.size, "bar", "and the bar stays open");
+  assert.equal(s.theme.dataset.size, "home", "Home opens without waiting for onHome");
   assert.deepEqual(real(s.calls.slice(before)), []);
   s.bar.dispose();
 });
@@ -868,8 +868,8 @@ test("the bar's sources and its preview: no timers, no frames, no markup writers
   for (const [file, raw] of files) {
     const code = file.endsWith(".css") ? stripCss(raw) : raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
     for (const banned of ["requestAnimationFrame", "setInterval", "setTimeout", "innerHTML", "outerHTML", "insertAdjacentHTML", "cssText", 'setAttribute("style"', "style=", "<style", "localStorage", "sessionStorage", "fetch(", "@import", "url(http", "eval(", "new Function"]) {
-      // Only the preview page may name setInterval: it counts the intervals the bar leaves alive.
-      assert.ok(!code.includes(banned) || (banned === "setInterval" && file === "bar-preview.ts"), `${file} has ${banned}`);
+      // Only the preview page may name setInterval and requestAnimationFrame: it counts the intervals and the frames the bar leaves alive.
+      assert.ok(!code.includes(banned) || (["setInterval", "requestAnimationFrame"].includes(banned) && file === "bar-preview.ts"), `${file} has ${banned}`);
     }
     if (file.endsWith(".ts") && !file.startsWith("bar-preview")) {
       for (const m of raw.matchAll(/(?:from|import)\s+"([^"]+)"/g)) assert.ok(/^\.\//.test(m[1]) || m[1] === "../contract/index", `${file} imports ${m[1]}`);

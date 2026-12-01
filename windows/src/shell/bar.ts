@@ -40,6 +40,8 @@ import {
 } from "./bar-model";
 import { dropTarget } from "./bar-controls";
 import { h, labelNode, newMemory, send, type DroppedRow, type PanelContext, type PanelPart } from "./bar-dom";
+import { buildHome, type HomeView } from "./bar-home";
+import { homeAreas } from "./bar-home-model";
 import { clockIcon, moreIcon, noteIcon } from "./bar-icons";
 import { buildFrame, type Frame } from "./bar-panels";
 import { canTake } from "./bar-panel-shelf";
@@ -55,8 +57,10 @@ import { shellWords } from "./words";
 export interface BarOptions {
   /** A language tag; English without one. */
   locale?: string;
-  /** The dot was pressed while the bar was open: Home is asked for, nothing else happens. */
-  onHome: () => void;
+  /** Home was opened. A notification only: Home opens without waiting for it, and it may be left out. */
+  onHome?: () => void;
+  /** The Talk button in Home calls this and sends no ask. Without it there is no button. */
+  onTalk?: () => void;
   /** The clock, in ms since 1970, for countdowns and times; the real one without it. */
   now?: () => number;
   /** For a development page: the reading direction when it is not the language's. */
@@ -67,9 +71,11 @@ export interface BarOptions {
 
 export interface BarHandle {
   dispose(): void;
+  /** Where the voice draws in Home: the same empty element while Home is open, else null. */
+  voiceSlot(): HTMLElement | null;
 }
 
-type Size = "rest" | "bar";
+type Size = "rest" | "bar" | "home";
 
 interface Item {
   readonly key: string;
@@ -168,7 +174,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let frameOwn: Disposer | null = null;
   let open: { part: PanelPart; key: string } | null = null;
   let panelRect: Rect | null = null;
-  const sent: { rest: Rect[] | null; bar: Rect[] | null; dots: { rest: Point; bar: Point; home: Point } | null } = { rest: null, bar: null, dots: null };
+  const sent: { rest: Rect[] | null; bar: Rect[] | null; home: Rect[] | null; dots: { rest: Point; bar: Point; home: Point } | null } = { rest: null, bar: null, home: null, dots: null };
+  let home: HomeView | null = null;
+  let homeOwn: Disposer | null = null;
+  let homeDotSeen: Point | null = null;
   /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
   let anchorSeen: PanelAnchor | null = null;
   let barTicks: (() => void)[] = [];
@@ -481,11 +490,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     return rows;
   }
 
-  function openPanel(part: PanelPart, key: string, arg: LightId | null): void {
-    closePanel(false);
-    const child = own.child();
-    frameOwn = child;
-    const ctx: PanelContext = {
+  /** The one factory of a panel's context: the bar's panels and Home's sections are built with it. In Home there is no "more" to open and no frame to close. */
+  function makeContext(child: Disposer, arg: LightId | null, inHome: boolean): PanelContext {
+    return {
       snapshot: snap,
       ask: (request) => host.ask(request),
       find: (query) => host.find(query),
@@ -496,16 +503,25 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       locale,
       memory,
       arg,
-      dropped: droppedRows,
-      everything: () => everythingRows(snap(), visibleParts(snap()), fit.dropped),
-      openPart: (next) => {
-        // The lights panel needs one light: the first in use, else the first.
-        const lights = snap().lights.lights;
-        const light = next === "lights" ? (lights.find((one) => one.feed.state === "live" && one.state === "in-use") ?? lights[0])?.id ?? null : null;
-        openPanel(next, "more", light);
-      },
-      close: () => closePanel(true),
+      dropped: inHome ? () => [] : droppedRows,
+      everything: inHome ? () => [] : () => everythingRows(snap(), visibleParts(snap()), fit.dropped),
+      openPart: inHome
+        ? () => {}
+        : (next) => {
+            // The lights panel needs one light: the first in use, else the first.
+            const lights = snap().lights.lights;
+            const light = next === "lights" ? (lights.find((one) => one.feed.state === "live" && one.state === "in-use") ?? lights[0])?.id ?? null : null;
+            openPanel(next, "more", light);
+          },
+      close: inHome ? () => {} : () => closePanel(true),
     };
+  }
+
+  function openPanel(part: PanelPart, key: string, arg: LightId | null): void {
+    closePanel(false);
+    const child = own.child();
+    frameOwn = child;
+    const ctx = makeContext(child, arg, false);
     frame = buildFrame(part, panelId(part), ctx);
     open = { part, key };
     barStage.append(frame.node);
@@ -536,6 +552,61 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     syncTicks();
     barDot.focus();
     place();
+  }
+
+  /** Opens Home from the bar (from rest it opens the bar first). Focus goes to the ask field, or stays on the big dot. */
+  function openHome(focus: "field" | "dot"): void {
+    if (size === "home") {
+      if (focus === "field") home?.focusField();
+      return;
+    }
+    if (size === "rest") openBar();
+    closePanel(false);
+    size = "home";
+    theme.dataset["size"] = "home";
+    syncTicks();
+    restStage.remove();
+    barStage.remove();
+    const child = own.child();
+    homeOwn = child;
+    home = buildHome({
+      own: child,
+      snapshot: snap,
+      words,
+      locale,
+      rtl,
+      memory,
+      uid,
+      screen: () => {
+        const r = theme.getBoundingClientRect();
+        return { width: r.width, height: r.height };
+      },
+      origin: () => theme.getBoundingClientRect(),
+      makeCtx: (inner, arg) => makeContext(inner, arg, true),
+      onTalk: options.onTalk,
+      close: () => closeHome(true),
+      changed: () => publish(),
+    });
+    theme.append(home.node);
+    home.layout();
+    refreshEngraving();
+    publish();
+    if (focus === "field") home.focusField();
+    else home.dot.focus();
+    options.onHome?.();
+  }
+
+  function closeHome(focus: boolean): void {
+    if (!home || !homeOwn) return;
+    homeOwn.dispose();
+    homeOwn = null;
+    home.node.remove();
+    home = null;
+    size = "bar";
+    theme.dataset["size"] = "bar";
+    theme.append(restStage, barStage, probe);
+    layout();
+    if (focus) barDot.focus();
   }
 
   function closeBar(focus: boolean): void {
@@ -602,13 +673,19 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function publish(): void {
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
-    const shown = size === "rest" ? [areaOf(tab, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])];
-    const areas = pressAreas(shown, room, origin.width);
+    const areas =
+      size === "home" && home
+        ? homeAreas(home.rects(), room, origin.width)
+        : pressAreas(size === "rest" ? [areaOf(tab, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
     if (!sameAreas(sent[size] ?? [{ x: -1, y: -1, width: -1, height: -1 }], areas)) {
       sent[size] = areas;
       tellHost({ type: "set-press-areas", size, areas });
     }
-    const places = dotPlaces(centre(areaOf(restDot, origin)), centre(areaOf(barDot, origin)));
+    // While Home is open the bar is out of the page: its dots keep the last places that were measured.
+    const places =
+      size === "home" && home
+        ? dotPlaces(sent.dots?.rest ?? { x: 0, y: 0 }, sent.dots?.bar ?? { x: 0, y: 0 }, (homeDotSeen = home.dotPoint()))
+        : dotPlaces(centre(areaOf(restDot, origin)), centre(areaOf(barDot, origin)), homeDotSeen ?? undefined);
     if (!sameDots(sent.dots, places)) {
       sent.dots = places;
       tellHost({ type: "set-dot-places", places });
@@ -625,13 +702,18 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   function layout(): void {
+    if (size === "home") {
+      home?.layout();
+      publish();
+      return;
+    }
     buildBar(true);
     place();
   }
 
   // ------------------------------------------------------------- events
   own.listen(restDot, "click", openBar);
-  own.listen(barDot, "click", () => options.onHome());
+  own.listen(barDot, "click", () => openHome("dot"));
   own.listen(restDot, "focus", () => setTab("dot"));
   own.listen(moreButton, "click", () => toggle("bar", "more", null));
   own.listen(askField, "click", () => toggle("ask", "ask", null));
@@ -648,29 +730,47 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const e = asKeyEvent(event);
     const target = e.target as Node | null;
     if (!target || !(theme.contains(target) || target === document.body)) return;
-    // Ctrl K, anywhere in the theme's window: the ask panel, and the field to type in. It asks nothing.
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+    // Ctrl+Shift+K: Home, and the field to type in. Inside Home it only focuses the field. It asks nothing.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.shiftKey && e.key.toLowerCase() === "k") {
+      if (e.isComposing) return;
       e.preventDefault();
+      openHome("field");
+      return;
+    }
+    // Ctrl K, anywhere in the theme's window: the ask panel, and the field to type in; in Home the field that is there.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (size === "home") {
+        home?.focusField();
+        return;
+      }
       openBar();
       if (open?.part === "ask") frame?.view.focus?.();
       else openPanel("ask", "ask", null);
       return;
     }
     if (e.key !== "Escape" || e.isComposing) return;
-    const step = escStep({ form: frame?.view.formOpen() ?? false, panel: frame !== null, bar: size === "bar" });
+    const step = escStep({ form: size === "home" ? (home?.formOpen() ?? false) : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
     if (step === "none") return;
     e.preventDefault();
-    if (step === "form") frame?.view.closeForm();
+    if (step === "form") {
+      if (size === "home") home?.closeForm();
+      else frame?.view.closeForm();
+    } else if (step === "home") closeHome(true);
     else if (step === "panel") closePanel(true);
     else closeBar(true);
   });
 
   // A press elsewhere only closes, one step: it never asks anything and never touches a question or a request.
   own.listen(theme, "pointerdown", (event) => {
-    if (size !== "bar") return;
+    if (size === "rest") return;
     const e = event as PointerEvent;
     const origin = theme.getBoundingClientRect();
     const point = { x: e.clientX - origin.left, y: e.clientY - origin.top };
+    if (size === "home") {
+      if (home && isElsewhere(point, home.rects())) closeHome(false);
+      return;
+    }
     const rects = [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])];
     if (!isElsewhere(point, rects)) return;
     const step = escStep({ form: false, panel: frame !== null, bar: true });
@@ -680,6 +780,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   own.add(
     host.subscribe(() => {
+      if (size === "home") {
+        home?.refresh();
+        publish();
+        return;
+      }
       const rebuilt = buildBar(false);
       if (frame) {
         frame.view.refresh();
@@ -708,5 +813,5 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   layout();
-  return { dispose: () => own.dispose() };
+  return { dispose: () => own.dispose(), voiceSlot: () => home?.voiceSlot ?? null };
 }

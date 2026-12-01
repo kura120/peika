@@ -86,6 +86,7 @@ const SAME_AS_ENGLISH = {
   File: { id: "the same word, as in the app" },
   Pause: { fr: "the same word, as in the app" },
   Conversation: { fr: "the same word" },
+  Conversations: { fr: "the same word" },
   Minutes: { fr: "the same word" },
   Questions: { fr: "the same word, as in the app" },
   "{light}: {state}": { hi: "the same pattern", es: "the same pattern", ar: "the same pattern", bn: "the same pattern", "pt-BR": "the same pattern", ru: "the same pattern", id: "the same pattern" },

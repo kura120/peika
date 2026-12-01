@@ -236,8 +236,8 @@
    "zh-Hans": "说话",
    "hi": "बोलें",
    "es": "Hablar",
-   "ar": "تحدّث",
-   "fr": "Parler",
+   "ar": "تحدث",
+   "fr": "Parle",
    "bn": "কথা বলুন",
    "pt-BR": "Falar",
    "ru": "Говорить",
@@ -2222,6 +2222,149 @@
    "pt-BR": "Tudo",
    "ru": "Всё",
    "id": "Semua"
+  },
+  "Close Home": {
+   "zh-Hans": "关闭主页",
+   "hi": "होम बंद करें",
+   "es": "Cerrar Inicio",
+   "ar": "إغلاق الرئيسية",
+   "fr": "Ferme l'accueil",
+   "bn": "হোম বন্ধ করুন",
+   "pt-BR": "Fechar Início",
+   "ru": "Закрыть главную",
+   "id": "Tutup Beranda"
+  },
+  "Home": {
+   "zh-Hans": "主页",
+   "hi": "होम",
+   "es": "Inicio",
+   "ar": "الرئيسية",
+   "fr": "Accueil",
+   "bn": "হোম",
+   "pt-BR": "Início",
+   "ru": "Главная",
+   "id": "Beranda"
+  },
+  "Now": {
+   "zh-Hans": "现在",
+   "hi": "अभी",
+   "es": "Ahora",
+   "ar": "الآن",
+   "fr": "Maintenant",
+   "bn": "এখন",
+   "pt-BR": "Agora",
+   "ru": "Сейчас",
+   "id": "Sekarang"
+  },
+  "A request is waiting in Peika's window.": {
+   "zh-Hans": "Peika 窗口里有一个请求在等待。",
+   "hi": "Peika की विंडो में एक अनुरोध प्रतीक्षा में है।",
+   "es": "Hay una solicitud esperando en la ventana de Peika.",
+   "ar": "هناك طلب ينتظر في نافذة Peika.",
+   "fr": "Une demande t'attend dans la fenêtre de Peika.",
+   "bn": "Peika-র উইন্ডোতে একটি অনুরোধ অপেক্ষা করছে।",
+   "pt-BR": "Há um pedido esperando na janela do Peika.",
+   "ru": "В окне Peika ждёт запрос.",
+   "id": "Ada permintaan yang menunggu di jendela Peika."
+  },
+  "{name} has a question.": {
+   "zh-Hans": "{name} 有一个问题。",
+   "hi": "{name} का एक सवाल है।",
+   "es": "{name} tiene una pregunta.",
+   "ar": "لدى {name} سؤال.",
+   "fr": "{name} a une question.",
+   "bn": "{name}-এর একটি প্রশ্ন আছে।",
+   "pt-BR": "{name} tem uma pergunta.",
+   "ru": "У {name} есть вопрос.",
+   "id": "{name} punya pertanyaan."
+  },
+  "{name} needs you.": {
+   "zh-Hans": "{name} 需要你。",
+   "hi": "{name} को आपकी ज़रूरत है।",
+   "es": "{name} te necesita.",
+   "ar": "{name} يحتاج إليك.",
+   "fr": "{name} a besoin de toi.",
+   "bn": "{name}-এর আপনাকে দরকার।",
+   "pt-BR": "{name} precisa de você.",
+   "ru": "{name} ждёт вас.",
+   "id": "{name} membutuhkanmu."
+  },
+  "{count} running.": {
+   "zh-Hans": "{count} 个正在运行。",
+   "hi": "{count} चल रहे हैं।",
+   "es": "{count} en marcha.",
+   "ar": "{count} قيد التشغيل.",
+   "fr": "{count} en cours.",
+   "bn": "{count}টি চলছে।",
+   "pt-BR": "{count} em execução.",
+   "ru": "Работает: {count}.",
+   "id": "{count} berjalan."
+  },
+  "All quiet.": {
+   "zh-Hans": "一切安静。",
+   "hi": "सब शांत है।",
+   "es": "Todo tranquilo.",
+   "ar": "كل شيء هادئ.",
+   "fr": "Tout est calme.",
+   "bn": "সব শান্ত।",
+   "pt-BR": "Tudo tranquilo.",
+   "ru": "Всё спокойно.",
+   "id": "Semua tenang."
+  },
+  "Esc closes": {
+   "zh-Hans": "Esc 关闭",
+   "hi": "Esc से बंद करें",
+   "es": "Esc cierra",
+   "ar": "Esc للإغلاق",
+   "fr": "Échap ferme",
+   "bn": "Esc বন্ধ করে",
+   "pt-BR": "Esc fecha",
+   "ru": "Esc закрывает",
+   "id": "Esc menutup"
+  },
+  "Nobody": {
+   "zh-Hans": "无人",
+   "hi": "कोई नहीं",
+   "es": "Nadie",
+   "ar": "لا أحد",
+   "fr": "Personne",
+   "bn": "কেউ নয়",
+   "pt-BR": "Ninguém",
+   "ru": "Никто",
+   "id": "Tidak ada"
+  },
+  "Conversations": {
+   "zh-Hans": "对话",
+   "hi": "बातचीत",
+   "es": "Conversaciones",
+   "ar": "المحادثات",
+   "fr": "Conversations",
+   "bn": "কথোপকথন",
+   "pt-BR": "Conversas",
+   "ru": "Беседы",
+   "id": "Percakapan"
+  },
+  "Go on": {
+   "zh-Hans": "继续",
+   "hi": "जारी रखें",
+   "es": "Continuar",
+   "ar": "تابع",
+   "fr": "Continue",
+   "bn": "চালিয়ে যান",
+   "pt-BR": "Continuar",
+   "ru": "Продолжить",
+   "id": "Lanjutkan"
+  },
+  "{count} more": {
+   "zh-Hans": "还有 {count} 项",
+   "hi": "और {count}",
+   "es": "{count} más",
+   "ar": "{count} أخرى",
+   "fr": "{count} de plus",
+   "bn": "আরও {count}টি",
+   "pt-BR": "mais {count}",
+   "ru": "ещё {count}",
+   "id": "{count} lagi"
   }
  }
 }

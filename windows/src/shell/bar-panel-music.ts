@@ -9,6 +9,36 @@ import { formatDuration, musicPosition } from "./bar-model";
 
 type Action = "previous" | "play-pause" | "next";
 
+/** One transport button: disabled with the reason when the host says it cannot. */
+export function musicButton(
+  ctx: PanelContext,
+  reg: <T extends HTMLElement>(key: string, node: T) => T,
+  render: () => void,
+  action: Action,
+  label: string,
+  support: Support,
+): HTMLButtonElement {
+  const key = `music:${action}`;
+  return reg(
+    key,
+    actionWith([label], {
+      disabled: !support.ok || ctx.memory.pending.has(key),
+      ...(support.ok ? {} : { title: support.reason.text }),
+      onClick: () => send(ctx, key, { type: "music-control", action }, render),
+    }),
+  );
+}
+
+/** The playing track as one row: its title and artist, and play or pause. Null when no track is playing. */
+export function musicRow(ctx: PanelContext, reg: <T extends HTMLElement>(key: string, node: T) => T, render: () => void): HTMLElement | null {
+  const music = ctx.snapshot().music;
+  if (music.feed.state !== "live" || music.track === null || !music.playing) return null;
+  const copy = h("span", "pk-bar-copy", labelNode(music.track.title, "pk-bar-strong"), labelNode(music.track.artist, "pk-bar-muted"));
+  const row = h("div", "pk-bar-row", copy, musicButton(ctx, reg, render, "play-pause", ctx.words.music.pause, music.playPause));
+  if (ctx.memory.failed.has("music:play-pause")) row.append(h("p", "pk-bar-status", ctx.words.failed));
+  return row;
+}
+
 export function buildMusic(ctx: PanelContext): PanelView {
   const words = ctx.words.music;
   const memory = ctx.memory;
@@ -49,17 +79,8 @@ export function buildMusic(ctx: PanelContext): PanelView {
     release = null;
   });
 
-  const button = (reg: <T extends HTMLElement>(key: string, node: T) => T, action: Action, label: string, support: Support): HTMLButtonElement => {
-    const key = `music:${action}`;
-    return reg(
-      key,
-      actionWith([label], {
-        disabled: !support.ok || memory.pending.has(key),
-        ...(support.ok ? {} : { title: support.reason.text }),
-        onClick: () => send(ctx, key, { type: "music-control", action }, render),
-      }),
-    );
-  };
+  const button = (reg: <T extends HTMLElement>(key: string, node: T) => T, action: Action, label: string, support: Support): HTMLButtonElement =>
+    musicButton(ctx, reg, () => render(), action, label, support);
 
   const render = keyedRender(
     body,
