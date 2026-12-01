@@ -3,6 +3,7 @@
 // body that is rebuilt from the snapshot without losing the focus.
 
 import type { Ask, AskResult, FindResult, Label, LightId, Snapshot } from "../contract/index";
+import type { EverythingRow } from "./bar-model";
 import type { Disposer } from "./dispose";
 import { action } from "./enamel-parts";
 import type { Locale } from "./locale";
@@ -92,6 +93,8 @@ export interface PanelContext {
   readonly arg: LightId | null;
   /** The parts the bar had to drop, for "Your bar". */
   dropped(): readonly DroppedRow[];
+  /** The parts that are not drawn in the bar now and were not dropped for room, for "Everything". Read only. */
+  everything(): readonly EverythingRow[];
   openPart(part: PanelPart): void;
   close(): void;
 }

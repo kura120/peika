@@ -15,7 +15,7 @@ export function buildWho(ctx: PanelContext): PanelView {
   const row = (person: Presence): HTMLElement => {
     const place = person.place === "unknown" ? null : words.places[person.place];
     const state = person.state === "unknown" ? null : words.states[person.state];
-    const facts = h("span", "pk-bar-muted");
+    const facts = h("span", "pk-bar-muted pk-bar-facts");
     const parts: (Node | string)[] = [];
     for (const text of [place, state]) if (text) parts.push(h("span", "pk-bar-fact", text));
     if (person.job) parts.push(labelNode(person.job, "pk-bar-fact"));

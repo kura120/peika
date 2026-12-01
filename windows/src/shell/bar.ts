@@ -16,6 +16,7 @@ import {
   anyRunning,
   dotPlaces,
   escStep,
+  everythingRows,
   feedWords,
   fitBar,
   formatLeft,
@@ -496,7 +497,13 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       memory,
       arg,
       dropped: droppedRows,
-      openPart: (next) => openPanel(next, "more", null),
+      everything: () => everythingRows(snap(), visibleParts(snap()), fit.dropped),
+      openPart: (next) => {
+        // The lights panel needs one light: the first in use, else the first.
+        const lights = snap().lights.lights;
+        const light = next === "lights" ? (lights.find((one) => one.feed.state === "live" && one.state === "in-use") ?? lights[0])?.id ?? null : null;
+        openPanel(next, "more", light);
+      },
       close: () => closePanel(true),
     };
     frame = buildFrame(part, panelId(part), ctx);

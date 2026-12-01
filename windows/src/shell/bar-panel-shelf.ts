@@ -34,7 +34,7 @@ export function buildShelf(ctx: PanelContext): PanelView {
     if (size !== null) facts.push(size);
     const kind = item.kind === "picture" ? ctx.words.asking.picture : item.kind === "file" ? ctx.words.asking.kinds.file : null;
     const copy = h("span", "pk-bar-copy", labelNode(item.name, "pk-bar-strong"));
-    const line = h("span", "pk-bar-muted");
+    const line = h("span", "pk-bar-muted pk-bar-facts");
     line.append(...(kind === null ? [] : [h("span", "pk-bar-fact", kind)]), ...facts.map((text) => h("span", "pk-bar-fact", text)));
     copy.append(line);
     if (item.heldFor === "next-words") copy.append(h("span", "pk-bar-tag", words.held));

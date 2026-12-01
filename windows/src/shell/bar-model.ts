@@ -50,6 +50,9 @@ export function needsYou(snap: Pick<Snapshot, "jobs" | "questions">): boolean {
   return jobs || asked;
 }
 
+/** A plan meter at or above this percent is "in use": it shows in the bar by itself. */
+export const USAGE_HIGH = 90;
+
 const decide = (mode: "always" | "when-in-use" | "never", feed: Feed, inUse: boolean): How => {
   if (mode === "never") return "hidden";
   if (feed.state !== "live") return mode === "always" ? "feed" : "hidden";
@@ -77,13 +80,92 @@ export function visibleParts(snap: BarInput): Visible {
     lightIds: lights === "live" ? lightIds : [],
     music: part("music", snap.music.feed, snap.music.track !== null && snap.music.playing),
     timers: part("timers", snap.timers.feed, snap.timers.items.length > 0),
-    usage: part("usage", snap.usage.feed, snap.usage.meters.length > 0),
-    today: part("today", snap.today.feed, snap.today.cards.length > 0),
-    happened: part("happened", snap.happened.feed, snap.happened.items.length > 0),
-    shelf: part("shelf", snap.shelf.feed, snap.shelf.items.length > 0),
+    usage: part("usage", snap.usage.feed, snap.usage.meters.some((one) => one.usedPercent >= USAGE_HIGH)),
+    today: part("today", snap.today.feed, snap.today.cards.some((one) => one.attention)),
+    // History, not need: it shows by itself never, only with the owner's "Always".
+    happened: part("happened", snap.happened.feed, false),
+    shelf: part("shelf", snap.shelf.feed, snap.shelf.items.some((one) => one.heldFor !== null)),
     ask: true,
     quick: true,
   };
+}
+
+/**
+ * How wide each part typically is in the bar, in rem, measured on the preview
+ * at 16 px (an item with its text and padding). `fixed` is what is always
+ * there: the dot, the ask field, the dividers and "more". A light is
+ * `lightEach` wide. A model only: the bar measures the real cells.
+ */
+export const NOMINAL_REM = {
+  fixed: 20.25,
+  who: 10.75,
+  running: 6.5,
+  lightEach: 2.5,
+  music: 6.5,
+  timers: 4.75,
+  usage: 5.5,
+  today: 5.5,
+  happened: 5.5,
+  shelf: 4.25,
+} as const;
+
+/** The typical width, in rem, of the bar with these parts showing (before any is dropped for room). Pure. */
+export function nominalWidth(visible: Visible): number {
+  const shown = (how: How): boolean => how !== "hidden";
+  let total = NOMINAL_REM.fixed;
+  if (shown(visible.who)) total += NOMINAL_REM.who;
+  if (shown(visible.running)) total += NOMINAL_REM.running;
+  if (visible.lights === "live") total += NOMINAL_REM.lightEach * visible.lightIds.length;
+  for (const part of EXTRA_PARTS) if (shown(visible[part])) total += NOMINAL_REM[part];
+  return total;
+}
+
+// ------------------------------------------------------------- everything
+
+/** The parts "Everything" can list, in the order it lists them. */
+export const EVERYTHING_PARTS = ["running", "who", "lights", "music", "timers", "usage", "today", "happened", "shelf"] as const;
+export type EverythingPart = (typeof EVERYTHING_PARTS)[number];
+
+/** What a row says after the part's name; the panel draws it. Never a number the host did not give. */
+export type EverythingState =
+  | { readonly kind: "none" }
+  | { readonly kind: "feed"; readonly words: Label }
+  | { readonly kind: "count"; readonly count: number }
+  | { readonly kind: "percent"; readonly percent: number }
+  | { readonly kind: "label"; readonly label: Label };
+
+export interface EverythingRow {
+  readonly part: EverythingPart;
+  readonly state: EverythingState;
+}
+
+const countOf = (count: number): EverythingState => (count > 0 ? { kind: "count", count } : { kind: "none" });
+
+/**
+ * One row for each part that can open a panel and is not drawn as an item in
+ * the bar now: hidden by the owner or not in use. A part dropped for lack of
+ * room is already in the dropped rows, so it is not repeated here.
+ */
+export function everythingRows(snap: BarInput, visible: Visible, droppedParts: readonly string[]): EverythingRow[] {
+  const state = (part: EverythingPart): EverythingState => {
+    const feed = { running: snap.jobs.feed, who: snap.people.feed, lights: snap.lights.feed, music: snap.music.feed, timers: snap.timers.feed, usage: snap.usage.feed, today: snap.today.feed, happened: snap.happened.feed, shelf: snap.shelf.feed }[part];
+    if (feed.state === "unavailable") return { kind: "feed", words: feed.words };
+    switch (part) {
+      case "running": return countOf(snap.jobs.jobs.length);
+      case "who": {
+        const current = snap.people.people.find((one) => one.current);
+        return current ? { kind: "label", label: current.name } : { kind: "none" };
+      }
+      case "lights": return countOf(snap.lights.lights.filter((one) => one.feed.state === "live" && one.state === "in-use").length);
+      case "music": return snap.music.track ? { kind: "label", label: snap.music.track.title } : { kind: "none" };
+      case "timers": return countOf(snap.timers.items.length);
+      case "usage": return snap.usage.meters.length > 0 ? { kind: "percent", percent: Math.max(...snap.usage.meters.map((one) => Math.max(0, Math.min(100, Math.round(one.usedPercent))))) } : { kind: "none" };
+      case "today": return countOf(snap.today.cards.length);
+      case "happened": return countOf(snap.happened.items.length);
+      case "shelf": return countOf(snap.shelf.items.length);
+    }
+  };
+  return EVERYTHING_PARTS.filter((part) => visible[part] === "hidden" && !droppedParts.includes(part)).map((part) => ({ part, state: state(part) }));
 }
 
 export type RosetteKind = "claude" | "gemini" | "codex" | "local" | "other";
