@@ -875,32 +875,49 @@
 
 /* ---------------------------------------------------------------- motion */
 
+/* Motion follows one attribute, `data-motion`, written on the theme by
+   bar-motion.ts from the system's preference and Peika's own setting. Without
+   it (a page that has no resolver) the system's media query decides, and the
+   two never both apply. */
+
+.pk-look[data-motion="full"][data-size="bar"] .pk-plate.pk-bar {
+  animation: pk-bar-open 460ms cubic-bezier(.16, 1, .3, 1);
+}
+.pk-look[data-motion="full"] .pk-plate.pk-bar-panel {
+  animation: pk-bar-panel-in 260ms cubic-bezier(.16, 1, .3, 1);
+}
+.pk-look[data-motion="reduced"][data-size="bar"] .pk-plate.pk-bar,
+.pk-look[data-motion="reduced"] .pk-plate.pk-bar-panel {
+  animation: pk-bar-fade 140ms cubic-bezier(.16, 1, .3, 1);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .pk-look[data-size="bar"] .pk-plate.pk-bar {
+  .pk-look:not([data-motion])[data-size="bar"] .pk-plate.pk-bar {
     animation: pk-bar-open 460ms cubic-bezier(.16, 1, .3, 1);
   }
-  .pk-look .pk-plate.pk-bar-panel {
+  .pk-look:not([data-motion]) .pk-plate.pk-bar-panel {
     animation: pk-bar-panel-in 260ms cubic-bezier(.16, 1, .3, 1);
-  }
-  @keyframes pk-bar-open {
-    from { clip-path: inset(0 -80px 100% -80px); }
-    to { clip-path: inset(0 -80px -80px -80px); }
-  }
-  @keyframes pk-bar-panel-in {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: none; }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk-look[data-size="bar"] .pk-plate.pk-bar,
-  .pk-look .pk-plate.pk-bar-panel {
+  .pk-look:not([data-motion])[data-size="bar"] .pk-plate.pk-bar,
+  .pk-look:not([data-motion]) .pk-plate.pk-bar-panel {
     animation: pk-bar-fade 140ms cubic-bezier(.16, 1, .3, 1);
   }
-  @keyframes pk-bar-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
+}
+
+@keyframes pk-bar-open {
+  from { clip-path: inset(0 -80px 100% -80px); }
+  to { clip-path: inset(0 -80px -80px -80px); }
+}
+@keyframes pk-bar-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pk-bar-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* -------------------------------------------------------- forced colours */

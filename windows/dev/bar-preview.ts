@@ -576,6 +576,10 @@ const locale = pickedLocale();
 const frame = div("bv-frame");
 const readout = div("bv-readout");
 const homeLine = div("bv-readout");
+const motionLine = div("bv-readout");
+/** `?motion=follow|full|reduced`; anything else is `follow`. */
+const motionFrom = (value: string | null): "follow" | "full" | "reduced" => (value === "full" || value === "reduced" ? value : "follow");
+let motionChoice = motionFrom(params.get("motion"));
 let stand: StandIn = createStandIn();
 let handle: BarHandle | null = null;
 let homes = 0;
@@ -631,6 +635,7 @@ function mount(): void {
   );
   stand = createStandIn();
   stand.subscribe(watch);
+  if (motionChoice !== "follow") void stand.ask({ type: "set-motion", motion: motionChoice });
   const scene = SCENES.find((one) => one.id === sceneId);
   if (scene?.bar !== true) scene?.apply(stand);
   const patch = scene?.patch;
@@ -659,6 +664,8 @@ function report(): void {
   const dots = stand.controls.dotPlaces();
   readout.textContent = `size ${size}; frame ${Math.round(frame.getBoundingClientRect().width)} px; bar ${size === "bar" && rect ? Math.round(rect.width) : "-"} px wide; press areas ${JSON.stringify(areas)}; dots ${JSON.stringify(dots)}; intervals ${alive.size}; frames drawn ${frames}`;
   drawRequest();
+  const system = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduces" : "allows";
+  motionLine.textContent = `motion: data-motion=${frame.querySelector(".pk-bar-theme")?.getAttribute("data-motion") ?? "none"}; the system ${system} motion; the setting is ${stand.snapshot().quick.motion}`;
   homeLine.textContent = `Home opened: ${homes} time${homes === 1 ? "" : "s"}; Talk pressed: ${talks}`;
 }
 
@@ -724,6 +731,10 @@ const toolbar = div(
   group("Text", [["100", "100%"], ["200", "200%"]], params.get("text") === "200" ? "200" : "100", (value) => {
     root.style.fontSize = `${value}%`;
   }),
+  group("Motion", [["follow", "Follow the system"], ["full", "Full"], ["reduced", "Reduced"]], motionChoice, (value) => {
+    motionChoice = motionFrom(value);
+    void stand.ask({ type: "set-motion", motion: motionChoice });
+  }),
   group("Direction", [["ltr", "LTR"], ["rtl", "RTL"]], direction, (value) => {
     direction = value === "rtl" ? "rtl" : "ltr";
     mount();
@@ -754,7 +765,7 @@ function measure(): HTMLElement {
 }
 
 frame.style.width = `${width}px`;
-app.append(toolbar, div("bv-stage", frame, readout, homeLine, voiceLine, voiceButton, measure()));
+app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, voiceLine, voiceButton, measure()));
 frame.addEventListener("click", watch);
 document.addEventListener("keyup", watch);
 mount();

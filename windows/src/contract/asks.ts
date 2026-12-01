@@ -70,6 +70,7 @@ export type Ask =
   | { readonly type: "set-voice"; readonly on: boolean }
   | { readonly type: "set-look"; readonly id: string }
   | { readonly type: "set-mode"; readonly mode: "follow" | "light" | "dark" }
+  | { readonly type: "set-motion"; readonly motion: "follow" | "full" | "reduced" }
   | { readonly type: "set-bar-choice"; readonly part: BarPart; readonly mode: BarMode };
 
 /**

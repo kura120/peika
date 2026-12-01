@@ -683,13 +683,14 @@ export const readQuick = (value: unknown): QuickState => {
   const box = rec(value);
   const feed = feedOf(box);
   const voice = readSupport(get(box, "voice"));
-  if (feed.state !== "live") return { feed, quiet: false, voiceOn: false, voice, mode: "unknown", look: "", looks: [] };
+  if (feed.state !== "live") return { feed, quiet: false, voiceOn: false, voice, mode: "unknown", motion: "unknown", look: "", looks: [] };
   return {
     feed,
     quiet: flag(get(box, "quiet")),
     voiceOn: flag(get(box, "voiceOn")),
     voice,
     mode: oneOf(get(box, "mode"), ["follow", "light", "dark"]),
+    motion: oneOf(get(box, "motion"), ["follow", "full", "reduced"]),
     look: maybeId(get(box, "look")) ?? "",
     looks: items(get(box, "looks"), MAX_LOOKS, readLook),
   };
@@ -914,6 +915,10 @@ export const readAsk = (value: unknown): Ask | null => {
       case "set-mode": {
         const mode = only(get(box, "mode"), ["follow", "light", "dark"] as const);
         return mode === null ? null : { type, mode };
+      }
+      case "set-motion": {
+        const motion = only(get(box, "motion"), ["follow", "full", "reduced"] as const);
+        return motion === null ? null : { type, motion };
       }
       case "set-bar-choice": {
         const part = only(get(box, "part"), BAR_PARTS);

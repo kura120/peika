@@ -46,6 +46,7 @@ import { clockIcon, moreIcon, noteIcon } from "./bar-icons";
 import { buildFrame, type Frame } from "./bar-panels";
 import { canTake } from "./bar-panel-shelf";
 import { percentOf } from "./bar-panel-usage";
+import { watchMotion } from "./bar-motion";
 import { createTicker } from "./bar-ticker";
 import { createVoice, type VoiceDev } from "./bar-voice";
 import { CARD_WIDTH, VEIL, voiceLayout } from "./bar-voice-model";
@@ -907,8 +908,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     else closeBar(false);
   });
 
+  const motion = watchMotion(own, [theme], snap, () => voice.motionChanged());
   own.add(
     host.subscribe(() => {
+      motion();
       voice.refresh();
       if (size === "home") {
         home?.refresh();

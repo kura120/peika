@@ -58,6 +58,8 @@ export interface VoiceView {
   /** Whether a veil would be drawn if there is room for it. */
   veiled(): boolean;
   refresh(): void;
+  /** The theme's `data-motion` changed: draw again the way it says. */
+  motionChanged(): void;
   /** Puts the nodes into Home's slot (and gives the focus back to Home's dot), or back into the stage. */
   attach(slot: HTMLElement | null, dot?: HTMLElement): void;
   /** Where the dot is in the veil's canvas, from its left edge, or null when there is no room for a veil. */
@@ -135,7 +137,15 @@ export function createVoice(deps: VoiceDeps): VoiceView {
     dirty = true;
     run();
   };
-  const reduced = media("(prefers-reduced-motion: reduce)", again);
+  // Reduced motion is the theme's one attribute, written by bar-motion.ts; a
+  // theme without it falls back to what the system says (no listener then).
+  const systemReduces = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const reduced = {
+    get matches(): boolean {
+      const set = deps.theme.dataset["motion"];
+      return set === undefined ? systemReduces?.matches === true : set === "reduced";
+    },
+  };
   const forced = media("(forced-colors: active)", () => {
     run();
     deps.changed();
@@ -470,6 +480,7 @@ export function createVoice(deps: VoiceDeps): VoiceView {
     open: () => phase === "up" && !gone && snap().voice.open,
     veiled,
     refresh,
+    motionChanged: again,
     attach(slot, dot) {
       home = dot ?? null;
       panel.classList.toggle("pk-plate", slot === null);

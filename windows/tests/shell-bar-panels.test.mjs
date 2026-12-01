@@ -6,6 +6,7 @@
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { motionViolations, fadeKeyframes } from "./motion-css.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -1256,8 +1257,7 @@ test("bar.css: the new rules keep the first part's: .pk-look, tokens, weights, r
   for (const [, token] of barCss.matchAll(/var\((--[\w-]+)/g)) assert.match(token, /^--look-/, token);
   for (const [, weight] of barCss.matchAll(/font-weight:\s*(\d+)/g)) assert.ok(["400", "500", "600"].includes(weight), weight);
   for (const m of barCss.matchAll(/font-size:\s*([^;]+);/g)) assert.ok(!/px/.test(m[1]), m[1]);
-  const outsideBlocks = barCss.replace(/@media\s*\(prefers-reduced-motion:[^)]*\)\s*\{(?:[^{}]|\{[^{}]*\}|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g, "");
-  assert.ok(!/animation|transition|@keyframes/.test(outsideBlocks), "no motion outside the two blocks");
+  assert.deepEqual(motionViolations(barCss), [], "no motion outside the motion attribute and its fallback");
   assert.equal((barCss.match(/@keyframes/g) ?? []).length, 3, "the first part's three keyframes, none new");
   assert.ok(!/\b(?:margin|padding|border|inset)-(?:left|right)\b/.test(barCss), "logical properties");
   for (const selector of [".pk-bar-meter-mark", ".pk-bar-option", ".is-over", ".pk-bar-drop", ".pk-bar-ask-input", ".pk-bar-switch", ".pk-bar-x-music", ".pk-bar-chip"]) assert.ok(barCss.includes(selector), selector);
@@ -1438,6 +1438,63 @@ test("words: Everything is drawn in the ten languages", () => {
     const panel = s.press(translate("Your bar", code));
     assert.equal(textOf(byClass(panel, "pk-bar-everything-title")[0]), translate("Everything", code), code);
     if (code !== "en") assert.notEqual(translate("Everything", code), "Everything", code);
+    s.bar.dispose();
+  }
+});
+
+// ============================================================ the Motion row
+
+const motionChoices = (s) => byRole(byRole(s.panel(), "radiogroup")[2], "radio");
+const quickPanel = (s) => {
+  s.open();
+  s.press(translate("Your bar", s.locale ?? "en"));
+  byText(s.panel(), "Quick controls").fire("click");
+};
+
+test("quick controls: the Motion row asks once, follows the snapshot, shows unknown as Follow the system, and drawing sends nothing", async () => {
+  const gate = deferred();
+  const s = setup({ ask: (request, standIn) => (request.type === "set-motion" ? gate.promise : standIn.ask(request)) });
+  quickPanel(s);
+  const motions = () => real(s.calls).filter((c) => c.type === "set-motion");
+  assert.deepEqual(motions(), [], "drawing the row, opening more and the panel send nothing");
+  assert.equal(byRole(s.panel(), "radiogroup")[2].getAttribute("aria-label"), "Motion");
+  assert.deepEqual(motionChoices(s).map(textOf), ["Follow the system", "Full", "Reduced"]);
+  assert.equal(motionChoices(s)[0].getAttribute("aria-checked"), "true");
+  motionChoices(s)[2].fire("click");
+  motionChoices(s)[2].fire("click");
+  assert.equal(motions().length, 1, "a second press while it is pending sends nothing");
+  assert.equal(motionChoices(s)[2].getAttribute("aria-checked"), "false", "not changed by the press");
+  gate.resolve({ ok: true });
+  await flush();
+  assert.deepEqual(motions(), [{ type: "set-motion", motion: "reduced" }]);
+  assert.equal(motionChoices(s)[0].getAttribute("aria-checked"), "true", "the host did not change it, so it stays");
+  await s.standIn.ask({ type: "set-motion", motion: "full" });
+  assert.equal(motionChoices(s)[1].getAttribute("aria-checked"), "true", "a new snapshot is followed");
+  assert.equal(motions().length, 1, "a snapshot change sends nothing");
+  s.bar.dispose();
+  const odd = setup({ patch: (snap) => ({ quick: { ...snap.quick, motion: "unknown" } }) });
+  quickPanel(odd);
+  assert.equal(motionChoices(odd)[0].getAttribute("aria-checked"), "true", "unknown shows as Follow the system");
+  odd.bar.dispose();
+  const away = setup({ patch: (snap) => ({ quick: { ...snap.quick, feed: { state: "unavailable", words: ours("Gone.") }, motion: "unknown" } }) });
+  away.open();
+  away.press("Your bar");
+  byText(away.panel(), "Quick controls").fire("click");
+  assert.equal(byRole(away.panel(), "radiogroup").length, 0, "no row when the quick feed is not live");
+  away.bar.dispose();
+});
+
+test("words: Motion, Full and Reduced are drawn in the ten languages", () => {
+  for (const code of LOCALES) {
+    const s = setup({ locale: code });
+    s.open();
+    s.press(translate("Your bar", code));
+    byText(s.panel(), translate("Quick controls", code)).fire("click");
+    const text = textOf(s.panel());
+    for (const word of ["Motion", "Full", "Reduced"]) {
+      assert.ok(text.includes(translate(word, code)), `${code}: ${word}`);
+      if (code !== "en") assert.notEqual(translate(word, code), word, `${code}: ${word} is translated`);
+    }
     s.bar.dispose();
   }
 });

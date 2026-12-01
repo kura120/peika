@@ -6,6 +6,7 @@
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { motionViolations, fadeKeyframes } from "./motion-css.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -578,10 +579,10 @@ test("bar-home.css: the three durations and the delay are here only; reduced mot
   for (const ms of ["520ms", "620ms", "240ms", "140ms"]) assert.ok(css.includes(ms), ms);
   assert.ok(/animation-delay:\s*240ms/.test(css));
   assert.ok(/cubic-bezier\(\.16, 1, \.3, 1\)/.test(css));
-  const reduce = css.split("prefers-reduced-motion: reduce")[1];
+  const reduce = /\.pk-look\[data-motion="reduced"\][^{]*\{[^}]*\}/.exec(css)[0];
   assert.ok(/animation:\s*pk-home-fade 140ms/.test(reduce) && !/delay/.test(reduce), "a fade, no delay");
-  const outside = css.replace(/@media\s*\(prefers-reduced-motion:[^)]*\)\s*\{(?:[^{}]|\{[^{}]*\}|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g, "");
-  assert.ok(!/animation|transition|@keyframes/.test(outside), "no motion outside the two blocks");
+  assert.deepEqual(motionViolations(homeCss), [], "no motion outside the motion attribute and its fallback");
+  for (const [name, body] of fadeKeyframes(homeCss).filter(([name]) => name === "pk-home-fade")) assert.ok(body !== null && !/transform/.test(body), `${name} is a fade`);
   for (const ms of ["520ms", "620ms", "240ms"]) assert.ok(!read(join(shellDir, "bar.css")).includes(ms), `${ms} is not in bar.css`);
   assert.match(css, /forced-colors:\s*active/);
   assert.match(css, /CanvasText/);

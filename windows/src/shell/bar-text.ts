@@ -75,6 +75,9 @@ export const BAR_TEXT = {
     follow: "Follow the system",
     light: "Light",
     dark: "Dark",
+    motion: "Motion",
+    full: "Full",
+    reduced: "Reduced",
     notReady: "Not ready yet",
   },
   who: {

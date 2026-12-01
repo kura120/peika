@@ -122,7 +122,7 @@ const emptied = (area: IslandArea, feed: Feed, now: Snapshot): Partial<Snapshot>
     case "voice":
       return { voice: { ...now.voice, feed, state: "unknown", open: false, words: null, reason: null } };
     case "quick":
-      return { quick: { ...now.quick, feed, quiet: false, voiceOn: false, mode: "unknown", look: "", looks: [] } };
+      return { quick: { ...now.quick, feed, quiet: false, voiceOn: false, mode: "unknown", motion: "unknown", look: "", looks: [] } };
     case "bar":
       return { bar: { feed, choices: [] } };
   }
@@ -543,6 +543,12 @@ export function createStandIn(options?: StandInOptions): StandIn {
         const away = gone(state.quick.feed);
         if (away !== null) return refuse(away);
         change({ quick: { ...state.quick, mode: request.mode } });
+        return { ok: true };
+      }
+      case "set-motion": {
+        const away = gone(state.quick.feed);
+        if (away !== null) return refuse(away);
+        change({ quick: { ...state.quick, motion: request.motion } });
         return { ok: true };
       }
       case "set-bar-choice": {
