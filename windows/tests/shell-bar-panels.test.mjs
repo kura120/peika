@@ -69,13 +69,16 @@ const deferred = () => {
 const PAYLOADS = ["<img src=x onerror=x>", "javascript:alert(1)", "\"><svg onload=alert(1)>"];
 
 /** A host over the stand-in with a spy on `ask` and `find`, an injected clock, and a way to change what the theme sees. */
-function setup({ locale = "en", ask, find, patch, dir, width } = {}) {
+function setup({ locale = "en", ask, find, patch: patched, dir, width, loud = false } = {}) {
   if (width) screen = { width, height: 768 };
   const clock = { now: Date.now() };
   const standIn = createStandIn({ now: () => clock.now });
   const calls = [];
   const finds = [];
   const homes = [];
+  // `loud`: the bar as it was before it went calm: every part that has data shows (the plan meter stays the owner's "Never").
+  const loudly = (snap) => ({ bar: { ...snap.bar, choices: snap.bar.choices.map((one) => (["music", "timers", "today", "happened", "shelf"].includes(one.part) ? { ...one, mode: "always" } : one)) } });
+  const patch = loud ? (snap) => ({ ...loudly(snap), ...(typeof patched === "function" ? patched(snap) : (patched ?? {})) }) : patched;
   const view = () => (patch ? { ...standIn.snapshot(), ...(typeof patch === "function" ? patch(standIn.snapshot()) : patch) } : standIn.snapshot());
   const host = {
     version: standIn.version,
@@ -140,13 +143,31 @@ test("visibleParts: the six parts, every mode, in use or not, live or unavailabl
   const down = Object.fromEntries(M.EXTRA_PARTS.map((part) => [part, { ...quiet[part], feed }]));
   const how = (v) => M.EXTRA_PARTS.map((part) => v[part]);
 
-  assert.deepEqual(how(M.visibleParts(input("when-in-use"))), ["live", "live", "live", "live", "live", "live"]);
+  // What is in use is stricter: a card that needs you, a meter at 90 or more, a held shelf item, a playing track, a timer. Never an event.
+  const busy = {
+    music: SAMPLE.music,
+    timers: SAMPLE.timers,
+    usage: { ...SAMPLE.usage, meters: [{ ...SAMPLE.usage.meters[0], usedPercent: 90 }] },
+    today: { ...SAMPLE.today, cards: [{ ...SAMPLE.today.cards[0], attention: true }] },
+    happened: SAMPLE.happened,
+    shelf: { ...SAMPLE.shelf, items: [{ ...SAMPLE.shelf.items[0], heldFor: "next-words" }] },
+  };
+  assert.deepEqual(how(M.visibleParts(input("when-in-use", busy))), ["live", "live", "live", "live", "hidden", "live"], "in use: all but what happened, which never shows by itself");
   assert.deepEqual(how(M.visibleParts(input("when-in-use", quiet))), ["hidden", "hidden", "hidden", "hidden", "hidden", "hidden"], "a paused track is not in use; nothing else is");
+  const calm = (key, value, expected) => assert.equal(M.visibleParts(input("when-in-use", { ...busy, [key]: value }))[key], expected);
+  calm("today", { ...SAMPLE.today, cards: SAMPLE.today.cards.map((one) => ({ ...one, attention: false })) }, "hidden");
+  calm("today", { ...SAMPLE.today, cards: SAMPLE.today.cards.map((one, i) => ({ ...one, attention: i === 0 })) }, "live");
+  calm("usage", { ...SAMPLE.usage, meters: [{ ...SAMPLE.usage.meters[0], usedPercent: 89 }] }, "hidden");
+  assert.equal(M.USAGE_HIGH, 90);
+  calm("shelf", { ...SAMPLE.shelf, items: SAMPLE.shelf.items.map((one) => ({ ...one, heldFor: null })) }, "hidden");
+  assert.equal(M.visibleParts(input("always", quiet)).happened, "live", "what happened shows with the owner's Always");
+  assert.equal(M.visibleParts(input("when-in-use", { happened: { ...SAMPLE.happened, items: SAMPLE.happened.items } })).happened, "hidden", "never by itself, with events");
   assert.deepEqual(how(M.visibleParts(input("always", quiet))), ["live", "live", "live", "live", "live", "live"], "always shows even when idle");
   assert.deepEqual(how(M.visibleParts(input("never"))), ["hidden", "hidden", "hidden", "hidden", "hidden", "hidden"]);
   assert.deepEqual(how(M.visibleParts(input("always", down))), ["feed", "feed", "feed", "feed", "feed", "feed"], "an unavailable feed shows its words in place of a number");
   assert.deepEqual(how(M.visibleParts(input("when-in-use", down))), ["hidden", "hidden", "hidden", "hidden", "hidden", "hidden"], "and shows nothing when it is only when in use");
-  assert.deepEqual(how(M.visibleParts(input("unknown"))), ["live", "live", "live", "live", "live", "live"], "unknown acts as when in use");
+  assert.deepEqual(how(M.visibleParts(input("unknown", busy))), ["live", "live", "live", "live", "hidden", "live"], "unknown acts as when in use");
+  assert.deepEqual(how(M.visibleParts(input("when-in-use", Object.fromEntries(M.EXTRA_PARTS.map((part) => [part, { ...busy[part], feed }]))))), ["hidden", "hidden", "hidden", "hidden", "hidden", "hidden"], "no part shows from an unavailable feed unless Always");
   assert.equal(M.visibleParts(input("when-in-use", { music: { ...SAMPLE.music, track: null } })).music, "hidden", "no track, not in use");
 });
 
@@ -212,7 +233,7 @@ test("placePanel: align centre puts the panel on its item, clamped 8 from each e
 // ================================================================ the items
 
 test("the items after the field: order, labels, aria, separate counts, never a zero", () => {
-  const s = setup();
+  const s = setup({ loud: true });
   s.open();
   const labels = buttons(s.toolbar).map((e) => e.getAttribute("aria-label"));
   assert.deepEqual(labels, ["Open Home. Something needs you", "Who's here: Sample chat model answers", "Running: 4. Needs you", "Seeing: In use", "Hearing: In use", null, MUSIC, TEA, "Today: 3", "What happened", "Shelf: 2", "Your bar"]);
@@ -294,14 +315,14 @@ test("a paused track is dimmed and says paused; a done timer says Done; no count
 });
 
 test("small screens: the six are dropped first, the shelf first of them, and More lists them and carries the need", () => {
-  const s = setup({ width: 800 });
+  const s = setup({ width: 800, loud: true });
   s.open();
   const labels = buttons(s.toolbar).map((e) => e.getAttribute("aria-label"));
   assert.ok(!labels.includes("Shelf: 2"), "the shelf went first");
   assert.ok(labels.includes("What happened") && labels.includes(MUSIC) && labels.includes(TEA) && labels.includes("Today: 3"), "the others stay while they fit");
   s.bar.dispose();
 
-  const tiny = setup({ width: 450 });
+  const tiny = setup({ width: 450, loud: true });
   tiny.open();
   const kept = buttons(tiny.toolbar).map((e) => e.getAttribute("aria-label"));
   for (const label of [MUSIC, TEA, "Today: 3", "What happened", "Shelf: 2"]) assert.ok(!kept.includes(label), `${label} dropped`);
@@ -886,7 +907,7 @@ test("today: cards with their text, the need ring and Needs you, an action that 
 // ============================================================== happened
 
 test("what happened: Undo sends one undo; undone and none have no button; waitingForClick says so; the list is capped at 50", async () => {
-  const s = setup({ ask: (request, standIn) => (request.type === "undo" ? Promise.resolve({ ok: true, waitingForClick: true }) : standIn.ask(request)) });
+  const s = setup({ loud: true, ask: (request, standIn) => (request.type === "undo" ? Promise.resolve({ ok: true, waitingForClick: true }) : standIn.ask(request)) });
   s.open();
   const panel = s.press("What happened");
   const rows = byClass(panel, "pk-bar-row");
@@ -906,7 +927,7 @@ test("what happened: Undo sends one undo; undone and none have no button; waitin
   s.bar.dispose();
 
   const many = Array.from({ length: 60 }, (_, i) => ({ id: `h${i}`, at: Date.now() - i * 1000, who: { kind: "you", id: null, name: ours("You") }, text: outside(i === 0 ? PAYLOADS[0] : `Thing ${i}`), undo: { state: "undoable" } }));
-  const big = setup({ patch: (snap) => ({ happened: { feed: snap.happened.feed, items: many } }) });
+  const big = setup({ loud: true, patch: (snap) => ({ happened: { feed: snap.happened.feed, items: many } }) });
   big.open();
   const list = big.press("What happened");
   assert.equal(byClass(list, "pk-bar-row").length, MAX_HAPPENED);
@@ -917,7 +938,7 @@ test("what happened: Undo sends one undo; undone and none have no button; waitin
 // ================================================================== shelf
 
 test("shelf: a drop sends one shelf-take-drop and never reads dataTransfer; the panel and the item are targets", async () => {
-  const s = setup();
+  const s = setup({ loud: true });
   s.open();
   const panel = s.press("Shelf: 2");
   assert.equal(panel.getAttribute("aria-label"), "Shelf");
@@ -949,7 +970,7 @@ test("shelf: a drop sends one shelf-take-drop and never reads dataTransfer; the 
 });
 
 test("shelf: room 0 sends nothing on a drop; a down feed shows its words and takes nothing", async () => {
-  const full = setup({ patch: (snap) => ({ shelf: { ...snap.shelf, room: 0 } }) });
+  const full = setup({ loud: true, patch: (snap) => ({ shelf: { ...snap.shelf, room: 0 } }) });
   full.open();
   const panel = full.press("Shelf: 2");
   assert.ok(textOf(panel).includes("The shelf is full."));
@@ -1085,7 +1106,7 @@ test("quick controls: turning the voice on shows Confirm in Peika's window, and 
 // ====================================================== across the panels
 
 test("opening, closing, data changing and time passing send nothing but the geometry", async () => {
-  const s = setup();
+  const s = setup({ loud: true });
   s.open();
   for (const label of [MUSIC, TEA, "Today: 3", "What happened", "Shelf: 2", "Your bar"]) {
     s.press(label);
@@ -1181,7 +1202,7 @@ function askPanelFrom(s) {
 
 test("in the ten languages: the new labels are the table's words, dir is rtl only for Arabic", () => {
   for (const code of LOCALES) {
-    const s = setup({ locale: code });
+    const s = setup({ locale: code, loud: true });
     assert.equal(s.theme.dir, code === "ar" ? "rtl" : "ltr", code);
     assert.equal(s.theme.dir, dirOf(code));
     s.open();
@@ -1262,7 +1283,7 @@ test("the preview page has the new scenes and shows the live intervals", () => {
 // ================================================================== leaks
 
 test("mount, every panel, a timer, music, a drop, an undo, close, dispose: nothing is left", async () => {
-  const s = setup();
+  const s = setup({ loud: true });
   s.open();
   for (const label of [MUSIC, TEA, "Today: 3", "What happened", "Shelf: 2", "Your bar"]) s.press(label);
   byText(s.panel(), "Quick controls").fire("click");
@@ -1286,4 +1307,137 @@ test("mount, every panel, a timer, music, a drop, an undo, close, dispose: nothi
   assert.equal(s.root.children.length, 0);
   assert.equal([...document.listeners.values()].flat().length, 0);
   assert.equal(s.standIn.controls.liveTimers(), 0);
+});
+
+// ======================================================= the calmer bar (180)
+
+const everythingList = (panel) => byRole(panel, "list").find((e) => e.classList.contains("pk-bar-everything-list"));
+const everythingRows = (panel) => (everythingList(panel) ? byClass(everythingList(panel), "pk-bar-everything-row") : []);
+const rowStates = (rows) => Object.fromEntries(rows.map((r) => [r.part, r.state.kind === "none" ? "" : (r.state.count ?? r.state.percent ?? r.state.label?.text ?? r.state.words?.text)]));
+const allMode = (snap, mode) => ({ bar: { feed: snap.bar.feed, choices: snap.bar.choices.map((one) => (one.locked ? one : { ...one, mode })) } });
+
+test("everythingRows: one row for each hidden part, none for a shown or a dropped one, states from the snapshot", () => {
+  const vis = M.visibleParts(SAMPLE);
+  const rows = M.everythingRows(SAMPLE, vis, []);
+  assert.deepEqual(rows.map((r) => r.part), ["usage", "happened", "shelf"], "the sample's hidden parts, in the list's order");
+  assert.deepEqual(rowStates(rows), { usage: 63, happened: SAMPLE.happened.items.length, shelf: 2 });
+  assert.deepEqual(M.everythingRows(SAMPLE, vis, ["shelf"]).map((r) => r.part), ["usage", "happened"], "a dropped part is not repeated");
+  const never = { ...SAMPLE, ...allMode(SAMPLE, "never") };
+  const all = M.everythingRows(never, M.visibleParts(never), []);
+  assert.deepEqual(all.map((r) => r.part), [...M.EVERYTHING_PARTS], "nine rows when everything is hidden");
+  assert.ok(all.length <= 9);
+  assert.equal(rowStates(all).who, "Sample chat model");
+  assert.equal(rowStates(all).music, "Low Tide");
+  const quiet = { ...never, music: { ...SAMPLE.music, track: null }, timers: { ...SAMPLE.timers, items: [] }, shelf: { ...SAMPLE.shelf, items: [] }, jobs: { ...SAMPLE.jobs, jobs: [] } };
+  const none = rowStates(M.everythingRows(quiet, M.visibleParts(quiet), []));
+  for (const part of ["music", "timers", "shelf", "running"]) assert.equal(none[part], "", `${part}: nothing to say, no zero`);
+  const feed = { state: "unavailable", words: ours("Not yet.") };
+  const down = { ...never, shelf: { ...SAMPLE.shelf, feed, items: [] }, timers: { ...SAMPLE.timers, feed, items: [] } };
+  const words = rowStates(M.everythingRows(down, M.visibleParts(down), []));
+  assert.equal(words.shelf, "Not yet.", "an unavailable feed says its words, never a zero");
+  assert.equal(words.timers, "Not yet.");
+  const shown = { ...SAMPLE, ...allMode(SAMPLE, "always") };
+  assert.deepEqual(M.everythingRows(shown, M.visibleParts(shown), []), [], "with every part shown there is no list");
+});
+
+test("Everything: in More below the dropped rows, a press opens that part's panel under More and sends nothing", () => {
+  const s = setup();
+  s.open();
+  const panel = s.press("Your bar");
+  const list = everythingList(panel);
+  assert.ok(list, "the list");
+  assert.equal(list.getAttribute("role"), "list");
+  assert.equal(textOf(byClass(panel, "pk-bar-everything-title")[0]), "Everything");
+  const rows = everythingRows(panel);
+  assert.deepEqual(rows.map((r) => r.getAttribute("aria-label")), ["Plan used, 63%", `What happened, ${SAMPLE.happened.items.length}`, "Shelf, 2"]);
+  assert.ok(rows.every((r) => r.tagName === "BUTTON"));
+  assert.ok(walk(panel).indexOf(list) < walk(panel).indexOf(byClass(panel, "pk-bar-parts")[0]), "above the choices");
+  const before = s.calls.length;
+  rows[2].fire("click");
+  assert.equal(byRole(s.theme, "dialog").length, 1, "one panel at a time");
+  assert.equal(s.panel().getAttribute("aria-label"), "Shelf");
+  assert.equal(s.item("Your bar").getAttribute("aria-expanded"), "true", "placed under More");
+  assert.deepEqual(real(s.calls.slice(before)), [], "a press opens a panel and sends nothing");
+  s.bar.dispose();
+});
+
+test("Everything: the dropped rows stay first and are not repeated; a panel survives the part coming into use", () => {
+  const tiny = setup({ width: 450, loud: true });
+  tiny.open();
+  const panel = tiny.press("Your bar");
+  assert.ok(byClass(panel, "pk-bar-dropped").length >= 5);
+  const nodes = walk(panel);
+  assert.ok(nodes.indexOf(byClass(panel, "pk-bar-droplist")[0]) < nodes.indexOf(everythingList(panel)), "dropped first");
+  const listed = everythingRows(panel).map((e) => e.getAttribute("aria-label"));
+  assert.ok(!listed.some((l) => l.startsWith("Shelf")), "the dropped shelf is not repeated");
+  assert.ok(listed.some((l) => l.startsWith("Plan used")), "the one the owner hid is listed");
+  tiny.bar.dispose();
+  screen = { width: 1366, height: 768 };
+
+  let held = false;
+  const s = setup({ patch: (snap) => ({ shelf: { ...snap.shelf, items: snap.shelf.items.map((one) => ({ ...one, heldFor: held ? "next-words" : null })) } }) });
+  s.open();
+  everythingRows(s.press("Your bar"))[2].fire("click");
+  assert.equal(s.panel().getAttribute("aria-label"), "Shelf");
+  held = true;
+  s.controls.setMusic({ playing: false });
+  assert.equal(s.panel().getAttribute("aria-label"), "Shelf", "the panel stays when its part comes into use");
+  assert.ok(s.item("Shelf: 2"), "and the item is in the bar now");
+  s.bar.dispose();
+});
+
+test("Everything: absent with every part shown; the lights panel opens on a light", () => {
+  const s = setup({ patch: (snap) => allMode(snap, "always") });
+  s.open();
+  assert.equal(everythingList(s.press("Your bar")), undefined);
+  s.bar.dispose();
+  const lit = setup({ patch: (snap) => ({ bar: { ...snap.bar, choices: snap.bar.choices.map((one) => (one.part === "lights" ? { ...one, mode: "never" } : one)) } }) });
+  lit.open();
+  const row = everythingRows(lit.press("Your bar")).find((r) => r.getAttribute("aria-label").startsWith("What they can touch"));
+  assert.equal(row.getAttribute("aria-label"), "What they can touch, 2");
+  row.fire("click");
+  assert.equal(lit.panel().getAttribute("aria-label"), "What they can touch");
+  lit.bar.dispose();
+});
+
+test("width: the sample's nominal width is under what the old rule gave, and every part the new rule hides is in Everything", () => {
+  const vis = M.visibleParts(SAMPLE);
+  const old = M.nominalWidth({ ...vis, happened: "live", shelf: "live" });
+  const calm = M.nominalWidth(vis);
+  assert.ok(calm < old, `${calm} < ${old}`);
+  // Measured on the preview: 946 px, 59 rem. The 47.5 rem the issue aims for is not reached with this sample.
+  assert.ok(calm <= 59.5, `the sample's nominal width is ${calm} rem`);
+  assert.deepEqual(M.everythingRows(SAMPLE, vis, []).map((r) => r.part), M.EVERYTHING_PARTS.filter((part) => vis[part] === "hidden"));
+  assert.ok(M.nominalWidth(M.visibleParts({ ...SAMPLE, ...allMode(SAMPLE, "always") })) > calm);
+  const list = [{ id: "fixed", width: 324, priority: 99, fixed: true }, ...M.EXTRA_PARTS.map((id) => ({ id, width: 100, priority: M.PRIORITY[id] })), { id: "lights", width: 80, priority: M.PRIORITY.lights }, { id: "who", width: 170, priority: M.PRIORITY.who }];
+  assert.ok(M.fitBar(list, 700).dropped.every((id) => M.EXTRA_PARTS.includes(id)), "with Always for everything the six still go before lights and who");
+});
+
+test("the facts: no separator can start a line, each fact is its own node", () => {
+  assert.ok(!/content:\s*["']\s*·/.test(barCss), "no separator text");
+  assert.ok(!/\.pk-bar-fact\s*\+\s*\.pk-bar-fact/.test(barCss));
+  assert.match(barCss, /\.pk-bar-facts\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(barCss, /\.pk-bar-fact:not\(:last-child\)\s*\{[^}]*border-inline-end/);
+  const s = setup({ loud: true });
+  s.open();
+  const lines = byClass(s.press("Shelf: 2"), "pk-bar-facts");
+  assert.ok(lines.length >= 2);
+  for (const line of lines) {
+    const facts = line.children.filter((e) => e.classList.contains("pk-bar-fact"));
+    assert.ok(facts.length >= 2, "source, time, size");
+    assert.equal(textOf(line), facts.map((f) => textOf(f)).join(""), "no glued text between the facts");
+    assert.ok(facts.every((f) => !/[·|]/.test(textOf(f))));
+  }
+  s.bar.dispose();
+});
+
+test("words: Everything is drawn in the ten languages", () => {
+  for (const code of LOCALES) {
+    const s = setup({ locale: code });
+    s.open();
+    const panel = s.press(translate("Your bar", code));
+    assert.equal(textOf(byClass(panel, "pk-bar-everything-title")[0]), translate("Everything", code), code);
+    if (code !== "en") assert.notEqual(translate("Everything", code), "Everything", code);
+    s.bar.dispose();
+  }
 });

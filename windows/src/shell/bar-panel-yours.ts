@@ -5,7 +5,7 @@
 
 import type { BarChoice, BarMode, BarPart } from "../contract/index";
 import { actionWith, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";
-import { moveFocus } from "./bar-model";
+import { moveFocus, type EverythingRow } from "./bar-model";
 import { light as lightBlock } from "./enamel-parts";
 import { dirOf } from "./locale";
 
@@ -70,6 +70,28 @@ export function buildYours(ctx: PanelContext): PanelView {
     return row;
   };
 
+  const stateNode = (one: EverythingRow): { node: HTMLElement | null; text: string } => {
+    const state = one.state;
+    switch (state.kind) {
+      case "none": return { node: null, text: "" };
+      case "count": return { node: h("span", "pk-bar-muted", String(state.count)), text: String(state.count) };
+      case "percent": return { node: h("span", "pk-bar-muted", `${state.percent}%`), text: `${state.percent}%` };
+      case "label": return { node: labelNode(state.label, "pk-bar-muted pk-bar-ellipsis"), text: state.label.text };
+      case "feed": return { node: labelNode(state.words, "pk-bar-muted pk-bar-ellipsis"), text: state.words.text };
+    }
+  };
+
+  const everythingRow = (one: EverythingRow, reg: <T extends HTMLElement>(key: string, node: T) => T): HTMLElement => {
+    const name = nameOf(one.part);
+    const state = stateNode(one);
+    const open = actionWith([h("span", "pk-bar-name", name), ...(state.node ? [state.node] : [])], { onClick: () => ctx.openPart(one.part) });
+    open.classList.add("pk-bar-everything-row");
+    open.setAttribute("aria-label", state.text === "" ? name : `${name}, ${state.text}`);
+    const item = h("div", "pk-bar-everything-item", reg(`everything:${one.part}`, open));
+    item.setAttribute("role", "listitem");
+    return item;
+  };
+
   const render = keyedRender(
     body,
     (reg) => {
@@ -84,6 +106,13 @@ export function buildYours(ctx: PanelContext): PanelView {
         droppedList.append(reg(`dropped:${one.part}`, open));
       }
       if (dropped.length > 0) out.push(droppedList);
+      const rows = ctx.everything();
+      if (rows.length > 0) {
+        const list = h("div", "pk-bar-everything-list");
+        list.setAttribute("role", "list");
+        for (const one of rows) list.append(everythingRow(one, reg));
+        out.push(h("p", "pk-bar-strong pk-bar-everything-title", words.everything), list);
+      }
       out.push(h("p", "pk-bar-muted", words.note));
       const snap = ctx.snapshot().bar;
       if (snap.feed.state === "unavailable") {

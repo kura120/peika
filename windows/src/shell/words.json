@@ -2211,6 +2211,17 @@
    "pt-BR": "Voz",
    "ru": "Голос",
    "id": "Suara"
+  },
+  "Everything": {
+   "zh-Hans": "全部",
+   "hi": "सब कुछ",
+   "es": "Todo",
+   "ar": "كل شيء",
+   "fr": "Tout",
+   "bn": "সবকিছু",
+   "pt-BR": "Tudo",
+   "ru": "Всё",
+   "id": "Semua"
   }
  }
 }

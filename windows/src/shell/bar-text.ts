@@ -115,6 +115,7 @@ export const BAR_TEXT = {
   yours: {
     title: "Your bar",
     note: "Choose what the bar shows.",
+    everything: "Everything",
     locked: "Always shown",
     modes: { always: "Always", "when-in-use": "When in use", never: "Never" },
     parts: {

@@ -280,6 +280,43 @@ const SCENES: readonly Scene[] = [
       }
     },
   },
+  {
+    id: "plan89",
+    label: "Plan used 89",
+    apply: (stand) => setChoices(stand, "when-in-use", ["usage"]),
+    patch: (snap) => ({ usage: { feed: snap.usage.feed, meters: [meter("u1", "Claude, five hours", 89, 1.5), meter("u2", "Claude, this week", 63, 80)] } }),
+  },
+  {
+    id: "plan90",
+    label: "Plan used 90",
+    apply: (stand) => setChoices(stand, "when-in-use", ["usage"]),
+    patch: (snap) => ({ usage: { feed: snap.usage.feed, meters: [meter("u1", "Claude, five hours", 90, 1.5), meter("u2", "Claude, this week", 63, 80)] } }),
+  },
+  {
+    id: "cardplain",
+    label: "Card, no need",
+    patch: (snap) => ({ today: { ...snap.today, cards: snap.today.cards.map((one) => ({ ...one, attention: false })) } }),
+    apply() {},
+  },
+  {
+    id: "cardneed",
+    label: "Card needs you",
+    patch: (snap) => ({ today: { ...snap.today, cards: snap.today.cards.map((one, i) => ({ ...one, attention: i === 0 })) } }),
+    apply() {},
+  },
+  {
+    id: "shelfplain",
+    label: "Shelf, not held",
+    patch: (snap) => ({ shelf: { ...snap.shelf, items: [2, 3].map((n) => shelfItem(n)) } }),
+    apply() {},
+  },
+  {
+    id: "shelfheld",
+    label: "Shelf, held",
+    patch: (snap) => ({ shelf: { ...snap.shelf, items: [1, 2, 3].map((n) => shelfItem(n)) } }),
+    apply() {},
+  },
+  { id: "hiddenall", label: "Everything hidden", apply: (stand) => setChoices(stand, "never", [...FIRST, ...SECOND]) },
   { id: "always", label: "Bar: always", apply: (stand) => setChoices(stand, "always") },
   { id: "never", label: "Bar: never", apply: (stand) => setChoices(stand, "never") },
   {
