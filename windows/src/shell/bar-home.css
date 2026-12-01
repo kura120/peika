@@ -1,0 +1,455 @@
+/* Home, the large view of the new island, in the Enamel look. It is loaded
+   wherever bar.css is. Every selector starts with .pk-look; text and sizes are
+   in rem and em, so a larger text size grows the plates and they scroll inside
+   their maximum heights; borders, corners and the dot are in px. Weights are
+   400, 500 and 600. Sides are logical so a right-to-left Home mirrors by itself
+   (the plates' left edge is set by Home from its layout, which mirrors them).
+   Its motion is the block at the end, and only that block. */
+
+.pk-look .pk-home-stage {
+  position: absolute;
+  inset: 0;
+}
+.pk-look .pk-home-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / .14);
+  pointer-events: none;
+}
+.pk-look .pk-home {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pk-look .pk-home > .pk-plate {
+  pointer-events: auto;
+  overflow-wrap: break-word;
+}
+/* A name from outside can be one long word: it breaks anywhere, the words around it only where they must. */
+.pk-look .pk-home bdi {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ the centre */
+
+.pk-look .pk-plate.pk-home-centre {
+  --look-radius: 34px;
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px 20px;
+  overflow: auto;
+  border-block-start-width: 0;
+  border-radius: 0 0 34px 34px;
+}
+.pk-look .pk-home-centre::before {
+  border-block-start: 0;
+  border-radius: 0 0 29px 29px;
+}
+.pk-look .pk-home-stage[data-shifted="true"] .pk-plate.pk-home-centre {
+  border-block-start-width: 1.25px;
+  border-radius: 14px;
+}
+.pk-look .pk-home-stage[data-shifted="true"] .pk-home-centre::before {
+  border-block-start: 1px solid var(--look-keyline);
+  border-radius: 9px;
+}
+.pk-look .pk-home-dot {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  box-sizing: border-box;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--look-text);
+  cursor: pointer;
+}
+.pk-look .pk-home-dot .pk-lamp {
+  width: 52px;
+  height: 52px;
+}
+.pk-look .pk-home-say {
+  margin-block-start: 36px;
+  text-align: center;
+}
+.pk-look .pk-home-sentence {
+  margin: 0;
+  font: 400 1.875rem/1.2 var(--look-font-display);
+  color: var(--look-text);
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-sentence {
+  font-size: clamp(1.375rem, 6vw, 1.875rem);
+}
+.pk-look .pk-home-unknown {
+  font-size: 1.25rem;
+}
+.pk-look .pk-home-qtext {
+  display: block;
+  margin-block-start: .5rem;
+}
+.pk-look .pk-home-say .pk-bar-q-choices {
+  display: grid;
+  gap: .5rem;
+  justify-items: center;
+  margin-block-start: .75rem;
+}
+.pk-look .pk-home-say .pk-bar-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+.pk-look .pk-home-voice {
+  margin-block-start: .75rem;
+}
+.pk-look .pk-home-voice:empty {
+  display: none;
+}
+.pk-look .pk-home-ask {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin-block-start: 1.125rem;
+}
+.pk-look .pk-home-ask .pk-bar-ask-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pk-look .pk-home-talk {
+  flex: none;
+  min-height: 2.5rem;
+}
+/* Where the words go shows as soon as there are words, so always before they are sent. */
+.pk-look .pk-home-ask .pk-bar-ask-body:has(.pk-bar-ask-input:placeholder-shown) .pk-bar-where {
+  display: none;
+}
+
+.pk-look .pk-home-sill {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .5rem;
+  margin-block-start: 1rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-home-cell {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .375rem .5rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--look-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pk-look .pk-home-cell:hover {
+  border-color: var(--look-wire);
+}
+.pk-look .pk-home-cell[aria-expanded="true"] {
+  border-color: var(--look-text);
+  box-shadow: inset 0 0 0 1px var(--look-text);
+}
+.pk-look .pk-home-cell .pk-bar-muted {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.pk-look .pk-home-cell-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.pk-look .pk-home-sill-view {
+  margin-block-start: .5rem;
+}
+.pk-look .pk-home-sill-view:empty {
+  display: none;
+}
+.pk-look .pk-home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-block-start: 1rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-home-esc {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  margin-inline-end: auto;
+}
+.pk-look .pk-home-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.pk-look .pk-home-foot .pk-action:not(:hover):not(:focus-visible) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.pk-look .pk-home-status {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ------------------------------------------------------------- the wings */
+
+.pk-look .pk-plate.pk-home-wing {
+  --look-radius: 14px;
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: .875rem 1rem;
+  border-radius: 14px;
+}
+.pk-look .pk-plate.pk-home-wing-first {
+  border-start-start-radius: 40px;
+}
+.pk-look .pk-plate.pk-home-wing-second {
+  border-start-end-radius: 40px;
+}
+.pk-look .pk-home-wing-first::before {
+  border-start-start-radius: 35px;
+}
+.pk-look .pk-home-wing-second::before {
+  border-start-end-radius: 35px;
+}
+/* A short keyline joins each wing to the centre. */
+.pk-look .pk-home-wing::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 24px;
+  width: 12px;
+  height: 1px;
+  background: var(--look-keyline);
+}
+.pk-look .pk-home-wing-first::after {
+  inset-inline-end: -13px;
+}
+.pk-look .pk-home-wing-second::after {
+  inset-inline-start: -13px;
+}
+.pk-look .pk-home-secs {
+  min-height: 0;
+  overflow: auto;
+}
+.pk-look .pk-home-sec {
+  padding-block: .25rem;
+  border-block-end: 1px solid var(--look-hair);
+}
+.pk-look .pk-home-sec:last-child {
+  border-block-end: 0;
+}
+.pk-look .pk-home-sec-feed {
+  display: grid;
+  gap: .125rem;
+  padding-block: .5rem;
+}
+.pk-look .pk-home-sec-head {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: .25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--look-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pk-look .pk-home-sec-head::before {
+  content: "";
+  flex: none;
+  width: .4375rem;
+  height: .4375rem;
+  border-inline-end: 1.5px solid var(--look-muted);
+  border-block-end: 1.5px solid var(--look-muted);
+  transform: rotate(-45deg);
+}
+.pk-look .pk-home-sec-head[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+.pk-look[dir="rtl"] .pk-home-sec-head:not([aria-expanded="true"])::before {
+  transform: rotate(135deg);
+}
+.pk-look .pk-home-sec-title {
+  font: 400 1.0625rem/1.25 var(--look-font-display);
+  overflow-wrap: break-word;
+}
+.pk-look .pk-home-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  margin-inline-start: auto;
+}
+.pk-look .pk-home-minibar {
+  display: inline-block;
+  width: 2.5rem;
+  height: .375rem;
+  border: 1px solid var(--look-wire);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.pk-look .pk-home-minibar-fill {
+  display: block;
+  height: 100%;
+  background: var(--look-primary);
+}
+.pk-look .pk-home-marks {
+  display: inline-flex;
+  gap: .25rem;
+}
+.pk-look .pk-home-marks .pk-rosette {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+/* In a wing's narrow rows the ring alone says it; the words stay for a screen reader. */
+.pk-look .pk-home-wing .pk-bar-row .pk-bar-tag:has(.pk-bar-need) {
+  font-size: 0;
+}
+.pk-look .pk-home-wing .pk-bar-row,
+.pk-look .pk-home-wing .pk-bar-choices {
+  flex-wrap: wrap;
+}
+.pk-look .pk-home-wing .pk-bar-choices {
+  display: flex;
+  gap: .375rem;
+}
+.pk-look .pk-home-wing .pk-bar-copy,
+.pk-look .pk-home-wing .pk-bar-qtext {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.pk-look .pk-home-sec-body {
+  padding-block: .25rem .5rem;
+}
+.pk-look .pk-home-more {
+  margin: .25rem 0 0;
+}
+
+/* -------------------------------------------------------------- narrow */
+
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home {
+  inset: auto;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  overflow: auto;
+  pointer-events: auto;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home > .pk-plate {
+  position: relative;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-plate.pk-home-centre {
+  overflow: visible;
+  border-radius: 0 0 28px 28px;
+}
+.pk-look .pk-home-stage[data-mode="narrow"][data-shifted="true"] .pk-plate.pk-home-centre {
+  border-radius: 14px;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-plate.pk-home-wing {
+  border-radius: 14px;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-wing::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-look .pk-plate.pk-home-centre {
+    animation: pk-home-centre-in 520ms cubic-bezier(.16, 1, .3, 1);
+  }
+  .pk-look .pk-plate.pk-home-wing {
+    animation: pk-home-wing-in 620ms cubic-bezier(.16, 1, .3, 1);
+    animation-delay: 240ms;
+    animation-fill-mode: backwards;
+  }
+  @keyframes pk-home-centre-in {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pk-home-wing-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-look .pk-plate.pk-home-centre,
+  .pk-look .pk-plate.pk-home-wing {
+    animation: pk-home-fade 140ms cubic-bezier(.16, 1, .3, 1);
+  }
+  @keyframes pk-home-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+/* -------------------------------------------------------- forced colours */
+
+@media (forced-colors: active) {
+  .pk-look .pk-home-dim {
+    display: none;
+  }
+  .pk-look .pk-plate.pk-home-centre,
+  .pk-look .pk-plate.pk-home-wing {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+  .pk-look .pk-plate.pk-home-centre {
+    border-block-start-width: 0;
+  }
+  .pk-look .pk-home-dot,
+  .pk-look .pk-home-dot .pk-lamp {
+    color: CanvasText;
+  }
+  .pk-look .pk-home-dot[data-need="true"] {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+  .pk-look .pk-home-wing .pk-bar-row .pk-bar-tag:has(.pk-bar-need) {
+    font-size: .8125rem;
+  }
+  .pk-look .pk-home-foot .pk-action:not(:hover):not(:focus-visible),
+  .pk-look .pk-home-cell,
+  .pk-look .pk-home-minibar {
+    border-color: CanvasText;
+  }
+  .pk-look .pk-home-cell[aria-expanded="true"] {
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 2px Highlight;
+  }
+  .pk-look .pk-home-minibar-fill {
+    background: CanvasText;
+  }
+  .pk-look .pk-home-wing::after {
+    background: CanvasText;
+  }
+}

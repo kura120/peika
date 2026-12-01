@@ -7,11 +7,12 @@
 // a shelf full of items) is told through `patch`, which changes only what the
 // theme is shown, the way a host with that state would.
 //   ?width=1366|800|400   ?scene=<id>   ?mode=light|dark|system   ?text=200
-//   ?dir=rtl   ?lang=<code>
+//   ?dir=rtl   ?lang=<code>   ?home=1 (open Home when the page starts)
 
 import "../src/shell/enamel-tokens.css";
 import "../src/shell/enamel-blocks.css";
 import "../src/shell/bar.css";
+import "../src/shell/bar-home.css";
 import "./bar-preview.css";
 import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart, type Job, type LightUse, type ShelfItem, type Snapshot, type StandIn, type UsageMeter } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
@@ -31,6 +32,14 @@ window.clearInterval = (id?: number) => {
   if (id !== undefined) alive.delete(id);
   stopInterval(id);
 };
+
+// The animation frames this page has asked for, counted from here on: the bar and Home ask for none.
+let frames = 0;
+const askFrame = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+  frames += 1;
+  return askFrame(callback);
+}) as typeof window.requestAnimationFrame;
 
 const params = new URLSearchParams(location.search);
 const root = document.documentElement;
@@ -87,6 +96,10 @@ type ChoiceMode = "always" | "when-in-use" | "never";
 interface Scene {
   id: string;
   label: string;
+  /** Opens Home when the scene starts (the same two presses a person makes). */
+  home?: boolean;
+  /** With Home: folds the sections that are open. */
+  fold?: boolean;
   apply(stand: StandIn): void;
   /** What the theme is shown instead, for a state the stand-in cannot reach. */
   patch?(snap: Snapshot): Partial<Snapshot>;
@@ -119,6 +132,13 @@ const meter = (id: string, label: string, percent: number, hours: number): Usage
   usedPercent: percent,
   resetsAt: NOW + hours * 3_600_000,
 });
+
+/** The sample with no request held, no question and nothing running. */
+function quiet(stand: StandIn): void {
+  void stand.ask({ type: "stop-everything" });
+  for (const one of stand.snapshot().questions.questions) stand.controls.resolveQuestion(one.id, false);
+  stand.controls.setRequestRoom({ feed: { state: "live" }, shown: false, count: 0, notes: [], place: null });
+}
 
 const SCENES: readonly Scene[] = [
   { id: "sample", label: "Sample", apply() {} },
@@ -317,6 +337,78 @@ const SCENES: readonly Scene[] = [
     apply() {},
   },
   { id: "hiddenall", label: "Everything hidden", apply: (stand) => setChoices(stand, "never", [...FIRST, ...SECOND]) },
+  { id: "homequiet", label: "Home quiet", home: true, apply: (stand) => quiet(stand) },
+  {
+    id: "homequestion",
+    label: "Home question",
+    home: true,
+    apply(stand) {
+      quiet(stand);
+      stand.controls.addQuestion(
+        question("q-home", "Which pages should I rebuild first?", {
+          choices: [
+            { id: "c-home", label: outside("Home"), note: null },
+            { id: "c-fares", label: outside("Fares"), note: null },
+            { id: "c-contact", label: outside("Contact"), note: null },
+          ],
+        }),
+      );
+    },
+  },
+  { id: "homerequest", label: "Home request held", home: true, apply() {} },
+  {
+    id: "homeneeds",
+    label: "Home needs you",
+    home: true,
+    apply(stand) {
+      quiet(stand);
+      stand.controls.addJob(job("j-need", "Rebuild the fares page", "Waiting for you", { needsYou: true }));
+    },
+  },
+  {
+    id: "homebusy",
+    label: "Home busy",
+    home: true,
+    apply(stand) {
+      // Jobs keep running; only the request and the questions are put away, so the sentence is about a job.
+      for (const one of stand.snapshot().questions.questions) stand.controls.resolveQuestion(one.id, false);
+      stand.controls.setRequestRoom({ feed: { state: "live" }, shown: false, count: 0, notes: [], place: null });
+      setChoices(stand, "always", [...FIRST, ...SECOND]);
+      void stand.ask({ type: "start-timer", minutes: 12, name: "Pasta" });
+    },
+    patch: (snap) => ({
+      shelf: { ...snap.shelf, items: [1, 2, 3].map((n) => shelfItem(n)) },
+      usage: { feed: snap.usage.feed, meters: [meter("u1", "Claude, five hours", 94, 1.5), meter("u2", "Claude, this week", 63, 80)] },
+    }),
+  },
+  { id: "homefolded", label: "Home folded", home: true, fold: true, apply: (stand) => quiet(stand) },
+  {
+    id: "homeempty",
+    label: "Home empty wings",
+    home: true,
+    apply: (stand) => quiet(stand),
+    patch: (snap) => ({
+      people: { ...snap.people, people: [] },
+      usage: { ...snap.usage, meters: [] },
+      today: { ...snap.today, cards: [] },
+      happened: { ...snap.happened, items: [] },
+      shelf: { ...snap.shelf, items: [] },
+      timers: { ...snap.timers, items: [] },
+      music: { ...snap.music, playing: false },
+      conversations: { ...snap.conversations, items: [] },
+    }),
+  },
+  {
+    id: "homefeeds",
+    label: "Home feeds unavailable",
+    home: true,
+    apply(stand) {
+      setChoices(stand, "always", [...FIRST, ...SECOND]);
+      for (const area of ["requestRoom", "questions", "jobs", "people", "lights", "usage", "today", "happened", "shelf", "timers", "music", "conversations", "quick"] as const) {
+        stand.controls.setFeed(area, { state: "unavailable", words: ours("Peika cannot say this yet.") });
+      }
+    },
+  },
   { id: "always", label: "Bar: always", apply: (stand) => setChoices(stand, "always") },
   { id: "never", label: "Bar: never", apply: (stand) => setChoices(stand, "never") },
   {
@@ -337,6 +429,7 @@ const homeLine = div("bv-readout");
 let stand: StandIn = createStandIn();
 let handle: BarHandle | null = null;
 let homes = 0;
+let talks = 0;
 let sceneId = SCENES.some((one) => one.id === params.get("scene")) ? (params.get("scene") ?? "sample") : "sample";
 let width = ["1366", "800", "400"].includes(params.get("width") ?? "") ? Number(params.get("width")) : 1366;
 let direction: "ltr" | "rtl" = params.get("dir") === "rtl" ? "rtl" : "ltr";
@@ -357,7 +450,12 @@ function mount(): void {
   scene?.apply(stand);
   const patch = scene?.patch;
   const host = patch === undefined ? stand : { ...stand, snapshot: () => ({ ...stand.snapshot(), ...patch(stand.snapshot()) }) };
-  handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); } });
+  handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); }, onTalk: () => { talks += 1; report(); } });
+  if (scene?.home === true || params.get("home") === "1") {
+    frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
+    frame.querySelector<HTMLElement>(".pk-bar .pk-bar-dot")?.click();
+    if (scene?.fold === true) for (const head of frame.querySelectorAll<HTMLElement>('.pk-home-sec-head[aria-expanded="true"]')) head.click();
+  }
   report();
 }
 
@@ -366,11 +464,11 @@ function report(): void {
   const bar = frame.querySelector(".pk-bar");
   const size = frame.querySelector(".pk-bar-theme")?.getAttribute("data-size") ?? "rest";
   const rect = bar?.getBoundingClientRect();
-  const areas = stand.controls.pressAreas(size === "bar" ? "bar" : "rest");
+  const areas = stand.controls.pressAreas(size === "home" ? "home" : size === "bar" ? "bar" : "rest");
   const dots = stand.controls.dotPlaces();
-  readout.textContent = `size ${size}; frame ${Math.round(frame.getBoundingClientRect().width)} px; bar ${size === "bar" && rect ? Math.round(rect.width) : "-"} px wide; press areas ${JSON.stringify(areas)}; dots ${JSON.stringify(dots)}; intervals ${alive.size}`;
+  readout.textContent = `size ${size}; frame ${Math.round(frame.getBoundingClientRect().width)} px; bar ${size === "bar" && rect ? Math.round(rect.width) : "-"} px wide; press areas ${JSON.stringify(areas)}; dots ${JSON.stringify(dots)}; intervals ${alive.size}; frames drawn ${frames}`;
   drawRequest();
-  homeLine.textContent = `Home asked for: ${homes} time${homes === 1 ? "" : "s"}`;
+  homeLine.textContent = `Home opened: ${homes} time${homes === 1 ? "" : "s"}; Talk pressed: ${talks}`;
 }
 
 /** Stands for Peika's own request window, where the snapshot says it is, so a panel moving clear of it can be seen. */

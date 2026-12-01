@@ -12,6 +12,42 @@ import { rosette } from "./enamel-rosette";
 
 const qKey = (id: string): string => `q:${id}`;
 
+/**
+ * Proposes an answer to a question: one `answer-question` through `send`. The
+ * host holds it for the user's click in Peika's window, so the proposal is only
+ * remembered, never shown as answered.
+ */
+export function proposeAnswer(ctx: PanelContext, question: AgentQuestion, choiceIds: readonly string[], render: () => void, text?: string): void {
+  const key = qKey(question.id);
+  const memory = ctx.memory;
+  if (memory.proposed.has(key) || (choiceIds.length === 0 && (text === undefined || text === ""))) return;
+  send(ctx, key, { type: "answer-question", id: question.id, choiceIds, ...(text === undefined ? {} : { text }) }, render, () => {
+    memory.proposed.set(key, choiceIds);
+  });
+}
+
+/** The choices of a one-answer question, at most `max`, each a proposal; and the words "Confirm in Peika's window" once one is made. */
+export function questionChoices(ctx: PanelContext, question: AgentQuestion, reg: <T extends HTMLElement>(key: string, node: T) => T, render: () => void, max: number): HTMLElement {
+  const key = qKey(question.id);
+  const proposal = ctx.memory.proposed.get(key);
+  const locked = proposal !== undefined || ctx.memory.pending.has(key) || !question.answerHere.ok;
+  const box = h("div", "pk-bar-q-choices");
+  const choices = h("div", "pk-bar-choices");
+  for (const choice of question.choices.slice(0, max)) {
+    const button = reg(`${key}:${choice.id}`, actionWith([labelNode(choice.label)], { disabled: locked, onClick: () => proposeAnswer(ctx, question, [choice.id], render) }));
+    button.setAttribute("aria-pressed", String(proposal?.includes(choice.id) === true));
+    choices.append(button);
+  }
+  box.append(choices);
+  if (!question.answerHere.ok) box.append(labelNode(question.answerHere.reason, "pk-bar-muted"));
+  const reply = proposal !== undefined ? h("p", "pk-bar-status", ctx.words.running.confirm) : ctx.memory.failed.has(key) ? h("p", "pk-bar-status", ctx.words.failed) : null;
+  if (reply) {
+    reply.setAttribute("role", "status");
+    box.append(reply);
+  }
+  return box;
+}
+
 export function buildRunning(ctx: PanelContext): PanelView {
   const words = ctx.words.running;
   const memory = ctx.memory;
@@ -195,17 +231,7 @@ export function buildRunning(ctx: PanelContext): PanelView {
   }
 
   function propose(question: AgentQuestion, choiceIds: readonly string[], text?: string): void {
-    const key = qKey(question.id);
-    if (memory.proposed.has(key) || (choiceIds.length === 0 && (text === undefined || text === ""))) return;
-    send(
-      ctx,
-      key,
-      { type: "answer-question", id: question.id, choiceIds, ...(text === undefined ? {} : { text }) },
-      render,
-      () => {
-        memory.proposed.set(key, choiceIds);
-      },
-    );
+    proposeAnswer(ctx, question, choiceIds, render, text);
   }
 
   render();

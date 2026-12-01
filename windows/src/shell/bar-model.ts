@@ -287,15 +287,18 @@ const inside = (point: Point, rect: Rect): boolean =>
 export const isElsewhere = (point: Point, rects: readonly Rect[]): boolean => !rects.some((rect) => inside(point, rect));
 
 export interface EscState {
-  /** A form inside the open panel is open. */
+  /** A form inside the open panel (or inside Home) is open. */
   readonly form: boolean;
   readonly panel: boolean;
   readonly bar: boolean;
+  /** Home is open: after a form, Esc goes back to the bar. */
+  readonly home?: boolean;
 }
 
-/** What Esc closes, one step at a time. */
-export function escStep(state: EscState): "form" | "panel" | "bar" | "none" {
+/** What Esc closes, one step at a time: a form, then Home, then a panel, then the bar. */
+export function escStep(state: EscState): "form" | "panel" | "home" | "bar" | "none" {
   if (state.form) return "form";
+  if (state.home === true) return "home";
   if (state.panel) return "panel";
   return state.bar ? "bar" : "none";
 }
@@ -357,10 +360,10 @@ export function pressAreas(rects: readonly Rect[], room: RequestRoom | null, scr
 export const sameAreas = (a: readonly Rect[], b: readonly Rect[]): boolean =>
   a.length === b.length && a.every((one, i) => one.x === b[i]?.x && one.y === b[i]?.y && one.width === b[i]?.width && one.height === b[i]?.height);
 
-/** The dot's centre in each size. `home` is the bar's for now. */
-export function dotPlaces(rest: Point, bar: Point): { rest: Point; bar: Point; home: Point } {
+/** The dot's centre in each size. `home` is the bar's unless Home gives its big dot. */
+export function dotPlaces(rest: Point, bar: Point, home: Point = bar): { rest: Point; bar: Point; home: Point } {
   const rounded = (point: Point): Point => ({ x: whole(point.x), y: whole(point.y) });
-  return { rest: rounded(rest), bar: rounded(bar), home: rounded(bar) };
+  return { rest: rounded(rest), bar: rounded(bar), home: rounded(home) };
 }
 
 export const sameDots = (a: { rest: Point; bar: Point; home: Point } | null, b: { rest: Point; bar: Point; home: Point }): boolean =>
