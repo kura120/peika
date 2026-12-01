@@ -695,12 +695,15 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (voiceHere) place();
   }
 
-  /** Hangs the voice from where the bar's dot is, clear of Peika's request window. */
+  /** Where the threads hang from: the middle, at the height of the bar's dot. */
+  const voiceDot = (origin: DOMRect): { x: number; y: number } => ({ x: origin.width / 2, y: centre(areaOf(barDot, origin)).y });
+
+  /** Hangs the voice in the middle of the top edge, where the dot rests, clear of Peika's request window. */
   function positionVoice(): void {
     if (!voiceHere) return;
     const origin = theme.getBoundingClientRect();
     const screen = { width: origin.width, height: origin.height };
-    const dot = centre(areaOf(barDot, origin));
+    const dot = voiceDot(origin);
     const px = (value: number): string => `${Math.round(value)}px`;
     voice.tab.style.left = px(dot.x - areaOf(voice.tab, origin).width / 2);
     voice.panel.style.setProperty("--look-room", `${screen.height}px`);
@@ -798,7 +801,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const places =
       size === "home" && home
         ? dotPlaces(sent.dots?.rest ?? { x: 0, y: 0 }, sent.dots?.bar ?? { x: 0, y: 0 }, (homeDotSeen = home.dotPoint()))
-        : dotPlaces(centre(areaOf(restDot, origin)), centre(areaOf(barDot, origin)), homeDotSeen ?? undefined);
+        : dotPlaces(centre(areaOf(restDot, origin)), voiceHere ? voiceDot(origin) : centre(areaOf(barDot, origin)), homeDotSeen ?? undefined);
     if (!sameDots(sent.dots, places)) {
       sent.dots = places;
       tellHost({ type: "set-dot-places", places });

@@ -231,7 +231,7 @@ const voiceScenes = (where: string, label: string, opts: Pick<Scene, "home" | "b
 
 /** Peika's own window, at the top centre. */
 const requestAt = (stand: StandIn, width: number): void =>
-  stand.controls.setRequestRoom({ feed: { state: "live" }, shown: true, count: 1, notes: [], place: { edge: "top", align: "center", top: 8, width, height: 220 } });
+  stand.controls.setRequestRoom({ feed: { state: "live" }, shown: true, count: 1, notes: [], place: { edge: "top", align: "center", top: 52, width, height: 220 } });
 
 const VOICE_SCENES: readonly Scene[] = [
   ...voiceScenes("voice", "Voice", { bar: true }),

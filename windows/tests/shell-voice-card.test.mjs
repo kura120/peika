@@ -314,7 +314,7 @@ test("voiceLayout: the veil and the card never meet Peika's request window; a ve
   assert.equal(V.voiceLayout({ x: 683, y: 23 }, { width: 1366, height: 300 }, null, false).veil, null, "no room below");
 });
 
-test("the bar gives its place to the dot tab, at the bar's dot; the press areas are the tab and the card; it comes back after the closing", () => {
+test("the bar gives its place to the dot tab, in the middle where the dot rests; the press areas are the tab and the card; it comes back after the closing", () => {
   for (const from of ["rest", "bar"]) {
     const s = setup();
     if (from === "bar") s.openBar();
@@ -322,13 +322,13 @@ test("the bar gives its place to the dot tab, at the bar's dot; the press areas 
     s.voice("speaking", "Take the 13:25.");
     assert.equal(s.theme.dataset.voice, "on");
     assert.equal(s.theme.dataset.size, "bar");
-    assert.equal(JSON.stringify(s.sent("set-dot-places")), dots, "the dots' places do not change");
+    assert.equal(s.sent("set-dot-places").places.bar.x, 683, "the dot is where the threads hang from");
     const tab = s.one("pk-voice-tab").getBoundingClientRect();
-    assert.equal(tab.left + tab.width / 2, 366, "the bar's dot");
+    assert.equal(tab.left + tab.width / 2, 683, "the middle");
     const areas = s.sent("set-press-areas");
     assert.equal(areas.size, "bar");
     assert.equal(areas.areas.length, 2, "the tab and the card, never the veil");
-    assert.deepEqual([areas.areas[0].x, areas.areas[1].width], [341, 384]);
+    assert.deepEqual([areas.areas[0].x, areas.areas[1].width], [658, 384]);
     const sent = s.calls.filter((c) => c.type === "set-press-areas").length;
     s.voice("speaking", "Take the 13:25. The");
     frames(1000);
@@ -345,6 +345,7 @@ test("the bar gives its place to the dot tab, at the bar's dot; the press areas 
     assert.equal(s.canvas(), undefined);
     assert.equal(queue.size, 0);
     assert.equal(s.theme.dataset.size, from);
+    assert.equal(JSON.stringify(s.sent("set-dot-places")), dots, "and the dots are back where they were");
     assert.equal(s.theme.dataset.voice, undefined);
     s.bar.dispose();
   }
