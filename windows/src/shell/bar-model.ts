@@ -287,6 +287,8 @@ const inside = (point: Point, rect: Rect): boolean =>
 export const isElsewhere = (point: Point, rects: readonly Rect[]): boolean => !rects.some((rect) => inside(point, rect));
 
 export interface EscState {
+  /** The voice is open and can be stopped, and Esc has not stopped it yet. */
+  readonly voice?: boolean;
   /** A form inside the open panel (or inside Home) is open. */
   readonly form: boolean;
   readonly panel: boolean;
@@ -295,8 +297,9 @@ export interface EscState {
   readonly home?: boolean;
 }
 
-/** What Esc closes, one step at a time: a form, then Home, then a panel, then the bar. */
-export function escStep(state: EscState): "form" | "panel" | "home" | "bar" | "none" {
+/** What Esc does, one step at a time: it stops the voice, then closes a form, then Home, then a panel, then the bar. */
+export function escStep(state: EscState): "voice" | "form" | "panel" | "home" | "bar" | "none" {
+  if (state.voice === true) return "voice";
   if (state.form) return "form";
   if (state.home === true) return "home";
   if (state.panel) return "panel";

@@ -2365,6 +2365,171 @@
    "pt-BR": "mais {count}",
    "ru": "ещё {count}",
    "id": "{count} lagi"
+  },
+  "Listening": {
+   "zh-Hans": "正在听",
+   "hi": "सुन रहा है",
+   "es": "Escuchando",
+   "ar": "يستمع",
+   "fr": "À l'écoute",
+   "bn": "শুনছে",
+   "pt-BR": "Ouvindo",
+   "ru": "Слушаю",
+   "id": "Mendengarkan"
+  },
+  "Thinking": {
+   "zh-Hans": "正在思考",
+   "hi": "सोच रहा है",
+   "es": "Pensando",
+   "ar": "يفكر",
+   "fr": "Réflexion en cours",
+   "bn": "ভাবছে",
+   "pt-BR": "Pensando",
+   "ru": "Думаю",
+   "id": "Berpikir"
+  },
+  "{name} is thinking": {
+   "zh-Hans": "{name} 正在思考",
+   "hi": "{name} सोच रहा है",
+   "es": "{name} está pensando",
+   "ar": "{name} يفكر",
+   "fr": "{name} réfléchit",
+   "bn": "{name} ভাবছে",
+   "pt-BR": "{name} está pensando",
+   "ru": "{name} думает",
+   "id": "{name} sedang berpikir"
+  },
+  "Speaking": {
+   "zh-Hans": "正在说话",
+   "hi": "बोल रहा है",
+   "es": "Hablando",
+   "ar": "يتحدث",
+   "fr": "Réponse à voix haute",
+   "bn": "বলছে",
+   "pt-BR": "Falando",
+   "ru": "Говорю",
+   "id": "Berbicara"
+  },
+  "{name} is speaking": {
+   "zh-Hans": "{name} 正在说话",
+   "hi": "{name} बोल रहा है",
+   "es": "{name} está hablando",
+   "ar": "{name} يتحدث",
+   "fr": "{name} parle",
+   "bn": "{name} বলছে",
+   "pt-BR": "{name} está falando",
+   "ru": "{name} говорит",
+   "id": "{name} sedang berbicara"
+  },
+  "Muted": {
+   "zh-Hans": "已静音",
+   "hi": "म्यूट है",
+   "es": "Silenciado",
+   "ar": "الصوت مكتوم",
+   "fr": "Son coupé",
+   "bn": "মিউট করা আছে",
+   "pt-BR": "Silenciado",
+   "ru": "Звук выключен",
+   "id": "Dibisukan"
+  },
+  "Could not answer": {
+   "zh-Hans": "无法回答",
+   "hi": "जवाब नहीं दे सका",
+   "es": "No se pudo responder",
+   "ar": "تعذّر الرد",
+   "fr": "Pas de réponse possible",
+   "bn": "উত্তর দেওয়া যায়নি",
+   "pt-BR": "Não foi possível responder",
+   "ru": "Не удалось ответить",
+   "id": "Tidak dapat menjawab"
+  },
+  "Say something. Peika listens only while these threads hang open.": {
+   "zh-Hans": "说点什么吧。只有这些丝线垂开时，Peika 才会听。",
+   "hi": "कुछ कहें। Peika तभी सुनता है जब ये धागे खुले लटके हों।",
+   "es": "Di algo. Peika solo escucha mientras estos hilos cuelgan abiertos.",
+   "ar": "قل شيئًا. لا يستمع Peika إلا ما دامت هذه الخيوط متدلية ومفتوحة.",
+   "fr": "Dis quelque chose. Peika n'écoute que tant que ces fils restent ouverts.",
+   "bn": "কিছু বলুন। এই সুতোগুলো খোলা ঝুলে থাকলেই Peika শোনে।",
+   "pt-BR": "Diga algo. O Peika só ouve enquanto estes fios estão abertos.",
+   "ru": "Скажите что-нибудь. Peika слушает, только пока эти нити раскрыты.",
+   "id": "Katakan sesuatu. Peika hanya mendengarkan selama benang-benang ini terbuka."
+  },
+  "Nothing more will be said.": {
+   "zh-Hans": "不会再说什么了。",
+   "hi": "अब और कुछ नहीं बोला जाएगा।",
+   "es": "No se dirá nada más.",
+   "ar": "لن يُقال المزيد.",
+   "fr": "Plus rien ne sera dit.",
+   "bn": "আর কিছু বলা হবে না।",
+   "pt-BR": "Nada mais será dito.",
+   "ru": "Больше ничего не будет сказано.",
+   "id": "Tidak ada lagi yang akan diucapkan."
+  },
+  "Peika hears nothing until you unmute.": {
+   "zh-Hans": "取消静音之前，Peika 什么也听不到。",
+   "hi": "जब तक आप अनम्यूट नहीं करते, Peika कुछ नहीं सुनता।",
+   "es": "Peika no oye nada hasta que actives el sonido.",
+   "ar": "لا يسمع Peika شيئًا حتى تلغي الكتم.",
+   "fr": "Peika n'entend rien tant que tu ne remets pas le son.",
+   "bn": "আপনি আনমিউট না করা পর্যন্ত Peika কিছুই শোনে না।",
+   "pt-BR": "O Peika não ouve nada até você ativar o som.",
+   "ru": "Peika ничего не слышит, пока вы не включите звук.",
+   "id": "Peika tidak mendengar apa pun sampai Anda membunyikannya."
+  },
+  "Nothing was lost.": {
+   "zh-Hans": "没有丢失任何内容。",
+   "hi": "कुछ भी नहीं खोया।",
+   "es": "No se perdió nada.",
+   "ar": "لم يُفقد شيء.",
+   "fr": "Rien n'a été perdu.",
+   "bn": "কিছুই হারায়নি।",
+   "pt-BR": "Nada se perdeu.",
+   "ru": "Ничего не потеряно.",
+   "id": "Tidak ada yang hilang."
+  },
+  "Mute": {
+   "zh-Hans": "静音",
+   "hi": "म्यूट",
+   "es": "Silenciar",
+   "ar": "كتم الصوت",
+   "fr": "Couper le son",
+   "bn": "মিউট",
+   "pt-BR": "Silenciar",
+   "ru": "Без звука",
+   "id": "Bisukan"
+  },
+  "Unmute": {
+   "zh-Hans": "取消静音",
+   "hi": "अनम्यूट",
+   "es": "Activar sonido",
+   "ar": "إلغاء الكتم",
+   "fr": "Remettre le son",
+   "bn": "আনমিউট",
+   "pt-BR": "Ativar som",
+   "ru": "Включить звук",
+   "id": "Bunyikan"
+  },
+  "Interrupt": {
+   "zh-Hans": "打断",
+   "hi": "बीच में रोकें",
+   "es": "Interrumpir",
+   "ar": "مقاطعة",
+   "fr": "Interrompre",
+   "bn": "থামিয়ে বলুন",
+   "pt-BR": "Interromper",
+   "ru": "Прервать",
+   "id": "Sela"
+  },
+  "Talk again": {
+   "zh-Hans": "再说一次",
+   "hi": "फिर बात करें",
+   "es": "Hablar de nuevo",
+   "ar": "التحدث مجددًا",
+   "fr": "Reparler",
+   "bn": "আবার কথা বলুন",
+   "pt-BR": "Falar de novo",
+   "ru": "Говорить снова",
+   "id": "Bicara lagi"
   }
  }
 }

@@ -8,13 +8,16 @@
 // theme is shown, the way a host with that state would.
 //   ?width=1366|800|400   ?scene=<id>   ?mode=light|dark|system   ?text=200
 //   ?dir=rtl   ?lang=<code>   ?home=1 (open Home when the page starts)
+//   ?threads=92|60|36 (the veil's threads to begin with)
+// The voice scenes drive the stand-in and a made-up loudness; there is no microphone.
 
 import "../src/shell/enamel-tokens.css";
 import "../src/shell/enamel-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/bar-voice.css";
 import "./bar-preview.css";
-import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart, type Job, type LightUse, type ShelfItem, type Snapshot, type StandIn, type UsageMeter } from "../src/contract/index";
+import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart, type Job, type LevelSample, type LightUse, type ShelfItem, type Snapshot, type StandIn, type ThemeStreams, type UsageMeter, type VoiceName } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
 import { engravingScale, renderEngraving } from "../src/shell/enamel-engraving";
 import { languagePicker, pickedLocale } from "./lang";
@@ -35,11 +38,22 @@ window.clearInterval = (id?: number) => {
 
 // The animation frames this page has asked for, counted from here on: the bar and Home ask for none.
 let frames = 0;
+const pendingFrames = new Set<number>();
 const askFrame = window.requestAnimationFrame.bind(window);
+const dropFrame = window.cancelAnimationFrame.bind(window);
 window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
   frames += 1;
-  return askFrame(callback);
+  const id = askFrame((at) => {
+    pendingFrames.delete(id);
+    callback(at);
+  });
+  pendingFrames.add(id);
+  return id;
 }) as typeof window.requestAnimationFrame;
+window.cancelAnimationFrame = (id: number) => {
+  pendingFrames.delete(id);
+  dropFrame(id);
+};
 
 const params = new URLSearchParams(location.search);
 const root = document.documentElement;
@@ -100,6 +114,10 @@ interface Scene {
   home?: boolean;
   /** With Home: folds the sections that are open. */
   fold?: boolean;
+  /** Opens the bar (not Home) first: what the scene does comes while it is open. */
+  bar?: boolean;
+  /** A made-up loudness instead of the stand-in's. */
+  levels?: boolean;
   apply(stand: StandIn): void;
   /** What the theme is shown instead, for a state the stand-in cannot reach. */
   patch?(snap: Snapshot): Partial<Snapshot>;
@@ -140,7 +158,139 @@ function quiet(stand: StandIn): void {
   stand.controls.setRequestRoom({ feed: { state: "live" }, shown: false, count: 0, notes: [], place: null });
 }
 
+// ------------------------------------------------------------ the voice
+
+/** The loudness of a made-up sentence: syllables that rise and fall, in words with gaps. */
+function madeUpLevel(seconds: number): number {
+  const word = seconds % 1.9;
+  if (word > 1.5) return 0;
+  // Syllables run into each other: between two the voice does not fall silent.
+  const at = seconds / 0.21;
+  const n = Math.floor(at);
+  const k = (at - n) ** 2 * (3 - 2 * (at - n));
+  const strength = (i: number): number => 0.4 + 0.55 * Math.abs(Math.sin(i * 12.9898));
+  const ends = Math.min(1, word / 0.12, (1.5 - word) / 0.2);
+  return Math.round((strength(n) * (1 - k) + strength(n + 1) * k) * ends * 100) / 100;
+}
+
+/** A stream of the made-up loudness while someone listens and the voice hears or speaks. */
+const madeUpStream = (of: StandIn): ThemeStreams => ({
+  voiceLevel(listener: (sample: LevelSample) => void) {
+    const began = performance.now();
+    const timer = window.setInterval(() => {
+      const state = of.snapshot().voice.state;
+      if (state === "listening" || state === "speaking") listener({ level: madeUpLevel((performance.now() - began) / 1000), who: state === "speaking" ? "peika" : "you" });
+    }, 1000 / 60);
+    return () => window.clearInterval(timer);
+  },
+});
+
+const ASKED = "Which boat gets us home before six on Saturday";
+const ANSWER = "Take the 13:25. The 17:50 lands too late,";
+const VOICE_WORDS: Partial<Record<VoiceName, string>> = { listening: ASKED, thinking: ASKED, speaking: ANSWER };
+const speak = (stand: StandIn, state: VoiceName): void => {
+  quiet(stand);
+  stand.controls.setVoice(state, VOICE_WORDS[state]);
+};
+/** Who answers, as the line would say it. */
+const answeredBy = (id: string, name: string) => (snap: Snapshot): Partial<Snapshot> => ({ line: { ...snap.line, answerer: { id, name: outside(name), place: "online" } } });
+
+/** A whole conversation on the page's own timer: hears, thinks, speaks, and is ready again. */
+let conversation: number | undefined;
+function converse(stand: StandIn): void {
+  quiet(stand);
+  const began = performance.now();
+  let last = "";
+  const step = (): void => {
+    const s = (performance.now() - began) / 1000;
+    const said = (text: string, from: number): string => text.split(" ").slice(0, Math.max(0, Math.floor((s - from) / 0.28))).join(" ");
+    const [state, words]: [VoiceName, string | undefined] = s < 4 ? ["listening", said(ASKED, 0.6) || undefined] : s < 6 ? ["thinking", ASKED] : s < 10 ? ["speaking", said(ANSWER, 6) || undefined] : ["ready", undefined];
+    const now = `${state}|${words ?? ""}`;
+    // Stopped, interrupted or muted by a press: the made-up conversation is over.
+    if (last !== "" && stand.snapshot().voice.state !== last.split("|")[0]) {
+      window.clearInterval(conversation);
+      conversation = undefined;
+      return;
+    }
+    if (now !== last) stand.controls.setVoice(state, words);
+    last = now;
+    if (state === "ready") {
+      window.clearInterval(conversation);
+      conversation = undefined;
+    }
+  };
+  conversation = window.setInterval(step, 100);
+  step();
+}
+
+const voiceScenes = (where: string, label: string, opts: Pick<Scene, "home" | "bar">): Scene[] => [
+  ...(["listening", "thinking", "speaking", "stopped", "muted", "error"] as const).map((state): Scene => ({ id: `${where}${state}`, label: `${label}: ${state}`, ...opts, levels: true, apply: (stand) => speak(stand, state) })),
+  ...([["gemini", "Gemini"], ["local", "Local model"], ["codex", "Codex"], ["other", "Someone else"]] as const).map(([id, name]): Scene => ({ id: `${where}${id}`, label: `${label}: ${name} speaks`, ...opts, levels: true, apply: (stand) => speak(stand, "speaking"), patch: answeredBy(id, name) })),
+  { id: `${where}talk`, label: `${label}: conversation`, ...opts, levels: true, apply: (stand) => converse(stand) },
+];
+
+/** Peika's own window, at the top centre. */
+const requestAt = (stand: StandIn, width: number): void =>
+  stand.controls.setRequestRoom({ feed: { state: "live" }, shown: true, count: 1, notes: [], place: { edge: "top", align: "center", top: 8, width, height: 220 } });
+
+const VOICE_SCENES: readonly Scene[] = [
+  ...voiceScenes("voice", "Voice", { bar: true }),
+  ...voiceScenes("homevoice", "Voice in Home", { home: true }),
+  { id: "voicerest", label: "Voice from rest", levels: true, apply: (stand) => speak(stand, "listening") },
+  {
+    id: "voicerequest",
+    label: "Voice, request: veil dropped",
+    bar: true,
+    levels: true,
+    apply(stand) {
+      speak(stand, "speaking");
+      requestAt(stand, 420);
+    },
+  },
+  {
+    id: "voicemoved",
+    label: "Voice, request: card moved",
+    bar: true,
+    levels: true,
+    apply(stand) {
+      speak(stand, "speaking");
+      setChoices(stand, "always", [...FIRST, ...SECOND]);
+      requestAt(stand, 420);
+    },
+  },
+  {
+    id: "homevoicerequest",
+    label: "Voice in Home, request",
+    home: true,
+    levels: true,
+    apply(stand) {
+      speak(stand, "speaking");
+      requestAt(stand, 420);
+    },
+  },
+  {
+    id: "voicelong",
+    label: "Voice, long words",
+    bar: true,
+    levels: true,
+    apply(stand) {
+      quiet(stand);
+      stand.controls.setVoice("speaking", Array.from({ length: 9 }, () => LONG_RU).join(" "));
+    },
+    patch: answeredBy("claude", "Claude <img src=x onerror=alert(1)> of the harbour office"),
+  },
+  {
+    id: "voicenostop",
+    label: "Voice, cannot be stopped",
+    bar: true,
+    levels: true,
+    apply: (stand) => speak(stand, "speaking"),
+    patch: (snap) => ({ voice: { ...snap.voice, stop: no("Only the app it runs in can stop it."), interrupt: no("It cannot be interrupted.") } }),
+  },
+];
+
 const SCENES: readonly Scene[] = [
+  ...VOICE_SCENES,
   { id: "sample", label: "Sample", apply() {} },
   {
     id: "asks",
@@ -439,22 +589,63 @@ function watch(): void {
   void Promise.resolve().then(report);
 }
 
+/** What the last ten seconds or so of pictures cost, and when they were drawn. */
+let drawn = 0;
+let threads = 0;
+let costs: number[] = [];
+let times: number[] = [];
+const wantedThreads = [92, 60, 36].find((count) => String(count) === params.get("threads"));
+const voiceLine = div("bv-readout");
+function onVoiceFrame(ms: number, count: number): void {
+  drawn += 1;
+  threads = count;
+  costs.push(ms);
+  times.push(performance.now());
+  if (costs.length > 900) {
+    costs = costs.slice(-600);
+    times = times.slice(-600);
+  }
+}
+const part = (list: readonly number[], k: number): number => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * k))] ?? 0;
+function voiceReport(): string {
+  const gaps = times.slice(1).map((at, i) => at - (times[i] ?? at));
+  return `voice: pictures ${drawn}; script ms median ${part(costs, 0.5).toFixed(2)} p95 ${part(costs, 0.95).toFixed(2)}; frame ms median ${part(gaps, 0.5).toFixed(1)} p95 ${part(gaps, 0.95).toFixed(1)}; threads ${threads}; frame pending ${pendingFrames.size > 0}; frames asked ${frames}; intervals ${alive.size}; forced colours: no canvas, the card only`;
+}
+// Read by a press, not by a timer: the page must be still when the voice is.
+const voiceButton = document.createElement("button");
+voiceButton.type = "button";
+voiceButton.textContent = "Read the voice's cost";
+voiceButton.addEventListener("click", () => {
+  voiceLine.textContent = voiceReport();
+});
+
 function mount(): void {
   handle?.dispose();
+  window.clearInterval(conversation);
+  conversation = undefined;
+  drawn = 0;
+  costs = [];
+  times = [];
   frame.replaceChildren(
     div("bv-desk", div("bv-window", "A window on the desktop, behind the bar."), div("bv-window", "Another window."), div("bv-window", "A third one.")),
   );
   stand = createStandIn();
   stand.subscribe(watch);
   const scene = SCENES.find((one) => one.id === sceneId);
-  scene?.apply(stand);
+  if (scene?.bar !== true) scene?.apply(stand);
   const patch = scene?.patch;
-  const host = patch === undefined ? stand : { ...stand, snapshot: () => ({ ...stand.snapshot(), ...patch(stand.snapshot()) }) };
-  handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); }, onTalk: () => { talks += 1; report(); } });
+  const here = stand;
+  const streams = scene?.levels === true ? madeUpStream(here) : here.streams;
+  const host = { ...here, streams, snapshot: () => (patch === undefined ? here.snapshot() : { ...here.snapshot(), ...patch(here.snapshot()) }) };
+  handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); }, onTalk: () => { talks += 1; report(); }, voice: { onFrame: onVoiceFrame, ...(wantedThreads === undefined ? {} : { threads: wantedThreads }) } });
   if (scene?.home === true || params.get("home") === "1") {
     frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
     frame.querySelector<HTMLElement>(".pk-bar .pk-bar-dot")?.click();
     if (scene?.fold === true) for (const head of frame.querySelectorAll<HTMLElement>('.pk-home-sec-head[aria-expanded="true"]')) head.click();
+  }
+  if (scene?.bar === true) {
+    frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
+    scene.apply(stand);
   }
   report();
 }
@@ -563,7 +754,7 @@ function measure(): HTMLElement {
 }
 
 frame.style.width = `${width}px`;
-app.append(toolbar, div("bv-stage", frame, readout, homeLine, measure()));
+app.append(toolbar, div("bv-stage", frame, readout, homeLine, voiceLine, voiceButton, measure()));
 frame.addEventListener("click", watch);
 document.addEventListener("keyup", watch);
 mount();

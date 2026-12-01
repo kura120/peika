@@ -2,7 +2,8 @@
 // stroke in the text colour. "More" is three filled dots, "close" a cross, and
 // the note and the clock stand for music and timers.
 
-import { svgNode } from "./enamel-icons";
+import { ENAMEL_PATHS, svgNode } from "./enamel-icons";
+import type { VeilState } from "./bar-voice-model";
 
 export const CLOSE_PATH = "M5 5l10 10M15 5L5 15";
 export const MORE_DOTS: readonly number[] = [4, 10, 16];
@@ -47,5 +48,21 @@ export function noteIcon(className: string): SVGSVGElement {
 export function clockIcon(className: string): SVGSVGElement {
   const svg = icon(className);
   svg.append(svgNode("path", { d: CLOCK_PATH }));
+  return svg;
+}
+
+/** The voice's states, each a different shape: an ear, three dots, a wave, a pause, a crossed ear, a cross. */
+export const VOICE_PATHS: Readonly<Record<Exclude<VeilState, "thinking">, string>> = {
+  listening: ENAMEL_PATHS.hear,
+  speaking: "M3 8v4M6.5 5.5v9M10 3v14M13.5 5.5v9M17 8v4",
+  stopped: "M7 4.5v11M13 4.5v11",
+  muted: `${ENAMEL_PATHS.hear} M3 17.5L17 2.5`,
+  error: CLOSE_PATH,
+};
+
+export function voiceIcon(state: VeilState, className: string): SVGSVGElement {
+  if (state === "thinking") return moreIcon(className);
+  const svg = icon(className);
+  svg.append(svgNode("path", { d: VOICE_PATHS[state] }));
   return svg;
 }
