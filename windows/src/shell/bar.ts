@@ -47,6 +47,8 @@ import { buildFrame, type Frame } from "./bar-panels";
 import { canTake } from "./bar-panel-shelf";
 import { percentOf } from "./bar-panel-usage";
 import { watchMotion } from "./bar-motion";
+import { moments } from "./bar-moments";
+import { addLayers, createMoments, type MomentNodes } from "./bar-moments-play";
 import { createTicker } from "./bar-ticker";
 import { createVoice, type VoiceDev } from "./bar-voice";
 import { CARD_WIDTH, VEIL, voiceLayout } from "./bar-voice-model";
@@ -134,6 +136,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const restDot = dotButton();
   const tab = plate(restDot);
   tab.classList.add("pk-bar-tab");
+  const tabLayers = addLayers(tab, false);
   const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", tab);
 
   const barDot = dotButton();
@@ -156,6 +159,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   moreButton.append(moreIcon("pk-bar-more-icon"), moreIndicators, needNote);
   const bar = plate(barDot, group, h("span", "pk-bar-sep"), askField, extras, h("span", "pk-bar-sep"), moreButton);
   bar.classList.add("pk-bar");
+  const barLayers = addLayers(bar, true);
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label", words.name);
   bar.setAttribute("aria-orientation", "horizontal");
@@ -189,6 +193,44 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** The voice hangs under a dot tab in the bar's place; what is there again when it goes. */
   let voiceHere = false;
   let voiceBack: "rest" | "bar" = "bar";
+
+  // ----------------------------------------------------------- the moments
+  /** True while Esc is being handled: no moment starts under it. */
+  let closingNow = false;
+  /** The jobs the user stopped from here: when one leaves it was stopped, it did not finish. */
+  const stopped = new Set<string>();
+  const connected = (list: readonly (HTMLElement | undefined)[]): HTMLElement[] => list.filter((node): node is HTMLElement => node !== undefined && theme.contains(node));
+  const cellEls = (id: Cell["id"]): HTMLElement[] => connected(cells.filter((cell) => cell.id === id).map((cell) => cell.el));
+  const momentNodes: MomentNodes = {
+    dots: () => (size === "rest" ? [restDot] : size === "bar" ? [barDot] : home ? [home.dot] : []),
+    glows: () => (size === "rest" ? [tabLayers.glow] : size === "bar" ? [barLayers.glow] : home ? [home.glow] : []),
+    passes: (kind) => {
+      if (kind === "home") return size === "home" && home ? home.passes() : [];
+      return size === "bar" && barLayers.shine && barLayers.band ? [{ shine: barLayers.shine, band: barLayers.band, delay: 60, duration: 900 }] : [];
+    },
+    rows: (target) => (target === undefined ? [] : Array.from(theme.querySelectorAll<HTMLElement>(".pk-bar-row")).filter((row) => row.dataset["momentId"] === target)),
+    settle: () => (size === "bar" ? [group] : []),
+    timers: () => (size === "bar" ? cellEls("timers") : []),
+    lights: () => (size === "bar" ? cellEls("lights") : []),
+  };
+  const played = createMoments({ own, root: theme, now, visible: () => !(typeof document !== "undefined" && document.hidden), closing: () => closingNow, rtl, nodes: momentNodes });
+  let before: Snapshot | null = null;
+  let started = false;
+  /** Compares the last snapshot with this one and plays what happened. Draws only; it asks nothing. */
+  const notice = (): void => {
+    const after = snap();
+    const list = moments(before, after, { first: !started, stopped });
+    started = true;
+    before = after;
+    for (const id of [...stopped]) if (!after.jobs.jobs.some((job) => job.id === id)) stopped.delete(id);
+    played.play(list);
+  };
+  /** The one way the panels reach the host: a stop pressed here is remembered, so its job leaving is not a finish. */
+  const askHost: ThemeHost["ask"] = (request) => {
+    if (request.type === "stop-job") stopped.add(request.id);
+    else if (request.type === "stop-everything") for (const job of snap().jobs.jobs) stopped.add(job.id);
+    return host.ask(request);
+  };
 
   const snap = (): Snapshot => host.snapshot();
   const areaOf = (el: Element, origin: DOMRect | { left: number; top: number }): Rect => {
@@ -502,7 +544,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function makeContext(child: Disposer, arg: LightId | null, inHome: boolean): PanelContext {
     return {
       snapshot: snap,
-      ask: (request) => host.ask(request),
+      ask: askHost,
       find: (query) => host.find(query),
       now,
       retain: (update) => ticker.retain(update),
@@ -557,9 +599,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (size === "bar") return;
     size = "bar";
     theme.dataset["size"] = "bar";
+    played.stop();
     syncTicks();
     barDot.focus();
     place();
+    played.play([{ kind: "open" }]);
   }
 
   /** Opens Home from the bar (from rest it opens the bar first). Focus goes to the ask field, or stays on the big dot. */
@@ -571,6 +615,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (size === "rest") openBar();
     closePanel(false);
     leaveVoice();
+    played.stop();
     size = "home";
     theme.dataset["size"] = "home";
     syncTicks();
@@ -601,6 +646,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     home.layout();
     refreshEngraving();
     publish();
+    played.play([{ kind: "home" }]);
     if (focus === "field") home.focusField();
     else home.dot.focus();
     options.onHome?.();
@@ -609,6 +655,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function closeHome(focus: boolean): void {
     if (!home || !homeOwn) return;
     voice.attach(null);
+    played.stop();
     homeOwn.dispose();
     homeOwn = null;
     home.node.remove();
@@ -721,6 +768,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   function closeBar(focus: boolean): void {
+    played.stop();
     closePanel(false);
     size = "rest";
     theme.dataset["size"] = "rest";
@@ -877,6 +925,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const step = escStep({ voice: voice.escStops(), form: size === "home" ? (home?.formOpen() ?? false) : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
     if (step === "none") return;
     e.preventDefault();
+    // A moment that is running stops, and none starts while the step closes something.
+    played.stop();
+    closingNow = true;
     if (step === "voice") voice.esc();
     else if (step === "form") {
       if (size === "home") home?.closeForm();
@@ -888,6 +939,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       if (voice.open()) voiceBack = "rest";
       else voice.dismiss();
     } else closeBar(true);
+    closingNow = false;
   });
 
   // A press elsewhere only closes, one step: it never asks anything and never touches a question or a request.
@@ -909,23 +961,27 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   });
 
   const motion = watchMotion(own, [theme], snap, () => voice.motionChanged());
+  const redraw = (): void => {
+    motion();
+    voice.refresh();
+    if (size === "home") {
+      home?.refresh();
+      publish();
+      return;
+    }
+    const rebuilt = buildBar(false);
+    if (frame) {
+      frame.view.refresh();
+      if (frame.hadData && !frame.view.hasData()) closePanel(true);
+      else frame.hadData = frame.hadData || frame.view.hasData();
+    }
+    if (rebuilt || frame || voiceHere) place();
+    else publish();
+  };
   own.add(
     host.subscribe(() => {
-      motion();
-      voice.refresh();
-      if (size === "home") {
-        home?.refresh();
-        publish();
-        return;
-      }
-      const rebuilt = buildBar(false);
-      if (frame) {
-        frame.view.refresh();
-        if (frame.hadData && !frame.view.hasData()) closePanel(true);
-        else frame.hadData = frame.hadData || frame.view.hasData();
-      }
-      if (rebuilt || frame || voiceHere) place();
-      else publish();
+      redraw();
+      notice();
     }),
   );
 
@@ -947,5 +1003,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   layout();
   voice.refresh();
+  notice();
   return { dispose: () => own.dispose(), voiceSlot: () => home?.voiceSlot ?? null };
 }

@@ -11,6 +11,7 @@ import { actionWith, fillNodes, h, keyedRender, labelNode, send, type BarWords, 
 import { snapshotSwitch } from "./bar-controls";
 import { homeDot, homeLayout, homeSentence, nextMode, type HomeLayout, type Screen } from "./bar-home-model";
 import { createWings } from "./bar-home-wings";
+import { addLayers, type Pass } from "./bar-moments-play";
 import { needsYou } from "./bar-model";
 import { buildAsk } from "./bar-panel-ask";
 import { buildLights } from "./bar-panel-lights";
@@ -49,6 +50,10 @@ export interface HomeView {
   readonly node: HTMLElement;
   readonly dot: HTMLButtonElement;
   readonly voiceSlot: HTMLElement;
+  /** The glow layer of the centre plate, for a request's edge light. */
+  readonly glow: HTMLElement;
+  /** The light that passes over the centre and then each wing. */
+  passes(): Pass[];
   /** The voice fills the slot (the sentence makes room), and is open (the wings step back). */
   setVoice(shown: boolean, open: boolean): void;
   /** The snapshot changed. */
@@ -87,6 +92,7 @@ export function buildHome(deps: HomeDeps): HomeView {
   const sillView = h("div", "pk-home-sill-view");
   const foot = h("div", "pk-home-foot");
   centre.append(dot, sayBox, voice, askRow, sill, sillView, foot);
+  const layers = addLayers(centre, true);
 
   const ctx = deps.makeCtx(own.child(), null);
 
@@ -305,6 +311,12 @@ export function buildHome(deps: HomeDeps): HomeView {
     node: stage,
     dot,
     voiceSlot: voice,
+    glow: layers.glow,
+    passes() {
+      const out: Pass[] = [];
+      if (layers.shine && layers.band) out.push({ shine: layers.shine, band: layers.band, delay: 60, duration: 1100 });
+      return [...out, ...wings.passes()];
+    },
     setVoice(shown, open) {
       frame.classList.toggle("has-voice", shown);
       frame.classList.toggle("is-voice-open", open);

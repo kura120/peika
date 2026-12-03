@@ -16,6 +16,7 @@ import "../src/shell/enamel-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
 import "../src/shell/bar-voice.css";
+import "../src/shell/moments.css";
 import "./bar-preview.css";
 import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart, type Job, type LevelSample, type LightUse, type ShelfItem, type Snapshot, type StandIn, type ThemeStreams, type UsageMeter, type VoiceName } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
@@ -118,6 +119,8 @@ interface Scene {
   bar?: boolean;
   /** A made-up loudness instead of the stand-in's. */
   levels?: boolean;
+  /** A moment to cause a little after the scene has mounted (once the opening pass is over). */
+  drive?: "request" | "answer" | "finish" | "timer" | "quiet";
   apply(stand: StandIn): void;
   /** What the theme is shown instead, for a state the stand-in cannot reach. */
   patch?(snap: Snapshot): Partial<Snapshot>;
@@ -559,6 +562,14 @@ const SCENES: readonly Scene[] = [
       }
     },
   },
+  { id: "moment-start", label: "Moment: start-up", apply() {} },
+  { id: "moment-open", label: "Moment: the bar opening", bar: true, apply() {} },
+  { id: "moment-home", label: "Moment: Home arriving", home: true, apply() {} },
+  { id: "moment-request", label: "Moment: a request arriving", bar: true, drive: "request", apply() {} },
+  { id: "moment-answer", label: "Moment: an answer landing", bar: true, drive: "answer", apply() {} },
+  { id: "moment-finish", label: "Moment: an agent finishing", bar: true, drive: "finish", apply() {} },
+  { id: "moment-timer", label: "Moment: a timer ending", bar: true, drive: "timer", apply() {} },
+  { id: "moment-quiet", label: "Moment: quiet mode on", bar: true, drive: "quiet", apply() {} },
   { id: "always", label: "Bar: always", apply: (stand) => setChoices(stand, "always") },
   { id: "never", label: "Bar: never", apply: (stand) => setChoices(stand, "never") },
   {
@@ -623,8 +634,80 @@ voiceButton.addEventListener("click", () => {
   voiceLine.textContent = voiceReport();
 });
 
+// ------------------------------------------------------------ the moments
+
+/** What the page shows instead of the stand-in's, for what the stand-in cannot do by itself (a job leaving, a timer ending). */
+let held: Partial<Snapshot> = {};
+let listeners = new Set<(change: Partial<Snapshot>) => void>();
+let mounted = 0;
+const redraw = (): void => {
+  for (const listener of [...listeners]) listener({});
+};
+/** Each moment is caused by changing what the snapshot shows, and nothing else. */
+const drives: Record<NonNullable<Scene["drive"]>, () => void> = {
+  request() {
+    const room = stand.snapshot().requestRoom;
+    stand.controls.setRequestRoom({ ...room, feed: { state: "live" }, shown: true, count: room.count + 1 });
+  },
+  answer() {
+    const first = stand.snapshot().questions.questions[0];
+    if (first) stand.controls.resolveQuestion(first.id, false);
+  },
+  finish() {
+    const jobs = stand.snapshot().jobs;
+    const gone = jobs.jobs.find((one) => one.kind === "agent");
+    held = { ...held, jobs: { ...jobs, jobs: jobs.jobs.filter((one) => one.id !== gone?.id) } };
+    redraw();
+  },
+  timer() {
+    const timers = stand.snapshot().timers;
+    held = { ...held, timers: { ...timers, items: timers.items.map((one) => ({ ...one, state: "done" as const })) } };
+    redraw();
+  },
+  quiet() {
+    void stand.ask({ type: "set-quiet", on: true });
+  },
+};
+/** A pause that is an animation's own: no timer. */
+const pause = (ms: number): Promise<void> => frame.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }).finished.then(() => undefined);
+const click = (selector: string): void => frame.querySelector<HTMLElement>(selector)?.click();
+const STEPS: readonly { name: string; run(): void }[] = [
+  { name: "start-up", run: () => mount() },
+  { name: "the bar opening", run: () => click(".pk-bar-tab .pk-bar-dot") },
+  { name: "Home arriving", run: () => click(".pk-bar .pk-bar-dot") },
+  { name: "a request arriving", run: () => { click(".pk-home-dot"); drives.request(); } },
+  { name: "an answer landing", run: drives.answer },
+  { name: "an agent finishing", run: drives.finish },
+  { name: "a timer ending", run: drives.timer },
+  { name: "quiet mode on", run: drives.quiet },
+];
+const momentsLine = div("bv-readout");
+const momentsButton = document.createElement("button");
+momentsButton.type = "button";
+momentsButton.textContent = "Play the moments";
+let playing = false;
+momentsButton.addEventListener("click", () => {
+  if (playing) return;
+  playing = true;
+  momentsButton.setAttribute("aria-disabled", "true");
+  const names: string[] = [];
+  void (async () => {
+    for (const [at, step] of STEPS.entries()) {
+      if (at > 0) await pause(2500);
+      step.run();
+      names.push(step.name);
+      momentsLine.textContent = `moments: ${names.join(", ")}`;
+    }
+    playing = false;
+    momentsButton.removeAttribute("aria-disabled");
+  })();
+});
+
 function mount(): void {
   handle?.dispose();
+  held = {};
+  listeners = new Set();
+  const turn = ++mounted;
   window.clearInterval(conversation);
   conversation = undefined;
   drawn = 0;
@@ -641,7 +724,22 @@ function mount(): void {
   const patch = scene?.patch;
   const here = stand;
   const streams = scene?.levels === true ? madeUpStream(here) : here.streams;
-  const host = { ...here, streams, snapshot: () => (patch === undefined ? here.snapshot() : { ...here.snapshot(), ...patch(here.snapshot()) }) };
+  const host = {
+    ...here,
+    streams,
+    snapshot: (): Snapshot => {
+      const now = here.snapshot();
+      return { ...now, ...(patch === undefined ? {} : patch(now)), ...held };
+    },
+    subscribe: (listener: (change: Partial<Snapshot>) => void) => {
+      listeners.add(listener);
+      const off = here.subscribe(listener);
+      return () => {
+        listeners.delete(listener);
+        off();
+      };
+    },
+  };
   handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); }, onTalk: () => { talks += 1; report(); }, voice: { onFrame: onVoiceFrame, ...(wantedThreads === undefined ? {} : { threads: wantedThreads }) } });
   if (scene?.home === true || params.get("home") === "1") {
     frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
@@ -651,6 +749,12 @@ function mount(): void {
   if (scene?.bar === true) {
     frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
     scene.apply(stand);
+  }
+  const driven = scene?.drive;
+  if (driven !== undefined) {
+    void pause(1400).then(() => {
+      if (turn === mounted) drives[driven]();
+    });
   }
   report();
 }
@@ -765,7 +869,7 @@ function measure(): HTMLElement {
 }
 
 frame.style.width = `${width}px`;
-app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, voiceLine, voiceButton, measure()));
+app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, momentsButton, momentsLine, voiceLine, voiceButton, measure()));
 frame.addEventListener("click", watch);
 document.addEventListener("keyup", watch);
 mount();

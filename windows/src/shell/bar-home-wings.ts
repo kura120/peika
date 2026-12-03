@@ -15,6 +15,7 @@ import { musicRow } from "./bar-panel-music";
 import { REGISTRY } from "./bar-panels";
 import { cardRow } from "./bar-panel-today";
 import { timerRow } from "./bar-panel-timers";
+import { addLayers, type Pass } from "./bar-moments-play";
 import type { Disposer } from "./dispose";
 import { rosette } from "./enamel-rosette";
 import { fill } from "./locale";
@@ -39,6 +40,8 @@ export interface Wings {
   closeForm(): void;
   /** The views built now, by section: a folded section is not here. */
   open(): readonly SectionId[];
+  /** The light that passes over each wing that is there, the first and then the second a little after it. */
+  passes(): Pass[];
 }
 
 const TITLES = (words: BarWords): Readonly<Record<SectionId, string>> => ({
@@ -141,6 +144,7 @@ export function createWings(deps: WingDeps): Wings {
   const lists: Record<Wing, HTMLElement> = { first: h("div", "pk-home-secs"), second: h("div", "pk-home-secs") };
   plates.first.append(lists.first);
   plates.second.append(lists.second);
+  const layers = { first: addLayers(plates.first, true), second: addLayers(plates.second, true) };
   let present: Record<Wing, boolean> = { first: false, second: false };
   const headsOf: Record<Wing, Map<SectionId, HTMLElement>> = { first: new Map(), second: new Map() };
 
@@ -267,5 +271,13 @@ export function createWings(deps: WingDeps): Wings {
       }
     },
     open: () => [...held.keys()],
+    passes() {
+      const out: Pass[] = [];
+      for (const [at, which] of (["first", "second"] as const).entries()) {
+        const { shine, band } = layers[which];
+        if (present[which] && shine && band) out.push({ shine, band, delay: 260 + at * 100, duration: 900 });
+      }
+      return out;
+    },
   };
 }
