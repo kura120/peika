@@ -4,6 +4,7 @@
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { motionViolations, fadeKeyframes } from "./motion-css.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -847,12 +848,14 @@ test("bar.css: every selector starts with .pk-look; no :root; the look's tokens 
   for (const m of css.matchAll(/font:\s*[^;]*?([\d.]+)(px|rem)\//g)) assert.equal(m[2], "rem", "a font shorthand in rem");
 });
 
-test("bar.css: motion only inside the two reduced-motion blocks, 460, 260 and 140 ms with the easing; forced colours present", () => {
+test("bar.css: motion only under the motion attribute (or its media fallback), 460, 260 and 140 ms with the easing; forced colours present", () => {
   const css = stripCss(barCss);
   const blocks = [...css.matchAll(/@media\s*\(prefers-reduced-motion:\s*(no-preference|reduce)\)\s*\{/g)];
   assert.deepEqual(blocks.map((m) => m[1]), ["no-preference", "reduce"]);
-  const outside = css.replace(/@media\s*\(prefers-reduced-motion:[^)]*\)\s*\{(?:[^{}]|\{[^{}]*\}|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g, "");
-  assert.ok(!/animation|transition|@keyframes/.test(outside), "no motion outside the two blocks");
+  assert.deepEqual(motionViolations(barCss), [], "motion only under [data-motion] or in the :not([data-motion]) fallback; no infinite; reduced is no transform");
+  for (const [name, body] of fadeKeyframes(barCss)) assert.ok(body !== null && !/transform/.test(body), `${name} is a fade`);
+  assert.ok(/\.pk-look\[data-motion="full"\]/.test(css) && /\.pk-look\[data-motion="reduced"\]/.test(css));
+  assert.ok(!/\.pk-look\[data-motion="[a-z]+"\][^{]*\{[^}]*infinite/.test(css));
   const easing = "cubic-bezier(.16, 1, .3, 1)";
   for (const ms of ["460ms", "260ms", "140ms"]) assert.ok(css.includes(`${ms} ${easing}`), ms);
   assert.ok(/clip-path:\s*inset\(0 -80px 100% -80px\)/.test(css) && /inset\(0 -80px -80px -80px\)/.test(css));

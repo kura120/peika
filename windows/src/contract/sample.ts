@@ -347,6 +347,7 @@ export const sample = (now: number = NOW): Snapshot => ({
     voiceOn: true,
     voice: yes,
     mode: "follow",
+    motion: "follow",
     look: "enamel",
     looks: [
       { id: "enamel", name: ours("Enamel"), ready: true },

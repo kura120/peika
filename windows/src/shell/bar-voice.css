@@ -162,21 +162,30 @@
 
 /* --------------------------------------------------------------- motion */
 
+.pk-look[data-motion="reduced"] .pk-voice-canvas {
+  animation: pk-voice-in 140ms linear;
+}
+.pk-look[data-motion="reduced"] .pk-voice-veil[data-closing="true"] .pk-voice-canvas {
+  animation: pk-voice-out 140ms linear forwards;
+}
+
+/* No attribute: the system decides, as before. */
 @media (prefers-reduced-motion: reduce) {
-  .pk-look .pk-voice-canvas {
+  .pk-look:not([data-motion]) .pk-voice-canvas {
     animation: pk-voice-in 140ms linear;
   }
-  .pk-look .pk-voice-veil[data-closing="true"] .pk-voice-canvas {
+  .pk-look:not([data-motion]) .pk-voice-veil[data-closing="true"] .pk-voice-canvas {
     animation: pk-voice-out 140ms linear forwards;
   }
-  @keyframes pk-voice-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes pk-voice-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-  }
+}
+
+@keyframes pk-voice-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pk-voice-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 /* -------------------------------------------------------- more contrast */

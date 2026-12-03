@@ -116,6 +116,32 @@ export function buildQuick(ctx: PanelContext): PanelView {
         ),
       );
 
+      const motions = [
+        ["follow", words.follow],
+        ["full", words.full],
+        ["reduced", words.reduced],
+      ] as const;
+      out.push(
+        h(
+          "div",
+          "pk-bar-qgroup",
+          h("span", "pk-bar-strong", words.motion),
+          choiceGroup(
+            words.motion,
+            motions.map(([motion, text]) => ({
+              key: `motion:${motion}`,
+              content: [text],
+              on: (quick.motion === "unknown" ? "follow" : quick.motion) === motion,
+              disabled: memory.pending.has("quick:motion"),
+              onPick: () => send(ctx, "quick:motion", { type: "set-motion", motion }, render),
+            })),
+            reg,
+            rtl,
+          ),
+          failed("quick:motion") ?? "",
+        ),
+      );
+
       out.push(
         h(
           "div",

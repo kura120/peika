@@ -15,3 +15,6 @@ export const CONTRACT_VERSION = 1 as const;
 // controls, the bar's choices), a read-only `find`, a separate stream for the
 // voice's loudness, and the asks for them, including the press areas and the
 // dot place of each size.
+
+// The third addition is also inside version 1: `QuickState.motion` (follow, full,
+// reduced, unknown) and the free ask `set-motion`. `unknown` behaves as `follow`.

@@ -2102,6 +2102,39 @@
    "ru": "Как в системе",
    "id": "Ikuti sistem"
   },
+  "Motion": {
+   "zh-Hans": "动效",
+   "hi": "गति",
+   "es": "Movimiento",
+   "ar": "الحركة",
+   "fr": "Animation",
+   "bn": "গতি",
+   "pt-BR": "Movimento",
+   "ru": "Движение",
+   "id": "Gerakan"
+  },
+  "Full": {
+   "zh-Hans": "完整",
+   "hi": "पूर्ण",
+   "es": "Completo",
+   "ar": "كامل",
+   "fr": "Complète",
+   "bn": "পূর্ণ",
+   "pt-BR": "Completo",
+   "ru": "Полная",
+   "id": "Penuh"
+  },
+  "Reduced": {
+   "zh-Hans": "减少",
+   "hi": "कम",
+   "es": "Reducido",
+   "ar": "مخفّف",
+   "fr": "Réduite",
+   "bn": "কম",
+   "pt-BR": "Reduzido",
+   "ru": "Уменьшенная",
+   "id": "Dikurangi"
+  },
   "Light": {
    "zh-Hans": "浅色",
    "hi": "हल्का",

@@ -264,10 +264,15 @@
 
 /* -------------------------------------------------------------- motion */
 
+.pk-look[data-motion="full"] .pk-toggle { transition: background-color .18s, border-color .18s; }
+.pk-look[data-motion="full"] .pk-toggle::after { transition: inset-inline-start .2s, background-color .2s; }
+.pk-look[data-motion="full"] .pk-chevron { transition: transform .18s; }
+
+/* No attribute: the system decides, as before. */
 @media (prefers-reduced-motion: no-preference) {
-  .pk-look .pk-toggle { transition: background-color .18s, border-color .18s; }
-  .pk-look .pk-toggle::after { transition: inset-inline-start .2s, background-color .2s; }
-  .pk-look .pk-chevron { transition: transform .18s; }
+  .pk-look:not([data-motion]) .pk-toggle { transition: background-color .18s, border-color .18s; }
+  .pk-look:not([data-motion]) .pk-toggle::after { transition: inset-inline-start .2s, background-color .2s; }
+  .pk-look:not([data-motion]) .pk-chevron { transition: transform .18s; }
 }
 
 /* ------------------------------------------------------- forced colours */

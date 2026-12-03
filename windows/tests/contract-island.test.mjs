@@ -270,7 +270,7 @@ const EXAMPLES = {
 test("the accepted ask names are exactly the old eleven and the new ten", () => {
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   // The second part's eighteen asks are checked in contract-island-more.test.mjs.
-  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-bar-choice"];
+  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice"];
   const named = [...new Set([...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]))].filter((name) => !SECOND.includes(name)).sort();
   assert.deepEqual(named, [...OLD, ...NEW].sort());
   assert.equal(NEW.length, 10);

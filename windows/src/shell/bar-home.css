@@ -381,34 +381,49 @@
 
 /* ---------------------------------------------------------------- motion */
 
+.pk-look[data-motion="full"] .pk-plate.pk-home-centre {
+  animation: pk-home-centre-in 520ms cubic-bezier(.16, 1, .3, 1);
+}
+.pk-look[data-motion="full"] .pk-plate.pk-home-wing {
+  animation: pk-home-wing-in 620ms cubic-bezier(.16, 1, .3, 1);
+  animation-delay: 240ms;
+  animation-fill-mode: backwards;
+}
+.pk-look[data-motion="reduced"] .pk-plate.pk-home-centre,
+.pk-look[data-motion="reduced"] .pk-plate.pk-home-wing {
+  animation: pk-home-fade 140ms cubic-bezier(.16, 1, .3, 1);
+}
+
+/* No attribute: the system decides, as before. */
 @media (prefers-reduced-motion: no-preference) {
-  .pk-look .pk-plate.pk-home-centre {
+  .pk-look:not([data-motion]) .pk-plate.pk-home-centre {
     animation: pk-home-centre-in 520ms cubic-bezier(.16, 1, .3, 1);
   }
-  .pk-look .pk-plate.pk-home-wing {
+  .pk-look:not([data-motion]) .pk-plate.pk-home-wing {
     animation: pk-home-wing-in 620ms cubic-bezier(.16, 1, .3, 1);
     animation-delay: 240ms;
     animation-fill-mode: backwards;
   }
-  @keyframes pk-home-centre-in {
-    from { opacity: 0; transform: translateY(-12px); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes pk-home-wing-in {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: none; }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk-look .pk-plate.pk-home-centre,
-  .pk-look .pk-plate.pk-home-wing {
+  .pk-look:not([data-motion]) .pk-plate.pk-home-centre,
+  .pk-look:not([data-motion]) .pk-plate.pk-home-wing {
     animation: pk-home-fade 140ms cubic-bezier(.16, 1, .3, 1);
   }
-  @keyframes pk-home-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
+}
+
+@keyframes pk-home-centre-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pk-home-wing-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pk-home-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* -------------------------------------------------------- forced colours */

@@ -4,6 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { motionViolations, fadeKeyframes } from "./motion-css.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -145,11 +146,11 @@ test("every selector of the blocks starts with .pk-look; no :root and no plain-t
 });
 
 test("the rules in text: no motion outside reduced-motion, weights, font sizes, forced colours", () => {
-  const outside = blocksCss.replace(/@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?\n\}\r?\n/, "");
-  for (const css of [tokensCss, outside]) {
-    assert.ok(!/@keyframes|animation|transition/.test(css));
-  }
-  assert.ok(/@media \(prefers-reduced-motion: no-preference\)[\s\S]*transition/.test(blocksCss));
+  assert.deepEqual(motionViolations(blocksCss), []);
+  assert.ok(!/@keyframes|animation|transition/.test(tokensCss));
+  assert.ok(!/@keyframes/.test(blocksCss));
+  assert.ok(/data-motion="full"\][^{]*\{[^}]*transition/.test(blocksCss));
+  assert.ok(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.pk-look:not\(\[data-motion\]\)[^{]*\{[^}]*transition/.test(blocksCss));
   for (const css of [tokensCss, blocksCss]) {
     for (const m of css.matchAll(/font-weight\s*:\s*(\w+)/g)) assert.ok(["400", "500", "600"].includes(m[1]), m[0]);
     for (const m of css.matchAll(/font\s*:\s*(\d+)\s/g)) assert.ok(["400", "500", "600"].includes(m[1]), m[0]);

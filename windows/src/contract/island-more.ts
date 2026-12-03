@@ -145,6 +145,8 @@ export interface QuickState {
   readonly voiceOn: boolean;
   readonly voice: Support;
   readonly mode: "follow" | "light" | "dark" | "unknown";
+  /** Peika's own motion setting; `unknown` behaves as `follow`. */
+  readonly motion: "follow" | "full" | "reduced" | "unknown";
   /** The id of the look in use. */
   readonly look: string;
   readonly looks: readonly LookChoice[];

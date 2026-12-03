@@ -6,6 +6,7 @@
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { motionViolations, fadeKeyframes } from "./motion-css.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -625,6 +626,59 @@ test("forced colours: no canvas, no loop, no loudness; the card says it all; mor
   dense.bar.dispose();
 });
 
+/// ============================================ the theme's motion attribute
+
+/** A window whose reduced-motion query can change and fire. */
+function motionWindow(reduces) {
+  const listeners = new Set();
+  const list = { matches: reduces, addEventListener: (type, fn) => type === "change" && listeners.add(fn), removeEventListener: (type, fn) => type === "change" && listeners.delete(fn) };
+  globalThis.window = { matchMedia: (query) => (query.includes("prefers-reduced-motion") ? list : { matches: false, addEventListener() {}, removeEventListener() {} }), devicePixelRatio: 3 };
+  return { count: () => listeners.size, set: (value) => ((list.matches = value), listeners.forEach((fn) => fn({ matches: value }))) };
+}
+
+test("motion: the system allows and the setting is reduced gives the still shape and the slow look", () => {
+  motionWindow(false);
+  const s = setup();
+  s.standIn.ask({ type: "set-motion", motion: "reduced" });
+  assert.equal(s.theme.dataset.motion, "reduced");
+  const base = leaks.counts().intervals;
+  s.voice("thinking");
+  assert.deepEqual([queue.size, s.frames.length], [0, 1], "no loop, one still picture");
+  s.voice("speaking");
+  assert.equal(leaks.counts().intervals - base, 1, "the slow look");
+  s.bar.dispose();
+});
+
+test("motion: the system reduces and the setting is full gives the full ring; flipping the attribute while it listens switches live", () => {
+  const media = motionWindow(true);
+  const s = setup();
+  assert.equal(s.theme.dataset.motion, "reduced");
+  s.standIn.ask({ type: "set-motion", motion: "full" });
+  assert.equal(s.theme.dataset.motion, "full");
+  const base = leaks.counts().intervals;
+  s.voice("listening");
+  assert.equal(queue.size, 1, "the loop runs");
+  assert.equal(leaks.counts().intervals - base, 0, "no slow look");
+  s.standIn.ask({ type: "set-motion", motion: "reduced" });
+  assert.deepEqual([s.theme.dataset.motion, queue.size, leaks.counts().intervals - base], ["reduced", 0, 1], "live: the loop stops, the slow look starts");
+  s.standIn.ask({ type: "set-motion", motion: "follow" });
+  assert.deepEqual([s.theme.dataset.motion, queue.size], ["reduced", 0], "follow with a reducing system");
+  media.set(false);
+  assert.deepEqual([s.theme.dataset.motion, queue.size, leaks.counts().intervals - base], ["full", 1, 0], "the system flips, the loop is back");
+  s.voice("ready");
+  document.visibilityState = "hidden";
+  document.fire("visibilitychange");
+  assert.equal(queue.size, 0, "hidden and idle stop the loop");
+  s.bar.dispose();
+  assert.equal(media.count(), 0, "no listener is left");
+});
+
+test("motion: the voice's own query is gone: it reads the attribute", () => {
+  const source = read(join(shellDir, "bar-voice.ts"));
+  assert.ok(!/media\("\(prefers-reduced-motion/.test(source));
+  assert.match(source, /dataset\["motion"\]/);
+});
+
 // ============================================================ css and sources
 
 const stripCss = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -637,8 +691,8 @@ test("bar-voice.css: under .pk-look, tokens, weights, rem, logical sides, motion
   for (const [, weight] of css.matchAll(/font(?:-weight)?:\s*(\d{3})\b/g)) assert.ok(["400", "500", "600"].includes(weight), weight);
   for (const m of css.matchAll(/font-size:\s*([^;]+);/g)) assert.ok(!/px/.test(m[1]), m[1]);
   assert.ok(!/:root/.test(css) && !/\b(?:margin|padding|border|inset)-(?:left|right)\b/.test(css));
-  const blocks = /@media\s*\(prefers-reduced-motion:[^)]*\)\s*\{(?:[^{}]|\{[^{}]*\}|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g;
-  assert.ok(!/animation|transition|@keyframes/.test(css.replace(blocks, "")), "no motion outside the block");
+  assert.deepEqual(motionViolations(css), [], "no motion outside the motion attribute and its fallback");
+  for (const [name, body] of fadeKeyframes(css)) assert.ok(body !== null && !/transform/.test(body), `${name} is a fade`);
   assert.deepEqual([...new Set(css.match(/\d+ms/g))], ["140ms"]);
   const forced = css.split("forced-colors")[1];
   assert.ok(/pk-voice-canvas\s*\{\s*display:\s*none/.test(forced) && /CanvasText/.test(forced));

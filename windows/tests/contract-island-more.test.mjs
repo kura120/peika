@@ -216,7 +216,7 @@ test("an unknown key never passes a reader", () => {
   assert.deepEqual(keys(read.line.goesWith[0]), ["kind", "name"]);
   assert.deepEqual(keys(read.voice), ["feed", "interrupt", "mute", "open", "reason", "state", "stop", "words"]);
   assert.deepEqual(keys(read.voice.words), ["by", "final", "text"]);
-  assert.deepEqual(keys(read.quick), ["feed", "look", "looks", "mode", "quiet", "voice", "voiceOn"]);
+  assert.deepEqual(keys(read.quick), ["feed", "look", "looks", "mode", "motion", "quiet", "voice", "voiceOn"]);
   assert.deepEqual(keys(read.quick.looks[0]), ["id", "name", "ready"]);
   assert.deepEqual(keys(read.bar.choices[0]), ["locked", "mode", "part"]);
   assert.deepEqual(keys(readFind({ ok: true, items: [{ id: "a", name: "N", ...extra }], ...extra }).items[0]), ["id", "kind", "name", "needsClick", "place"]);
@@ -285,20 +285,21 @@ const GOOD = {
   "set-voice": { on: false },
   "set-look": { id: "enamel" },
   "set-mode": { mode: "dark" },
+  "set-motion": { motion: "reduced" },
   "set-bar-choice": { part: "usage", mode: "always" },
 };
 
-test("the accepted ask names are exactly the old, part one's and these eighteen", () => {
+test("the accepted ask names are exactly the old, part one's and these nineteen", () => {
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   const named = [...new Set([...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]))].sort();
   const expected = [
     "show", "hide", "resize", "send-words", "open-session", "open-settings", "set-permission", "set-driver", "clear-marks", "undo", "forget",
     "stop-use", "set-light", "stop-job", "pause-job", "stop-everything", "answer-question", "shelf-take-drop", "shelf-remove", "shelf-send", "shelf-drag-out",
     "music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop",
-    "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-bar-choice",
+    "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice",
   ].sort();
   assert.deepEqual(named, expected);
-  assert.equal(Object.keys(GOOD).length, 18);
+  assert.equal(Object.keys(GOOD).length, 19);
   assert.deepEqual(readAsk({ type: "keep-here" }), { type: "keep-here" });
   for (const type of ["answer-request", "answer-permission", "press-allow", "close-request", "read-secret", "set-caller", "music-seek", "set-volume"]) {
     assert.equal(readAsk({ type, id: "r-1" }), null, type);
@@ -353,6 +354,8 @@ test("each bound broken is refused", () => {
     { type: "set-look" },
     { type: "set-mode", mode: "sepia" },
     { type: "set-mode", mode: "unknown" },
+    { type: "set-motion", motion: "unknown" },
+    { type: "set-motion" },
     { type: "set-bar-choice", part: "nowhere", mode: "always" },
     { type: "set-bar-choice", part: "ask", mode: "unknown" },
     { type: "set-bar-choice", part: "ask" },
