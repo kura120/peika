@@ -5,14 +5,19 @@
 // How long a request lives is its connection's business.
 // tests/kernel-requests.test.mjs reads it.
 //
-// It mirrors what pipe.rs and the island decide, and decides nothing. Nothing
-// of content is kept: no tool name, command, path, question or tool input.
+// It holds what pipe.rs and decisions.rs decide, and decides nothing. Nothing
+// of content is kept: no tool name, command, path, question or tool input,
+// except a hash of the tool's name and of its input (decisions.rs, `Matcher`).
 
+use super::decisions::{Ending, Matcher};
 use super::request_face::is_public_id;
 use super::sessions::{Changed, Key, MAX_WAITING};
 
 /// Held, listed or not. So the sessions that wait always fit in the table's list.
 pub const MAX_REQUESTS: usize = MAX_WAITING;
+/// Past this many held, the newest goes to its terminal: the island's card stack
+/// and the Mac's bound. `MAX_REQUESTS` only bounds memory.
+pub const MAX_ASKED: usize = 5;
 const MAX_ID: usize = 40;
 
 const COMMANDS: [&str; 5] = ["Bash", "PowerShell", "run_command", "run_shell_command", "shell"];
@@ -66,11 +71,12 @@ pub struct Arrival {
     id: RequestId,
     key: Key,
     kind: Kind,
+    matcher: Matcher,
 }
 
 impl Arrival {
-    pub fn new(id: RequestId, key: Key, kind: Kind) -> Arrival {
-        Arrival { id, key, kind }
+    pub fn new(id: RequestId, key: Key, kind: Kind, matcher: Matcher) -> Arrival {
+        Arrival { id, key, kind, matcher }
     }
 }
 
@@ -87,6 +93,8 @@ pub enum Event {
 enum Phase {
     Unacked,
     Listed,
+    /// Still listed until its connection ends, and declined: never again.
+    Withdrawn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,6 +104,7 @@ pub struct Request {
     public: u64,
     key: Key,
     kind: Kind,
+    matcher: Matcher,
     phase: Phase,
 }
 
@@ -120,7 +129,15 @@ impl Request {
     fn is_listed(&self) -> bool {
         match self.phase {
             Phase::Unacked => false,
+            Phase::Listed | Phase::Withdrawn => true,
+        }
+    }
+
+    /// Listed, and not withdrawn already.
+    fn is_open(&self) -> bool {
+        match self.phase {
             Phase::Listed => true,
+            Phase::Unacked | Phase::Withdrawn => false,
         }
     }
 }
@@ -167,6 +184,26 @@ impl Queue {
         self.held.len()
     }
 
+    /// The open requests of `key` that `ending` makes moot, each given once: they
+    /// stay listed until they leave. The list does not change.
+    pub fn withdraw_moot(&mut self, key: &Key, ending: &Ending) -> Vec<RequestId> {
+        self.withdraw(|request| request.key == *key && ending.matches(&request.matcher))
+    }
+
+    /// Every open request, each given once.
+    pub fn withdraw_all(&mut self) -> Vec<RequestId> {
+        self.withdraw(|_| true)
+    }
+
+    fn withdraw(&mut self, chosen: impl Fn(&Request) -> bool) -> Vec<RequestId> {
+        let mut ids = Vec::new();
+        for request in self.held.iter_mut().filter(|request| request.is_open() && chosen(request)) {
+            request.phase = Phase::Withdrawn;
+            ids.push(request.id.clone());
+        }
+        ids
+    }
+
     pub fn apply(&mut self, event: Event) -> Changed {
         let changed = match event {
             Event::Arrived(arrival) => self.arrived(arrival),
@@ -182,10 +219,10 @@ impl Queue {
 
     /// In a full queue the newest is not held; of two with one id the first wins.
     fn arrived(&mut self, arrival: Arrival) -> Changed {
-        let Arrival { id, key, kind } = arrival;
+        let Arrival { id, key, kind, matcher } = arrival;
         if self.held.len() < MAX_REQUESTS && self.held.iter().all(|request| request.id != id) {
             self.arrivals = self.arrivals.saturating_add(1);
-            self.held.push(Request { id, public: self.arrivals, key, kind, phase: Phase::Unacked });
+            self.held.push(Request { id, public: self.arrivals, key, kind, matcher, phase: Phase::Unacked });
         }
         Changed::No
     }
@@ -197,7 +234,7 @@ impl Queue {
                 request.phase = Phase::Listed;
                 Changed::Yes
             }
-            Phase::Listed => Changed::No,
+            Phase::Listed | Phase::Withdrawn => Changed::No,
         }
     }
 
@@ -216,6 +253,7 @@ impl Queue {
 
 #[cfg(test)]
 mod tests {
+    use super::super::decisions::made_up;
     use super::super::sessions::{Agent, SessionId};
     use super::*;
 
@@ -230,7 +268,8 @@ mod tests {
 
     fn arrive_as(queue: &mut Queue, n: usize, session: &str, kind: Kind) -> Option<Changed> {
         let key = Key::new(Agent::ClaudeCode, SessionId::new(session)?);
-        Some(queue.apply(Event::Arrived(Arrival::new(id(n)?, key, kind))))
+        let matcher = made_up::matcher("Bash", &n.to_string());
+        Some(queue.apply(Event::Arrived(Arrival::new(id(n)?, key, kind, matcher))))
     }
 
     fn ack(queue: &mut Queue, n: usize) -> Option<Changed> {
@@ -427,5 +466,56 @@ mod tests {
         let held = format!("{queue:?}");
         assert!(held.contains("1-1") && held.contains("Other"));
         assert!(!held.contains("MARKER"), "{held}");
+    }
+
+    #[test]
+    fn a_request_holds_a_matcher_and_no_text() {
+        let mut queue = Queue::default();
+        let key = Key::new(Agent::ClaudeCode, SessionId::new("s").unwrap_or_else(|| unreachable!()));
+        let matcher = made_up::matcher("MARKER", "C:\\MARKER");
+        let arrival = Arrival::new(RequestId::new("1-1").unwrap_or_else(|| unreachable!()), key, Kind::Other, matcher);
+        assert_eq!(queue.apply(Event::Arrived(arrival)), Changed::No);
+        let held = format!("{queue:?}");
+        assert!(held.contains("matcher") && !held.contains("MARKER"), "{held}");
+    }
+
+    #[test]
+    fn the_bound_of_the_asked_is_below_the_queues() {
+        assert_eq!(MAX_ASKED, 5);
+        const { assert!(MAX_ASKED < MAX_REQUESTS) };
+    }
+
+    fn key(session: &str) -> Key {
+        Key::new(Agent::ClaudeCode, SessionId::new(session).unwrap_or_else(|| unreachable!()))
+    }
+
+    #[test]
+    fn a_moot_request_is_withdrawn_once_and_stays_listed_until_it_leaves() {
+        let mut queue = Queue::default();
+        let stop = made_up::ending("Stop", "", "").unwrap_or_else(|| unreachable!());
+        for (n, session) in [(1, "s"), (2, "t"), (3, "s")] {
+            assert_eq!(arrive(&mut queue, n, session), NO);
+        }
+        assert_eq!((ack(&mut queue, 1), ack(&mut queue, 2)), (YES, YES));
+        let before = (list(&queue), queue.revision());
+        assert_eq!(queue.withdraw_moot(&key("s"), &stop), id(1).into_iter().collect::<Vec<_>>(), "3 is not listed");
+        assert!(queue.withdraw_moot(&key("s"), &stop).is_empty(), "never twice");
+        assert_eq!((list(&queue), queue.revision()), before);
+        assert_eq!(ack(&mut queue, 1), NO);
+        assert_eq!(leave(&mut queue, 1), YES);
+        assert_eq!(queue.withdraw_all(), id(2).into_iter().collect::<Vec<_>>());
+        assert!(queue.withdraw_all().is_empty());
+    }
+
+    #[test]
+    fn a_tool_result_withdraws_only_its_own_request() {
+        let mut queue = Queue::default();
+        for n in 1..=2 {
+            assert_eq!((arrive(&mut queue, n, "s"), ack(&mut queue, n)), (NO, YES));
+        }
+        let ran = |n: usize| made_up::ending("PostToolUse", "Bash", &n.to_string()).unwrap_or_else(|| unreachable!());
+        assert!(queue.withdraw_moot(&key("t"), &ran(2)).is_empty(), "another session");
+        assert_eq!(queue.withdraw_moot(&key("s"), &ran(2)), id(2).into_iter().collect::<Vec<_>>());
+        assert!(queue.withdraw_moot(&key("s"), &ran(3)).is_empty());
     }
 }

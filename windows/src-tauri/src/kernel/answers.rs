@@ -22,15 +22,25 @@ const WORDS: [&str; 3] = ["allow", "deny", "always"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verb {
-    /// The request is where the user can see it: the long wait begins.
+    /// The request is where the user can see it: the long wait begins. Only the
+    /// kernel's own decisions (decisions_host.rs) do it; in the table so that no
+    /// page is ever given it.
+    #[cfg_attr(not(test), allow(dead_code))]
     Ack,
-    /// Nobody will answer: the terminal asks.
+    /// Nobody will answer: the terminal asks. As `Ack`, the kernel's own.
+    #[cfg_attr(not(test), allow(dead_code))]
     Decline,
+    /// The user chose "Answer in the terminal" on the card.
+    Terminal,
     Deny,
     Allow,
     Always,
     /// The answers of a question.
     Answer,
+    /// The island's page listens for requests.
+    Ready,
+    /// The island's page has a request's card up or queued.
+    Shown,
 }
 
 impl Verb {
@@ -39,10 +49,13 @@ impl Verb {
         match self {
             Verb::Ack => "ack",
             Verb::Decline => "decline",
+            Verb::Terminal => "terminal",
             Verb::Deny => "deny",
             Verb::Allow => "allow",
             Verb::Always => "always",
             Verb::Answer => "answer",
+            Verb::Ready => "ready",
+            Verb::Shown => "shown",
         }
     }
 }
@@ -80,22 +93,40 @@ impl Surface {
     }
 }
 
-/// The table. The island has every cell because its card still draws every
-/// request.
+/// The table. No page acknowledges or declines: the kernel decides that
+/// (decisions.rs). The island's card still draws every request, so it may answer,
+/// send one to the terminal, and say that it listens and that a card is up.
 pub fn permitted(surface: Surface, verb: Verb) -> bool {
     match surface {
         Surface::RequestWindow => match verb {
-            Verb::Ack | Verb::Decline => false,
+            Verb::Ack | Verb::Decline | Verb::Terminal | Verb::Ready | Verb::Shown => false,
             Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer => true,
         },
         Surface::Island => match verb {
-            Verb::Ack | Verb::Decline | Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer => true,
+            Verb::Ack | Verb::Decline => false,
+            Verb::Terminal | Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer | Verb::Ready | Verb::Shown => true,
         },
         Surface::OtherShell => match verb {
-            Verb::Ack | Verb::Decline | Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer => false,
+            Verb::Ack
+            | Verb::Decline
+            | Verb::Terminal
+            | Verb::Deny
+            | Verb::Allow
+            | Verb::Always
+            | Verb::Answer
+            | Verb::Ready
+            | Verb::Shown => false,
         },
         Surface::Machine => match verb {
-            Verb::Ack | Verb::Decline | Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer => false,
+            Verb::Ack
+            | Verb::Decline
+            | Verb::Terminal
+            | Verb::Deny
+            | Verb::Allow
+            | Verb::Always
+            | Verb::Answer
+            | Verb::Ready
+            | Verb::Shown => false,
         },
     }
 }
@@ -174,16 +205,27 @@ mod tests {
     use super::super::caller::Error;
     use super::*;
 
-    const VERBS: [Verb; 6] = [Verb::Ack, Verb::Decline, Verb::Deny, Verb::Allow, Verb::Always, Verb::Answer];
+    const VERBS: [Verb; 9] = [
+        Verb::Ack,
+        Verb::Decline,
+        Verb::Terminal,
+        Verb::Deny,
+        Verb::Allow,
+        Verb::Always,
+        Verb::Answer,
+        Verb::Ready,
+        Verb::Shown,
+    ];
 
     #[test]
     fn the_table_is_this_one() {
-        // In the order of `VERBS`.
+        // In the order of `VERBS`: ack, decline, terminal, deny, allow, always,
+        // answer, ready, shown.
         let table = [
-            (Surface::RequestWindow, [false, false, true, true, true, true]),
-            (Surface::Island, [true, true, true, true, true, true]),
-            (Surface::OtherShell, [false, false, false, false, false, false]),
-            (Surface::Machine, [false, false, false, false, false, false]),
+            (Surface::RequestWindow, [false, false, false, true, true, true, true, false, false]),
+            (Surface::Island, [false, false, true, true, true, true, true, true, true]),
+            (Surface::OtherShell, [false, false, false, false, false, false, false, false, false]),
+            (Surface::Machine, [false, false, false, false, false, false, false, false, false]),
         ];
         let mut allowed = 0;
         for (surface, row) in table {
@@ -192,7 +234,7 @@ mod tests {
                 allowed += usize::from(permitted(surface, verb));
             }
         }
-        assert_eq!(allowed, 10);
+        assert_eq!(allowed, 11);
     }
 
     /// Where the island's row is decided: a later step takes `Allow` and `Always`
@@ -255,7 +297,7 @@ mod tests {
 
     #[test]
     fn the_words_are_fixed() {
-        assert_eq!(VERBS.map(Verb::word), ["ack", "decline", "deny", "allow", "always", "answer"]);
+        assert_eq!(VERBS.map(Verb::word), ["ack", "decline", "terminal", "deny", "allow", "always", "answer", "ready", "shown"]);
         let surfaces = [Surface::RequestWindow, Surface::Island, Surface::OtherShell, Surface::Machine];
         assert_eq!(surfaces.map(Surface::word), ["request window", "island", "another shell", "machine"]);
         assert_eq!([Refused::NotYours, Refused::NotUnderstood].map(Refused::words), ["not allowed", "not understood"]);

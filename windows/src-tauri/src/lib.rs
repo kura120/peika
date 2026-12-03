@@ -379,6 +379,13 @@ fn set_paused(paused: bool) {
     voice::set_paused(paused);
 }
 
+/// Whether Peika is paused: `integrations::PAUSED` is the one switch, and the
+/// island reads it at start, so a reload does not unpause it.
+#[tauri::command]
+fn is_paused() -> bool {
+    integrations::PAUSED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 // ── Claude Code hooks ─────────────────────────────────────────────────────────
 
 #[tauri::command]
@@ -1106,6 +1113,7 @@ pub fn run() {
         .manage(recap::load())
         .manage(kernel::session_host::Sessions::default())
         .manage(kernel::requests_host::Requests::default())
+        .manage(kernel::decisions_host::Decisions::default())
         .manage(kernel::request_window::RequestWindow::default())
         .invoke_handler(tauri::generate_handler![
             boot,
@@ -1136,8 +1144,9 @@ pub fn run() {
             codex_plan_usage,
             kernel::answers_host::approval_decision,
             kernel::answers_host::approval_answer,
-            kernel::answers_host::approval_ack,
             kernel::answers_host::approval_decline,
+            kernel::decisions_host::island_ready,
+            kernel::decisions_host::approval_shown,
             log_line,
             chat_send,
             chat_models,
@@ -1166,6 +1175,7 @@ pub fn run() {
             toggle_maximize_settings_window,
             drag_settings_window,
             set_paused,
+            is_paused,
             shortcuts_status,
             shortcuts_suspend,
             recap::recap_history,
@@ -1252,6 +1262,13 @@ pub fn run() {
             flow::store::flow_history_clear,
             voice_say,
         ])
+        // A page load starting in the island's webview takes its cards along:
+        // what only the island holds goes to the terminal at once.
+        .on_page_load(|webview, payload| {
+            if webview.label() == island::WINDOW_LABEL && matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+                kernel::decisions_host::page_started(webview.app_handle());
+            }
+        })
         .setup(move |app| {
             app.manage(StartRecord::default());
             let start = Start { app: app.handle().clone(), settings: loaded, gate };
