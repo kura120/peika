@@ -473,41 +473,6 @@ async fn codex_plan_usage() -> Option<serde_json::Value> {
     tauri::async_runtime::spawn_blocking(codex_plan::read).await.ok().flatten()
 }
 
-#[tauri::command]
-fn approval_decision(app: AppHandle, request_id: String, decision: String) {
-    recap::record_decision(&app, &request_id, &decision);
-    pipe::answer(&app, &request_id, &decision);
-}
-
-/// An option picked on the island for a question Claude Code asked.
-#[tauri::command]
-fn approval_answer(
-    app: AppHandle,
-    request_id: String,
-    answers: std::collections::HashMap<String, serde_json::Value>,
-) {
-    // An answered question is not an Allow / Deny: nothing for the recap.
-    recap::forget_request(&app, &request_id);
-    pipe::answer_question(&app, &request_id, &answers);
-}
-
-/// The island has the request, on the card or queued behind it, so the long
-/// wait for a human may begin.
-/// Until this arrives the relay only waits a few hundred milliseconds, which is
-/// what stops a paused or unresponsive island from freezing Claude Code.
-#[tauri::command]
-fn approval_ack(app: AppHandle, request_id: String) {
-    pipe::acknowledge(&app, &request_id);
-}
-
-/// Nobody will act on this request — the island is paused, its queue is full,
-/// or the request went moot. Claude Code falls back to asking in the terminal immediately.
-#[tauri::command]
-fn approval_decline(app: AppHandle, request_id: String) {
-    recap::forget_request(&app, &request_id);
-    pipe::decline(&app, &request_id);
-}
-
 // ── Chat, files and secrets ───────────────────────────────────────────────────
 
 /// One chat turn with the provider picked in the chat view. API keys and any
@@ -1169,10 +1134,10 @@ pub fn run() {
             status_line_preview,
             status_line_apply,
             codex_plan_usage,
-            approval_decision,
-            approval_answer,
-            approval_ack,
-            approval_decline,
+            kernel::answers_host::approval_decision,
+            kernel::answers_host::approval_answer,
+            kernel::answers_host::approval_ack,
+            kernel::answers_host::approval_decline,
             log_line,
             chat_send,
             chat_models,

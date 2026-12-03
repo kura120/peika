@@ -97,7 +97,6 @@ impl Caller {
         self.kind
     }
 
-    #[allow(dead_code)] // Nothing tells two callers of a kind apart yet.
     pub fn id(&self) -> &Id {
         &self.id
     }

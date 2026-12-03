@@ -2,6 +2,8 @@
 // It is built one file per step.
 //
 // - caller.rs: who is asking.
+// - answers.rs: who may say what to a request that waits, its rules only.
+// - answers_host.rs: the one way to a request, and the four commands of the island.
 // - sessions.rs: the table of running sessions, its rules only.
 // - session_feed.rs: a hook's payload, as the table takes it.
 // - session_host.rs: the table in the app, its event and the command that reads it.
@@ -17,6 +19,8 @@
 #![deny(clippy::wildcard_enum_match_arm)]
 #![deny(clippy::unwrap_used, clippy::expect_used)]
 
+pub mod answers;
+pub mod answers_host;
 pub mod caller;
 #[cfg(debug_assertions)]
 pub mod request_demo;

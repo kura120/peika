@@ -26,6 +26,8 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 
+use super::answers::Surface;
+use super::answers_host::{self, Real};
 use super::caller::{self, Caller};
 use super::request_face::{check, Answer, Face, Refusal};
 use super::request_feed::{body_of, Bodies, Body, Said};
@@ -194,23 +196,14 @@ pub(super) struct RequestsFeed {
     pass: Pass,
 }
 
-/// The same calls as `approval_decision` and `approval_answer` (lib.rs) make.
+/// The window's answers go the way of the island's. They are the window's own:
+/// its command lets no other page through (request_window.rs).
 #[cfg_attr(not(debug_assertions), allow(dead_code))] // Debug builds only yet.
 pub(super) fn feed(app: &AppHandle) -> Option<RequestsFeed> {
     let requests = app.try_state::<Requests>()?;
-    let app = app.clone();
+    let (app, replies) = (app.clone(), Real(app.clone()));
     Some(requests.feed(Box::new(move |id, said| {
-        let id = id.as_str();
-        match said {
-            Said::Decision(word) => {
-                crate::recap::record_decision(&app, id, word);
-                crate::pipe::answer(&app, id, word);
-            }
-            Said::Answers(answers) => {
-                crate::recap::forget_request(&app, id);
-                crate::pipe::answer_question(&app, id, answers);
-            }
-        }
+        let _ = answers_host::send(&replies, Surface::RequestWindow, id.as_str(), said);
         request_window::changed(&app);
     })))
 }
