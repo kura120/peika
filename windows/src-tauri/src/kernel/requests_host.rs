@@ -1,6 +1,7 @@
 // Where the queue of requests meets the app: pipe.rs says that a request has
-// come, the island that it has it, and a guard that its connection ended. One
-// event for the island goes out, and one command reads.
+// come and that it was acknowledged, and a guard that its connection ended. Two
+// events for the island go out (the list, and `approval-ended` with the relay's
+// id of a listed request that left), and one command reads.
 //
 // It is a mirror. It answers nothing, refuses nothing and waits for nothing, and
 // when it fails the request goes on without it. No lock is held over a send,
@@ -29,10 +30,12 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::answers::Surface;
 use super::answers_host::{self, Real};
 use super::caller::{self, Caller};
+use super::decisions::{Ending, Matcher};
+use super::decisions_host;
 use super::request_face::{check, Answer, Face, Refusal};
 use super::request_feed::{body_of, Bodies, Body, Said};
 use super::request_window::{self, Feed};
-use super::requests::{Arrival, Event, Kind, Queue, Request, RequestId};
+use super::requests::{Arrival, Event, Kind, Queue, Request, RequestId, MAX_REQUESTS};
 use super::session_feed;
 use super::session_host::{self, agent_info, Flag, CONTRACT_VERSION, NOT_A_SHELL};
 use super::sessions::{Agent, Changed, Key};
@@ -106,7 +109,8 @@ impl Requests {
         let (agent, session, kind) = session_feed::asking(payload)?;
         let id = RequestId::new(id)?;
         let asker = keep_text.then(|| agent.clone());
-        let arrived = Event::Arrived(Arrival::new(id.clone(), Key::new(agent, session), kind));
+        let matcher = Matcher::of_request(payload);
+        let arrived = Event::Arrived(Arrival::new(id.clone(), Key::new(agent, session), kind, matcher));
         // Made first: once the queue holds it, nothing is left but to give it.
         let inner = self.0.clone();
         let taken = inner.with(|queue| take(queue, arrived));
@@ -122,6 +126,22 @@ impl Requests {
         RequestId::new(id).map_or(Changed::No, |id| self.0.with(|queue| queue.apply(Event::Acked(id))))
     }
 
+    /// How many are held, listed or not. A request with no entry counts as one
+    /// that cannot be held.
+    pub(super) fn held(&self, entry: Option<&Entry>) -> usize {
+        entry.map_or(MAX_REQUESTS.saturating_add(1), |_| self.0.with(|queue| queue.held()))
+    }
+
+    /// The relay's ids of the requests of `key` that `ending` makes moot, once.
+    pub(super) fn withdraw_moot(&self, key: &Key, ending: &Ending) -> Vec<String> {
+        relay_ids(&self.0.with(|queue| queue.withdraw_moot(key, ending)))
+    }
+
+    /// The relay's ids of every listed request, once.
+    pub(super) fn withdraw_all(&self) -> Vec<String> {
+        relay_ids(&self.0.with(Queue::withdraw_all))
+    }
+
     /// What feeds the request window. From here on texts are kept.
     #[cfg_attr(not(debug_assertions), allow(dead_code))] // Debug builds only yet.
     pub(super) fn feed(&self, pass: Pass) -> RequestsFeed {
@@ -135,7 +155,7 @@ impl Requests {
     }
 }
 
-/// What follows when an entry that leaves changed the list. Not the `AppHandle`
+/// What follows when a listed entry leaves. Not the `AppHandle`
 /// itself: a test that could drop one would need the app's manifest to start.
 pub(crate) type Tell = Box<dyn FnOnce() + Send>;
 
@@ -168,12 +188,16 @@ impl Drop for Entry {
 pub fn arrive(app: &AppHandle, id: &str, payload: &Value) -> Option<Entry> {
     guarded(|| {
         let requests = app.try_state::<Requests>()?;
-        let (app, inner) = (app.clone(), requests.0.clone());
-        requests.arrive(Some(Box::new(move || publish(&app, &inner))), id, payload)
+        let (app, inner, relay_id) = (app.clone(), requests.0.clone(), id.to_string());
+        let tell = move || {
+            publish(&app, &inner);
+            decisions_host::ended(&app, &relay_id);
+        };
+        requests.arrive(Some(Box::new(tell)), id, payload)
     })
 }
 
-/// The island has it.
+/// A human can see it.
 pub fn acked(app: &AppHandle, id: &str) {
     let _ = guarded(|| {
         let requests = app.try_state::<Requests>()?;
@@ -278,6 +302,11 @@ fn take(queue: &mut Queue, arrived: Event) -> bool {
     let before = queue.held();
     let _ = queue.apply(arrived);
     queue.held() > before
+}
+
+/// For the kernel's decisions alone (decisions_host.rs): they decline by it.
+fn relay_ids(ids: &[RequestId]) -> Vec<String> {
+    ids.iter().map(|id| id.as_str().to_string()).collect()
 }
 
 /// What follows a change of the list, with its lock free.

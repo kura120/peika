@@ -167,7 +167,9 @@ test("the text of a request is never in an event or in the log", () => {
   assert.equal(code(read(HOST)).match(/\.emit\w*\(/g)?.length, 1);
   // The relay's id is told to pipe.rs and to the recap, and is in no shape that is written.
   assert.deepEqual(having(/\.as_str\(\)(?!\.)/).filter((file) => /\bid\.as_str\(\)/.test(code(read(file)))), [HOST]);
-  assert.equal(code(read(HOST)).match(/\bid\.as_str\(\)/g)?.length, 1);
+  // Once for the window's answers, once for the kernel's decisions, which decline by it.
+  assert.equal(code(read(HOST)).match(/\bid\.as_str\(\)/g)?.length, 2);
+  assert.match(code(read(HOST)), /\nfn relay_ids\(ids: &\[RequestId\]\) -> Vec<String> \{\n\s*ids\.iter\(\)\.map\(\|id\| id\.as_str\(\)\.to_string\(\)\)\.collect\(\)\n\}/);
   assert.match(code(read(`${KERNEL}/requests.rs`)), /pub\(super\) fn relay_id\(&self\) -> &RequestId/);
   assert.match(code(read(`${KERNEL}/requests.rs`)), /pub\(super\) fn as_str\(&self\) -> &str/);
 });

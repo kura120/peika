@@ -1,7 +1,8 @@
 // The one way to a request that waits: every answer goes through `send`, and the
-// island's two other replies through `decline` and `acknowledge`. Each is told
+// island's "Answer in the terminal" through `terminal`. Each is told
 // where it comes from by Peika, looks it up in the table (answers.rs) and only
-// then reaches pipe.rs. No other code calls pipe.rs's replies.
+// then reaches pipe.rs. Besides these, only the kernel's own decisions
+// (decisions_host.rs) acknowledge or decline, and no page can ask for that.
 //
 // The first answer wins: one that finds no request waiting sends nothing and is
 // not counted. Nothing here waits, retries or chooses an answer, and no lock is
@@ -19,7 +20,6 @@ use super::request_feed::Said;
 
 /// What a reply does.
 pub(super) trait Replies {
-    fn acknowledge(&self, id: &str);
     fn decline(&self, id: &str);
     /// Whether it reached a request that still waited.
     fn answer(&self, id: &str, word: &str) -> bool;
@@ -33,10 +33,6 @@ pub(super) trait Replies {
 pub(super) struct Real(pub(super) AppHandle);
 
 impl Replies for Real {
-    fn acknowledge(&self, id: &str) {
-        crate::pipe::acknowledge(&self.0, id);
-    }
-
     fn decline(&self, id: &str) {
         crate::pipe::decline(&self.0, id);
     }
@@ -62,7 +58,7 @@ impl Replies for Real {
     }
 }
 
-fn allowed(replies: &impl Replies, surface: Surface, verb: Verb) -> Result<(), Refused> {
+pub(super) fn allowed(replies: &impl Replies, surface: Surface, verb: Verb) -> Result<(), Refused> {
     if answers::permitted(surface, verb) {
         return Ok(());
     }
@@ -96,18 +92,11 @@ pub(super) fn send(replies: &impl Replies, surface: Surface, id: &str, said: &Sa
     Ok(Outcome::Sent)
 }
 
-fn decline(replies: &impl Replies, surface: Surface, id: &str) -> Result<(), Refused> {
-    allowed(replies, surface, Verb::Decline)?;
+/// The user's own choice on the card: the terminal asks at once.
+fn terminal(replies: &impl Replies, surface: Surface, id: &str) -> Result<(), Refused> {
+    allowed(replies, surface, Verb::Terminal)?;
     replies.forget_request(id);
     replies.decline(id);
-    Ok(())
-}
-
-/// The relay gives the island a few hundred milliseconds for this: a lookup, and
-/// nothing else before it.
-fn acknowledge(replies: &impl Replies, surface: Surface, id: &str) -> Result<(), Refused> {
-    allowed(replies, surface, Verb::Ack)?;
-    replies.acknowledge(id);
     Ok(())
 }
 
@@ -134,20 +123,11 @@ pub fn approval_answer(caller: Caller, app: AppHandle, request_id: String, answe
     told(send(&Real(app), Surface::of(&caller), &request_id, &Said::Answers(answers)))
 }
 
-/// The island has the request, on the card or queued behind it, so the long
-/// wait for a human may begin.
-/// Until this arrives the relay only waits a few hundred milliseconds, which is
-/// what stops a paused or unresponsive island from freezing Claude Code.
-#[tauri::command]
-pub fn approval_ack(caller: Caller, app: AppHandle, request_id: String) -> Result<(), &'static str> {
-    acknowledge(&Real(app), Surface::of(&caller), &request_id).map_err(Refused::words)
-}
-
-/// Nobody will act on this request — the island is paused, its queue is full,
-/// or the request went moot. Claude Code falls back to asking in the terminal immediately.
+/// The card's "Answer in the terminal": Claude Code asks in the terminal at once.
+/// The name stays; it is the user's click, and nothing else calls it.
 #[tauri::command]
 pub fn approval_decline(caller: Caller, app: AppHandle, request_id: String) -> Result<(), &'static str> {
-    decline(&Real(app), Surface::of(&caller), &request_id).map_err(Refused::words)
+    terminal(&Real(app), Surface::of(&caller), &request_id).map_err(Refused::words)
 }
 
 #[cfg(test)]
@@ -160,7 +140,7 @@ mod tests {
 
     const ID: &str = "77-MARKER";
     const SURFACES: [Surface; 4] = [Surface::RequestWindow, Surface::Island, Surface::OtherShell, Surface::Machine];
-    const VERBS: [Verb; 6] = [Verb::Ack, Verb::Decline, Verb::Deny, Verb::Allow, Verb::Always, Verb::Answer];
+    const VERBS: [Verb; 5] = [Verb::Terminal, Verb::Deny, Verb::Allow, Verb::Always, Verb::Answer];
 
     /// One request, which takes one answer. No app: what would be done, in order.
     #[derive(Default)]
@@ -185,9 +165,6 @@ mod tests {
     }
 
     impl Replies for Fake {
-        fn acknowledge(&self, id: &str) {
-            self.did(format!("ack {id}"));
-        }
         fn decline(&self, id: &str) {
             self.did(format!("decline {id}"));
         }
@@ -218,12 +195,12 @@ mod tests {
     fn reply(fake: &Fake, surface: Surface, verb: Verb) -> Result<(), Refused> {
         let sent = |said: &Said| send(fake, surface, ID, said).map(|_outcome| ());
         match verb {
-            Verb::Ack => acknowledge(fake, surface, ID),
-            Verb::Decline => decline(fake, surface, ID),
+            Verb::Terminal => terminal(fake, surface, ID),
             Verb::Deny => sent(&answers::decision("deny")),
             Verb::Allow => sent(&answers::decision("allow")),
             Verb::Always => sent(&answers::decision("always")),
             Verb::Answer => sent(&picked()),
+            Verb::Ack | Verb::Decline | Verb::Ready | Verb::Shown => Err(Refused::NotUnderstood),
         }
     }
 
@@ -303,7 +280,7 @@ mod tests {
                 assert!(!lines.concat().contains("MARKER"));
             }
         }
-        assert_eq!(refused, 14);
+        assert_eq!(refused, 11);
     }
 
     #[test]
@@ -315,18 +292,10 @@ mod tests {
     }
 
     #[test]
-    fn a_decline_is_forgotten_and_then_said() {
+    fn the_terminal_is_forgotten_and_then_said() {
         let fake = Fake::waiting();
-        assert_eq!(decline(&fake, Surface::Island, ID), Ok(()));
+        assert_eq!(terminal(&fake, Surface::Island, ID), Ok(()));
         assert_eq!(fake.take(), [format!("forget {ID}"), format!("decline {ID}")]);
-        assert!(fake.lines.take().is_empty());
-    }
-
-    #[test]
-    fn an_acknowledgement_is_the_reply_and_nothing_else() {
-        let fake = Fake::waiting();
-        assert_eq!(acknowledge(&fake, Surface::Island, ID), Ok(()));
-        assert_eq!(fake.take(), [format!("ack {ID}")]);
         assert!(fake.lines.take().is_empty());
     }
 

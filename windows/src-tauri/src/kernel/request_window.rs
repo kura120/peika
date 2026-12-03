@@ -297,10 +297,15 @@ pub struct RequestWindow {
 }
 
 /// Whether a request can be drawn here now.
-#[allow(dead_code)] // Nothing relies on the window yet.
 pub fn usable(app: &AppHandle) -> bool {
     app.try_state::<RequestWindow>()
         .is_some_and(|state| state.life.made() && state.life.with(|inner| inner.health.usable(state.life.now())))
+}
+
+/// Whether the window draws real requests now: usable, and fed. A release build
+/// installs no feed, so there it never does.
+pub fn draws(app: &AppHandle) -> bool {
+    usable(app) && app.try_state::<RequestWindow>().is_some_and(|state| state.life.feed.get().is_some())
 }
 
 /// The feed has changed. From any thread; it waits for nothing.

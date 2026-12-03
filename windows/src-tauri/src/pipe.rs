@@ -12,9 +12,12 @@
 //
 // Claude Code is never blocked by us. Three things guarantee it:
 //   * peika-hook gives the connection 300 ms and exits cleanly if we are closed;
-//   * we only wait for a human once the island has *confirmed* it has the
-//     request — on the card, or queued behind it — so a paused island or a webview that is not listening costs a few
-//     hundred milliseconds, not two minutes;
+//   * we only wait for a human once the kernel has decided that one can see the
+//     request (kernel/decisions.rs): the acknowledgement is sent here, in the
+//     connection's own task, without waiting for any page. A paused Peika, an
+//     agent with no card, a full queue or an island page that is not listening
+//     sends the request to the terminal at once, and a page that never draws its
+//     card does so within a few seconds (kernel/decisions_host.rs);
 //   * whatever happens we drop the connection after the decision timeout, and
 //     the terminal takes over.
 //
@@ -44,6 +47,7 @@ use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 use tokio::sync::{mpsc, watch};
 
 use crate::island::WINDOW_LABEL;
+use crate::kernel::decisions::Verdict;
 use crate::kernel::requests_host::Entry;
 use crate::lock::MutexExt;
 use crate::log;
@@ -52,10 +56,9 @@ use crate::supervisor::{self, How, Part, Point};
 
 /// Slightly under peika-hook's own 110 s wait, so we always answer first.
 const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
-/// How long the island gets to say "the card is up". This is the whole of B4:
-/// without it, an island that is paused, hidden behind a crashed webview or
-/// simply not listening would leave Claude Code staring at a prompt nobody can
-/// see for nearly two minutes.
+/// The relay's guard: how long a request waits for its acknowledgement, which the
+/// kernel sends at once (`handle`). Without it, a request nobody decided about
+/// would leave Claude Code staring at a prompt nobody can see for two minutes.
 const ACK_TIMEOUT: Duration = Duration::from_millis(800);
 const MAX_PAYLOAD: usize = 1 << 20;
 /// How long the relay's MCP mode gets to read its answer and hang up.
@@ -64,13 +67,14 @@ const HANG_UP: Duration = Duration::from_secs(2);
 #[cfg(windows)]
 const CONNECT_ERRORS: u32 = 5;
 
-/// What the island can say about a permission request.
+/// What is said about a permission request.
 pub enum Reply {
-    /// The request is on the card, or queued behind it, and a human can act on it.
+    /// A human can see it and act on it (kernel/decisions.rs).
     Ack,
     /// A human clicked: `allow` or `deny`.
     Decision(String),
-    /// Nobody will act on it — paused, the queue is full, or it went moot.
+    /// Nobody will act on it — paused, the queue is full, it went moot, or the
+    /// user chose the terminal.
     Decline,
 }
 
@@ -693,6 +697,8 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
     crate::kernel::session_host::observe(&app, &payload);
 
     if event != "PermissionRequest" {
+        // What this event makes moot leaves the island's card first, as before.
+        crate::kernel::decisions_host::moot(&app, &payload);
         // The status line relay calls in with every Claude Code update: not log-worthy.
         if event != "StatusLine" {
             log::line(format!("hook {event}"));
@@ -705,11 +711,19 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
     let id = format!("{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
     // A mirror: the request goes on as it is, with an entry or without.
     let entry = crate::kernel::requests_host::arrive(&app, &id, &payload);
-    let show = || {
-        crate::recap::note_request(&app, &id, &payload);
-        payload["request_id"] = json!(id);
-        log::line(format!("hook PermissionRequest id={id}"));
-        let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+    let verdict = crate::kernel::decisions_host::admit(&app, &payload, entry.as_ref());
+    // After the sender is registered, so no reply is lost, and with nothing
+    // awaited: the acknowledgement never waits for a page.
+    let show = || match verdict {
+        Verdict::Ack => {
+            crate::recap::note_request(&app, &id, &payload);
+            payload["request_id"] = json!(id);
+            log::line(format!("hook PermissionRequest id={id}"));
+            crate::kernel::decisions_host::await_receipt(&app, &id);
+            let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+            acknowledge(&app, &id);
+        }
+        Verdict::Decline(why) => crate::kernel::decisions_host::refuse(&app, &id, why, payload),
     };
     ask(app.state::<Pending>().inner(), &door().stopping, pipe, &id, entry, show, |line| log::line(line)).await;
 }
@@ -831,14 +845,15 @@ fn send_with(pending: &Pending, request_id: &str, reply: Reply, keep: bool, note
     reached
 }
 
-/// The island has the request, on the card or queued; the long wait may begin.
+/// A human can see the request; the long wait may begin. Sent by `handle` alone.
 /// Each request waits on its own task, with its own timeout.
 pub fn acknowledge(app: &AppHandle, request_id: &str) {
     crate::kernel::requests_host::acked(app, request_id);
     send(app, request_id, Reply::Ack, true);
 }
 
-/// Nobody will act on this one — paused, the queue is full, or it went moot.
+/// Nobody will act on this one — paused, the queue is full, it went moot, or the
+/// user chose the terminal.
 pub fn decline(app: &AppHandle, request_id: &str) {
     log::line(format!("decline id={request_id}"));
     send(app, request_id, Reply::Decline, false);
@@ -1474,6 +1489,93 @@ mod tests {
                 assert_eq!(first.hears().await, "allow\n");
                 assert_eq!(states(&mut table, &desk), [State::Working, State::Working]);
             });
+        }
+
+        /// As `handle`'s `show` does it for `Verdict::Ack`: the acknowledgement is
+        /// sent in the connection's task, and nothing of a page is waited for.
+        #[test]
+        fn a_request_is_acknowledged_with_no_island() {
+            block_on(async {
+                let desk = Desk::new();
+                let entry = desk.requests.arrive(None, "3-19", &request("s"));
+                let (mut near, mut far) = tokio::io::duplex(1024);
+                let mine = desk.clone();
+                let task = tokio::spawn(async move {
+                    let show = || {
+                        assert_eq!(mine.requests.acked("3-19"), Changed::Yes);
+                        assert!(sent(&mine.pending, "3-19", Reply::Ack, true).is_empty());
+                    };
+                    ask(&mine.pending, &Stopping::new(), &mut near, "3-19", entry, show, |_| ()).await;
+                });
+                // Past the relay's guard: still waiting, listed, for a human.
+                tokio::time::sleep(ACK_TIMEOUT + Duration::from_millis(300)).await;
+                assert_eq!(desk.counts(), (1, 1, 1));
+                assert!(!task.is_finished());
+                assert!(sent(&desk.pending, "3-19", click(), false).is_empty());
+                let mut said = String::new();
+                tokio::time::timeout(A_WHILE, far.read_to_string(&mut said)).await.expect("it ends").unwrap();
+                assert_eq!(said, "allow\n");
+                task.await.expect("no panic");
+                assert_eq!(desk.counts(), (0, 0, 2));
+            });
+        }
+
+        /// Every refusal is a decline before the long wait: the relay is released
+        /// with nothing written, and the entry was never listed.
+        #[test]
+        fn a_declined_request_releases_the_relay_with_nothing_written() {
+            use crate::kernel::decisions::Why;
+            for why in [Why::Paused, Why::Agent, Why::NoSession, Why::Full, Why::NoPlace] {
+                block_on(async {
+                    let desk = Desk::new();
+                    let entry = desk.requests.arrive(None, "3-20", &request("s"));
+                    let (mut near, mut far) = tokio::io::duplex(1024);
+                    let started = Instant::now();
+                    let show = || assert!(sent(&desk.pending, "3-20", Reply::Decline, false).is_empty(), "{why:?}");
+                    ask(&desk.pending, &Stopping::new(), &mut near, "3-20", entry, show, |_| ()).await;
+                    drop(near);
+                    let mut said = String::new();
+                    far.read_to_string(&mut said).await.unwrap();
+                    assert_eq!(said, "", "{why:?}");
+                    assert!(started.elapsed() < ACK_TIMEOUT, "{why:?}");
+                    assert_eq!(desk.counts(), (0, 0, 0), "{why:?}");
+                });
+            }
+        }
+
+        /// A listed entry that leaves tells once, whatever ended it.
+        #[test]
+        fn the_entry_leaves_at_the_end_and_tells_once() {
+            for reply in [Reply::Decline, click()] {
+                block_on(async {
+                    let desk = Desk::new();
+                    let told = Arc::new(AtomicUsize::new(0));
+                    let counting = told.clone();
+                    let tell: crate::kernel::requests_host::Tell = Box::new(move || {
+                        counting.fetch_add(1, Ordering::Relaxed);
+                    });
+                    let entry = desk.requests.arrive(Some(tell), "3-21", &request("s"));
+                    let (mut near, _far) = tokio::io::duplex(1024);
+                    let mine = desk.clone();
+                    let task = tokio::spawn(async move {
+                        let show = || {
+                            assert_eq!(mine.requests.acked("3-21"), Changed::Yes);
+                            assert!(sent(&mine.pending, "3-21", Reply::Ack, true).is_empty());
+                        };
+                        ask(&mine.pending, &Stopping::new(), &mut near, "3-21", entry, show, |_| ()).await;
+                    });
+                    tokio::task::yield_now().await;
+                    while desk.counts().1 == 0 {
+                        tokio::task::yield_now().await;
+                    }
+                    assert!(sent(&desk.pending, "3-21", reply, false).is_empty());
+                    task.await.expect("no panic");
+                    assert_eq!(desk.counts(), (0, 0, 2));
+                    assert_eq!(told.load(Ordering::Relaxed), 1);
+                    assert_eq!(desk.requests.acked("3-21"), Changed::No, "a late word");
+                    assert_eq!(told.load(Ordering::Relaxed), 1, "once");
+                });
+            }
         }
 
         #[test]

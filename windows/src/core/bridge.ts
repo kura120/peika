@@ -197,13 +197,15 @@ export const Bridge = {
 
   approvalDecision: (requestId: string, decision: "allow" | "deny" | "always") =>
     call<void>("approval_decision", { requestId, decision }),
-  /** "The card is up" — until this lands the relay only waits a moment. */
-  approvalAck: (requestId: string) => call<void>("approval_ack", { requestId }),
+  /** "The card is up, or queued behind it": without it the kernel sends the request to the terminal after 3 s. */
+  approvalShown: (requestId: string) => call<void>("approval_shown", { requestId }),
+  /** "This page listens for requests": until then the kernel sends them to the terminal. */
+  islandReady: () => call<void>("island_ready"),
   /** Answers a question Claude Code asked: question text → chosen label. */
   approvalAnswer: (requestId: string, answers: Record<string, string | string[]>) =>
     call<void>("approval_answer", { requestId, answers }),
 
-  /** "Nobody can act on this" — Claude Code asks in the terminal right away. */
+  /** The card's "Answer in the terminal": Claude Code asks in the terminal right away. */
   approvalDecline: (requestId: string) => call<void>("approval_decline", { requestId }),
 
   /** The running sessions, as the kernel has them. */
@@ -265,6 +267,8 @@ export const Bridge = {
 
   /** Tray → Pause. Stops the integration pollers, not just the island. */
   setPaused: (paused: boolean) => call<void>("set_paused", { paused }),
+  /** Rust's pause switch, the one source of truth: read at start. */
+  isPaused: () => call<boolean>("is_paused"),
 
   // ── Global shortcuts ──────────────────────────────────────────────────────
   /** How each global shortcut went when Rust last registered them. */

@@ -22,13 +22,16 @@ const KERNEL = `${RUST}/kernel`;
 const RULES = `${KERNEL}/answers.rs`;
 const GUARD = `${KERNEL}/answers_host.rs`;
 const HOST = `${KERNEL}/requests_host.rs`;
+const DECISIONS = `${KERNEL}/decisions_host.rs`;
 const WINDOW = `${KERNEL}/request_window.rs`;
 const PIPE = `${RUST}/pipe.rs`;
 const RECAP = `${RUST}/recap.rs`;
 const LIB = `${RUST}/lib.rs`;
 
-const COMMANDS = ["approval_decision", "approval_answer", "approval_ack", "approval_decline"];
-const BRIDGE = ["approvalDecision", "approvalAnswer", "approvalAck", "approvalDecline"];
+// No page acknowledges or declines a request: the kernel decides (decisions_host.rs).
+// `approval_decline` is the card's "Answer in the terminal", the user's own click.
+const COMMANDS = ["approval_decision", "approval_answer", "approval_decline"];
+const BRIDGE = ["approvalDecision", "approvalAnswer", "approvalDecline"];
 
 const withoutComments = (text) => text.replace(/^\s*\/\/.*$/gm, "");
 /** The code before the tests, without comments. */
@@ -110,7 +113,7 @@ test("the checks see what they should (made-up samples)", () => {
 
   assert.deepEqual(rustList('const A: [&str; 2] = ["b", "c"];', "A"), ["b", "c"]);
   assert.deepEqual(rustList("const B: u8 = 1;", "A"), []);
-  assert.deepEqual(namesIn('call("approval_ack") + Bridge.approvalAnswer(a)'), ["approval_ack", "approvalAnswer"]);
+  assert.deepEqual(namesIn('call("approval_decline") + Bridge.approvalAnswer(a)'), ["approval_decline", "approvalAnswer"]);
   assert.deepEqual(namesIn("approvalPreview approvals approval_fields"), []);
   assert.deepEqual(calls('{ void Bridge.approvalDecision(a.b, "deny"); Bridge.log(c); }'), ['approvalDecision(a.b, "deny")']);
 });
@@ -143,11 +146,11 @@ test("the guard holds nothing, waits for nothing, and logs one fixed line", () =
   // The table comes first, and what is refused goes no further.
   assert.match(block(guard, "fn allowed("), /^\{\s*if answers::permitted\(surface, verb\) \{\s*return Ok\(\(\)\);\s*\}\s*replies\.note\([^]*?\);\s*Err\(Refused::NotYours\)\s*\}$/);
   assert.match(block(guard, "fn send("), /^\{\s*allowed\(replies, surface, answers::verb_of\(said\)\)\?;\s*if let Err\(refused\) = answers::bounded\(said\) \{\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*return Err\(refused\);\s*\}\s*let reached = match said/);
-  assert.match(block(guard, "fn decline(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Decline\)\?;\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*Ok\(\(\)\)\s*\}$/);
-  assert.match(block(guard, "fn acknowledge(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Ack\)\?;\s*replies\.acknowledge\(id\);\s*Ok\(\(\)\)\s*\}$/);
+  assert.match(block(guard, "fn terminal(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Terminal\)\?;\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*Ok\(\(\)\)\s*\}$/);
+  assert.doesNotMatch(guard, /\backnowledge\b|Verb::Ack\b|Verb::Decline\b/);
 });
 
-test("the four commands are the guard's, and each is told who calls", () => {
+test("the three commands are the guard's, and each is told who calls", () => {
   const commands = commandsOf(code(read(GUARD)));
   assert.deepEqual(commands.map(({ name }) => name), COMMANDS);
   assert.equal(read(GUARD).split("#[tauri::command").length - 1, COMMANDS.length);
@@ -163,25 +166,37 @@ test("the four commands are the guard's, and each is told who calls", () => {
   }
 });
 
-test("the replies of pipe.rs and the recap's count are reached from one place", () => {
+test("the replies of pipe.rs and the recap's count are reached from two places", () => {
+  // The guard, for what a page may say; the kernel's decisions, for what no page may.
+  const places = [
+    [GUARD, "impl Replies for Real {"],
+    [DECISIONS, "impl Acts for Host<'_> {"],
+  ];
   for (const form of [REPLIES, COUNTS]) {
-    assert.deepEqual(having(form), [GUARD]);
-    const rest = outside(code(read(GUARD)), "impl Replies for Real {");
-    assert.ok(form.test(block(code(read(GUARD)), "impl Replies for Real {")) && !form.test(rest));
+    assert.deepEqual(having(form).toSorted(), places.map(([file]) => file).toSorted());
+    for (const [file, head] of places) {
+      const rest = outside(code(read(file)), head);
+      assert.ok(form.test(block(code(read(file)), head)) && !form.test(rest), file);
+    }
   }
+  assert.doesNotMatch(code(read(GUARD)), /pipe::acknowledge/);
+  assert.doesNotMatch(code(read(DECISIONS)), /pipe::(?:answer|acknowledge)|recap::record_decision/);
   // Nor by another name: no glob, and no import of either as something else.
   for (const { file, text } of RUST_FILES) {
     assert.doesNotMatch(text, /\buse [^;]*\b(?:pipe|recap)(?:::\*| as\b)/, file);
   }
   // Inside pipe.rs they are only defined, and in recap.rs each passes on to its store.
-  for (const name of ["answer", "answer_question", "decline", "acknowledge"]) {
+  for (const name of ["answer", "answer_question", "decline"]) {
     assert.equal(code(read(PIPE)).match(new RegExp(`(?<!\\.)\\b${name}\\(`, "g"))?.length, 1, name);
   }
+  // The acknowledgement: defined, and sent by `handle` alone, for `Verdict::Ack`.
+  assert.equal(code(read(PIPE)).match(/(?<!\.)\backnowledge\(/g)?.length, 2);
+  assert.match(block(code(read(PIPE)), "Verdict::Ack =>"), /\backnowledge\(&app, &id\);\s*\}$/);
   for (const name of ["record_decision", "forget_request"]) {
     assert.equal(code(read(RECAP)).match(new RegExp(`\\b${name}\\(`, "g"))?.length, 3, name);
   }
-  // `Real` is made by the commands and by the window's feed.
-  assert.deepEqual(having(/\bReal\(app(?:\.clone\(\))?\)/), [GUARD, HOST]);
+  // `Real` is made by the commands, the island's two words and the window's feed.
+  assert.deepEqual(having(/\bReal\(app(?:\.clone\(\))?\)/).toSorted(), [GUARD, DECISIONS, HOST].toSorted());
   assert.equal(code(read(HOST)).match(/\bReal\(/g)?.length, 1);
 });
 
@@ -191,8 +206,9 @@ test("a surface is made by Peika, in two places", () => {
   const host = code(read(HOST));
   assert.equal(host.match(/\bSurface::\w+/g)?.length, 1);
   assert.match(block(host, "pub(super) fn feed(app: &AppHandle)"), /Surface::RequestWindow/);
-  assert.deepEqual(having(/\bSurface::of\b/), [GUARD]);
+  assert.deepEqual(having(/\bSurface::of\b/).toSorted(), [GUARD, DECISIONS].toSorted());
   assert.equal(code(read(GUARD)).match(/\bSurface::\w+/g)?.join(), COMMANDS.map(() => "Surface::of").join());
+  assert.equal(code(read(DECISIONS)).match(/\bSurface::\w+/g)?.join(), "Surface::of,Surface::of");
   assert.doesNotMatch(block(code(read(RULES)), "pub fn of(caller: &Caller) -> Surface"), /RequestWindow/);
   // Behind the window's own check, and only while it is shown.
   const source = code(read(WINDOW));
@@ -203,7 +219,7 @@ test("a surface is made by Peika, in two places", () => {
 test("every caller has a row", () => {
   // What each window may do: the four commands, its own, or nothing.
   const MAY = {
-    island: "the four commands",
+    island: "the three commands",
     settings: "nothing", peika: "nothing", pill: "nothing", capture: "nothing",
     toast: "no caller",
     request: "no caller; its own command",
@@ -215,7 +231,7 @@ test("every caller has a row", () => {
   assert.ok(shells.length && own.length && labels.length);
   assert.deepEqual(list("src-tauri/capabilities", ".json").length, 2);
   for (const label of [...shells, ...own, ...labels]) assert.ok(label in MAY, label);
-  assert.deepEqual(shells.filter((label) => MAY[label] === "the four commands"), ["island"]);
+  assert.deepEqual(shells.filter((label) => MAY[label] === "the three commands"), ["island"]);
   assert.deepEqual(own.filter((label) => MAY[label].startsWith("no caller")), own);
   assert.match(code(read(RULES)), /const ISLAND: &str = "island";/);
   assert.equal(code(read(RULES)).match(/\bISLAND\b/g)?.length, 2);
@@ -237,15 +253,15 @@ test("pipe.rs is as it was: it knows nothing of the guard, and the stop answers 
   }
 });
 
-test("no page but the island calls the four", () => {
+test("no page but the island calls the three, and only from its card", () => {
   const pages = [...list("src", ".ts"), ...list("src", ".html"), ...list("src", ".js")];
   const said = pages.map((file) => [file, namesIn(read(file))]).filter(([, names]) => names.length);
-  assert.deepEqual(said.map(([file]) => file).sort(), ["src/core/bridge.ts", "src/island/hooks.ts", "src/island/island.ts"]);
+  assert.deepEqual(said.map(([file]) => file).sort(), ["src/core/bridge.ts", "src/island/island.ts"]);
   const of = Object.fromEntries(said);
   // The command strings are the bridge's alone.
   assert.deepEqual(of["src/core/bridge.ts"].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
-  assert.deepEqual(of["src/island/hooks.ts"], ["approvalAck", "approvalDecline"]);
   assert.deepEqual(of["src/island/island.ts"], ["approvalDecision", "approvalAnswer", "approvalDecline"]);
+  for (const file of pages) assert.doesNotMatch(read(file), /\bapproval_?[aA]ck\b/, file);
   for (const folder of ["capabilities", "contract", "request", "shell", "toast", "views"]) {
     assert.ok(pages.some((file) => file.startsWith(`src/${folder}/`)), folder);
   }
