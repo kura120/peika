@@ -127,6 +127,7 @@ export function buildRunning(ctx: PanelContext): PanelView {
     const lead = rosette(rosetteFor(job.owner?.id));
     const copy = h("span", "pk-bar-copy", labelNode(job.title, "pk-bar-strong"), labelNode(job.doing, "pk-bar-muted"));
     const row = h("div", "pk-bar-row", lead, copy);
+    row.dataset["momentId"] = job.id;
     if (job.needsYou) row.append(h("span", "pk-bar-tag", h("span", "pk-bar-need"), ctx.words.needsYou));
     if (job.state === "paused") row.append(h("span", "pk-bar-tag", words.paused));
     if (job.state === "stopping") {
