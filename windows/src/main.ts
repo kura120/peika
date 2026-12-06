@@ -114,7 +114,9 @@ async function main() {
     void refreshConfigured();
   });
 
-  registerHookHandlers(island);
+  // Pause is Rust's switch: a page reloaded while paused stays paused.
+  State.paused = (await Bridge.isPaused()) === true;
+  void registerHookHandlers(island);
   registerIntegrationHandlers(island);
   registerShortcutHandlers(island, () => setPaused(false));
   registerSpotifyHandlers(island);

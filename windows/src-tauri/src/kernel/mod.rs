@@ -3,7 +3,9 @@
 //
 // - caller.rs: who is asking.
 // - answers.rs: who may say what to a request that waits, its rules only.
-// - answers_host.rs: the one way to a request, and the four commands of the island.
+// - answers_host.rs: the one way to a request, and the island's three commands that answer.
+// - decisions.rs: what becomes of a request when it comes, and what makes it moot, its rules only.
+// - decisions_host.rs: the decisions in the app, the island's readiness and receipts, and their commands.
 // - sessions.rs: the table of running sessions, its rules only.
 // - session_feed.rs: a hook's payload, as the table takes it.
 // - session_host.rs: the table in the app, its event and the command that reads it.
@@ -22,6 +24,8 @@
 pub mod answers;
 pub mod answers_host;
 pub mod caller;
+pub mod decisions;
+pub mod decisions_host;
 #[cfg(debug_assertions)]
 pub mod request_demo;
 pub mod request_face;

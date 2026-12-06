@@ -9,7 +9,7 @@ import { Bridge, onEvent } from "../core/bridge";
 import { approvalPreview, buildFileDiff, fileName, makeDiffStep, toOneLine } from "../core/diff";
 import { Sound } from "../core/sound";
 import { State, type ApprovalInfo, type AskedQuestion } from "../core/state";
-import { MAX_PENDING, inputKey } from "../core/approvals";
+import { MAX_PENDING } from "../core/approvals";
 import { pillDefinition } from "../core/pills";
 import { mayBeQuiet, quietDecision } from "./quiet";
 import { APPROVAL_AGENTS, agentColor, agentName, validateAgent } from "./agents";
@@ -21,21 +21,6 @@ import { N_, t } from "../i18n/i18n";
 const CLAUDE_ID = "integration_claude";
 const CURSOR_ID = "agent_cursor";
 
-/** Withdraws the requests nobody answered in time; armed for the oldest one only. */
-let expiryTimer: number | null = null;
-
-function armExpiry(island: Island): void {
-  if (expiryTimer != null) window.clearTimeout(expiryTimer);
-  expiryTimer = null;
-  const at = State.approvals.nextDeadline();
-  if (at == null) return;
-  expiryTimer = window.setTimeout(() => {
-    expiryTimer = null;
-    // The relay has given up on these: the terminal has the question.
-    withdrawApprovals(island, State.approvals.expired(Date.now()).map((req) => req.requestId));
-    armExpiry(island);
-  }, Math.max(0, at - Date.now()));
-}
 
 /**
  * Watches for sessions that never said goodbye (a killed terminal). One timer,
@@ -104,6 +89,8 @@ function cancelStopTimer(id: string): boolean {
 interface HookPayload {
   hook_event_name?: string;
   request_id?: string;
+  /** Set by the kernel on a request it sent to the terminal: the event is heard, no card is drawn. */
+  declined?: boolean;
   session_id?: string;
   cwd?: string;
   message?: string;
@@ -342,10 +329,28 @@ function recordDiff(agentId: string, sessionKey: string, payload: HookPayload) {
   State.appendStep(agentId, makeDiffStep(fileName(diff.path), diff.added, diff.removed, id));
 }
 
-export function registerHookHandlers(island: Island) {
+/**
+ * Listens for hook events and for the end of a request, then tells the kernel
+ * this page listens: until then a request goes to its terminal at once.
+ */
+export async function registerHookHandlers(island: Island): Promise<void> {
   // The last plan numbers seen survive a restart, as on the Mac.
   State.planUsage ??= restorePlanUsage(storedClaudePlanUsage());
-  void onEvent<HookPayload>("hook", (payload) => handleHook(island, payload));
+  await Promise.all([
+    onEvent<HookPayload>("hook", (payload) => handleHook(island, payload)),
+    onEvent<string>("approval-ended", (requestId) => endedApproval(island, requestId)),
+  ]);
+  void Bridge.islandReady();
+}
+
+/**
+ * A request ended by any road (answered here or in the request window, moot,
+ * timed out, released): its card goes, if this page still has it. The kernel
+ * sends it before the event that made it moot.
+ */
+function endedApproval(island: Island, requestId: string): void {
+  if (typeof requestId !== "string" || !State.approvals.has(requestId)) return;
+  withdrawApprovals(island, [requestId]);
 }
 
 function handleHook(island: Island, payload: HookPayload) {
@@ -357,13 +362,8 @@ function handleHook(island: Island, payload: HookPayload) {
     return;
   }
 
-  if (State.paused) {
-    // Silence here used to cost Claude Code nearly two minutes: the relay waited
-    // for a decision from an island that had already decided not to look. Say so,
-    // and the terminal takes the question immediately.
-    if (payload.request_id) void Bridge.approvalDecline(payload.request_id);
-    return;
-  }
+  // Paused, the kernel sends every request to its terminal itself.
+  if (State.paused) return;
 
   const name = payload.hook_event_name ?? "";
   const cwd = payload.cwd ?? "";
@@ -447,16 +447,8 @@ function handleHook(island: Island, payload: HookPayload) {
     });
   }
 
-  // A waiting request this event makes moot — its tool ran (answered in the
-  // terminal), or its turn is over (interrupted, a new prompt) — would be
-  // lying on the card. It goes, and its relay is released without a decision.
-  // Same rule as the Mac: per request, never by pill alone.
-  if (State.approvals.count > 0) {
-    const key = inputKey(payload.tool_input);
-    const moot = State.approvals.resolvedBy(name, sessionId, agentId, payload.tool_name ?? "", key);
-    for (const req of moot) if (req.requestId) void Bridge.approvalDecline(req.requestId);
-    if (moot.length > 0) withdrawApprovals(island, moot.map((req) => req.requestId));
-  }
+  // A waiting request this event makes moot was taken down already: the kernel
+  // sends `approval-ended` before the event itself (kernel/decisions.rs).
 
   // The chat's own Claude Code turn: its answer is in the chat, which already
   // says so. No card comes over the chat for it, and no second chime.
@@ -590,26 +582,27 @@ function handleHook(island: Island, payload: HookPayload) {
       break;
 
     case "PermissionRequest": {
+      // The kernel decided already (kernel/decisions.rs). A request it sent to
+      // its terminal (an agent with no card, no session, past the bound) comes
+      // marked, and only the event itself is heard.
+      if (payload.declined) break;
       // Only Claude Code and the agents the relay can answer for (Codex, Copilot
-      // CLI, Muse Code — same as the Mac) get a card. Anyone else's request is
-      // declined at once, so the agent asks in its own terminal.
-      if (isExternalAgent && !APPROVAL_AGENTS.has(validAgent!)) {
-        if (payload.request_id) void Bridge.approvalDecline(payload.request_id);
-        break;
-      }
+      // CLI, Muse Code — same as the Mac) get a card. The kernel declines the
+      // others; drawing nothing here is a last safety: with no receipt, the
+      // kernel sends it to the terminal.
+      if (isExternalAgent && !APPROVAL_AGENTS.has(validAgent!)) break;
 
       const requestId = payload.request_id ?? "";
       // Already waiting: it is still in hand.
       if (State.approvals.has(requestId)) {
-        if (requestId) void Bridge.approvalAck(requestId);
+        if (requestId) void Bridge.approvalShown(requestId);
         break;
       }
       // Several requests wait their turn behind the card, oldest first; a new
-      // one never replaces the one on screen. Past the bound, the newest goes
-      // straight back to its terminal.
+      // one never replaces the one on screen. The kernel holds no more than the
+      // bound; past it here, nothing is drawn and the kernel sends it on.
       if (State.approvals.count >= MAX_PENDING) {
         void Bridge.log(`PermissionRequest: ${MAX_PENDING} already waiting, asked in the terminal`);
-        if (requestId) void Bridge.approvalDecline(requestId);
         break;
       }
       ensurePill();
@@ -634,25 +627,20 @@ function handleHook(island: Island, payload: HookPayload) {
         sessionId,
         pillId: agentId,
         tool,
-        inputKey: inputKey(payload.tool_input),
-        received: Date.now(),
         command: approvalTarget(tool, input),
         ...(preview ? { preview } : {}),
         ...(alwaysRule ? { alwaysRule } : {}),
         ...(isExternalAgent ? {} : { projectName }),
         ...(questions ? { questions } : {}),
       });
-      // The relay's short ack window closes in 800 ms; everything below this
-      // line is synchronous, so the request really is in hand by the time it
-      // lands — on the card, or queued behind it, which a human answers in turn.
-      if (requestId) void Bridge.approvalAck(requestId);
+      // The receipt: the request is in hand, on the card or queued behind it,
+      // which a human answers in turn. Without it the kernel sends the request
+      // to the terminal after 3 s. When it ends, `approval-ended` takes it down.
+      if (requestId) void Bridge.approvalShown(requestId);
       Sound.play(view);
       // Any agent's card (Claude Code, Codex, Copilot CLI, Muse Code) comes up
       // the same way: beginApproval brought its pill to the front.
       if (shown === "shown") island.alert(view);
-      // Peika answers within 108 s or not at all; after that the terminal has
-      // taken over and the card would be lying.
-      armExpiry(island);
       break;
     }
 
