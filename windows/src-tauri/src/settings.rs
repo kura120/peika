@@ -36,6 +36,11 @@ pub struct Settings {
     /// it only badges its pill. Permission requests and questions still come
     /// up. On by default.
     pub quiet_when_busy: bool,
+    /// Permission requests and questions come up in the request window
+    /// (kernel/request_window.rs) rather than as the island's card. On by
+    /// default; off, every new request goes to the island's card as before.
+    /// The kernel reads it from an atomic (kernel/decisions_host.rs).
+    pub requests_in_window: bool,
     pub absence_interval: f64,
     pub active_integrations: Vec<String>,
     /// The always-on workspace pill (src/core/pills.ts checks it is one).
@@ -293,6 +298,7 @@ impl Default for Settings {
             auto_close_interval: 15.0,
             open_on_hover: false,
             quiet_when_busy: true,
+            requests_in_window: true,
             absence_interval: 180.0,
             active_integrations: vec![
                 "integration_resend".into(),
@@ -732,6 +738,7 @@ mod tests {
   "autoCloseInterval": 30.0,
   "openOnHover": true,
   "quietWhenBusy": false,
+  "requestsInWindow": false,
   "absenceInterval": 60.0,
   "activeIntegrations": ["integration_notion"],
   "mainPill": "agent_cursor",
@@ -1093,6 +1100,20 @@ mod tests {
     }
 
     #[test]
+    fn requests_are_in_their_own_window_unless_the_file_says_otherwise() {
+        assert!(Settings::default().requests_in_window);
+        // An older file, without the field.
+        let older = parse(&custom_with("requestsInWindow", None));
+        assert_eq!(older.map(|older| older.requests_in_window), Some(true));
+        let off = parse(&custom_with("requestsInWindow", Some(json!(false)))).unwrap_or_default();
+        assert!(!off.requests_in_window);
+        let (dir, file) = scratch("requests-in-window");
+        assert!(save_to(&file, &off).is_ok());
+        assert!(!load_from(&file).requests_in_window);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_missing_field_takes_its_default_and_the_rest_are_kept() {
         for key in custom().as_object().unwrap().keys() {
             let loaded = parse(&custom_with(key, None))
@@ -1330,6 +1351,7 @@ mod tests {
                 "autoCloseInterval",
                 "openOnHover",
                 "quietWhenBusy",
+                "requestsInWindow",
                 "absenceInterval",
                 "activeIntegrations",
                 "mainPill",

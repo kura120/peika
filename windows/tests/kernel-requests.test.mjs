@@ -216,9 +216,11 @@ test("the host does not wait, log a request, or hold a lock over a send", () => 
   assert.deepEqual([...code(host).matchAll(/\bnote\(([^()]*)\)/g)].map(([, said]) => said), ['"request mirror: a panic"']);
   assert.ok(!host.includes("collapsed"), "a request is told while the island is collapsed too");
   assert.deepEqual(heldOverASend(host), []);
-  // The lock is taken in one place, and for the length of one call.
-  assert.equal(code(host).match(/\.locked\(\)/g)?.length, 1);
+  // Each lock is taken in one place, and for the length of one call: the
+  // queue's, and that of the payloads kept for a hand-over.
+  assert.equal(code(host).match(/\.locked\(\)/g)?.length, 2);
   assert.match(code(host), /\n {8}work\(&mut self\.queue\.locked\(\)\)\n/);
+  assert.match(code(host), /\n {8}work\(&mut self\.0\.locked\(\)\)\n/);
   // Lowered, then read: a change in between has a flush of its own.
   assert.match(code(host), /sleep\(FLUSH_AFTER\)\.await;\s*drop\(raised\);\s*send\(&app, &inner\);/);
 });
@@ -234,7 +236,7 @@ test("nothing of the mirror can panic into a request", () => {
   assert.deepEqual(panics(drop), []);
   assert.match(drop, /fn drop\(&mut self\) \{\s*let _ = guarded\(\|\| \{[^]*\}\);\s*\}\s*\}$/);
   // An entry is made once it is held, and nowhere else.
-  assert.equal(host.match(/(?<!struct |for )\bEntry \{/g)?.length, 1);
+  assert.equal(host.match(/(?<!struct |for |impl )\bEntry \{/g)?.length, 1);
   assert.match(host, /taken\.then\(\|\| Entry \{ id, inner, tell \}\)/);
 });
 
@@ -249,11 +251,13 @@ test("pipe.rs tells the mirror twice, and its guard does the rest", () => {
   assert.ok(handle.indexOf("let id =") < arrived && arrived < handle.indexOf("let show ="));
   assert.match(handle, /\n {4}crate::recap::observe\(&app, &payload\);\n {4}crate::kernel::session_host::observe\(&app, &payload\);\n/);
   const [acknowledge] = bodies(code(pipe), "acknowledge");
-  assert.match(acknowledge, /^\{\s*crate::kernel::requests_host::acked\(app, request_id\);\s*send\(app, request_id, Reply::Ack, true\);\s*\}$/);
+  assert.match(acknowledge, /^\{\s*crate::kernel::requests_host::acked\(app, request_id, place\);\s*send\(app, request_id, Reply::Ack, true\);\s*\}$/);
 
   assert.deepEqual(namesEntry(pipe), [
     "entry: Option<Entry>,",
     "fn holding(mut self, entry: Option<Entry>) -> Self {",
+    // The list's id of the request, for the island's event.
+    "let public = entry.as_ref().and_then(Entry::public_id);",
     "entry: Option<Entry>,",
   ]);
   assert.deepEqual(fieldsOf(pipe, "Waiting"), ["pending", "id", "entry"]);

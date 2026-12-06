@@ -95,7 +95,9 @@ test("the rules are pure, have no wildcard arm, and decide in the island's order
   const order = [...judge.matchAll(/Why::(\w+)/g)].map(([, why]) => why);
   assert.deepEqual(order, ["Paused", "Agent", "NoSession", "Full", "NoPlace"]);
   assert.match(judge, /inputs\.held > MAX_ASKED/);
-  assert.match(judge, /!inputs\.island_ready && !inputs\.window_draws/);
+  // One place for each request it acknowledges: the window first, then the island.
+  assert.match(judge, /if inputs\.window_holds \{\s*return Verdict::Ack\(Place::Window\);\s*\}\s*if inputs\.island_ready \{\s*return Verdict::Ack\(Place::Island\);\s*\}\s*Verdict::Decline\(Why::NoPlace\)\s*\}$/);
+  assert.doesNotMatch(read(RULES), /window_draws/);
   for (const name of ["decisions", "decisions_host"]) {
     assert.match(read(`${RUST}/kernel/mod.rs`), new RegExp(`\\npub mod ${name};\\n`));
     assert.match(read(`${RUST}/kernel/mod.rs`), new RegExp(`\\n// - ${name}\\.rs: `));
@@ -127,10 +129,22 @@ test("the page says it listens only once it does, and a receipt for each card it
   const listening = register.indexOf("await Promise.all([");
   assert.ok(listening > 0 && register.includes('onEvent<HookPayload>("hook"') && register.includes('onEvent<string>("approval-ended"'));
   assert.ok(register.indexOf("Bridge.islandReady()") > register.indexOf("]);", listening));
+  // The kernel's list: followed, and read once at start.
+  assert.ok(register.indexOf('onEvent<KernelRequests>("kernel-requests"') > listening);
+  assert.ok(register.indexOf("Bridge.kernelRequests()") > register.indexOf("]);", listening));
   const request = block(read(HOOKS), 'case "PermissionRequest": {');
   assert.match(request, /^\{\s*[^]*?if \(payload\.declined\) break;/);
   assert.equal(request.match(/Bridge\.approvalShown\(requestId\)/g)?.length, 2);
   assert.ok(request.indexOf("State.beginApproval(") < request.lastIndexOf("Bridge.approvalShown("));
+  // A request in the request window: no card, no sound, no receipt.
+  const windowed = block(request, 'if (payload.place === "window" && !payload.handed_over) {');
+  assert.ok(windowed.length > 2);
+  assert.match(windowed, /\bbreak;\s*\}$/);
+  assert.doesNotMatch(windowed, /beginApproval|approvalShown|Sound\.|alert\(|reveal\(|isPinned/);
+  assert.ok(request.indexOf(windowed) < request.indexOf("State.beginApproval("));
+  // Handed over by the window: the card and its receipt, and no second sound.
+  assert.match(request, /if \(!payload\.handed_over\) Sound\.play\(view\);/);
+  assert.equal(request.match(/Sound\.play\(/g)?.length, 1);
   assert.doesNotMatch(read(HOOKS), /armExpiry|resolvedBy|approvals.nextDeadline|approvals.expired|WAIT_MS/);
 });
 
@@ -169,4 +183,31 @@ test("the page load and the receipt are the only roads to `no place`, and nothin
   const lines = [...host.matchAll(/note\(&?format!\("([^"]*)"/g), ...host.matchAll(/log::line\("([^"]*)"\)/g)].map(([, line]) => line);
   assert.deepEqual(lines.toSorted(), ["request decisions: a panic", "request declined: {}", "request declined: {}"].toSorted());
   assert.equal(host.match(/why\.word\(\)/g)?.length, 2);
+  // The hand-over's one line is fixed words too.
+  const fixed = [...host.matchAll(/\.note\("([^"]*)"\)/g)].map(([, line]) => line);
+  assert.deepEqual(fixed, ["request window: given to the island"]);
+});
+
+test("the setting is one atomic: written at start and on save, read by `admit` alone", () => {
+  const host = code(read(HOST));
+  assert.match(host, /static REQUESTS_IN_WINDOW: AtomicBool = AtomicBool::new\(true\);/);
+  assert.deepEqual(writersOf(host, /\bREQUESTS_IN_WINDOW\.store\(/), ["set_requests_in_window"]);
+  assert.deepEqual(writersOf(host, /\bREQUESTS_IN_WINDOW\.load\(/), ["window_holds"]);
+  assert.deepEqual(writersOf(host, /\bwindow_holds\(/).filter((name) => name !== "window_holds"), ["admit"]);
+  const admit = block(host, "pub fn admit(");
+  assert.match(admit, /window_holds\(request_window::usable\(app\), requests\.has_body\(entry\)\)/);
+  assert.doesNotMatch(admit, /\bsettings\b|\bShared\b/);
+  const lib = code(read(LIB));
+  assert.deepEqual(writersOf(lib, /\bset_requests_in_window\(/).toSorted(), ["run", "save_settings"]);
+  assert.match(block(lib, "pub fn run()"), /kernel::decisions_host::set_requests_in_window\(loaded\.requests_in_window\);/);
+  assert.match(block(lib, "fn save_settings("), /kernel::decisions_host::set_requests_in_window\(settings\.requests_in_window\);/);
+  const writers = list(RUST, ".rs").filter((file) => /\bset_requests_in_window\(/.test(code(read(file))));
+  assert.deepEqual(writers.toSorted(), [HOST, LIB].toSorted());
+});
+
+test("nothing in the kernel unwraps or expects", () => {
+  const files = list(`${RUST}/kernel`, ".rs");
+  assert.ok(files.length > 10);
+  assert.ok(/\.unwrap\(\)|\.expect\(/.test("let a = b.unwrap();") && !/\.unwrap\(\)|\.expect\(/.test("b.unwrap_or(c)"));
+  for (const file of files) assert.doesNotMatch(code(read(file)), /\.unwrap\(\)|\.expect\(/, file);
 });

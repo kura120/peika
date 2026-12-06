@@ -3,7 +3,8 @@
 // `PEIKA_REQUEST_DEMO=1` shows six of them, three at a time; `=silent` does the
 // same and takes no word that the page is ready, to try that path. They go
 // through the bounds a real one would, and an answer only removes one: nothing
-// here reaches an agent.
+// here reaches an agent. Asked for, it is installed before the real requests'
+// feed (request_window.rs), and the real requests go to the island meanwhile.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -212,6 +213,11 @@ impl Feed for Script {
         note();
         Ok(())
     }
+
+    /// Nothing reaches an agent: there is nobody to give them to.
+    fn failed(&self) {}
+
+    fn shown(&self, _revision: u64) {}
 }
 
 /// Never what was answered. Tests must not write to the real log.

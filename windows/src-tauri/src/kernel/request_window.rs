@@ -8,7 +8,9 @@
 //
 // For those who rely on it: ask `usable()` first. A request that cannot be drawn
 // here is left to what happens without it, and no request ever waits for this
-// window.
+// window: when its page is lost or goes silent, what it was given goes to the
+// island at once (`Feed::failed`), and what it does not show within its receipt
+// too (decisions_host.rs).
 //
 // What changes the window is done on the main thread, one thing at a time, and
 // with the lock free. Nothing of a request is written to the log.
@@ -53,6 +55,10 @@ pub trait Feed: Send + Sync {
     fn face(&self) -> Face;
     /// `answer` is one the oldest request offered when it was looked at.
     fn answer(&self, id: &str, answer: &Answer) -> Result<(), Refusal>;
+    /// The page cannot be relied on any more: what waits here goes elsewhere.
+    fn failed(&self);
+    /// The page drew `revision` while the window was shown.
+    fn shown(&self, revision: u64);
 }
 
 /// What touches the window, the page or a task. Called with the lock free.
@@ -67,6 +73,8 @@ trait Hands {
     fn keep(&self, turn: Turn);
     fn nudge(&self, raised: Raised);
     fn note(&self, change: Change);
+    /// The page was lost: the feed is told, off the caller's way.
+    fn failed(&self);
 }
 
 #[derive(Default)]
@@ -95,9 +103,14 @@ struct Life {
     nudge: Flag,
     made: AtomicBool,
     made_at: OnceLock<Instant>,
+    /// The feed installed is the real requests' (not the demo's).
+    real: AtomicBool,
     /// The page's word that it is ready is not taken.
     #[cfg(debug_assertions)]
     deaf: AtomicBool,
+    /// The page stops pulling once a request waits here.
+    #[cfg(debug_assertions)]
+    stall: AtomicBool,
 }
 
 impl Life {
@@ -117,14 +130,26 @@ impl Life {
         false
     }
 
-    /// The first feed stays.
-    #[cfg(debug_assertions)]
-    fn install(&self, feed: Arc<dyn Feed>, silent: bool) -> bool {
+    /// A debug build's switch: the page pulls nothing while a request waits.
+    fn stalls(&self) -> bool {
+        #[cfg(debug_assertions)]
+        return self.stall.load(Ordering::Acquire) && self.waiting() > 0;
+        #[cfg(not(debug_assertions))]
+        false
+    }
+
+    /// The first feed stays. `real`: it is the real requests'.
+    fn install(&self, feed: Arc<dyn Feed>, real: bool) -> bool {
         let first = self.feed.set(feed).is_ok();
         if first {
-            self.deaf.store(silent, Ordering::Release);
+            self.real.store(real, Ordering::Release);
         }
         first
+    }
+
+    /// Whether a real request can be drawn here now.
+    fn takes_requests(&self, now: Duration) -> bool {
+        self.made() && self.real.load(Ordering::Acquire) && self.with(|inner| inner.health.usable(now))
     }
 
     /// The time since the window was made.
@@ -161,7 +186,7 @@ impl Life {
             (next, change)
         });
         if let Some(change) = change {
-            hands.note(change);
+            self.heard(change, hands);
         }
         match next {
             Next::Show { height } => {
@@ -211,9 +236,19 @@ impl Life {
     fn beat(&self, beat: Beat, now: Duration, hands: &impl Hands) -> Option<Change> {
         let change = self.with(|inner| inner.health.apply(beat, now));
         if let Some(change) = change {
-            hands.note(change);
+            self.heard(change, hands);
         }
         change
+    }
+
+    /// A page that never loaded, or went silent, has failed what it was given.
+    /// One that comes back takes new requests only.
+    fn heard(&self, change: Change, hands: &impl Hands) {
+        hands.note(change);
+        match change {
+            Change::NotLoaded | Change::Silent => hands.failed(),
+            Change::Ready | Change::Back => (),
+        }
     }
 
     fn ready(&self, now: Duration, hands: &impl Hands) {
@@ -227,7 +262,15 @@ impl Life {
         }
         // Read before what it numbers: the page asks again for what came since.
         let revision = self.revision();
-        Pull::new(revision, self.with(|inner| inner.placement), language, words, self.face())
+        let (placement, shown) = self.with(|inner| (inner.placement, inner.shown));
+        let pull = Pull::new(revision, placement, language, words, self.face());
+        // Drawn where the user can see it: the receipt of what it holds.
+        if shown {
+            if let Some(feed) = self.feed.get() {
+                feed.shown(revision);
+            }
+        }
+        pull
     }
 
     fn fit(&self, height: f64, hands: &impl Hands) {
@@ -296,16 +339,10 @@ pub struct RequestWindow {
     loading: Mutex<Option<JoinHandle<()>>>,
 }
 
-/// Whether a request can be drawn here now.
+/// Whether a request can be given to the window now: it was made, it is fed
+/// with the real requests, and its page can be relied on.
 pub fn usable(app: &AppHandle) -> bool {
-    app.try_state::<RequestWindow>()
-        .is_some_and(|state| state.life.made() && state.life.with(|inner| inner.health.usable(state.life.now())))
-}
-
-/// Whether the window draws real requests now: usable, and fed. A release build
-/// installs no feed, so there it never does.
-pub fn draws(app: &AppHandle) -> bool {
-    usable(app) && app.try_state::<RequestWindow>().is_some_and(|state| state.life.feed.get().is_some())
+    app.try_state::<RequestWindow>().is_some_and(|state| state.life.takes_requests(state.life.now()))
 }
 
 /// The feed has changed. From any thread; it waits for nothing.
@@ -348,34 +385,56 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
             let _ = life.beat(Beat::Looked, life.now(), real);
         });
     }));
-    #[cfg(debug_assertions)]
-    if let Some(silent) = switched(|| std::env::var(SWITCH).ok()) {
-        if let Some(feed) = super::requests_host::feed(app) {
-            let _ = state.life.install(Arc::new(feed), silent);
-        }
-    }
+    // The demo first, when it is asked for: the first feed stays.
     #[cfg(debug_assertions)]
     if let Some(demo) = super::request_demo::start(app) {
-        if !state.life.install(demo.feed, demo.silent) {
-            log::line("request window: the demo is off, the real requests are on");
+        let _ = state.life.install(demo.feed, false);
+        state.life.deaf.store(demo.silent, Ordering::Release);
+    }
+    #[cfg(debug_assertions)]
+    let switch = switched(|| std::env::var(SWITCH).ok());
+    #[cfg(debug_assertions)]
+    match switch {
+        Some(Switch::Silent) => state.life.deaf.store(true, Ordering::Release),
+        Some(Switch::Stall) => state.life.stall.store(true, Ordering::Release),
+        Some(Switch::Off) | None => (),
+    }
+    #[cfg(debug_assertions)]
+    let fed = switch != Some(Switch::Off);
+    #[cfg(not(debug_assertions))]
+    let fed = true;
+    if fed {
+        if let Some(feed) = super::requests_host::feed(app) {
+            if !state.life.install(Arc::new(feed), true) {
+                log::line("request window: the demo is on, the real requests go to the island");
+            }
         }
     }
     Ok(())
 }
 
-/// `1` feeds the window with the real requests; `silent` does the same and takes
-/// no word that the page is ready.
+/// A debug build's switch, to try what the window does when it fails: `silent`
+/// takes no word that the page is ready, `stall` lets the page stop pulling once
+/// a request waits, `off` feeds the window nothing.
 #[cfg(debug_assertions)]
 const SWITCH: &str = "PEIKA_REQUEST_WINDOW";
 
-/// Whether it is the silent one; nothing when it was not asked for.
 #[cfg(debug_assertions)]
-fn switched(variable: impl FnOnce() -> Option<String>) -> Option<bool> {
-    let value = variable()?;
-    if value == "silent" {
-        Some(true)
-    } else {
-        (value == "1").then_some(false)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Switch {
+    Silent,
+    Stall,
+    Off,
+}
+
+/// Nothing when it was not asked for, or for a value it does not know.
+#[cfg(debug_assertions)]
+fn switched(variable: impl FnOnce() -> Option<String>) -> Option<Switch> {
+    match variable()?.as_str() {
+        "silent" => Some(Switch::Silent),
+        "stall" => Some(Switch::Stall),
+        "off" => Some(Switch::Off),
+        _unknown => None,
     }
 }
 
@@ -565,6 +624,16 @@ impl Hands for Real {
             Change::Back => log::line("request window: its page answers again"),
         }
     }
+
+    /// On a task of its own: the hand-over changes the list, which comes back here.
+    fn failed(&self) {
+        let life = self.life.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Some(feed) = life.feed.get() {
+                feed.failed();
+            }
+        });
+    }
 }
 
 /// That something changed, and nothing of what: any page can send an event.
@@ -623,6 +692,9 @@ pub fn request_window_ready(webview: tauri::Webview, state: State<RequestWindow>
 #[tauri::command]
 pub fn request_window_pull(webview: tauri::Webview, state: State<RequestWindow>) -> Result<Pull, &'static str> {
     only_here(&webview)?;
+    if state.life.stalls() {
+        return Err(Refusal::NoSuchRequest.words());
+    }
     let real = state.real.get().ok_or(Refusal::NotTheWindow.words())?;
     Ok(state.life.pull(state.life.now(), crate::i18n::current(), words(), real))
 }
@@ -682,6 +754,7 @@ mod tests {
 
     use serde_json::json;
 
+    use super::super::decisions::Place;
     use super::super::request_face::{About, Head, What};
     use super::super::requests_host::Requests;
     use super::*;
@@ -696,6 +769,10 @@ mod tests {
         waiting: Mutex<usize>,
         refuses: bool,
         answered: Mutex<Vec<Answer>>,
+        /// How many times it was told the page failed.
+        failed: Mutex<usize>,
+        /// The revisions a shown window's page drew.
+        shown: Mutex<Vec<u64>>,
     }
 
     impl Feed for Fake {
@@ -717,6 +794,12 @@ mod tests {
             self.answered.locked().push(answer.clone());
             *self.waiting.locked() -= 1;
             Ok(())
+        }
+        fn failed(&self) {
+            *self.failed.locked() += 1;
+        }
+        fn shown(&self, revision: u64) {
+            self.shown.locked().push(revision);
         }
     }
 
@@ -778,13 +861,16 @@ mod tests {
                 Change::Back => "back",
             });
         }
+        fn failed(&self) {
+            self.did("failed");
+        }
     }
 
     /// A window whose page is ready, with a feed that has `waiting`.
     fn window(waiting: usize, refuses: bool) -> (Life, Arc<Fake>, Seen) {
         let feed = Arc::new(Fake { waiting: Mutex::new(waiting), refuses, ..Fake::default() });
         let (life, seen) = (Life::default(), Seen::default());
-        assert!(life.feed.set(feed.clone()).is_ok());
+        assert!(life.install(feed.clone(), true));
         let _ = life.with(|inner| inner.health.apply(Beat::Ready, ms(0)));
         (life, feed, seen)
     }
@@ -846,7 +932,7 @@ mod tests {
         life.tick(turn, ms(250), &seen);
         assert_eq!(seen.take(), ["raise"]);
         life.tick(turn, ms(1700), &seen);
-        assert_eq!(seen.take(), ["silent", "park", "nudge"]);
+        assert_eq!(seen.take(), ["silent", "failed", "park", "nudge"]);
         seen.nudged();
         // It asks at last, and is shown again.
         let _ = life.pull(ms(5000), "en", Words::default(), &seen);
@@ -857,12 +943,12 @@ mod tests {
     fn a_page_that_cannot_be_relied_on_is_not_shown() {
         for waiting in [0, 1, 5] {
             let (life, seen) = (Life::default(), Seen::default());
-            assert!(life.feed.set(Arc::new(Fake { waiting: Mutex::new(waiting), ..Fake::default() })).is_ok());
+            assert!(life.install(Arc::new(Fake { waiting: Mutex::new(waiting), ..Fake::default() }), true));
             life.changed(ms(0), &seen);
             assert_eq!(seen.take(), ["nudge"]);
             seen.nudged();
             life.changed(LOADS_WITHIN + ms(1), &seen);
-            assert_eq!(seen.take(), ["not loaded", "nudge"]);
+            assert_eq!(seen.take(), ["not loaded", "failed", "nudge"]);
         }
     }
 
@@ -981,7 +1067,7 @@ mod tests {
     fn real(requests: &Requests) -> (Arc<dyn Feed>, Arc<Mutex<usize>>) {
         let passed = Arc::new(Mutex::new(0));
         let count = passed.clone();
-        (Arc::new(requests.feed(Box::new(move |_, _| *count.locked() += 1))), passed)
+        (Arc::new(requests.feed(Box::new(move |_, _| *count.locked() += 1), Box::new(|_| ()), Box::new(|_| ()))), passed)
     }
 
     fn command() -> Value {
@@ -993,13 +1079,13 @@ mod tests {
         let requests = Requests::default();
         let (feed, passed) = real(&requests);
         let (life, seen) = (Life::default(), Seen::default());
-        assert!(life.feed.set(feed).is_ok());
+        assert!(life.install(feed, true));
         let _ = life.with(|inner| inner.health.apply(Beat::Ready, ms(0)));
         let entry = requests.arrive(None, "77-1", &command());
         life.changed(ms(1), &seen);
-        assert_eq!(seen.take(), ["nudge"], "the island does not have it yet");
+        assert_eq!(seen.take(), ["nudge"], "it has no place yet");
         seen.nudged();
-        let _ = requests.acked("77-1");
+        let _ = requests.acked("77-1", Place::Window);
         life.changed(ms(2), &seen);
         assert_eq!(seen.take(), ["show", "raise", "keep", "nudge"]);
         let pull = serde_json::to_value(life.pull(ms(3), "en", Words::default(), &seen)).unwrap_or_default();
@@ -1026,10 +1112,10 @@ mod tests {
         let requests = Requests::default();
         let (feed, passed) = real(&requests);
         let (life, seen) = (Life::default(), Seen::default());
-        assert!(life.feed.set(feed).is_ok());
+        assert!(life.install(feed, true));
         let _ = life.with(|inner| inner.health.apply(Beat::Ready, ms(0)));
         let entry = requests.arrive(None, "77-1", &command());
-        let _ = requests.acked("77-1");
+        let _ = requests.acked("77-1", Place::Window);
         life.changed(ms(1), &seen);
         let _ = seen.take();
         drop(entry);
@@ -1042,32 +1128,132 @@ mod tests {
     fn a_real_request_is_not_shown_by_a_page_that_is_not_there() {
         let requests = Requests::default();
         let (life, seen) = (Life::default(), Seen::default());
-        assert!(life.feed.set(real(&requests).0).is_ok());
+        assert!(life.install(real(&requests).0, true));
         let _entry = requests.arrive(None, "77-1", &command());
-        let _ = requests.acked("77-1");
+        let _ = requests.acked("77-1", Place::Window);
         assert_eq!(life.waiting(), 1);
         for now in [ms(1), LOADS_WITHIN + ms(1), LOADS_WITHIN * 20] {
             life.changed(now, &seen);
             seen.nudged();
         }
-        assert_eq!(seen.take(), ["nudge", "not loaded", "nudge", "nudge"]);
+        assert_eq!(seen.take(), ["nudge", "not loaded", "failed", "nudge", "nudge"]);
+    }
+
+    /// How many times the page was said to have failed.
+    fn failures(seen: &Seen) -> usize {
+        seen.take().iter().filter(|did| **did == "failed").count()
     }
 
     #[test]
-    fn the_first_feed_stays_and_silent_is_its_own() {
-        let requests = Requests::default();
-        for silent in [false, true] {
-            // Not a `RequestWindow`, which holds the app: see `Tell` (requests_host.rs).
-            let life = Life::default();
-            assert!(!life.deaf());
-            assert!(life.install(real(&requests).0, silent));
-            assert!(!life.install(Arc::new(Fake { waiting: Mutex::new(3), ..Fake::default() }), !silent));
-            assert_eq!((life.deaf(), life.waiting()), (silent, 0));
+    fn a_page_that_never_loads_or_goes_silent_fails_what_it_holds_once() {
+        // Never loaded.
+        let (life, seen) = (Life::default(), Seen::default());
+        assert!(life.install(Arc::new(Fake { waiting: Mutex::new(1), ..Fake::default() }), true));
+        for now in [ms(1), LOADS_WITHIN + ms(1), LOADS_WITHIN * 2, LOADS_WITHIN * 3] {
+            life.changed(now, &seen);
+            seen.nudged();
         }
+        assert_eq!(failures(&seen), 1);
+        // Silent after a nudge: by the keeper's look, then by nothing else.
+        let (life, _feed, seen) = window(1, false);
+        life.changed(ms(0), &seen);
+        seen.nudged();
+        let _ = life.beat(Beat::Nudged, ms(100), &seen);
+        for now in [ms(1601), ms(1700), ms(3000)] {
+            let _ = life.beat(Beat::Looked, now, &seen);
+        }
+        assert_eq!(failures(&seen), 1);
     }
 
     #[test]
-    fn the_switch_has_two_values() {
+    fn a_page_that_comes_back_takes_nothing_back() {
+        let (life, feed, seen) = window(1, false);
+        life.changed(ms(0), &seen);
+        seen.nudged();
+        let _ = life.beat(Beat::Nudged, ms(100), &seen);
+        let _ = life.beat(Beat::Looked, ms(1700), &seen);
+        assert_eq!(failures(&seen), 1);
+        // What it held went to the island: the feed has nothing left.
+        *feed.waiting.locked() = 0;
+        seen.nudged();
+        let _ = life.pull(ms(5000), "en", Words::default(), &seen);
+        let did = seen.take();
+        assert!(did.contains(&"back") && !did.contains(&"failed") && !did.contains(&"show"), "{did:?}");
+        assert!(feed.shown.locked().is_empty(), "nothing shown, nothing drawn");
+    }
+
+    #[test]
+    fn a_pull_while_shown_is_a_receipt_and_any_other_is_not() {
+        let (life, feed, seen) = window(1, false);
+        // Not shown yet.
+        let _ = life.pull(ms(1), "en", Words::default(), &seen);
+        assert!(feed.shown.locked().is_empty());
+        life.changed(ms(2), &seen);
+        seen.nudged();
+        let _ = life.pull(ms(3), "en", Words::default(), &seen);
+        assert_eq!(*feed.shown.locked(), [7]);
+        // Not placed: no display to show it on.
+        let (life, feed, seen) = window(1, false);
+        seen.no_display.set(true);
+        life.changed(ms(0), &seen);
+        seen.nudged();
+        let _ = life.pull(ms(1), "en", Words::default(), &seen);
+        assert!(feed.shown.locked().is_empty(), "the receipt runs out: it goes to the island");
+    }
+
+    #[test]
+    fn nothing_runs_while_nothing_waits() {
+        let (life, feed, seen) = window(0, false);
+        for now in [ms(1), ms(2000), LOADS_WITHIN * 3] {
+            life.changed(now, &seen);
+            seen.nudged();
+            let _ = life.pull(now, "en", Words::default(), &seen);
+        }
+        let did = seen.take();
+        assert!(did.iter().all(|did| *did == "nudge"), "{did:?}");
+        assert!(seen.turn().is_none(), "no keeper");
+        assert!(feed.shown.locked().is_empty() && *feed.failed.locked() == 0);
+    }
+
+    #[test]
+    fn the_first_feed_stays_and_says_whether_it_is_the_real_one() {
+        let requests = Requests::default();
+        // The demo first: the real requests are not taken.
+        let life = Life::default();
+        assert!(life.install(Arc::new(Fake { waiting: Mutex::new(3), ..Fake::default() }), false));
+        assert!(!life.install(real(&requests).0, true));
+        let _ = life.with(|inner| inner.health.apply(Beat::Ready, ms(0)));
+        life.made.store(true, Ordering::Release);
+        assert_eq!((life.waiting(), life.takes_requests(ms(1))), (3, false));
+        // The real one.
+        let life = Life::default();
+        assert!(!life.deaf());
+        assert!(life.install(real(&requests).0, true));
+        assert!(!life.install(Arc::new(Fake { waiting: Mutex::new(3), ..Fake::default() }), false));
+        assert!(!life.takes_requests(ms(1)), "not made, not ready");
+        life.made.store(true, Ordering::Release);
+        assert!(!life.takes_requests(ms(1)), "not ready");
+        let _ = life.with(|inner| inner.health.apply(Beat::Ready, ms(0)));
+        assert_eq!((life.waiting(), life.takes_requests(ms(1))), (0, true));
+        // No feed at all.
+        let life = Life::default();
+        life.made.store(true, Ordering::Release);
+        let _ = life.with(|inner| inner.health.apply(Beat::Ready, ms(0)));
+        assert!(!life.takes_requests(ms(1)));
+    }
+
+    #[test]
+    fn a_stalled_page_stops_pulling_once_a_request_waits() {
+        let (life, feed, _seen) = window(0, false);
+        assert!(!life.stalls(), "not asked for");
+        life.stall.store(true, Ordering::Release);
+        assert!(!life.stalls(), "nothing waits");
+        *feed.waiting.locked() = 1;
+        assert!(life.stalls());
+    }
+
+    #[test]
+    fn the_switch_has_three_values() {
         let read = Cell::new(0);
         let with = |value: Option<&str>| {
             switched(|| {
@@ -1075,8 +1261,12 @@ mod tests {
                 value.map(str::to_string)
             })
         };
-        assert_eq!((with(None), with(Some("1")), with(Some("silent")), read.get()), (None, Some(false), Some(true), 3));
-        for other in ["", "0", "true", "Silent", " 1"] {
+        assert_eq!(
+            (with(None), with(Some("silent")), with(Some("stall")), with(Some("off")), read.get()),
+            (None, Some(Switch::Silent), Some(Switch::Stall), Some(Switch::Off), 4)
+        );
+        // The real requests are always fed: `1` means nothing any more.
+        for other in ["1", "", "0", "true", "Silent", " stall", "OFF"] {
             assert_eq!(with(Some(other)), None, "{other:?}");
         }
     }

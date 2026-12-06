@@ -1904,6 +1904,39 @@
    "ru": "Пока игра, видео или презентация открыты на весь экран, завершившаяся или упавшая сессия лишь ставит значок на свою пилюлю, без звука. Запросы разрешений и вопросы по-прежнему появляются.",
    "id": "Saat game, video, atau presentasi tampil layar penuh, sesi yang selesai atau gagal hanya memberi lencana pada pil-nya, tanpa suara. Permintaan izin dan pertanyaan tetap muncul."
   },
+  "Requests in their own window": {
+   "zh-Hans": "请求显示在单独的窗口中",
+   "hi": "अनुरोध उनकी अपनी विंडो में",
+   "es": "Solicitudes en su propia ventana",
+   "ar": "الطلبات في نافذتها الخاصة",
+   "fr": "Demandes dans leur propre fenêtre",
+   "bn": "অনুরোধ তাদের নিজস্ব উইন্ডোতে",
+   "pt-BR": "Pedidos em uma janela própria",
+   "ru": "Запросы в отдельном окне",
+   "id": "Permintaan di jendelanya sendiri"
+  },
+  "Permission requests and questions come up in a small window under the island. Off, they come up in the island as before.": {
+   "zh-Hans": "权限请求和提问会显示在岛下方的小窗口中。关闭后，它们会像以前一样显示在岛中。",
+   "hi": "अनुमति के अनुरोध और प्रश्न आइलैंड के नीचे एक छोटी विंडो में दिखते हैं। बंद होने पर, वे पहले की तरह आइलैंड में दिखते हैं।",
+   "es": "Las solicitudes de permiso y las preguntas aparecen en una pequeña ventana bajo la isla. Desactivado, aparecen en la isla como antes.",
+   "ar": "تظهر طلبات الأذونات والأسئلة في نافذة صغيرة أسفل الجزيرة. عند الإيقاف، تظهر في الجزيرة كما من قبل.",
+   "fr": "Les demandes d'autorisation et les questions s'affichent dans une petite fenêtre sous l'îlot. Désactivé, elles s'affichent dans l'îlot comme avant.",
+   "bn": "অনুমতির অনুরোধ ও প্রশ্ন আইল্যান্ডের নিচে একটি ছোট উইন্ডোতে আসে। বন্ধ থাকলে, আগের মতো আইল্যান্ডেই আসে।",
+   "pt-BR": "Pedidos de permissão e perguntas aparecem em uma pequena janela abaixo da ilha. Desligado, aparecem na ilha como antes.",
+   "ru": "Запросы разрешений и вопросы появляются в небольшом окне под островом. Если выключено, они появляются на острове, как раньше.",
+   "id": "Permintaan izin dan pertanyaan muncul di jendela kecil di bawah pulau. Jika mati, semuanya muncul di pulau seperti sebelumnya."
+  },
+  "Waiting in Peika's window: {count}": {
+   "zh-Hans": "在 Peika 的窗口中等待：{count}",
+   "hi": "Peika की विंडो में प्रतीक्षा में: {count}",
+   "es": "Esperando en la ventana de Peika: {count}",
+   "ar": "في الانتظار في نافذة Peika: {count}",
+   "fr": "En attente dans la fenêtre de Peika : {count}",
+   "bn": "Peika-র উইন্ডোতে অপেক্ষায়: {count}",
+   "pt-BR": "Aguardando na janela da Peika: {count}",
+   "ru": "Ожидает в окне Peika: {count}",
+   "id": "Menunggu di jendela Peika: {count}"
+  },
   "Network error: {error}": {
    "zh-Hans": "网络错误：{error}",
    "hi": "नेटवर्क त्रुटि: {error}",

@@ -39,8 +39,9 @@ pub struct Inputs {
     pub held: usize,
     /// The island's page said it listens, and nothing since said otherwise.
     pub island_ready: bool,
-    /// The request window draws real requests (a debug switch today).
-    pub window_draws: bool,
+    /// The request window is made and usable, the setting lets it take
+    /// requests, and this request's text and payload are held whole.
+    pub window_holds: bool,
 }
 
 /// Why a request goes to the terminal. A fixed word each, for the log.
@@ -67,14 +68,34 @@ impl Why {
     }
 }
 
+/// Who draws and answers an acknowledged request: one, and only one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    /// The request window (request_window.rs).
+    Window,
+    /// The island's card.
+    Island,
+}
+
+impl Place {
+    /// As the island is told it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Place::Window => "window",
+            Place::Island => "island",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
-    /// A human can see it: the long wait begins.
-    Ack,
+    /// A human can see it, there: the long wait begins.
+    Ack(Place),
     Decline(Why),
 }
 
-/// In the island's order, with the two new reasons after its own.
+/// In the island's order, with the two new reasons after its own; then the
+/// window when it holds the request, else the island's card.
 pub fn judge(inputs: &Inputs) -> Verdict {
     if inputs.paused {
         return Verdict::Decline(Why::Paused);
@@ -88,10 +109,13 @@ pub fn judge(inputs: &Inputs) -> Verdict {
     if inputs.held > MAX_ASKED {
         return Verdict::Decline(Why::Full);
     }
-    if !inputs.island_ready && !inputs.window_draws {
-        return Verdict::Decline(Why::NoPlace);
+    if inputs.window_holds {
+        return Verdict::Ack(Place::Window);
     }
-    Verdict::Ack
+    if inputs.island_ready {
+        return Verdict::Ack(Place::Island);
+    }
+    Verdict::Decline(Why::NoPlace)
 }
 
 fn answerable(agent: &Agent) -> bool {
@@ -267,14 +291,24 @@ mod tests {
             has_session: true,
             held: 1,
             island_ready: true,
-            window_draws: false,
+            window_holds: false,
         }
     }
 
+    const ISLAND: Verdict = Verdict::Ack(Place::Island);
+    const WINDOW: Verdict = Verdict::Ack(Place::Window);
+
     #[test]
-    fn a_request_that_can_be_shown_is_acknowledged() {
-        assert_eq!(judge(&inputs()), Verdict::Ack);
-        assert_eq!(judge(&Inputs { island_ready: false, window_draws: true, ..inputs() }), Verdict::Ack);
+    fn a_request_that_can_be_shown_is_acknowledged_with_its_place() {
+        assert_eq!(judge(&inputs()), ISLAND);
+        assert_eq!(judge(&Inputs { window_holds: true, ..inputs() }), WINDOW);
+        assert_eq!(judge(&Inputs { island_ready: false, window_holds: true, ..inputs() }), WINDOW);
+        assert_eq!(judge(&Inputs { island_ready: false, window_holds: false, ..inputs() }), Verdict::Decline(Why::NoPlace));
+    }
+
+    #[test]
+    fn the_places_have_fixed_words() {
+        assert_eq!([Place::Window, Place::Island].map(Place::word), ["window", "island"]);
     }
 
     #[test]
@@ -297,7 +331,7 @@ mod tests {
             has_session: false,
             held: 9,
             island_ready: false,
-            window_draws: false,
+            window_holds: true,
         };
         assert_eq!(judge(&all), Verdict::Decline(Why::Paused));
         let all = Inputs { paused: false, ..all };
@@ -307,13 +341,15 @@ mod tests {
         let all = Inputs { has_session: true, ..all };
         assert_eq!(judge(&all), Verdict::Decline(Why::Full));
         let all = Inputs { held: 5, ..all };
+        assert_eq!(judge(&all), WINDOW);
+        let all = Inputs { window_holds: false, ..all };
         assert_eq!(judge(&all), Verdict::Decline(Why::NoPlace));
     }
 
     #[test]
     fn claude_code_and_three_tagged_agents_get_a_card() {
         for tag in [None, Some("codex"), Some("copilot"), Some("muse"), Some("claude"), Some("Codex")] {
-            assert_eq!(judge(&Inputs { agent: Agent::of(tag), ..inputs() }), Verdict::Ack, "{tag:?}");
+            assert_eq!(judge(&Inputs { agent: Agent::of(tag), ..inputs() }), ISLAND, "{tag:?}");
         }
         let others = ["gemini", "opencode", "cursor", "antigravity", "amp", "hermes", "claude-desktop", "kiro", "x", "codex2"];
         for tag in others {
@@ -325,8 +361,12 @@ mod tests {
 
     #[test]
     fn five_are_held_and_the_sixth_is_not() {
-        for (held, verdict) in [(4, Verdict::Ack), (5, Verdict::Ack), (6, Verdict::Decline(Why::Full))] {
+        for (held, verdict) in [(4, ISLAND), (5, ISLAND), (6, Verdict::Decline(Why::Full))] {
             assert_eq!(judge(&Inputs { held, ..inputs() }), verdict, "{held}");
+        }
+        // Counted across both places: the window holds no more than five either.
+        for (held, verdict) in [(5, WINDOW), (6, Verdict::Decline(Why::Full))] {
+            assert_eq!(judge(&Inputs { held, window_holds: true, ..inputs() }), verdict, "{held}");
         }
     }
 

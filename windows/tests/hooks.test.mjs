@@ -47,6 +47,7 @@ beforeEach(() => {
   // No clock on the page ends a request any more: what a test left waiting is
   // cleared here, as the kernel's `approval-ended` would.
   State.approvals.clear();
+  State.windowRequests.clear();
   State.focusBeforeApproval = null;
   State.pendingApproval = null;
   State.sessions.clear();
@@ -1214,4 +1215,108 @@ test("with no session left, no stale watch is waiting", () => {
   hook({ hook_event_name: "SessionEnd", ...ALPHA });
   assert.equal(State.sessions.active, false);
   assert.equal(State.sessions.nextDeadline(), null);
+});
+
+// ── The request window ────────────────────────────────────────────────────────
+
+/** What the kernel's list says, as `kernel-requests` brings it. */
+const list = (revision, ...ids) =>
+  emit("kernel-requests", { version: 1, revision, requests: ids.map((id) => ({ id, sessionId: "s1", from: "Claude Code", summary: "" })) });
+
+/** Runs `body` with the sounds counted. */
+function counting(body) {
+  const played = [];
+  const play = mock.method(Sound, "play", (name) => played.push(name));
+  try {
+    body(played);
+  } finally {
+    play.mock.restore();
+  }
+}
+
+test("a request in the request window draws no card, makes no sound and sends no receipt by itself", () =>
+  counting((played) => {
+    ask("1-1", { place: "window", handed_over: false, public_id: "r-1" });
+    assert.equal(State.pendingApproval, null);
+    assert.deepEqual(sent("approval_shown"), []);
+    assert.deepEqual(played, []);
+    assert.deepEqual(asked, []);
+    assert.equal(State.isPinned, false);
+    decidedNothing();
+    // The session is heard all the same.
+    assert.equal(task().name, "proj");
+    assert.equal(State.windowWaiting, 0, "counted from the list, not from the event");
+  }));
+
+test("the list brings the quiet count, the pill's state and one sound per request", () =>
+  counting((played) => {
+    ask("1-1", { place: "window", public_id: "r-1" });
+    list(1, "r-1");
+    assert.equal(State.windowWaiting, 1);
+    assert.deepEqual(played, ["approval"]);
+    assert.equal(task().state, "approval");
+    assert.deepEqual(asked, [], "it opens nothing");
+    // A question's own sound; the one already heard makes none again.
+    ask("1-2", { place: "window", public_id: "r-2", tool_name: "AskUserQuestion",
+      tool_input: { questions: [{ question: "Which?", options: [{ label: "A" }, { label: "B" }] }] } });
+    list(2, "r-1", "r-2");
+    assert.equal(State.windowWaiting, 2);
+    assert.deepEqual(played, ["approval", "question"]);
+    // An older list changes nothing.
+    list(1, "r-1");
+    assert.equal(State.windowWaiting, 2);
+    // A request on the island's card is not counted, nor sounded by the list.
+    ask("1-3", { place: "island", public_id: "r-3" });
+    played.length = 0;
+    list(3, "r-1", "r-2", "r-3");
+    assert.equal(State.windowWaiting, 2);
+    assert.deepEqual(played, []);
+    // Answered in the window: the count goes with the list, and the pill goes on.
+    ended("1-3");
+    list(4);
+    assert.equal(State.windowWaiting, 0);
+    assert.equal(task().state, "working");
+    assert.deepEqual(played, []);
+  }));
+
+test("a request in the list with no event heard makes the approval sound", () =>
+  counting((played) => {
+    list(1, "r-7");
+    assert.deepEqual(played, ["approval"]);
+    assert.equal(State.windowWaiting, 1);
+  }));
+
+test("a request the window failed comes up on the card with its receipt, and no second sound", () =>
+  counting((played) => {
+    ask("1-1", { place: "window", public_id: "r-1" });
+    list(1, "r-1");
+    assert.deepEqual(played, ["approval"]);
+    ask("1-1", { place: "island", handed_over: true, public_id: "r-1" });
+    assert.equal(State.pendingApproval?.requestId, "1-1");
+    assert.equal(State.pendingApproval?.publicId, "r-1");
+    assert.deepEqual(sent("approval_shown"), [{ requestId: "1-1" }]);
+    assert.deepEqual(asked, ["alert:approval"]);
+    assert.deepEqual(played, ["approval"]);
+    // On the card now: the window's count no longer has it.
+    assert.equal(State.windowWaiting, 0);
+    list(2, "r-1");
+    assert.deepEqual(played, ["approval"]);
+    decidedNothing();
+  }));
+
+test("the end of a request with no card here changes nothing", () => {
+  ask("1-1", { place: "window", public_id: "r-1" });
+  list(1, "r-1");
+  ended("1-1");
+  assert.equal(State.pendingApproval, null);
+  assert.deepEqual(asked, []);
+  assert.equal(State.windowWaiting, 1, "the list says when it goes");
+});
+
+test("a pill with a request in the window is not put back to idle after a stop", () => {
+  ask("1-1", { place: "window", public_id: "r-1" });
+  list(1, "r-1");
+  hook({ hook_event_name: "Stop", session_id: "s2" });
+  seconds(5.2);
+  assert.equal(task().state, "approval");
 });

@@ -1,7 +1,9 @@
 // The one way to a request that waits: every answer goes through `send`, and the
 // island's "Answer in the terminal" through `terminal`. Each is told
-// where it comes from by Peika, looks it up in the table (answers.rs) and only
-// then reaches pipe.rs. Besides these, only the kernel's own decisions
+// where it comes from by Peika, looks it up in the table (answers.rs), then asks
+// whether the request was given to that surface (`assigned`: the window's to the
+// window, the card's to the island, none to anyone else), and only then reaches
+// pipe.rs. Besides these, only the kernel's own decisions
 // (decisions_host.rs) acknowledge or decline, and no page can ask for that.
 //
 // The first answer wins: one that finds no request waiting sends nothing and is
@@ -16,7 +18,9 @@ use tauri::AppHandle;
 
 use super::answers::{self, Outcome, Refused, Surface, Verb};
 use super::caller::Caller;
+use super::decisions::Place;
 use super::request_feed::Said;
+use super::requests_host;
 
 /// What a reply does.
 pub(super) trait Replies {
@@ -28,6 +32,8 @@ pub(super) trait Replies {
     fn record_decision(&self, id: &str, word: &str);
     fn forget_request(&self, id: &str);
     fn note(&self, line: &str);
+    /// The surface a request was given to; nothing for one that has no place.
+    fn place(&self, id: &str) -> Option<Place>;
 }
 
 pub(super) struct Real(pub(super) AppHandle);
@@ -56,12 +62,36 @@ impl Replies for Real {
     fn note(&self, line: &str) {
         crate::log::line(line);
     }
+
+    fn place(&self, id: &str) -> Option<Place> {
+        requests_host::place_of(&self.0, id)
+    }
 }
 
 pub(super) fn allowed(replies: &impl Replies, surface: Surface, verb: Verb) -> Result<(), Refused> {
     if answers::permitted(surface, verb) {
         return Ok(());
     }
+    refused(replies, surface, verb)
+}
+
+/// Only the surface a request was given to answers it. Asked of Rust's queue,
+/// never of what a page says about itself.
+fn assigned(replies: &impl Replies, surface: Surface, verb: Verb, id: &str) -> Result<(), Refused> {
+    let place = replies.place(id);
+    let given = match surface {
+        Surface::RequestWindow => place == Some(Place::Window),
+        Surface::Island => place == Some(Place::Island),
+        Surface::OtherShell | Surface::Machine => false,
+    };
+    if given {
+        return Ok(());
+    }
+    refused(replies, surface, verb)
+}
+
+/// One fixed line, with nothing of the request.
+fn refused(replies: &impl Replies, surface: Surface, verb: Verb) -> Result<(), Refused> {
     replies.note(&format!("answer refused: {} {}", surface.word(), verb.word()));
     Err(Refused::NotYours)
 }
@@ -69,7 +99,9 @@ pub(super) fn allowed(replies: &impl Replies, surface: Surface, verb: Verb) -> R
 /// An answer. Who may, then what may be said, then the reply, and only if it
 /// reached a request the recap.
 pub(super) fn send(replies: &impl Replies, surface: Surface, id: &str, said: &Said) -> Result<Outcome, Refused> {
-    allowed(replies, surface, answers::verb_of(said))?;
+    let verb = answers::verb_of(said);
+    allowed(replies, surface, verb)?;
+    assigned(replies, surface, verb, id)?;
     if let Err(refused) = answers::bounded(said) {
         // The card closes on its answer, so nobody would answer again: the
         // terminal asks at once instead of after the long wait.
@@ -95,6 +127,7 @@ pub(super) fn send(replies: &impl Replies, surface: Surface, id: &str, said: &Sa
 /// The user's own choice on the card: the terminal asks at once.
 fn terminal(replies: &impl Replies, surface: Surface, id: &str) -> Result<(), Refused> {
     allowed(replies, surface, Verb::Terminal)?;
+    assigned(replies, surface, Verb::Terminal, id)?;
     replies.forget_request(id);
     replies.decline(id);
     Ok(())
@@ -146,13 +179,25 @@ mod tests {
     #[derive(Default)]
     struct Fake {
         waits: Cell<bool>,
+        /// The surface it was given to.
+        place: Cell<Option<Place>>,
         did: RefCell<Vec<String>>,
         lines: RefCell<Vec<String>>,
     }
 
     impl Fake {
+        /// Given to the surface that answers it.
+        fn waiting_on(surface: Surface) -> Fake {
+            let place = match surface {
+                Surface::RequestWindow => Some(Place::Window),
+                Surface::Island => Some(Place::Island),
+                Surface::OtherShell | Surface::Machine => None,
+            };
+            Fake { waits: Cell::new(true), place: Cell::new(place), ..Fake::default() }
+        }
+
         fn waiting() -> Fake {
-            Fake { waits: Cell::new(true), ..Fake::default() }
+            Fake::waiting_on(Surface::Island)
         }
 
         fn did(&self, what: String) {
@@ -185,6 +230,9 @@ mod tests {
         fn note(&self, line: &str) {
             self.lines.borrow_mut().push(line.to_string());
         }
+        fn place(&self, _id: &str) -> Option<Place> {
+            self.place.get()
+        }
     }
 
     fn picked() -> Said {
@@ -208,7 +256,7 @@ mod tests {
     fn a_decision_is_one_reply_and_then_one_count() {
         for surface in [Surface::Island, Surface::RequestWindow] {
             for word in ["allow", "deny", "always"] {
-                let fake = Fake::waiting();
+                let fake = Fake::waiting_on(surface);
                 assert_eq!(send(&fake, surface, ID, &answers::decision(word)), Ok(Outcome::Sent));
                 assert_eq!(fake.take(), [format!("answer {ID} {word}"), format!("record {ID} {word}")]);
                 assert!(fake.lines.take().is_empty());
@@ -219,7 +267,7 @@ mod tests {
     #[test]
     fn a_question_is_one_reply_and_is_not_counted() {
         for surface in [Surface::Island, Surface::RequestWindow] {
-            let fake = Fake::waiting();
+            let fake = Fake::waiting_on(surface);
             assert_eq!(send(&fake, surface, ID, &picked()), Ok(Outcome::Sent));
             assert_eq!(fake.take(), [format!(r#"question {ID} {{"MARKER?":["MARKER","b"]}}"#), format!("forget {ID}")]);
         }
@@ -228,20 +276,50 @@ mod tests {
     #[test]
     fn an_answer_that_reaches_nothing_is_not_counted() {
         for said in [answers::decision("allow"), answers::decision("deny"), answers::decision("always"), picked()] {
-            let fake = Fake::default();
+            let fake = Fake::waiting();
+            fake.waits.set(false);
             assert_eq!(send(&fake, Surface::Island, ID, &said), Ok(Outcome::TooLate));
             assert_eq!(fake.take().len(), 1, "the reply, and nothing of the recap");
             assert!(fake.lines.take().is_empty());
         }
     }
 
+    /// The window's click on its way, and the hand-over to the island: whichever
+    /// reaches the relay first answers, the other finds nothing waiting.
     #[test]
     fn the_first_answer_wins() {
-        for (first, second) in [(Surface::RequestWindow, Surface::Island), (Surface::Island, Surface::RequestWindow)] {
-            let fake = Fake::waiting();
-            assert_eq!(send(&fake, first, ID, &answers::decision("deny")), Ok(Outcome::Sent));
-            assert_eq!(send(&fake, second, ID, &answers::decision("allow")), Ok(Outcome::TooLate));
-            assert_eq!(fake.take(), [format!("answer {ID} deny"), format!("record {ID} deny"), format!("answer {ID} allow")]);
+        for window_first in [true, false] {
+            let fake = Fake::waiting_on(Surface::RequestWindow);
+            let window = || send(&fake, Surface::RequestWindow, ID, &answers::decision("deny"));
+            let island = || send(&fake, Surface::Island, ID, &answers::decision("allow"));
+            if window_first {
+                assert_eq!(window(), Ok(Outcome::Sent));
+                fake.place.set(Some(Place::Island));
+                assert_eq!(island(), Ok(Outcome::TooLate));
+                assert_eq!(fake.take(), [format!("answer {ID} deny"), format!("record {ID} deny"), format!("answer {ID} allow")]);
+            } else {
+                fake.place.set(Some(Place::Island));
+                assert_eq!(island(), Ok(Outcome::Sent));
+                assert_eq!(window(), Err(Refused::NotYours), "the window's place is gone");
+                assert_eq!(fake.take(), [format!("answer {ID} allow"), format!("record {ID} allow")]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_request_is_answered_by_the_surface_it_was_given_to_only() {
+        let verbs = [Verb::Terminal, Verb::Deny, Verb::Allow, Verb::Always, Verb::Answer];
+        for (given, surface) in [(Some(Place::Window), Surface::Island), (Some(Place::Island), Surface::RequestWindow), (None, Surface::Island), (None, Surface::RequestWindow)] {
+            for verb in verbs.into_iter().filter(|verb| answers::permitted(surface, *verb)) {
+                let fake = Fake::waiting();
+                fake.place.set(given);
+                assert_eq!(reply(&fake, surface, verb), Err(Refused::NotYours), "{given:?} {surface:?} {verb:?}");
+                assert!(fake.take().is_empty(), "nothing is sent");
+                assert!(fake.waits.get());
+                let lines = fake.lines.take();
+                assert_eq!(lines, [format!("answer refused: {} {}", surface.word(), verb.word())]);
+                assert!(!lines.concat().contains("MARKER"));
+            }
         }
     }
 
@@ -251,7 +329,7 @@ mod tests {
         let words = ["", "yes", "ALLOW", "MARKER"].map(answers::decision);
         for surface in [Surface::Island, Surface::RequestWindow] {
             for said in words.iter().chain([&many]) {
-                let fake = Fake::waiting();
+                let fake = Fake::waiting_on(surface);
                 assert_eq!(send(&fake, surface, ID, said), Err(Refused::NotUnderstood));
                 assert_eq!(fake.take(), [format!("forget {ID}"), format!("decline {ID}")]);
                 assert!(fake.lines.take().is_empty());
@@ -264,7 +342,7 @@ mod tests {
         let mut refused = 0;
         for surface in SURFACES {
             for verb in VERBS {
-                let fake = Fake::waiting();
+                let fake = Fake::waiting_on(surface);
                 let said = reply(&fake, surface, verb);
                 let (did, lines) = (fake.take(), fake.lines.take());
                 if answers::permitted(surface, verb) {
