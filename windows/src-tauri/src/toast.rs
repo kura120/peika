@@ -509,26 +509,63 @@ pub fn toast_ready(toasts: State<Arc<Toasts>>) -> ToastBoot {
     ToastBoot { backlog: std::mem::take(&mut inner.backlog), keys }
 }
 
-/// A page shows a toast. Returns its id.
+/// Whether an answer from the window labelled `label` is taken. Only the
+/// toasts' own window answers a toast.
+fn answer_accepted(label: &str) -> bool {
+    label == LABEL
+}
+
+const RESERVED_PREFIX: &str = "confirm-";
+
+/// The ids a page may not use: `confirm-<n>` is for the confirmations Peika
+/// itself makes, so a page cannot show, ask or dismiss one. Every id that
+/// starts with `confirm-` is held back, not only the digits.
+fn reserved_id(id: &str) -> bool {
+    id.starts_with(RESERVED_PREFIX)
+}
+
+/// One fixed line, with nothing of the id, the answer or the window.
+fn ignored(what: &str) {
+    crate::log::line(format!("toast {what} ignored"));
+}
+
+/// A page shows a toast. Returns its id (empty when it was ignored).
 #[tauri::command]
 pub fn toast_show(app: AppHandle, toast: Toast) -> String {
+    if reserved_id(&toast.id) {
+        ignored("show");
+        return String::new();
+    }
     show(&app, toast)
 }
 
 /// A page shows a toast and waits for how it ends.
 #[tauri::command]
 pub async fn toast_ask(app: AppHandle, toast: Toast) -> Answer {
+    if reserved_id(&toast.id) {
+        ignored("ask");
+        return Answer::Dismissed;
+    }
     ask(&app, toast).await
 }
 
 #[tauri::command]
 pub fn toast_dismiss(app: AppHandle, id: String) {
+    if reserved_id(&id) {
+        ignored("dismiss");
+        return;
+    }
     dismiss(&app, &id);
 }
 
-/// The toast page: how a toast ended.
+/// The toast page: how a toast ended. Taken only from the toasts' own window,
+/// by the label Peika sees, never by what the page says.
 #[tauri::command]
-pub fn toast_answer(toasts: State<Arc<Toasts>>, id: String, answer: Answer) {
+pub fn toast_answer(window: WebviewWindow, toasts: State<Arc<Toasts>>, id: String, answer: Answer) {
+    if !answer_accepted(window.label()) {
+        ignored("answer");
+        return;
+    }
     settle(&toasts, &id, answer);
 }
 
@@ -675,6 +712,24 @@ mod wayland {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_toast_window_answers() {
+        assert!(answer_accepted("toast"));
+        for label in ["island", "settings", "peika", "pill", "request", "Toast", "toast ", ""] {
+            assert!(!answer_accepted(label), "{label:?}");
+        }
+    }
+
+    #[test]
+    fn confirm_ids_are_reserved_for_peika() {
+        for id in ["confirm-1", "confirm-42", "confirm-", "confirm-x"] {
+            assert!(reserved_id(id), "{id}");
+        }
+        for id in ["", "toast-1", "confirm", "my-confirm-1", "Confirm-1", " confirm-1"] {
+            assert!(!reserved_id(id), "{id}");
+        }
+    }
 
     #[test]
     fn a_toast_reads_and_writes_the_pages_shape() {
