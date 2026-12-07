@@ -60,7 +60,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
 
-use chat::{Chat, ChatContext, ChatReply, ModelInfo};
+use chat::{Chat, ModelInfo};
 use files::DroppedFile;
 use hooks::{HookPreview, HookStatus};
 use island::{PollGate, ScreenInfo};
@@ -484,45 +484,10 @@ async fn codex_plan_usage() -> Option<serde_json::Value> {
 
 // ── Chat, files and secrets ───────────────────────────────────────────────────
 
-/// One chat turn with the provider picked in the chat view. API keys and any
-/// file bytes stay on the Rust side.
-#[tauri::command]
-async fn chat_send(
-    app: AppHandle,
-    shared: State<'_, Shared>,
-    chat: State<'_, Chat>,
-    query: String,
-    context: Option<ChatContext>,
-) -> Result<ChatSent, String> {
-    let settings = shared.settings.locked().clone();
-    let epoch = chat.epoch();
-    let ChatReply { text } = chat::send(&app, &chat, &settings, query, context).await?;
-    // Saved only if this is still the conversation the question was asked in.
-    let provider = settings.chat_provider.as_str();
-    let conversation_id = (chat.epoch() == epoch)
-        .then(|| conversations::record(&chat, &settings, provider, &chat::model_for(&settings, provider)))
-        .flatten();
-    Ok(ChatSent { text, conversation_id })
-}
-
-/// The answer, and the saved conversation it now belongs to, if it is kept.
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ChatSent {
-    text: String,
-    conversation_id: Option<String>,
-}
-
 /// The saved conversations, newest first, for the list in the chat view.
 #[tauri::command]
 fn conversations_list() -> Vec<conversations::Summary> {
     conversations::list()
-}
-
-/// Opens a saved conversation: the chat carries on from it.
-#[tauri::command]
-fn conversation_open(chat: State<Chat>, id: String) -> Result<conversations::Saved, String> {
-    conversations::open(&chat, &id)
 }
 
 /// The pull requests of the folder Claude Code works in: the open ones on
@@ -534,11 +499,6 @@ async fn repo_pulls(shared: State<'_, Shared>) -> Result<repo_pulls::Pulls, Stri
         return Err(i18n::t("The folder picked for Claude Code is gone. Pick another one above the chat box."));
     }
     tauri::async_runtime::spawn_blocking(move || repo_pulls::read(&dir)).await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn conversation_delete(chat: State<Chat>, id: String) {
-    conversations::delete(&chat, &id);
 }
 
 /// The models a provider offers, for the picker in the chat view. Only asked
@@ -594,17 +554,6 @@ fn local_set_key(url: String, key: String) -> Result<(), String> {
 #[tauri::command]
 fn clipboard_text() -> Option<String> {
     clipboard::text()
-}
-
-#[tauri::command]
-fn chat_reset(chat: State<Chat>) {
-    chat.reset();
-}
-
-/// "Stop" in the chat view: ends the Claude Code turn that is running.
-#[tauri::command]
-fn chat_stop() {
-    claude_code::stop();
 }
 
 /// The folder Claude Code works in, picked in the system's own dialog; None
@@ -1152,15 +1101,15 @@ pub fn run() {
             kernel::decisions_host::island_ready,
             kernel::decisions_host::approval_shown,
             log_line,
-            chat_send,
+            kernel::chat_host::chat_send,
             chat_models,
             local_connect,
             local_set_key,
-            chat_reset,
-            chat_stop,
+            kernel::chat_host::chat_reset,
+            kernel::chat_host::chat_stop,
             conversations_list,
-            conversation_open,
-            conversation_delete,
+            kernel::chat_host::conversation_open,
+            kernel::chat_host::conversation_delete,
             repo_pulls,
             pick_folder,
             clipboard_text,

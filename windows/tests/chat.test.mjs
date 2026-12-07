@@ -492,6 +492,27 @@ test("a stopped or failed answer keeps the pills of the files it had edited", as
   assert.equal(State.chatHistory.length, 3);
 });
 
+test("a message the kernel refuses shows its words, as a failure does", async () => {
+  const refused = async (words) => {
+    answers.chat_send = () => Promise.reject(words);
+    $(".chat-input").value = "hello";
+    $(".send-btn").fire("click");
+    await flush();
+    view.sync();
+    return { note: State.noteMessage, view: State.view, history: State.chatHistory.map((m) => [m.role, m.content]), field: $(".chat-input").value };
+  };
+  const failed = await refused("No connection: offline");
+  State.chatHistory = [];
+  State.view = "prompt";
+  view.sync();
+  const kernel = await refused("not allowed");
+  assert.deepEqual(kernel, { ...failed, note: "not allowed" });
+  assert.equal(kernel.view, "note");
+  assert.deepEqual(kernel.history, [["user", "hello"]]);
+  assert.equal(kernel.field, "");
+  assert.equal(view.el.find(".reply").length, 0);
+});
+
 test("a conversation opened again shows the files its answers edited", async () => {
   State.settings = { ...State.settings, chatProvider: "claudecode" };
   view.sync();

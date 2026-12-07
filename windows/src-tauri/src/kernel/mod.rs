@@ -16,6 +16,8 @@
 // - request_feed.rs: what is kept of a request for the window to draw and answer, its rules only.
 // - request_window.rs: the request window in the app, and its five commands.
 // - request_demo.rs: made-up requests to look at the window with, in debug builds only.
+// - chat_rules.rs: who may send a chat message or change the chat, its rules only.
+// - chat_host.rs: the one way to the chat, and the island's five chat commands.
 
 #![forbid(unsafe_code)]
 #![deny(clippy::wildcard_enum_match_arm)]
@@ -24,6 +26,8 @@
 pub mod answers;
 pub mod answers_host;
 pub mod caller;
+pub mod chat_host;
+pub mod chat_rules;
 pub mod decisions;
 pub mod decisions_host;
 #[cfg(debug_assertions)]

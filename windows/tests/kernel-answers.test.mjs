@@ -21,6 +21,7 @@ const RUST = "src-tauri/src";
 const KERNEL = `${RUST}/kernel`;
 const RULES = `${KERNEL}/answers.rs`;
 const GUARD = `${KERNEL}/answers_host.rs`;
+const CHAT_GUARD = `${KERNEL}/chat_host.rs`;
 const HOST = `${KERNEL}/requests_host.rs`;
 const DECISIONS = `${KERNEL}/decisions_host.rs`;
 const WINDOW = `${KERNEL}/request_window.rs`;
@@ -217,7 +218,10 @@ test("a surface is made by Peika, in two places", () => {
   const host = code(read(HOST));
   assert.equal(host.match(/\bSurface::\w+/g)?.length, 1);
   assert.match(block(host, "pub(super) fn feed(app: &AppHandle)"), /Surface::RequestWindow/);
-  assert.deepEqual(having(/\bSurface::of\b/).toSorted(), [GUARD, DECISIONS].toSorted());
+  // The chat's guard makes a surface of its own table (chat_rules.rs, see
+  // kernel-chat.test.mjs), and uses nothing of answers.rs.
+  assert.doesNotMatch(code(read(CHAT_GUARD)), /\banswers(?:_host)?::/);
+  assert.deepEqual(having(/\bSurface::of\b/).filter((file) => file !== CHAT_GUARD).toSorted(), [GUARD, DECISIONS].toSorted());
   assert.equal(outside(code(read(GUARD)), "fn assigned(").match(/\bSurface::\w+/g)?.join(), COMMANDS.map(() => "Surface::of").join());
   assert.equal(code(read(DECISIONS)).match(/\bSurface::\w+/g)?.join(), "Surface::of,Surface::of");
   assert.doesNotMatch(block(code(read(RULES)), "pub fn of(caller: &Caller) -> Surface"), /RequestWindow/);
