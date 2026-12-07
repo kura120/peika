@@ -1,8 +1,9 @@
 // The real requests in the request window (src-tauri/src/kernel/request_feed.rs,
-// requests_host.rs, request_window.rs): their text is kept only behind a switch
-// of a debug build, goes to the window and nowhere else, leaves with its
-// request, and an answer is passed on in one place, once it is checked. Read as
-// text; every check is tried on made-up samples first.
+// requests_host.rs, request_window.rs): their text is kept for every request,
+// goes to the window and nowhere else (and, handed over, to the island's card),
+// leaves with its request, and an answer is passed on in one place, once it is
+// checked. The debug switches are a debug build's only. Read as text; every
+// check is tried on made-up samples first.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -130,30 +131,37 @@ test("the rules read what the island reads", () => {
   assert.deepEqual(of(code(read(FEED)), "const DESTINATIONS"), of(hooks, "const RULE_DESTINATIONS"));
 });
 
-test("a text is kept only behind the switch", () => {
+test("a text is kept for every request, with no switch, and its payload within a bound", () => {
   const host = code(read(HOST));
   const arrive = block(host, "pub(crate) fn arrive(");
-  const kept = arrive.indexOf("self.0.keeps_text()");
-  assert.ok(kept > 0 && kept < arrive.indexOf("session_feed::asking("), "read before anything is parsed");
-  assert.ok(kept < arrive.indexOf(".keep("));
-  assert.match(arrive, /let asker = keep_text\.then\(\|\| agent\.clone\(\)\);/);
-  assert.match(arrive, /if let \(Some\(entry\), Some\(agent\)\) = \(&entry, asker\) \{\s*entry\.inner\.keep\(&entry\.id, payload, &agent\);\s*\}\s*entry\s*\}$/);
-  // Parsed and put in one place, by itself guarded.
-  assert.match(block(host, "fn keep(&self, id"), /^\{\s*let _ = guarded\(\|\| \{[^]*\}\);\s*\}$/);
+  assert.doesNotMatch(read(HOST), /keep_text|keeps_text/);
+  // Kept once the queue holds it: an entry that is not made keeps nothing.
+  assert.ok(arrive.indexOf("Entry { id, inner, tell }") > 0 && arrive.indexOf("Entry { id, inner, tell }") < arrive.indexOf(".keep("));
+  assert.match(arrive, /if let Some\(entry\) = &entry \{\s*entry\.inner\.keep\(&entry\.id, payload, &asker\);\s*\}\s*entry\s*\}$/);
+  // Parsed and put in one place, by itself guarded: the text, then the
+  // payload, and the payload only within its bound.
+  const keep = block(host, "fn keep(&self, id");
+  assert.match(keep, /^\{\s*let _ = guarded\(\|\| \{[^]*\}\);\s*\}$/);
+  const steps = ["body_of(payload, agent)?", "bodies.insert(", "within(payload, MAX_PAYLOAD)?", "payloads.insert("].map((step) => keep.indexOf(step));
+  assert.ok(steps.every((at, n) => at > 0 && (n === 0 || at > steps[n - 1])), String(steps));
+  assert.match(host, /pub const MAX_PAYLOAD: usize = 64 \* 1024;/);
   assert.equal(host.match(/\bbody_of\(/g)?.length, 1);
   assert.equal(host.match(/bodies\.insert\(/g)?.length, 1);
-  // Set once, by what makes the feed, which only the window's set-up does.
-  assert.equal(host.match(/keep_text\.store\(/g)?.length, 1);
-  assert.match(block(host, "pub(super) fn feed(&self, pass: Pass)"), /keep_text\.store\(true/);
+  assert.equal(host.match(/payloads\.insert\(/g)?.length, 1);
+  // The island's request keeps no payload.
+  assert.match(block(host, "pub(crate) fn acked(&self"), /\(Changed::Yes, Place::Island\) => drop\(self\.0\.payloads\.with\(\|payloads\| payloads\.remove\(&id\)\)\)/);
+  // What is kept says its length, never what it holds.
+  assert.match(host, /impl fmt::Debug for Kept \{\s*fn fmt\(&self, f: &mut fmt::Formatter<'_>\) -> fmt::Result \{\s*write!\(f, "Kept \{\{ length: \{\} \}\}", self\.length\)\s*\}\s*\}/);
+  // The feed is made by the window's set-up alone, in every build.
   assert.deepEqual(having(/\brequests_host::feed\(/), [WINDOW]);
-  assert.match(code(read(WINDOW)), /#\[cfg\(debug_assertions\)\]\s*if let Some\(silent\) = switched\([^{]*\{\s*if let Some\(feed\) = super::requests_host::feed\(app\)/);
+  assert.match(code(read(WINDOW)), /if fed \{\s*if let Some\(feed\) = super::requests_host::feed\(app\) \{\s*if !state\.life\.install\(Arc::new\(feed\), true\)/);
   for (const name of ["arrive", "acked"]) assert.doesNotMatch(host, new RegExp(`async fn ${name}\\b`));
 });
 
 test("a text leaves with its request", () => {
   const drop = block(code(read(HOST)), "impl Drop for Entry {");
   assert.deepEqual(panics(drop), []);
-  assert.match(drop, /let _ = guarded\(\|\| \{\s*if self\.inner\.keeps_text\(\) \{\s*drop\(self\.inner\.bodies\.with\(\|bodies\| bodies\.remove\(&self\.id\)\)\);\s*\}\s*let left = Event::Left/);
+  assert.match(drop, /let _ = guarded\(\|\| \{\s*drop\(self\.inner\.bodies\.with\(\|bodies\| bodies\.remove\(&self\.id\)\)\);\s*drop\(self\.inner\.payloads\.with\(\|payloads\| payloads\.remove\(&self\.id\)\)\);\s*let left = Event::Left/);
 });
 
 test("no lock is held over what is sent, nor two of them together", () => {
@@ -167,8 +175,10 @@ test("the text of a request is never in an event or in the log", () => {
   assert.equal(code(read(HOST)).match(/\.emit\w*\(/g)?.length, 1);
   // The relay's id is told to pipe.rs and to the recap, and is in no shape that is written.
   assert.deepEqual(having(/\.as_str\(\)(?!\.)/).filter((file) => /\bid\.as_str\(\)/.test(code(read(file)))), [HOST]);
-  // Once for the window's answers, once for the kernel's decisions, which decline by it.
-  assert.equal(code(read(HOST)).match(/\bid\.as_str\(\)/g)?.length, 2);
+  // Once for the window's answers, once for the kernel's decisions, which decline
+  // by it, and once for a hand-over to the island.
+  assert.equal(code(read(HOST)).match(/\bid\.as_str\(\)/g)?.length, 3);
+  assert.match(block(code(read(HOST)), "pub(super) fn hand_over("), /Handed \{ id: id\.as_str\(\)\.to_string\(\), public, payload \}/);
   assert.match(code(read(HOST)), /\nfn relay_ids\(ids: &\[RequestId\]\) -> Vec<String> \{\n\s*ids\.iter\(\)\.map\(\|id\| id\.as_str\(\)\.to_string\(\)\)\.collect\(\)\n\}/);
   assert.match(code(read(`${KERNEL}/requests.rs`)), /pub\(super\) fn relay_id\(&self\) -> &RequestId/);
   assert.match(code(read(`${KERNEL}/requests.rs`)), /pub\(super\) fn as_str\(&self\) -> &str/);
@@ -187,7 +197,9 @@ test("an answer is passed on in one place, once it is checked", () => {
   const host = code(read(HOST));
   assert.doesNotMatch(host, /\b(?:pipe|recap)::/);
   const made = block(host, "pub(super) fn feed(app: &AppHandle)");
-  assert.match(made, /\|id, said\| \{\s*let _ = answers_host::send\(&replies, Surface::RequestWindow, id\.as_str\(\), said\);\s*request_window::changed\(&app\);\s*\}\)\)\)/);
+  assert.match(made, /\|id, said\| \{\s*let _ = answers_host::send\(&replies, Surface::RequestWindow, id\.as_str\(\), said\);\s*request_window::changed\(&app\);\s*\}\),/);
+  // What the window failed goes to the island; what it drew is its receipt.
+  assert.match(made, /Box::new\(move \|ids\| decisions_host::give_to_island\(&giving, &ids\)\),\s*Box::new\(move \|ids\| decisions_host::shown_in_window\(&seeing, &ids\)\),/);
 
   // Found, checked, taken out, and only then passed on.
   const answer = block(host, "fn answer(&self, public: &str");
@@ -208,7 +220,7 @@ test("the window is told of each change of the list, and pipe.rs knows nothing o
   assert.doesNotMatch(read(PIPE), /request_window|request_feed|request_face/);
 });
 
-test("the switch is read in the window's set-up, in a debug build", () => {
+test("the switches are a debug build's, read in the window's set-up, and `=1` is gone", () => {
   const said = (name) => list(RUST).filter((file) => read(file).includes(name));
   assert.deepEqual(said("PEIKA_REQUEST_WINDOW"), [WINDOW]);
   assert.deepEqual(said("PEIKA_REQUEST_DEMO").filter((file) => ![WINDOW, `${KERNEL}/request_demo.rs`].includes(file)), []);
@@ -216,9 +228,36 @@ test("the switch is read in the window's set-up, in a debug build", () => {
   assert.equal(source.split("PEIKA_REQUEST_WINDOW").length, 2);
   assert.match(source, /#\[cfg\(debug_assertions\)\]\s*const SWITCH: &str = "PEIKA_REQUEST_WINDOW";/);
   assert.equal(source.match(/\bSWITCH\b/g)?.length, 2);
-  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*if let Some\(silent\) = switched\(\|\| std::env::var\(SWITCH\)\.ok\(\)\)/);
-  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*fn install\(/);
-  // The real requests are installed first, and the first stays.
-  assert.ok(source.indexOf("requests_host::feed(app)") < source.indexOf("request_demo::start(app)"));
+  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*let switch = switched\(\|\| std::env::var\(SWITCH\)\.ok\(\)\);/);
+  // Its three words, in one function of a debug build, and no other.
+  const words = block(source, "fn switched(");
+  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*fn switched\(/);
+  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*#\[derive\([^)]*\)\]\s*enum Switch \{\s*Silent,\s*Stall,\s*Off,\s*\}/);
+  for (const word of ['"silent"', '"stall"', '"off"']) {
+    assert.equal(source.split(word).length, 2, word);
+    assert.ok(words.includes(word), word);
+  }
+  assert.doesNotMatch(source, /"1"/);
+  assert.doesNotMatch(read(WINDOW), /PEIKA_REQUEST_WINDOW=1/);
+  // What each does is a debug build's too: the flags it sets, and what it reads.
+  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*match switch \{\s*Some\(Switch::Silent\) => state\.life\.deaf\.store\(true, Ordering::Release\),\s*Some\(Switch::Stall\) => state\.life\.stall\.store\(true, Ordering::Release\),\s*Some\(Switch::Off\) \| None => \(\),\s*\}/);
+  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*let fed = switch != Some\(Switch::Off\);\s*#\[cfg\(not\(debug_assertions\)\)\]\s*let fed = true;/);
+  for (const flag of ["deaf", "stall"]) {
+    assert.match(source, new RegExp(`#\\[cfg\\(debug_assertions\\)\\]\\s*${flag}: AtomicBool,`), flag);
+    assert.match(source, new RegExp(`#\\[cfg\\(debug_assertions\\)\\]\\s*return self\\.${flag}\\.load\\(Ordering::Acquire\\)`), flag);
+    assert.equal(source.match(new RegExp(`\\.${flag}\\.load\\(`, "g"))?.length, 1, flag);
+  }
+  // Written by the switch above, and by the demo of a debug build.
+  assert.equal(source.match(/\.deaf\.store\(/g)?.length, 2);
+  assert.equal(source.match(/\.stall\.store\(/g)?.length, 1);
+  assert.match(source, /#\[cfg\(debug_assertions\)\]\s*if let Some\(demo\) = super::request_demo::start\(app\) \{\s*let _ = state\.life\.install\(demo\.feed, false\);\s*state\.life\.deaf\.store\(demo\.silent, Ordering::Release\);\s*\}/);
+  // The window draws what it is fed; no switch of a release build decides it.
+  assert.doesNotMatch(source, /\bfn draws\b/);
+  assert.deepEqual(list(RUST).filter((file) => /request_window::draws\b/.test(code(read(file)))), []);
+  // The demo first, and the first feed stays: the real requests go to the island then.
+  assert.ok(source.indexOf("request_demo::start(app)") < source.indexOf("requests_host::feed(app)"));
+  assert.match(block(source, "fn install(&self"), /let first = self\.feed\.set\(feed\)\.is_ok\(\);/);
+  assert.match(block(source, "pub fn usable("), /takes_requests/);
+  assert.match(block(source, "fn takes_requests("), /self\.real\.load\(Ordering::Acquire\)/);
   assert.match(block(source, "pub fn request_window_ready("), /^\{\s*only_here\(&webview\)\?;\s*if state\.life\.deaf\(\) \{\s*return Ok\(\(\)\);\s*\}/);
 });

@@ -143,10 +143,17 @@ test("the guard holds nothing, waits for nothing, and logs one fixed line", () =
   assert.equal(guard.match(/\blog::/g)?.length, 1);
   assert.equal(guard.match(/\.note\(/g)?.length, 1);
   assert.match(guard, /replies\.note\(&format!\("answer refused: \{\} \{\}", surface\.word\(\), verb\.word\(\)\)\);/);
-  // The table comes first, and what is refused goes no further.
-  assert.match(block(guard, "fn allowed("), /^\{\s*if answers::permitted\(surface, verb\) \{\s*return Ok\(\(\)\);\s*\}\s*replies\.note\([^]*?\);\s*Err\(Refused::NotYours\)\s*\}$/);
-  assert.match(block(guard, "fn send("), /^\{\s*allowed\(replies, surface, answers::verb_of\(said\)\)\?;\s*if let Err\(refused\) = answers::bounded\(said\) \{\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*return Err\(refused\);\s*\}\s*let reached = match said/);
-  assert.match(block(guard, "fn terminal(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Terminal\)\?;\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*Ok\(\(\)\)\s*\}$/);
+  // The table comes first, then the request's own place, and what is refused
+  // goes no further.
+  assert.match(block(guard, "fn refused("), /^\{\s*replies\.note\([^]*?\);\s*Err\(Refused::NotYours\)\s*\}$/);
+  assert.match(block(guard, "fn allowed("), /^\{\s*if answers::permitted\(surface, verb\) \{\s*return Ok\(\(\)\);\s*\}\s*refused\(replies, surface, verb\)\s*\}$/);
+  assert.match(block(guard, "fn assigned("), /^\{\s*let place = replies\.place\(id\);\s*let given = match surface \{[^]*?\};\s*if given \{\s*return Ok\(\(\)\);\s*\}\s*refused\(replies, surface, verb\)\s*\}$/);
+  assert.match(block(guard, "fn send("), /^\{\s*let verb = answers::verb_of\(said\);\s*allowed\(replies, surface, verb\)\?;\s*assigned\(replies, surface, verb, id\)\?;\s*if let Err\(refused\) = answers::bounded\(said\) \{\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*return Err\(refused\);\s*\}\s*let reached = match said/);
+  assert.match(block(guard, "fn terminal(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Terminal\)\?;\s*assigned\(replies, surface, Verb::Terminal, id\)\?;\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*Ok\(\(\)\)\s*\}$/);
+  // A surface answers only the requests whose place is its own; no place, nobody.
+  const given = block(guard, "fn assigned(");
+  assert.match(given, /Surface::RequestWindow => place == Some\(Place::Window\),\s*Surface::Island => place == Some\(Place::Island\),\s*Surface::OtherShell \| Surface::Machine => false,/);
+  assert.doesNotMatch(given, /\b_\s*=>/);
   assert.doesNotMatch(guard, /\backnowledge\b|Verb::Ack\b|Verb::Decline\b/);
 });
 
@@ -191,7 +198,7 @@ test("the replies of pipe.rs and the recap's count are reached from two places",
   }
   // The acknowledgement: defined, and sent by `handle` alone, for `Verdict::Ack`.
   assert.equal(code(read(PIPE)).match(/(?<!\.)\backnowledge\(/g)?.length, 2);
-  assert.match(block(code(read(PIPE)), "Verdict::Ack =>"), /\backnowledge\(&app, &id\);\s*\}$/);
+  assert.match(block(code(read(PIPE)), "Verdict::Ack(place) =>"), /\backnowledge\(&app, &id, place\);\s*\}$/);
   for (const name of ["record_decision", "forget_request"]) {
     assert.equal(code(read(RECAP)).match(new RegExp(`\\b${name}\\(`, "g"))?.length, 3, name);
   }
@@ -202,12 +209,16 @@ test("the replies of pipe.rs and the recap's count are reached from two places",
 
 test("a surface is made by Peika, in two places", () => {
   const made = RUST_FILES.filter(({ file, text }) => file !== RULES && /\bSurface::RequestWindow\b/.test(text)).map(({ file }) => file);
-  assert.deepEqual(made, [HOST]);
+  assert.deepEqual(made, [GUARD, HOST].toSorted());
+  // The guard only matches it, in the request's own check: it makes none.
+  const guarded = code(read(GUARD));
+  assert.equal(guarded.match(/\bSurface::RequestWindow\b/g)?.length, 1);
+  assert.equal(outside(guarded, "fn assigned(").match(/\bSurface::RequestWindow\b/g), null);
   const host = code(read(HOST));
   assert.equal(host.match(/\bSurface::\w+/g)?.length, 1);
   assert.match(block(host, "pub(super) fn feed(app: &AppHandle)"), /Surface::RequestWindow/);
   assert.deepEqual(having(/\bSurface::of\b/).toSorted(), [GUARD, DECISIONS].toSorted());
-  assert.equal(code(read(GUARD)).match(/\bSurface::\w+/g)?.join(), COMMANDS.map(() => "Surface::of").join());
+  assert.equal(outside(code(read(GUARD)), "fn assigned(").match(/\bSurface::\w+/g)?.join(), COMMANDS.map(() => "Surface::of").join());
   assert.equal(code(read(DECISIONS)).match(/\bSurface::\w+/g)?.join(), "Surface::of,Surface::of");
   assert.doesNotMatch(block(code(read(RULES)), "pub fn of(caller: &Caller) -> Surface"), /RequestWindow/);
   // Behind the window's own check, and only while it is shown.
@@ -241,7 +252,7 @@ test("pipe.rs is as it was: it knows nothing of the guard, and the stop answers 
   const pipe = code(read(PIPE));
   assert.doesNotMatch(read(PIPE), /answers_host|request_window|request_feed|request_face/);
   assert.deepEqual([...pipe.matchAll(/\brequests_host::(\w+)\(/g)].map(([, name]) => name), ["arrive", "acked"]);
-  assert.match(block(pipe, "pub fn acknowledge(app: &AppHandle, request_id: &str) {"), /^\{\s*crate::kernel::requests_host::acked\(app, request_id\);\s*send\(app, request_id, Reply::Ack, true\);\s*\}$/);
+  assert.match(block(pipe, "pub fn acknowledge(app: &AppHandle, request_id: &str, place: Place) {"), /^\{\s*crate::kernel::requests_host::acked\(app, request_id, place\);\s*send\(app, request_id, Reply::Ack, true\);\s*\}$/);
   assert.match(block(pipe, "pub fn decline(app: &AppHandle, request_id: &str) {"), /^\{\s*log::line\(format!\("decline id=\{request_id\}"\)\);\s*send\(app, request_id, Reply::Decline, false\);\s*\}$/);
   // What these give is what `send_with` found.
   assert.match(block(pipe, "pub fn answer(app: &AppHandle, request_id: &str, decision: &str) -> bool"), /send\(app, request_id, Reply::Decision\(word\.to_string\(\)\), false\)\s*\}$/);

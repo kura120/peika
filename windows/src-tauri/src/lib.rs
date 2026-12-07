@@ -117,6 +117,8 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
         settings.keep_unknown_from(current);
         *current = settings;
     });
+    // Read by the kernel without a lock: new requests only.
+    kernel::decisions_host::set_requests_in_window(settings.requests_in_window);
     if autostart_changed {
         let manager = app.autolaunch();
         let result = if settings.autostart { manager.enable() } else { manager.disable() };
@@ -1080,6 +1082,8 @@ pub fn run() {
     platform::prepare_environment();
     let loaded = settings::load();
     i18n::set_picked(&loaded.language);
+    // Before the relay's pipe is served: the first request already reads it.
+    kernel::decisions_host::set_requests_in_window(loaded.requests_in_window);
     let gate = Arc::new(PollGate::new());
 
     let mut builder = tauri::Builder::default()

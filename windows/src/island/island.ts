@@ -1986,12 +1986,19 @@ export class Island {
    * The compact island says what is playing, in the middle. A line longer than
    * its place passes through it, again and again; a shorter one stays still.
    * It is only there — and only moves — while music plays in the compact
-   * island: open or hidden, nothing of it is drawn.
+   * island: open or hidden, nothing of it is drawn. A request waiting in the
+   * request window takes the place first, quietly: a count, which opens
+   * nothing (the window is where it is answered).
    */
   private syncNowPlaying() {
-    const line = State.mode === "compact" && State.spotifyPlaying
-      ? nowPlayingLine(Spotify.state.track, t("Advertisement"))
-      : "";
+    const inWindow = State.windowWaiting;
+    const line = State.mode !== "compact"
+      ? ""
+      : inWindow > 0
+        ? t("Waiting in Peika's window: {count}", { count: inWindow })
+        : State.spotifyPlaying
+          ? nowPlayingLine(Spotify.state.track, t("Advertisement"))
+          : "";
     const el = this.nowPlaying.el;
     el.classList.toggle("on", line !== "");
     this.nowPlaying.set(line);

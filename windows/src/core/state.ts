@@ -64,6 +64,66 @@ export interface ApprovalInfo extends Queued {
   alwaysRule?: string;
   /** Set when Claude Code is asking a question rather than for a permission. */
   questions?: AskedQuestion[];
+  /** The id the kernel's list gives it (`r-<n>`), when the kernel said it. */
+  publicId?: string;
+}
+
+/** A request the request window holds, as its hook event told the island. */
+export interface WindowHeard {
+  pillId: string;
+  view: "approval" | "question";
+}
+
+/** The kernel's list holds five at most; past this many heard, the oldest is forgotten. */
+const HEARD_MAX = 16;
+
+/**
+ * The requests that wait in the request window, as the island knows them: the
+ * kernel's list (`kernel-requests`), less the requests on the island's own
+ * cards, and what each one's hook event said (its pill, its kind). It answers
+ * nothing: the window does.
+ */
+export class WindowRequests {
+  private listed: string[] = [];
+  private revision = -1;
+  private heard = new Map<string, WindowHeard>();
+
+  /** The hook event of a request the window holds, by the list's id. */
+  hear(publicId: string, heard: WindowHeard): void {
+    this.heard.delete(publicId);
+    this.heard.set(publicId, heard);
+    for (const oldest of this.heard.keys()) {
+      if (this.heard.size <= HEARD_MAX) break;
+      this.heard.delete(oldest);
+    }
+  }
+
+  /**
+   * A list newer than the last one taken: its ids that were not in the last,
+   * oldest first. An older or equal revision changes nothing and gives null.
+   */
+  take(revision: number, ids: readonly string[]): string[] | null {
+    if (!(revision > this.revision)) return null;
+    const before = new Set(this.listed);
+    this.revision = revision;
+    this.listed = [...ids];
+    return this.listed.filter((id) => !before.has(id));
+  }
+
+  /** The ids of the list that are not on one of the island's cards, oldest first. */
+  waiting(onCard: (publicId: string) => boolean): string[] {
+    return this.listed.filter((id) => !onCard(id));
+  }
+
+  heardOf(publicId: string): WindowHeard | undefined {
+    return this.heard.get(publicId);
+  }
+
+  clear(): void {
+    this.listed = [];
+    this.revision = -1;
+    this.heard.clear();
+  }
 }
 
 /** One question of an AskUserQuestion call. */
@@ -125,6 +185,12 @@ export interface Settings {
    * wait for an answer still come up.
    */
   quietWhenBusy: boolean;
+  /**
+   * Permission requests and questions come up in the request window, not on
+   * the island's card (the kernel decides it, kernel/decisions_host.rs). Off,
+   * every new request comes up on the card as before.
+   */
+  requestsInWindow: boolean;
   absenceInterval: number;
   /** Declared pills next to the main one (at most MAX_DECLARED), in the order they were added. */
   activeIntegrations: string[];
@@ -236,6 +302,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoCloseInterval: 15,
   openOnHover: false,
   quietWhenBusy: true,
+  requestsInWindow: true,
   absenceInterval: 180,
   activeIntegrations: [
     "integration_resend", "integration_n8n", "integration_vercel", "integration_github",
@@ -344,6 +411,29 @@ class AppState {
   set pendingApproval(info: ApprovalInfo | null) {
     this.approvals.clear();
     if (info) this.approvals.enqueue(info);
+  }
+  /** The requests that wait in the request window, from the kernel's list. */
+  windowRequests = new WindowRequests();
+  /** The list's ids that wait in the request window: those not on a card here. */
+  get inWindow(): string[] {
+    const onCard = new Set(this.approvals.all.map((req) => req.publicId));
+    return this.windowRequests.waiting((id) => onCard.has(id));
+  }
+  /** How many requests wait in the request window: the compact island's quiet line. */
+  get windowWaiting(): number {
+    return this.inWindow.length;
+  }
+  /** The request in the window that a pill waits on (the oldest), if it waits on one. */
+  windowWaitOf(pillId: string): WindowHeard | null {
+    for (const id of this.inWindow) {
+      const heard = this.windowRequests.heardOf(id);
+      if (heard?.pillId === pillId) return heard;
+    }
+    return null;
+  }
+  /** A request waits on the pill, on a card or in the window. */
+  waitsOn(pillId: string): boolean {
+    return this.approvals.hasPill(pillId) || this.windowWaitOf(pillId) !== null;
   }
   /**
    * The last view one stays in (island/restore.ts): what the island opens on

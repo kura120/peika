@@ -5,7 +5,7 @@
 // The relay has already mapped every agent's events and fields onto Claude
 // Code's (hook/src/normalize.rs), so one handler serves them all.
 
-import { Bridge, onEvent } from "../core/bridge";
+import { Bridge, onEvent, type KernelRequests } from "../core/bridge";
 import { approvalPreview, buildFileDiff, fileName, makeDiffStep, toOneLine } from "../core/diff";
 import { Sound } from "../core/sound";
 import { State, type ApprovalInfo, type AskedQuestion } from "../core/state";
@@ -47,7 +47,7 @@ function armStale(): void {
 function dropStale(): void {
   const { emptied, touched } = State.sessions.stale(Date.now());
   // A request still waiting keeps its pill: it runs out on its own.
-  for (const id of emptied) if (!State.approvals.hasPill(id)) endPill(id, !isWorkspacePill(id));
+  for (const id of emptied) if (!State.waitsOn(id)) endPill(id, !isWorkspacePill(id));
   for (const id of touched) followLatest(id);
 }
 
@@ -91,6 +91,15 @@ interface HookPayload {
   request_id?: string;
   /** Set by the kernel on a request it sent to the terminal: the event is heard, no card is drawn. */
   declined?: boolean;
+  /**
+   * Set by the kernel on a request it acknowledged: where it is drawn. A
+   * request in the request window gets no card, no sound and no receipt here.
+   */
+  place?: "window" | "island";
+  /** Set by the kernel on a request the request window failed: it is the island's now. */
+  handed_over?: boolean;
+  /** The id the kernel's list gives the request (`r-<n>`). */
+  public_id?: string | null;
   session_id?: string;
   cwd?: string;
   message?: string;
@@ -339,8 +348,53 @@ export async function registerHookHandlers(island: Island): Promise<void> {
   await Promise.all([
     onEvent<HookPayload>("hook", (payload) => handleHook(island, payload)),
     onEvent<string>("approval-ended", (requestId) => endedApproval(island, requestId)),
+    onEvent<KernelRequests>("kernel-requests", (list) => heardList(list, true)),
   ]);
+  // What already waits when the page loads makes no sound: it was heard.
+  void Bridge.kernelRequests().then((list) => heardList(list, false));
   void Bridge.islandReady();
+}
+
+/**
+ * The kernel's list of the requests that wait (`kernel-requests`, newest
+ * revision only). A request in it that is on no card here waits in the request
+ * window: it is counted for the quiet line, its pill shows that it waits, and
+ * the sound plays once when it first appears (its kind from its hook event,
+ * else the approval sound). The window answers it; nothing here does.
+ */
+function heardList(list: KernelRequests | null, sound: boolean): void {
+  if (!list || typeof list.revision !== "number" || !Array.isArray(list.requests)) return;
+  const pillsBefore = windowPills();
+  const fresh = State.windowRequests.take(list.revision, list.requests.map((req) => req.id));
+  if (!fresh) return;
+  const waiting = new Set(State.inWindow);
+  if (sound && !State.paused) {
+    for (const id of fresh) {
+      if (waiting.has(id)) Sound.play(State.windowRequests.heardOf(id)?.view ?? "approval");
+    }
+  }
+  for (const pillId of windowPills()) {
+    const heard = State.windowWaitOf(pillId);
+    if (heard && !State.approvals.hasPill(pillId)) State.updateTask(pillId, heard.view);
+    pillsBefore.delete(pillId);
+  }
+  // A pill whose last request in the window ended goes on with its session.
+  for (const pillId of pillsBefore) {
+    if (State.waitsOn(pillId)) continue;
+    State.updateTask(pillId, "working");
+    State.setPillBadge(pillId, null);
+  }
+  State.notify();
+}
+
+/** The pills a request in the request window waits on. */
+function windowPills(): Set<string> {
+  const pills = new Set<string>();
+  for (const id of State.inWindow) {
+    const heard = State.windowRequests.heardOf(id);
+    if (heard) pills.add(heard.pillId);
+  }
+  return pills;
 }
 
 /**
@@ -409,7 +463,7 @@ function handleHook(island: Island, payload: HookPayload) {
     // request still waiting on the pill shows as its state, and does not).
     void Bridge.userBusy().then((busy) => {
       const state = State.tasks.find((x) => x.id === agentId)?.state;
-      if (state === kind || State.approvals.hasPill(agentId)) apply(busy);
+      if (state === kind || State.waitsOn(agentId)) apply(busy);
     });
   };
 
@@ -535,8 +589,9 @@ function handleHook(island: Island, payload: HookPayload) {
         agentId,
         window.setTimeout(() => {
           stopTimers.delete(agentId);
-          // Another session of the pill still has a request waiting: it stays.
-          if (State.approvals.hasPill(agentId)) return;
+          // Another session of the pill still has a request waiting, on a
+          // card or in the request window: it stays.
+          if (State.waitsOn(agentId)) return;
           if (isExternalAgent) {
             State.removeTask(agentId);
           } else {
@@ -593,6 +648,17 @@ function handleHook(island: Island, payload: HookPayload) {
       if (isExternalAgent && !APPROVAL_AGENTS.has(validAgent!)) break;
 
       const requestId = payload.request_id ?? "";
+      const publicId = typeof payload.public_id === "string" ? payload.public_id : "";
+      // The request window draws it and answers it. The island hears the
+      // session, and keeps what the list will need: its pill and its kind. No
+      // card, no sound, no receipt: the sound comes with the kernel's list.
+      if (payload.place === "window" && !payload.handed_over) {
+        ensurePill();
+        supersedeStop();
+        const asks = !isExternalAgent && askedQuestions(payload.tool_name ?? "", payload.tool_input ?? {});
+        if (publicId) State.windowRequests.hear(publicId, { pillId: agentId, view: asks ? "question" : "approval" });
+        break;
+      }
       // Already waiting: it is still in hand.
       if (State.approvals.has(requestId)) {
         if (requestId) void Bridge.approvalShown(requestId);
@@ -632,12 +698,14 @@ function handleHook(island: Island, payload: HookPayload) {
         ...(alwaysRule ? { alwaysRule } : {}),
         ...(isExternalAgent ? {} : { projectName }),
         ...(questions ? { questions } : {}),
+        ...(publicId ? { publicId } : {}),
       });
       // The receipt: the request is in hand, on the card or queued behind it,
       // which a human answers in turn. Without it the kernel sends the request
       // to the terminal after 3 s. When it ends, `approval-ended` takes it down.
       if (requestId) void Bridge.approvalShown(requestId);
-      Sound.play(view);
+      // Handed over by the request window: its sound was played when it came.
+      if (!payload.handed_over) Sound.play(view);
       // Any agent's card (Claude Code, Codex, Copilot CLI, Muse Code) comes up
       // the same way: beginApproval brought its pill to the front.
       if (shown === "shown") island.alert(view);
@@ -654,8 +722,11 @@ function handleHook(island: Island, payload: HookPayload) {
   if (known && cwd && name !== "SessionEnd") followLatest(agentId);
   armStale();
   // A sibling session's event, or a parallel tool call of the one asking, must
-  // not take a pill out of the state of the request it still has waiting.
+  // not take a pill out of the state of the request it still has waiting, on a
+  // card or in the request window.
   const waiting = State.approvals.all.find((req) => req.pillId === agentId);
+  const inWindow = waiting ? null : State.windowWaitOf(agentId);
   if (waiting) State.updateTask(agentId, waiting.questions ? "question" : "approval");
+  else if (inWindow) State.updateTask(agentId, inWindow.view);
   State.notify();
 }

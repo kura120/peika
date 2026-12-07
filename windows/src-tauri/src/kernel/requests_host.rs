@@ -11,15 +11,19 @@
 // The event goes out whether or not the island is shown: a request comes down
 // by itself, so who draws it must be told.
 //
-// Behind a switch (request_window.rs) it also keeps the text of each request, in
-// memory and for as long as its connection lives, so that the request window can
-// draw it, and passes the window's answers on. Without the switch no text is
-// copied. The queue's lock and the bodies' are never held together.
+// It also keeps the text of each request, in memory and for as long as its
+// connection lives, so that the request window can draw it, and passes the
+// window's answers on. Beside the text it keeps the payload, bounded, until the
+// request is given a place: the island's card is drawn from it should the
+// window fail the request (decisions_host.rs, `give_to_island`). No two of its
+// locks are ever held together.
 //
 // Nothing of a request is written to the log.
 
+use std::collections::HashMap;
+use std::fmt;
+use std::io;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -30,7 +34,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::answers::Surface;
 use super::answers_host::{self, Real};
 use super::caller::{self, Caller};
-use super::decisions::{Ending, Matcher};
+use super::decisions::{Ending, Matcher, Place};
 use super::decisions_host;
 use super::request_face::{check, Answer, Face, Refusal};
 use super::request_feed::{body_of, Bodies, Body, Said};
@@ -45,6 +49,9 @@ use crate::lock::MutexExt;
 const EVENT: &str = "kernel-requests";
 /// How long changes are gathered before they are sent.
 const FLUSH_AFTER: Duration = Duration::from_millis(100);
+/// A payload past this, written as JSON, is not kept: its request goes to the
+/// island's card, which has the event itself.
+pub const MAX_PAYLOAD: usize = 64 * 1024;
 
 const RUNS_A_COMMAND: &str = crate::i18n::n_("{agent} wants to run a command");
 const CHANGES_A_FILE: &str = crate::i18n::n_("{agent} wants to change a file");
@@ -75,8 +82,8 @@ struct Inner {
     queue: Mutex<Queue>,
     /// The texts, beside the queue, which holds none.
     bodies: Bodies,
-    /// Whether a text is kept at all. Set at start-up, or never.
-    keep_text: AtomicBool,
+    /// The payloads, beside the texts.
+    payloads: Payloads,
     flush: Flag,
 }
 
@@ -86,17 +93,76 @@ impl Inner {
         work(&mut self.queue.locked())
     }
 
-    fn keeps_text(&self) -> bool {
-        self.keep_text.load(Ordering::Acquire)
-    }
-
-    /// Guarded by itself: a panic costs the text, and the entry stays.
+    /// Guarded by itself: a panic costs the text, and the entry stays. The
+    /// payload only beside a text, and within its bound.
     fn keep(&self, id: &RequestId, payload: &Value, agent: &Agent) {
         let _ = guarded(|| {
             let body = body_of(payload, agent)?;
-            self.bodies.with(|bodies| bodies.insert(id.clone(), body))
+            self.bodies.with(|bodies| bodies.insert(id.clone(), body));
+            let length = within(payload, MAX_PAYLOAD)?;
+            self.payloads.with(|payloads| payloads.insert(id.clone(), Kept { payload: payload.clone(), length }))
         });
     }
+
+    /// Both a text and a payload: the window can hold it whole.
+    fn holds(&self, id: &RequestId) -> bool {
+        self.bodies.with(|bodies| bodies.contains_key(id)) && self.payloads.with(|payloads| payloads.contains_key(id))
+    }
+}
+
+/// A request's payload as it came, for the island's card.
+struct Kept {
+    payload: Value,
+    length: usize,
+}
+
+/// Its length, never what it says.
+impl fmt::Debug for Kept {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Kept {{ length: {} }}", self.length)
+    }
+}
+
+/// The payloads kept, by the relay's id.
+#[derive(Default)]
+struct Payloads(Mutex<HashMap<RequestId, Kept>>);
+
+impl Payloads {
+    /// The only place the lock is taken; it is free again when this returns.
+    fn with<T>(&self, work: impl FnOnce(&mut HashMap<RequestId, Kept>) -> T) -> T {
+        work(&mut self.0.locked())
+    }
+}
+
+/// Its length written as JSON, if it is within `bound`. Nothing is kept, and
+/// the writing stops at the bound.
+fn within(payload: &Value, bound: usize) -> Option<usize> {
+    let mut room = Room(bound);
+    serde_json::to_writer(&mut room, payload).ok()?;
+    Some(bound.saturating_sub(room.0))
+}
+
+struct Room(usize);
+
+impl io::Write for Room {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0 = self.0.checked_sub(bytes.len()).ok_or(io::ErrorKind::OutOfMemory)?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// A request the window failed, as the island's card takes it.
+#[derive(Debug)]
+pub(super) struct Handed {
+    /// The relay's id.
+    pub id: String,
+    pub public: Option<String>,
+    /// None only when it was not kept: then the terminal asks.
+    pub payload: Option<Value>,
 }
 
 #[derive(Default)]
@@ -105,10 +171,9 @@ pub struct Requests(Arc<Inner>);
 impl Requests {
     /// None: the queue does not take it, and it goes on without an entry.
     pub(crate) fn arrive(&self, tell: Option<Tell>, id: &str, payload: &Value) -> Option<Entry> {
-        let keep_text = self.0.keeps_text();
         let (agent, session, kind) = session_feed::asking(payload)?;
         let id = RequestId::new(id)?;
-        let asker = keep_text.then(|| agent.clone());
+        let asker = agent.clone();
         let matcher = Matcher::of_request(payload);
         let arrived = Event::Arrived(Arrival::new(id.clone(), Key::new(agent, session), kind, matcher));
         // Made first: once the queue holds it, nothing is left but to give it.
@@ -116,14 +181,59 @@ impl Requests {
         let taken = inner.with(|queue| take(queue, arrived));
         // An entry that is not given is never made: its drop would say `Left`.
         let entry = taken.then(|| Entry { id, inner, tell });
-        if let (Some(entry), Some(agent)) = (&entry, asker) {
-            entry.inner.keep(&entry.id, payload, &agent);
+        if let Some(entry) = &entry {
+            entry.inner.keep(&entry.id, payload, &asker);
         }
         entry
     }
 
-    pub(crate) fn acked(&self, id: &str) -> Changed {
-        RequestId::new(id).map_or(Changed::No, |id| self.0.with(|queue| queue.apply(Event::Acked(id))))
+    /// Given its place. The island's card has the event itself: no payload is
+    /// kept for it.
+    pub(crate) fn acked(&self, id: &str, place: Place) -> Changed {
+        let Some(id) = RequestId::new(id) else { return Changed::No };
+        let changed = self.0.with(|queue| queue.apply(Event::Acked(id.clone(), place)));
+        match (changed, place) {
+            (Changed::Yes, Place::Island) => drop(self.0.payloads.with(|payloads| payloads.remove(&id))),
+            (Changed::Yes, Place::Window) | (Changed::No, Place::Window | Place::Island) => (),
+        }
+        changed
+    }
+
+    /// Whether the window could hold this request whole. Nothing without an entry.
+    pub(super) fn has_body(&self, entry: Option<&Entry>) -> bool {
+        entry.is_some_and(|entry| self.0.holds(&entry.id))
+    }
+
+    /// Who draws and answers a request, by the relay's id; nobody for one that
+    /// is not listed.
+    pub(super) fn place_of(&self, id: &str) -> Option<Place> {
+        let id = RequestId::new(id)?;
+        self.0.with(|queue| queue.find(&id).and_then(Request::place))
+    }
+
+    /// The window failed these: in this order for each, its text is taken out
+    /// (an answer of the window's in flight then finds nothing), its payload, and
+    /// its place becomes the island's. Once: one that is not the window's any
+    /// more, or whose text an answer took first, is left as it is.
+    pub(super) fn hand_over(&self, ids: &[String]) -> (Vec<Handed>, Changed) {
+        let mut handed = Vec::new();
+        for id in ids.iter().filter_map(|id| RequestId::new(id)) {
+            let place = self.0.with(|queue| queue.find(&id).and_then(Request::place));
+            if place != Some(Place::Window) {
+                continue;
+            }
+            if self.0.bodies.with(|bodies| bodies.remove(&id)).is_none() {
+                continue;
+            }
+            let payload = self.0.payloads.with(|payloads| payloads.remove(&id)).map(|kept| kept.payload);
+            let (moved, public) = self.0.with(|queue| (queue.apply(Event::ToIsland(id.clone())), queue.public_of(&id)));
+            match moved {
+                Changed::Yes => handed.push(Handed { id: id.as_str().to_string(), public, payload }),
+                Changed::No => (),
+            }
+        }
+        let changed = if handed.is_empty() { Changed::No } else { Changed::Yes };
+        (handed, changed)
     }
 
     /// How many are held, listed or not. A request with no entry counts as one
@@ -137,16 +247,14 @@ impl Requests {
         relay_ids(&self.0.with(|queue| queue.withdraw_moot(key, ending)))
     }
 
-    /// The relay's ids of every listed request, once.
-    pub(super) fn withdraw_all(&self) -> Vec<String> {
-        relay_ids(&self.0.with(Queue::withdraw_all))
+    /// The relay's ids of every listed request the island's card holds, once.
+    pub(super) fn withdraw_island(&self) -> Vec<String> {
+        relay_ids(&self.0.with(Queue::withdraw_island))
     }
 
-    /// What feeds the request window. From here on texts are kept.
-    #[cfg_attr(not(debug_assertions), allow(dead_code))] // Debug builds only yet.
-    pub(super) fn feed(&self, pass: Pass) -> RequestsFeed {
-        self.0.keep_text.store(true, Ordering::Release);
-        RequestsFeed { inner: self.0.clone(), pass }
+    /// What feeds the request window.
+    pub(super) fn feed(&self, pass: Pass, give: Ids, seen: Ids) -> RequestsFeed {
+        RequestsFeed { inner: self.0.clone(), pass, give, seen }
     }
 
     #[cfg(test)]
@@ -172,9 +280,8 @@ impl Drop for Entry {
     /// Guarded: a panic out of a drop, while another unwinds, ends the app.
     fn drop(&mut self) {
         let _ = guarded(|| {
-            if self.inner.keeps_text() {
-                drop(self.inner.bodies.with(|bodies| bodies.remove(&self.id)));
-            }
+            drop(self.inner.bodies.with(|bodies| bodies.remove(&self.id)));
+            drop(self.inner.payloads.with(|payloads| payloads.remove(&self.id)));
             let left = Event::Left(self.id.clone());
             match self.inner.with(|queue| queue.apply(left)) {
                 Changed::Yes => self.tell.take().map(|tell| tell()),
@@ -197,11 +304,18 @@ pub fn arrive(app: &AppHandle, id: &str, payload: &Value) -> Option<Entry> {
     })
 }
 
-/// A human can see it.
-pub fn acked(app: &AppHandle, id: &str) {
+impl Entry {
+    /// The number a theme is told instead of the relay's id.
+    pub(crate) fn public_id(&self) -> Option<String> {
+        guarded(|| self.inner.with(|queue| queue.public_of(&self.id)))
+    }
+}
+
+/// A human can see it, in that place.
+pub fn acked(app: &AppHandle, id: &str, place: Place) {
     let _ = guarded(|| {
         let requests = app.try_state::<Requests>()?;
-        match requests.acked(id) {
+        match requests.acked(id, place) {
             Changed::Yes => publish(app, &requests.0),
             Changed::No => (),
         }
@@ -209,32 +323,60 @@ pub fn acked(app: &AppHandle, id: &str) {
     });
 }
 
+/// Who draws and answers a request, by the relay's id.
+pub(super) fn place_of(app: &AppHandle, id: &str) -> Option<Place> {
+    guarded(|| app.try_state::<Requests>()?.place_of(id))
+}
+
+/// The window failed these: see `Requests::hand_over`. Nothing when it fails.
+pub(super) fn hand_over(app: &AppHandle, ids: &[String]) -> Vec<Handed> {
+    guarded(|| {
+        let requests = app.try_state::<Requests>()?;
+        let (handed, changed) = requests.hand_over(ids);
+        match changed {
+            Changed::Yes => publish(app, &requests.0),
+            Changed::No => (),
+        }
+        Some(handed)
+    })
+    .unwrap_or_default()
+}
+
 /// Passes an answer on to a request, by the relay's id.
 pub(super) type Pass = Box<dyn Fn(&RequestId, &Said) + Send + Sync>;
+/// Says something of requests, by the relay's ids.
+pub(super) type Ids = Box<dyn Fn(Vec<String>) + Send + Sync>;
 
 /// The requests that wait, as the request window draws and answers them: those
-/// the island has taken and whose text is kept.
-#[cfg_attr(not(debug_assertions), allow(dead_code))] // Debug builds only yet.
+/// given to it.
 pub(super) struct RequestsFeed {
     inner: Arc<Inner>,
     pass: Pass,
+    /// The window failed these: the island takes them.
+    give: Ids,
+    /// The window's page drew these.
+    seen: Ids,
 }
 
 /// The window's answers go the way of the island's. They are the window's own:
 /// its command lets no other page through (request_window.rs).
-#[cfg_attr(not(debug_assertions), allow(dead_code))] // Debug builds only yet.
 pub(super) fn feed(app: &AppHandle) -> Option<RequestsFeed> {
     let requests = app.try_state::<Requests>()?;
     let (app, replies) = (app.clone(), Real(app.clone()));
-    Some(requests.feed(Box::new(move |id, said| {
-        let _ = answers_host::send(&replies, Surface::RequestWindow, id.as_str(), said);
-        request_window::changed(&app);
-    })))
+    let (giving, seeing) = (app.clone(), app.clone());
+    Some(requests.feed(
+        Box::new(move |id, said| {
+            let _ = answers_host::send(&replies, Surface::RequestWindow, id.as_str(), said);
+            request_window::changed(&app);
+        }),
+        Box::new(move |ids| decisions_host::give_to_island(&giving, &ids)),
+        Box::new(move |ids| decisions_host::shown_in_window(&seeing, &ids)),
+    ))
 }
 
 impl RequestsFeed {
     fn listed(&self) -> Vec<Request> {
-        self.inner.with(|queue| queue.listed().cloned().collect())
+        self.inner.with(|queue| queue.for_window().cloned().collect())
     }
 }
 
@@ -273,6 +415,21 @@ impl Feed for RequestsFeed {
         let body = self.inner.bodies.with(|bodies| bodies.remove(&id)).ok_or(Refusal::NoSuchRequest)?;
         (self.pass)(&id, &body.said(answer));
         Ok(())
+    }
+
+    /// Everything given to the window goes to the island.
+    fn failed(&self) {
+        let ids = self.inner.with(|queue| queue.for_window().map(|request| request.relay_id().clone()).collect::<Vec<_>>());
+        if !ids.is_empty() {
+            (self.give)(relay_ids(&ids));
+        }
+    }
+
+    fn shown(&self, revision: u64) {
+        let ids = self.inner.with(|queue| queue.shown_at(revision));
+        if !ids.is_empty() {
+            (self.seen)(relay_ids(&ids));
+        }
     }
 }
 
@@ -402,7 +559,7 @@ mod tests {
         for (n, payload) in payloads.iter().enumerate() {
             let id = format!("77-{n}");
             entries.extend(requests.arrive(None, &id, payload));
-            assert_eq!(requests.acked(&id), Changed::Yes, "{payload}");
+            assert_eq!(requests.acked(&id, Place::Window), Changed::Yes, "{payload}");
         }
         (requests, entries)
     }
@@ -510,7 +667,7 @@ mod tests {
         assert_eq!(counts(&requests), (1, 0, 0));
         drop(first);
         assert_eq!(counts(&requests), (0, 0, 0));
-        assert_eq!(requests.acked("1-1"), Changed::No);
+        assert_eq!(requests.acked("1-1", Place::Window), Changed::No);
     }
 
     #[test]
@@ -609,12 +766,29 @@ mod tests {
     /// What was passed on, in order.
     type Passed = Arc<Mutex<Vec<(String, Said)>>>;
 
-    /// A `Requests` that keeps texts, its feed, and what the feed passes on.
+    /// The relay's ids the feed gave on, in order.
+    type Told = Arc<Mutex<Vec<String>>>;
+
+    /// A `Requests`, its feed, and what the feed passes on.
     fn fed() -> (Requests, RequestsFeed, Passed) {
-        let (requests, passed) = (Requests::default(), Passed::default());
-        let to = passed.clone();
-        let feed = requests.feed(Box::new(move |id, said| to.locked().push((id.as_str().to_string(), said.clone()))));
+        let (requests, feed, passed, _given, _seen) = fed_all();
         (requests, feed, passed)
+    }
+
+    /// Also what it gives to the island, and what the page was seen to draw.
+    fn fed_all() -> (Requests, RequestsFeed, Passed, Told, Told) {
+        let (requests, passed, given, seen) = (Requests::default(), Passed::default(), Told::default(), Told::default());
+        let (to, giving, seeing) = (passed.clone(), given.clone(), seen.clone());
+        let feed = requests.feed(
+            Box::new(move |id, said| to.locked().push((id.as_str().to_string(), said.clone()))),
+            Box::new(move |ids| giving.locked().extend(ids)),
+            Box::new(move |ids| seeing.locked().extend(ids)),
+        );
+        (requests, feed, passed, given, seen)
+    }
+
+    fn payloads(requests: &Requests) -> usize {
+        requests.0.payloads.with(|payloads| payloads.len())
     }
 
     fn command(session: &str, command: &str) -> Value {
@@ -623,7 +797,7 @@ mod tests {
 
     fn listed(requests: &Requests, id: &str, payload: &Value) -> Option<Entry> {
         let entry = requests.arrive(None, id, payload);
-        assert!(entry.is_some() && requests.acked(id) == Changed::Yes);
+        assert!(entry.is_some() && requests.acked(id, Place::Window) == Changed::Yes);
         entry
     }
 
@@ -656,14 +830,148 @@ mod tests {
     }
 
     #[test]
-    fn without_the_switch_no_text_is_kept() {
-        let (requests, _entries) = asked(&[request("s", "", "Bash")]);
-        assert_eq!((counts(&requests), bodies(&requests)), ((1, 1, 1), 0));
-        // Nor of one that came before it.
-        let feed = requests.feed(Box::new(|_, _| ()));
+    fn the_text_is_kept_with_no_feed() {
+        let requests = Requests::default();
+        let entry = requests.arrive(None, "77-1", &command("s", "ls"));
+        assert_eq!((bodies(&requests), payloads(&requests)), (1, 1));
+        assert!(requests.has_body(entry.as_ref()));
+        assert!(!requests.has_body(None), "nothing without an entry");
+        drop(entry);
+        assert_eq!((bodies(&requests), payloads(&requests)), (0, 0));
+    }
+
+    #[test]
+    fn the_island_s_request_keeps_no_payload_and_is_not_drawn() {
+        let (requests, feed, _passed) = fed();
+        let _entry = requests.arrive(None, "77-1", &command("s", "ls"));
+        assert_eq!(requests.acked("77-1", Place::Island), Changed::Yes);
+        assert_eq!((bodies(&requests), payloads(&requests)), (1, 0));
+        assert_eq!(requests.place_of("77-1"), Some(Place::Island));
         assert_eq!((shown(&feed), feed.revision()), ((String::new(), String::new(), 0), 1));
         assert_eq!(click(&feed, "r-1", "allow"), NO_SUCH);
         assert_eq!(serde_json::to_value(feed.face().head()).ok(), Some(Value::Null));
+    }
+
+    #[test]
+    fn a_payload_past_its_bound_is_not_kept_and_the_window_cannot_hold_it() {
+        // The command and a padding, written as JSON, are `length` long.
+        let around = command("s", "ls").to_string().len() + json!({ "padding": "" }).to_string().len() - 1;
+        let padded = |length: usize| {
+            let mut payload = command("s", "ls");
+            payload["padding"] = json!("x".repeat(length - around));
+            payload
+        };
+        let at = padded(MAX_PAYLOAD);
+        assert_eq!(within(&at, MAX_PAYLOAD), Some(MAX_PAYLOAD));
+        let past = padded(MAX_PAYLOAD + 1);
+        assert_eq!(within(&past, MAX_PAYLOAD), None);
+        let requests = Requests::default();
+        let kept = requests.arrive(None, "77-1", &at);
+        let not = requests.arrive(None, "77-2", &past);
+        assert_eq!((bodies(&requests), payloads(&requests)), (2, 1));
+        assert!(requests.has_body(kept.as_ref()));
+        assert!(!requests.has_body(not.as_ref()), "the island's card takes it");
+        assert_eq!(MAX_PAYLOAD, 65_536);
+    }
+
+    #[test]
+    fn what_is_kept_says_its_length_and_nothing_else() {
+        let requests = Requests::default();
+        let _entry = requests.arrive(None, "77-1", &request("s", "", "Bash"));
+        let kept = requests.0.payloads.with(|payloads| format!("{payloads:?}"));
+        assert!(kept.contains("length") && !kept.contains("MARKER"), "{kept}");
+        let bodies = requests.0.bodies.with(|bodies| bodies.values().map(|body| format!("{body:?}")).collect::<String>());
+        assert!(!bodies.is_empty() && !bodies.contains("MARKER"), "{bodies}");
+        let queue = requests.look(|queue| format!("{queue:?}"));
+        assert!(!queue.contains("MARKER"), "{queue}");
+    }
+
+    #[test]
+    fn the_window_fails_what_it_was_given_and_nothing_else() {
+        let (requests, feed, _passed, given, _seen) = fed_all();
+        feed.failed();
+        assert!(given.locked().is_empty(), "nothing waits: nothing is said");
+        let _window = listed(&requests, "77-1", &command("s", "one"));
+        let _island = requests.arrive(None, "77-2", &command("s", "two"));
+        assert_eq!(requests.acked("77-2", Place::Island), Changed::Yes);
+        let _unacked = requests.arrive(None, "77-3", &command("s", "three"));
+        feed.failed();
+        assert_eq!(*given.locked(), ["77-1"]);
+    }
+
+    #[test]
+    fn a_pull_while_shown_is_the_receipt_of_what_it_holds() {
+        let (requests, feed, _passed, _given, seen) = fed_all();
+        let _first = listed(&requests, "77-1", &command("s", "one"));
+        let at = feed.revision();
+        let _second = listed(&requests, "77-2", &command("s", "two"));
+        feed.shown(at);
+        assert_eq!(*seen.locked(), ["77-1"], "the second came after");
+        feed.shown(feed.revision());
+        assert_eq!(*seen.locked(), ["77-1", "77-1", "77-2"]);
+    }
+
+    /// Steps of `hand_over`, by what is left after each.
+    fn left(requests: &Requests, id: &str) -> (bool, bool, Option<Place>) {
+        let id = RequestId::new(id).unwrap_or_else(|| unreachable!());
+        (requests.0.bodies.with(|bodies| bodies.contains_key(&id)), requests.0.payloads.with(|payloads| payloads.contains_key(&id)), requests.place_of(id.as_str()))
+    }
+
+    #[test]
+    fn a_hand_over_takes_the_text_then_the_place_once() {
+        let (requests, feed, passed) = fed();
+        let entry = listed(&requests, "77-1", &command("s", "one"));
+        let _island = requests.arrive(None, "77-2", &command("s", "two"));
+        assert_eq!(requests.acked("77-2", Place::Island), Changed::Yes);
+        assert_eq!(left(&requests, "77-1"), (true, true, Some(Place::Window)));
+        let before = feed.revision();
+        let (handed, changed) = requests.hand_over(&["77-1".into(), "77-2".into(), "77-9".into(), "bad id".into()]);
+        assert_eq!(changed, Changed::Yes);
+        assert_eq!(handed.len(), 1);
+        let Handed { id, public, payload } = &handed[0];
+        assert_eq!((id.as_str(), public.as_deref()), ("77-1", Some("r-1")));
+        assert_eq!(payload.as_ref().and_then(|payload| payload.pointer("/tool_input/command")), Some(&json!("one")));
+        assert_eq!(left(&requests, "77-1"), (false, false, Some(Place::Island)));
+        assert!(feed.revision() > before, "the window is told");
+        assert_eq!((shown(&feed).2, click(&feed, "r-1", "allow")), (0, NO_SUCH));
+        assert!(passed.locked().is_empty());
+        // Once.
+        let (again, changed) = requests.hand_over(&["77-1".into()]);
+        assert!(again.is_empty() && changed == Changed::No);
+        // Never when the request has left.
+        drop(entry);
+        let (gone, _) = requests.hand_over(&["77-1".into()]);
+        assert!(gone.is_empty());
+    }
+
+    #[test]
+    fn a_window_answer_and_a_hand_over_are_one_answer() {
+        // The answer first: nothing is handed over.
+        let (requests, feed, passed) = fed();
+        let _entry = listed(&requests, "77-1", &command("s", "ls"));
+        assert_eq!(click(&feed, "r-1", "allow"), DONE);
+        let (handed, _) = requests.hand_over(&["77-1".into()]);
+        assert!(handed.is_empty());
+        assert_eq!((passed.locked().len(), requests.place_of("77-1")), (1, Some(Place::Window)));
+        // The hand-over first: the answer finds nothing.
+        let (requests, feed, passed) = fed();
+        let _entry = listed(&requests, "77-1", &command("s", "ls"));
+        let (handed, _) = requests.hand_over(&["77-1".into()]);
+        assert_eq!(handed.len(), 1);
+        assert_eq!(click(&feed, "r-1", "allow"), NO_SUCH);
+        assert!(passed.locked().is_empty());
+        // At once, many times over.
+        for _ in 0..50 {
+            let (requests, feed, passed) = fed();
+            let _entry = listed(&requests, "77-1", &command("s", "ls"));
+            let (clicked, handed) = std::thread::scope(|scope| {
+                let click = scope.spawn(|| click(&feed, "r-1", "allow") == DONE);
+                let hand = scope.spawn(|| requests.hand_over(&["77-1".into()]).0.len());
+                (click.join().unwrap_or_default(), hand.join().unwrap_or_default())
+            });
+            assert_eq!(usize::from(clicked) + handed, 1);
+            assert_eq!(passed.locked().len(), usize::from(clicked));
+        }
     }
 
     #[test]
@@ -673,7 +981,7 @@ mod tests {
         assert_eq!((bodies(&requests), shown(&feed)), (1, (String::new(), String::new(), 0)));
         let second = listed(&requests, "77-2", &command("t", "two"));
         assert_eq!(shown(&feed), ("r-2".into(), "two".into(), 1));
-        assert_eq!(requests.acked("77-1"), Changed::Yes);
+        assert_eq!(requests.acked("77-1", Place::Window), Changed::Yes);
         assert_eq!(shown(&feed), ("r-1".into(), "one".into(), 2));
         drop(first);
         assert_eq!(shown(&feed), ("r-2".into(), "two".into(), 1));
@@ -709,7 +1017,7 @@ mod tests {
             let (requests, feed, _passed) = fed();
             let entry = requests.arrive(None, "77-1", &command("s", "ls"));
             if acked {
-                assert_eq!(requests.acked("77-1"), Changed::Yes);
+                assert_eq!(requests.acked("77-1", Place::Window), Changed::Yes);
             }
             assert_eq!((bodies(&requests), feed.waiting()), (1, usize::from(acked)));
             tauri::async_runtime::block_on(async {
@@ -728,7 +1036,7 @@ mod tests {
                 end(tell, &task);
                 let _ = task.await;
             });
-            assert_eq!((bodies(&requests), feed.waiting(), counts(&requests).0), (0, 0, 0));
+            assert_eq!((bodies(&requests), payloads(&requests), feed.waiting(), counts(&requests).0), (0, 0, 0, 0));
         };
         ends(true, |tell, _| assert!(tell.send(Some("allow")).is_ok()));
         ends(true, |tell, _| assert!(tell.send(Some("deny")).is_ok()));
@@ -744,7 +1052,7 @@ mod tests {
         // The stop, before the wait begins.
         let (requests, _feed, _passed) = fed();
         drop(requests.arrive(None, "77-1", &command("s", "ls")));
-        assert_eq!(bodies(&requests), 0);
+        assert_eq!((bodies(&requests), payloads(&requests)), (0, 0));
     }
 
     #[test]
@@ -867,7 +1175,7 @@ mod tests {
         let (requests, _feed, _passed) = fed();
         let unlisted = requests.arrive(tell(&requests), "77-1", &command("s", "x"));
         let entry = requests.arrive(tell(&requests), "77-2", &command("s", "x"));
-        assert_eq!(requests.acked("77-2"), Changed::Yes);
+        assert_eq!(requests.acked("77-2", Place::Window), Changed::Yes);
         drop(unlisted);
         assert!(told.locked().is_empty());
         drop(entry);

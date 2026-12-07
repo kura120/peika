@@ -47,7 +47,7 @@ use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 use tokio::sync::{mpsc, watch};
 
 use crate::island::WINDOW_LABEL;
-use crate::kernel::decisions::Verdict;
+use crate::kernel::decisions::{Place, Verdict};
 use crate::kernel::requests_host::Entry;
 use crate::lock::MutexExt;
 use crate::log;
@@ -712,20 +712,31 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
     // A mirror: the request goes on as it is, with an entry or without.
     let entry = crate::kernel::requests_host::arrive(&app, &id, &payload);
     let verdict = crate::kernel::decisions_host::admit(&app, &payload, entry.as_ref());
+    let public = entry.as_ref().and_then(Entry::public_id);
     // After the sender is registered, so no reply is lost, and with nothing
-    // awaited: the acknowledgement never waits for a page.
+    // awaited: the acknowledgement never waits for a page. The island hears a
+    // request given to the window too, marked: it draws no card for it.
     let show = || match verdict {
-        Verdict::Ack => {
+        Verdict::Ack(place) => {
             crate::recap::note_request(&app, &id, &payload);
-            payload["request_id"] = json!(id);
+            mark(&mut payload, &id, place, public);
             log::line(format!("hook PermissionRequest id={id}"));
-            crate::kernel::decisions_host::await_receipt(&app, &id);
+            crate::kernel::decisions_host::await_receipt(&app, &id, place);
             let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
-            acknowledge(&app, &id);
+            acknowledge(&app, &id, place);
         }
         Verdict::Decline(why) => crate::kernel::decisions_host::refuse(&app, &id, why, payload),
     };
     ask(app.state::<Pending>().inner(), &door().stopping, pipe, &id, entry, show, |line| log::line(line)).await;
+}
+
+/// What the island is told of an acknowledged request: its id, where it went,
+/// and that it was not handed over. Set here whatever the agent sent.
+fn mark(payload: &mut Value, id: &str, place: Place, public: Option<String>) {
+    payload["request_id"] = json!(id);
+    payload["public_id"] = json!(public);
+    payload["place"] = json!(place.word());
+    payload["handed_over"] = json!(false);
 }
 
 /// Shows a request, waits for what is said about it, and says it to the relay.
@@ -845,10 +856,10 @@ fn send_with(pending: &Pending, request_id: &str, reply: Reply, keep: bool, note
     reached
 }
 
-/// A human can see the request; the long wait may begin. Sent by `handle` alone.
-/// Each request waits on its own task, with its own timeout.
-pub fn acknowledge(app: &AppHandle, request_id: &str) {
-    crate::kernel::requests_host::acked(app, request_id);
+/// A human can see the request, where it went; the long wait may begin. Sent
+/// by `handle` alone. Each request waits on its own task, with its own timeout.
+pub fn acknowledge(app: &AppHandle, request_id: &str, place: Place) {
+    crate::kernel::requests_host::acked(app, request_id, place);
     send(app, request_id, Reply::Ack, true);
 }
 
@@ -1197,7 +1208,7 @@ mod tests {
 
             /// As `acknowledge` does it.
             fn acks(&self, asked: &Asked) -> Changed {
-                let changed = self.requests.acked(asked.id);
+                let changed = self.requests.acked(asked.id, Place::Island);
                 assert!(sent(&self.pending, asked.id, Reply::Ack, true).is_empty());
                 changed
             }
@@ -1288,7 +1299,7 @@ mod tests {
             let mut relay = Looking { desk: desk.clone(), seen: None };
             let entry = desk.requests.arrive(None, "3-2", &request("s"));
             let show = || {
-                assert_eq!(desk.requests.acked("3-2"), Changed::Yes);
+                assert_eq!(desk.requests.acked("3-2", Place::Island), Changed::Yes);
                 assert!(sent(&desk.pending, "3-2", Reply::Ack, true).is_empty());
                 assert!(sent(&desk.pending, "3-2", click(), false).is_empty());
                 assert_eq!(desk.counts(), (1, 1, 1));
@@ -1318,7 +1329,7 @@ mod tests {
                 desk.says(&asked, Reply::Decline);
                 assert_eq!(asked.hears().await, "");
                 assert_eq!(desk.counts(), (0, 0, 2));
-                assert_eq!(desk.requests.acked("3-4"), Changed::No, "a late ack");
+                assert_eq!(desk.requests.acked("3-4", Place::Island), Changed::No, "a late ack");
             });
         }
 
@@ -1365,7 +1376,7 @@ mod tests {
             block_on(async {
                 let desk = Desk::new();
                 let Asked { id, far, task } = desk.asks("3-8", "s").await;
-                assert_eq!(desk.requests.acked(id), Changed::Yes);
+                assert_eq!(desk.requests.acked(id, Place::Island), Changed::Yes);
                 assert!(sent(&desk.pending, id, Reply::Ack, true).is_empty());
                 drop(far);
                 tokio::time::sleep(Duration::from_millis(50)).await;
@@ -1491,33 +1502,50 @@ mod tests {
             });
         }
 
-        /// As `handle`'s `show` does it for `Verdict::Ack`: the acknowledgement is
-        /// sent in the connection's task, and nothing of a page is waited for.
+        /// As `handle`'s `show` does it for `Verdict::Ack`, in either place: the
+        /// acknowledgement is sent in the connection's task, and nothing of a
+        /// page is waited for, the island's or the window's.
         #[test]
-        fn a_request_is_acknowledged_with_no_island() {
-            block_on(async {
-                let desk = Desk::new();
-                let entry = desk.requests.arrive(None, "3-19", &request("s"));
-                let (mut near, mut far) = tokio::io::duplex(1024);
-                let mine = desk.clone();
-                let task = tokio::spawn(async move {
-                    let show = || {
-                        assert_eq!(mine.requests.acked("3-19"), Changed::Yes);
-                        assert!(sent(&mine.pending, "3-19", Reply::Ack, true).is_empty());
-                    };
-                    ask(&mine.pending, &Stopping::new(), &mut near, "3-19", entry, show, |_| ()).await;
+        fn a_request_is_acknowledged_with_no_island_and_no_window() {
+            for place in [Place::Island, Place::Window] {
+                block_on(async {
+                    let desk = Desk::new();
+                    let entry = desk.requests.arrive(None, "3-19", &request("s"));
+                    let (mut near, mut far) = tokio::io::duplex(1024);
+                    let mine = desk.clone();
+                    let task = tokio::spawn(async move {
+                        let show = || {
+                            assert_eq!(mine.requests.acked("3-19", place), Changed::Yes);
+                            assert!(sent(&mine.pending, "3-19", Reply::Ack, true).is_empty());
+                        };
+                        ask(&mine.pending, &Stopping::new(), &mut near, "3-19", entry, show, |_| ()).await;
+                    });
+                    // Past the relay's guard: still waiting, listed, for a human.
+                    tokio::time::sleep(ACK_TIMEOUT + Duration::from_millis(300)).await;
+                    assert_eq!(desk.counts(), (1, 1, 1), "{place:?}");
+                    assert_eq!(desk.requests.look(|queue| queue.listed().map(Request::place).collect::<Vec<_>>()), [Some(place)]);
+                    assert!(!task.is_finished());
+                    assert!(sent(&desk.pending, "3-19", click(), false).is_empty());
+                    let mut said = String::new();
+                    tokio::time::timeout(A_WHILE, far.read_to_string(&mut said)).await.expect("it ends").unwrap();
+                    assert_eq!(said, "allow\n");
+                    task.await.expect("no panic");
+                    assert_eq!(desk.counts(), (0, 0, 2));
                 });
-                // Past the relay's guard: still waiting, listed, for a human.
-                tokio::time::sleep(ACK_TIMEOUT + Duration::from_millis(300)).await;
-                assert_eq!(desk.counts(), (1, 1, 1));
-                assert!(!task.is_finished());
-                assert!(sent(&desk.pending, "3-19", click(), false).is_empty());
-                let mut said = String::new();
-                tokio::time::timeout(A_WHILE, far.read_to_string(&mut said)).await.expect("it ends").unwrap();
-                assert_eq!(said, "allow\n");
-                task.await.expect("no panic");
-                assert_eq!(desk.counts(), (0, 0, 2));
-            });
+            }
+        }
+
+        /// Whatever the agent sent in those fields, the island hears Peika's.
+        #[test]
+        fn an_acknowledged_request_is_marked_with_its_place() {
+            for (place, word) in [(Place::Window, "window"), (Place::Island, "island")] {
+                for public in [Some("r-4".to_string()), None] {
+                    let mut payload = json!({ "hook_event_name": "PermissionRequest", "request_id": "x", "public_id": "r-9", "place": "nowhere", "handed_over": true });
+                    mark(&mut payload, "3-30", place, public.clone());
+                    let marks = (&payload["request_id"], &payload["public_id"], &payload["place"], &payload["handed_over"]);
+                    assert_eq!(marks, (&json!("3-30"), &json!(public), &json!(word), &json!(false)));
+                }
+            }
         }
 
         /// Every refusal is a decline before the long wait: the relay is released
@@ -1559,7 +1587,7 @@ mod tests {
                     let mine = desk.clone();
                     let task = tokio::spawn(async move {
                         let show = || {
-                            assert_eq!(mine.requests.acked("3-21"), Changed::Yes);
+                            assert_eq!(mine.requests.acked("3-21", Place::Island), Changed::Yes);
                             assert!(sent(&mine.pending, "3-21", Reply::Ack, true).is_empty());
                         };
                         ask(&mine.pending, &Stopping::new(), &mut near, "3-21", entry, show, |_| ()).await;
@@ -1572,7 +1600,7 @@ mod tests {
                     task.await.expect("no panic");
                     assert_eq!(desk.counts(), (0, 0, 2));
                     assert_eq!(told.load(Ordering::Relaxed), 1);
-                    assert_eq!(desk.requests.acked("3-21"), Changed::No, "a late word");
+                    assert_eq!(desk.requests.acked("3-21", Place::Island), Changed::No, "a late word");
                     assert_eq!(told.load(Ordering::Relaxed), 1, "once");
                 });
             }
@@ -2132,7 +2160,7 @@ mod pipe_tests {
                     let id = format!("5-{}", COUNTER.fetch_add(1, Ordering::Relaxed));
                     let entry = desk.requests.arrive(None, &id, &payload);
                     let show = || {
-                        let _ = desk.requests.acked(&id);
+                        let _ = desk.requests.acked(&id, Place::Island);
                         send_with(&desk.pending, &id, Reply::Ack, true, |line| panic!("{line}"));
                         desk.ids.locked().push(id.clone());
                     };
