@@ -222,7 +222,7 @@ fn upsert(store: &mut Store, saved: Saved) {
 
 /// After an answer: saves the chat as it now stands and returns the id of its
 /// conversation, or None when it is not one that is kept.
-pub fn record(chat: &Chat, settings: &Settings, provider: &str, model: &str) -> Option<String> {
+pub(crate) fn record(chat: &Chat, settings: &Settings, provider: &str, model: &str) -> Option<String> {
     if !supports(provider) {
         return None;
     }
@@ -313,7 +313,7 @@ fn summaries(store: &Store) -> Vec<Summary> {
 
 /// Opens a saved conversation: the chat carries on from it, and the island
 /// gets it back to show.
-pub fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
+pub(crate) fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
     let saved = {
         let _file = FILE.locked();
         load(&path()).conversations.into_iter().find(|c| c.id == id && supports(&c.provider))
@@ -337,7 +337,7 @@ pub fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
 
 /// Forgets a conversation. Peika's record only: a Claude Code session stays
 /// where Claude Code keeps it.
-pub fn delete(chat: &Chat, id: &str) {
+pub(crate) fn delete(chat: &Chat, id: &str) {
     chat.detach(id);
     let _file = FILE.locked();
     let path = path();

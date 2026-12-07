@@ -269,7 +269,7 @@ fn is_inside(dir: &std::path::Path, path: &std::path::Path) -> bool {
 }
 
 /// One chat turn with the provider chosen in the settings.
-pub async fn send(
+pub(crate) async fn send(
     app: &AppHandle,
     chat: &Chat,
     settings: &Settings,
