@@ -99,6 +99,14 @@ export interface Capability {
   args: Readonly<Record<string, ArgSpec>>;
   /** A function when it depends on the arguments (a setting's own tier). */
   tier: Tier | ((args: Args) => Tier);
+  /**
+   * For `confirm`: the kernel asks for the click itself, with words it makes
+   * from what it is about to do, when a model's call reaches it
+   * (kernel/voice_host.rs). For a model's call (local or cloud) the executor
+   * then shows no toast of its own; a card's button is still asked here, and
+   * `instant` is still refused.
+   */
+  confirmedBy?: "kernel";
   /** False, or why not, when it cannot be used right now (no music app running). Told to the model as it is. */
   available?(): true | string;
   /**

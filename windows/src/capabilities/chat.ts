@@ -1,7 +1,9 @@
 // The chat: getting a message ready, stopping a turn, starting over, picking
 // the model, going back to a saved conversation. Sending is the one thing
 // here that leaves the machine for an agent or a provider: the exact words
-// are shown, and only a click sends them.
+// are shown, and only a click sends them. For a model's call the kernel shows
+// them itself, from the message it is about to send (kernel/chat_host.rs,
+// `confirmedBy`); a Cancel there puts the message back in the field.
 
 import type { Call } from "../core/capabilities/types";
 import { t } from "../i18n/i18n";
@@ -61,6 +63,7 @@ export function chat(host: AppHost): Area {
         description: "Sends the message that is in the chat's field to the agent or the provider the chat talks to. The user is shown the exact words and must click to send. Use prepare_chat_message first to write the message.",
         args: {},
         tier: "confirm",
+        confirmedBy: "kernel",
         available: () => (host.chat().draft.trim() ? (host.chat().busy ? t("The chat is still answering") : true) : t("The chat has no message to send")),
         describe() {
           const now = host.chat();

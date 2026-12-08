@@ -67,7 +67,7 @@ const hasWildcardArm = (text) => /(?:^|[\s|(])_\s*(?:if [^=]*)?=>/m.test(text);
 
 /** The commands of a file: name and arguments. */
 const commandsOf = (text) =>
-  [...text.matchAll(/#\[tauri::command\]\s*pub fn (\w+)\(/g)].map(({ index, 0: head, 1: name }) => ({
+  [...text.matchAll(/#\[tauri::command\]\s*pub (?:async )?fn (\w+)\(/g)].map(({ index, 0: head, 1: name }) => ({
     name,
     args: balanced(text, index + head.length - 1),
   }));
@@ -102,8 +102,8 @@ test("the checks see what they should (made-up samples)", () => {
   assert.ok(hasWildcardArm("match a {\n    _ => 1,\n}") && hasWildcardArm("A | _ => 1") && hasWildcardArm("(A, _) | _ if b => 1"));
   assert.ok(!hasWildcardArm("Some(_) => 3,\n_other => 2"));
 
-  const sample = "#[tauri::command]\npub fn a(caller: Caller, b: Vec<(u8, u8)>) -> X {}\n#[tauri::command]\npub fn c(app: A, caller: Caller) {}";
-  assert.deepEqual(commandsOf(sample).map(({ name, args }) => [name, callerFirst(args)]), [["a", true], ["c", false]]);
+  const sample = "#[tauri::command]\npub fn a(caller: Caller, b: Vec<(u8, u8)>) -> X {}\n#[tauri::command]\npub fn c(app: A, caller: Caller) {}\n#[tauri::command]\npub async fn d(caller: Caller, b: B) {}";
+  assert.deepEqual(commandsOf(sample).map(({ name, args }) => [name, callerFirst(args)]), [["a", true], ["c", false], ["d", true]]);
 
   for (const call of ["crate::pipe::answer(&a)", "pipe::answer_question(a)", "pipe::decline(", "use crate::pipe::{Pending, acknowledge};", "let f = pipe::answer;"]) {
     assert.ok(REPLIES.test(call), call);
@@ -133,27 +133,44 @@ test("the table is made by rules alone", () => {
     assert.match(read(`${KERNEL}/mod.rs`), new RegExp(`\\n// - ${name}\\.rs: `));
   }
   // One arm per surface in the table, and no test of a name.
-  const table = block(code(rules), "pub fn permitted(surface: Surface, verb: Verb) -> bool");
-  assert.deepEqual([...table.matchAll(/Surface::(\w+)/g)].map(([, name]) => name), ["RequestWindow", "Island", "OtherShell", "Machine"]);
+  const table = block(code(rules), "pub fn permit(surface: Surface, verb: Verb) -> Permit");
+  assert.deepEqual([...table.matchAll(/Surface::(\w+)/g)].map(([, name]) => name), ["RequestWindow", "Island", "OtherShell", "Voice", "Machine"]);
   assert.doesNotMatch(table, /\bif\b|matches!|==/);
+  // Voice: a click to deny or answer, never an allow, and nothing without one.
+  const voice = block(table, "Surface::Voice => match verb");
+  assert.match(voice, /^\{\s*Verb::Deny \| Verb::Answer => Permit::Click,\s*Verb::Ack \| Verb::Decline \| Verb::Terminal \| Verb::Allow \| Verb::Always \| Verb::Ready \| Verb::Shown => Permit::No,\s*\}$/);
+  assert.equal(table.match(/Permit::Click/g)?.length, 1, "only voice is asked for a click");
+  assert.match(code(rules), /pub enum Permit \{\s*No,\s*Yes,\s*Click,\s*\}/);
 });
 
-test("the guard holds nothing, waits for nothing, and logs one fixed line", () => {
+test("the guard holds nothing, waits only for the user's click, and logs fixed lines", () => {
   const guard = code(read(GUARD));
-  assert.doesNotMatch(guard, /\bMutex\b|\.locked\(|\.lock\(|\basync\b|\.await\b|\bspawn|\bthread\b|\bsleep\b|\bemit|(?<!')\bstatic\b|unwrap\(|expect\(|panic!|request_window/);
+  assert.doesNotMatch(guard, /\bMutex\b|\.locked\(|\.lock\(|\bspawn|\bthread\b|\bsleep\b|\bemit|(?<!')\bstatic\b|unwrap\(|expect\(|panic!|request_window/);
+  // The one thing waited on is the click, and only where the table asks for it.
+  assert.equal(guard.match(/\.await\b/g)?.length, 3);
+  assert.deepEqual([...guard.matchAll(/\basync\b(?: fn (\w+))?/g)].map(([, name]) => name), ["send_asked", "approval_decision", "approval_answer"]);
+  assert.match(block(guard, "pub(super) async fn send_asked("), /if click && !confirms\.click\(words\(said\)\)\.await \{/);
   assert.equal(guard.match(/\blog::/g)?.length, 1);
-  assert.equal(guard.match(/\.note\(/g)?.length, 1);
+  assert.equal(guard.match(/\.note\(/g)?.length, 2);
   assert.match(guard, /replies\.note\(&format!\("answer refused: \{\} \{\}", surface\.word\(\), verb\.word\(\)\)\);/);
+  assert.match(guard, /replies\.note\(&format!\("answer refused: \{\} \{\} not confirmed", surface\.word\(\), verb\.word\(\)\)\);/);
   // The table comes first, then the request's own place, and what is refused
   // goes no further.
-  assert.match(block(guard, "fn refused("), /^\{\s*replies\.note\([^]*?\);\s*Err\(Refused::NotYours\)\s*\}$/);
-  assert.match(block(guard, "fn allowed("), /^\{\s*if answers::permitted\(surface, verb\) \{\s*return Ok\(\(\)\);\s*\}\s*refused\(replies, surface, verb\)\s*\}$/);
-  assert.match(block(guard, "fn assigned("), /^\{\s*let place = replies\.place\(id\);\s*let given = match surface \{[^]*?\};\s*if given \{\s*return Ok\(\(\)\);\s*\}\s*refused\(replies, surface, verb\)\s*\}$/);
-  assert.match(block(guard, "fn send("), /^\{\s*let verb = answers::verb_of\(said\);\s*allowed\(replies, surface, verb\)\?;\s*assigned\(replies, surface, verb, id\)\?;\s*if let Err\(refused\) = answers::bounded\(said\) \{\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*return Err\(refused\);\s*\}\s*let reached = match said/);
+  assert.match(block(guard, "fn refused("), /^\{\s*replies\.note\([^]*?\);\s*Refused::NotYours\s*\}$/);
+  assert.match(block(guard, "fn allowed("), /^\{\s*match answers::permit\(surface, verb\) \{\s*Permit::Yes => Ok\(\(\)\),\s*Permit::No \| Permit::Click => Err\(refused\(replies, surface, verb\)\),\s*\}\s*\}$/);
+  assert.match(block(guard, "fn assigned("), /^\{\s*let place = replies\.place\(id\);\s*let given = match surface \{[^]*?\};\s*if given \{\s*return Ok\(\(\)\);\s*\}\s*Err\(refused\(replies, surface, verb\)\)\s*\}$/);
+  assert.match(block(guard, "fn understood("), /^\{\s*answers::bounded\(said\)\.inspect_err\(\|_refused\| \{\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*\}\)\s*\}$/);
+  assert.match(block(guard, "pub(super) fn send("), /^\{\s*let verb = answers::verb_of\(said\);\s*allowed\(replies, surface, verb\)\?;\s*assigned\(replies, surface, verb, id\)\?;\s*understood\(replies, id, said\)\?;\s*Ok\(reply\(replies, id, said\)\)\s*\}$/);
+  // The asked way: the table, the place, what is said, the click, then the reply.
+  assert.match(
+    block(guard, "pub(super) async fn send_asked("),
+    /^\{\s*let verb = answers::verb_of\(said\);\s*let click = match answers::permit\(surface, verb\) \{\s*Permit::No => return Err\(refused\(replies, surface, verb\)\),\s*Permit::Yes => false,\s*Permit::Click => true,\s*\};\s*assigned\(replies, surface, verb, id\)\?;\s*understood\(replies, id, said\)\?;\s*if click && !confirms\.click\(words\(said\)\)\.await \{\s*replies\.note\([^;]*\);\s*return Err\(Refused::Unconfirmed\);\s*\}\s*Ok\(reply\(replies, id, said\)\)\s*\}$/,
+  );
   assert.match(block(guard, "fn terminal(replies: &impl"), /^\{\s*allowed\(replies, surface, Verb::Terminal\)\?;\s*assigned\(replies, surface, Verb::Terminal, id\)\?;\s*replies\.forget_request\(id\);\s*replies\.decline\(id\);\s*Ok\(\(\)\)\s*\}$/);
   // A surface answers only the requests whose place is its own; no place, nobody.
+  // Voice sees the island's card, and nothing of the request window's.
   const given = block(guard, "fn assigned(");
-  assert.match(given, /Surface::RequestWindow => place == Some\(Place::Window\),\s*Surface::Island => place == Some\(Place::Island\),\s*Surface::OtherShell \| Surface::Machine => false,/);
+  assert.match(given, /Surface::RequestWindow => place == Some\(Place::Window\),\s*Surface::Island \| Surface::Voice => place == Some\(Place::Island\),\s*Surface::OtherShell \| Surface::Machine => false,/);
   assert.doesNotMatch(given, /\b_\s*=>/);
   assert.doesNotMatch(guard, /\backnowledge\b|Verb::Ack\b|Verb::Decline\b/);
 });
@@ -163,9 +180,16 @@ test("the three commands are the guard's, and each is told who calls", () => {
   assert.deepEqual(commands.map(({ name }) => name), COMMANDS);
   assert.equal(read(GUARD).split("#[tauri::command").length - 1, COMMANDS.length);
   const lib = code(read(LIB));
+  // A page's answer is told by Peika whether a voice turn is live; the
+  // terminal's button is a click, and no voice reaches it.
+  const BODY = {
+    approval_decision: /^\{\s*let surface = Surface::of\(&voice_host::who\(caller\)\);\s*told\(send_asked\(&Real\(app\.clone\(\)\), &Toasted\(&app\), surface, &request_id, /,
+    approval_answer: /^\{\s*let surface = Surface::of\(&voice_host::who\(caller\)\);\s*told\(send_asked\(&Real\(app\.clone\(\)\), &Toasted\(&app\), surface, &request_id, /,
+    approval_decline: /^\{\s*terminal\(&Real\(app\), Surface::of\(&caller\), &request_id\)/,
+  };
   for (const { name, args } of commands) {
     assert.ok(callerFirst(args), name);
-    assert.match(block(code(read(GUARD)), `pub fn ${name}(`), /&Real\(app\), Surface::of\(&caller\), &request_id\b/, name);
+    assert.match(block(code(read(GUARD)), `fn ${name}(`), BODY[name], name);
     assert.deepEqual(having(new RegExp(`\\bfn ${name}\\b`)), [GUARD], name);
     // Named once in the whole of the code outside its file: its registration.
     assert.deepEqual(having(new RegExp(`\\b${name}\\b`)).filter((file) => file !== GUARD), [LIB], name);
@@ -284,10 +308,10 @@ test("no page but the island calls the three, and only from its card", () => {
 
 test("voice cannot allow", () => {
   const island = read("src/island/island.ts");
-  const declines = block(island, "private declineWaiting(): boolean");
+  const declines = block(island, "private async declineWaiting(): Promise<boolean>");
   assert.deepEqual(calls(declines), ['approvalDecision(pending.requestId, "deny")']);
   assert.match(declines, /if \(!pending \|\| pending\.questions\) return false;/);
-  const answers = block(island, "private answerWaiting(answers: Record<string, string | string[]>): boolean");
+  const answers = block(island, "private async answerWaiting(answers: Record<string, string | string[]>): Promise<boolean>");
   assert.deepEqual(calls(answers), ["approvalAnswer(pending.requestId, answers)"]);
   assert.match(answers, /if \(!pending\?\.questions\) return false;/);
   // These two are what the abilities reach.

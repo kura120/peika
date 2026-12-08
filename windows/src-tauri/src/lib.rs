@@ -1168,6 +1168,8 @@ pub fn run() {
             voice::voice_cancel,
             voice::voice_followed,
             voice::voice_rest,
+            kernel::voice_host::voice_turn_end,
+            kernel::voice_host::confirm_ask,
             open_mail_draft,
             voice::ask_keys::voice_ask_keys,
             voice::voice_talk,

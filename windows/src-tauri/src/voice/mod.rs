@@ -667,11 +667,13 @@ pub fn voice_engine_remove(app: AppHandle, part: engine::Part) {
 }
 
 /// The island left the listening view by itself (Escape, a card coming up).
-/// A turn put to the cloud model is stopped with it (cloud.rs).
+/// A turn put to the cloud model is stopped with it (cloud.rs), and the voice
+/// turn ends (kernel/voice_host.rs).
 #[tauri::command]
 pub fn voice_cancel() {
     send(&shared(), Control::Cancel);
     cloud::cancel();
+    crate::kernel::voice_host::end();
 }
 
 /// The sentence said without the wake phrase was a command, and is done:
@@ -682,10 +684,11 @@ pub fn voice_followed() {
 }
 
 /// "Ok done", "never mind", "thanks": the listening view has closed, and no
-/// follow-up is listened for.
+/// follow-up is listened for. The voice turn ends with it.
 #[tauri::command]
 pub fn voice_rest() {
     send(&shared(), Control::Rest);
+    crate::kernel::voice_host::end();
 }
 
 /// `generation`: only the listener still in charge may speak; None for `sync`.
@@ -709,6 +712,10 @@ struct Event {
     /// (src/voice/resolve.ts). Empty when nothing is known.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     sure: Vec<f32>,
+    /// The voice turn a sentence began (kernel/voice_host.rs), for the island
+    /// to end when it is done with it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    turn: Option<u64>,
 }
 
 /// The sentence the bundled model wrote down last, and how sure it was of
@@ -726,7 +733,7 @@ fn sure_of(text: &str) -> Vec<f32> {
 
 /// Something for the island that is not something heard.
 fn note(app: &AppHandle, phase: &'static str) {
-    let _ = app.emit_to(WINDOW_LABEL, EVENT, Event { phase, text: String::new(), sure: Vec::new() });
+    let _ = app.emit_to(WINDOW_LABEL, EVENT, Event { phase, text: String::new(), sure: Vec::new(), turn: None });
 }
 
 fn tell(app: &AppHandle, heard: Heard) {
@@ -744,7 +751,14 @@ fn tell(app: &AppHandle, heard: Heard) {
         crate::log::line(format!("voice: {phase}"));
     }
     let sure = if matches!(phase, "final" | "again") { sure_of(&text) } else { Vec::new() };
-    let _ = app.emit_to(WINDOW_LABEL, EVENT, Event { phase, text, sure });
+    // A sentence to act on begins a turn (kernel/voice_host.rs): the island's
+    // calls are voice's until it is done with it, and it is told which one.
+    let turn = match phase {
+        "final" => Some(crate::kernel::voice_host::begin(true)),
+        "again" => Some(crate::kernel::voice_host::begin(false)),
+        _ => None,
+    };
+    let _ = app.emit_to(WINDOW_LABEL, EVENT, Event { phase, text, sure, turn });
 }
 
 /// The bundled engine at work: the microphone, the sentence being said, and

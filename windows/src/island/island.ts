@@ -791,13 +791,17 @@ export class Island {
     State.notify();
   }
 
-  /** Answers the waiting question, as a click on its card does. */
-  private answerWaiting(answers: Record<string, string | string[]>): boolean {
+  /**
+   * Answers the waiting question, as a click on its card does. By voice the
+   * kernel asks for the user's click first (kernel/answers_host.rs): without
+   * it nothing is sent, and the card stays.
+   */
+  private async answerWaiting(answers: Record<string, string | string[]>): Promise<boolean> {
     const pending = State.pendingApproval;
     if (!pending?.questions) return false;
+    if (!(await Bridge.approvalAnswer(pending.requestId, answers))) return false;
     Sound.play("approve");
-    void Bridge.approvalAnswer(pending.requestId, answers);
-    this.closeApproval();
+    if (State.pendingApproval?.requestId === pending.requestId) this.closeApproval();
     return true;
   }
 
@@ -1001,15 +1005,19 @@ export class Island {
     return true;
   }
 
-  /** Declines the waiting permission, as a click on Deny does. Never a question, never an Allow. */
-  private declineWaiting(): boolean {
+  /**
+   * Declines the waiting permission, as a click on Deny does. Never a
+   * question, never an Allow. The kernel asks for the user's click first
+   * (kernel/answers_host.rs): without it nothing is sent, and the card stays.
+   */
+  private async declineWaiting(): Promise<boolean> {
     const pending = State.pendingApproval;
     if (!pending || pending.questions) return false;
     void Bridge.log(`decide deny (voice) req=${pending.requestId}`);
+    if (!(await Bridge.approvalDecision(pending.requestId, "deny"))) return false;
     Sound.play("blip");
-    void Bridge.approvalDecision(pending.requestId, "deny");
     // The next request in line is left on the card for a click, never answered by voice.
-    if (!State.endApproval()) this.fsm.pinned = false;
+    if (State.pendingApproval?.requestId === pending.requestId && !State.endApproval(pending.requestId)) this.fsm.pinned = false;
     return true;
   }
 

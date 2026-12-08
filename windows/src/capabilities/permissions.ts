@@ -1,6 +1,8 @@
 // The card that waits for the user: an agent's permission request, or a
 // question it asked. Reading and showing are free. Declining and answering
-// cannot be put back, so each shows the exact change and takes a click.
+// cannot be put back, so each takes a click: for a model's call the kernel
+// shows the toast itself, with words it makes from what it is about to send
+// (kernel/answers_host.rs, `confirmedBy`); for a card's button the executor's.
 //
 // Approving a permission is not here, and is nowhere: it takes a click on the
 // card itself.
@@ -12,6 +14,9 @@ import type { AgentQuestion, AppHost } from "./host";
 import { capability, cut, ids, type Area } from "./shared";
 
 const AREA = "permissions";
+
+/** The request still waits: the click the kernel asked for was not given, and nothing was sent. */
+const unclicked = () => ({ ...done(t("OK, leaving it as is"), false), detail: "Nothing was sent: the user did not click to confirm." });
 
 /** An option of the waiting question, as an entity's id: which question, which option. */
 const optionId = (question: number, option: number) => `${question + 1}.${option + 1}`;
@@ -95,6 +100,7 @@ export function permissions(host: AppHost): Area {
         description: "Declines the permission request that is waiting: the agent is told no. Only when the user clearly wants it refused. There is no way to approve a request from here.",
         args: {},
         tier: "confirm",
+        confirmedBy: "kernel",
         available: () => (host.permission() ? true : t("No request is waiting")),
         describe() {
           const waiting = host.permission();
@@ -106,7 +112,7 @@ export function permissions(host: AppHost): Area {
         },
         async run() {
           if (!host.permission()) return failed(t("No request is waiting"));
-          if (!host.declinePermission()) return failed(t("That did not change"), "The request could not be declined.");
+          if (!(await host.declinePermission())) return unclicked();
           return done(t("Denied"), host.permission() == null);
         },
       }),
@@ -136,6 +142,7 @@ export function permissions(host: AppHost): Area {
         description: "Answers the question an agent is waiting on with the options the user chose, one for each question unless it allows several. The answer is sent to the agent once the user clicks.",
         args: { options: { type: "entities", kind: "question_option", max: 12, description: "The options chosen, among those the question offers." } },
         tier: "confirm",
+        confirmedBy: "kernel",
         available: () => (host.agentQuestion() ? true : t("No request is waiting")),
         describe(args) {
           const asked = host.agentQuestion();
@@ -153,7 +160,7 @@ export function permissions(host: AppHost): Area {
           if (!asked) return failed(t("No request is waiting"));
           const made = answersOf(asked, ids(args.options));
           if ("why" in made) return failed(t("That did not change"), made.why);
-          if (!host.answerAgentQuestion(made.answers)) return failed(t("That did not change"), "The answer could not be sent.");
+          if (!(await host.answerAgentQuestion(made.answers))) return unclicked();
           return done(cut(answerLine(made.answers), 120), host.agentQuestion() == null);
         },
       }),

@@ -25,6 +25,48 @@ export interface VoiceEvent {
   text: string;
   /** How sure the speech model was of each word of `text`, 0…1, when it says (voice/resolve.ts). */
   sure?: number[];
+  /** For "final" and "again": the voice turn Rust began with this sentence (kernel/voice_host.rs). */
+  turn?: number;
+}
+
+// ── Voice's turn in the kernel (src-tauri/src/kernel/voice_host.rs) ───────────
+//
+// Rust begins a turn with each sentence it tells of; while it is live, what the
+// island asks of the chat and of a waiting request is voice's, and sending,
+// denying or answering takes a click on Rust's own toast. The island ends it
+// once nothing it heard is being worked out any more: Rust ends it too at the
+// next sentence, a cancel, a rest, or after three minutes. Only the island's
+// own number is given back, so a turn begun since goes on.
+
+/** The turn of the last sentence told of. */
+let heardTurn = 0;
+/** The sentences being worked out now (`VoiceTurns.hear`). */
+let hearing = 0;
+
+/**
+ * Ends the turn if nothing is being worked out. Looked at once the island's
+ * own follow-up has run (a sentence said in place of an answer is heard next,
+ * as part of the same turn): one tick later, never again.
+ */
+function turnDone() {
+  setTimeout(() => {
+    if (hearing === 0 && heardTurn) void Bridge.voiceTurnEnd(heardTurn);
+  }, 0);
+}
+
+/** `hear`, counted: the turn ends when the last sentence being worked out is. */
+function counted(turns: VoiceTurns): VoiceTurns {
+  const hear = turns.hear.bind(turns);
+  turns.hear = async (...args: Parameters<VoiceTurns["hear"]>) => {
+    hearing += 1;
+    try {
+      return await hear(...args);
+    } finally {
+      hearing -= 1;
+      turnDone();
+    }
+  };
+  return turns;
 }
 
 export interface VoiceHost {
@@ -61,8 +103,10 @@ export function wakeBlocked(paused: boolean): string | null {
 }
 
 export function applyVoice(island: VoiceHost, event: VoiceEvent) {
+  const sentence = event.phase === "final" || event.phase === "again";
+  if (sentence && event.turn) heardTurn = event.turn;
   // A name the speech model was not sure of is asked about, not acted on.
-  if (event.phase === "final" || event.phase === "again") heardWith(event.text, event.sure);
+  if (sentence) heardWith(event.text, event.sure);
   switch (event.phase) {
     case "woke":
       island.voiceWoke();
@@ -92,6 +136,8 @@ export function applyVoice(island: VoiceHost, event: VoiceEvent) {
       island.voiceAgain(event.text, event.sure);
       break;
   }
+  // A sentence the island made nothing of ends its turn now; one it works out, when that is over.
+  if (sentence) turnDone();
 }
 
 // ── The three tiers (voice/turn.ts) ───────────────────────────────────────────
@@ -159,7 +205,7 @@ export function serverOffWords(brain: string, here: boolean): string {
 }
 
 export function createTurns(registry: Registry): VoiceTurns {
-  return new VoiceTurns({
+  return counted(new VoiceTurns({
     trace: debugTrace,
     registry,
     embed: async (texts) => (brainChosen() && State.settings.voice.embedModel ? Bridge.voiceEmbed(texts) : null),
@@ -180,7 +226,7 @@ export function createTurns(registry: Registry): VoiceTurns {
       askingCloud: () => t("Asking a bigger model…"),
       pardon: () => t("Sorry, I didn't catch that. Say it again?"),
     },
-  });
+  }));
 }
 
 // ── Peika's voice (src-tauri/src/voice/speak.rs) ──────────────────────────────

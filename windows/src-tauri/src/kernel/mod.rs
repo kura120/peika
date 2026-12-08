@@ -18,6 +18,8 @@
 // - request_demo.rs: made-up requests to look at the window with, in debug builds only.
 // - chat_rules.rs: who may send a chat message or change the chat, its rules only.
 // - chat_host.rs: the one way to the chat, and the island's five chat commands.
+// - voice_turns.rs: voice's turns and who a call is while one is live, its rules only.
+// - voice_host.rs: the turns in the app, the island's end of a turn, and the click Rust asks for.
 
 #![forbid(unsafe_code)]
 #![deny(clippy::wildcard_enum_match_arm)]
@@ -41,3 +43,5 @@ pub mod requests_host;
 pub mod session_feed;
 pub mod session_host;
 pub mod sessions;
+pub mod voice_host;
+pub mod voice_turns;

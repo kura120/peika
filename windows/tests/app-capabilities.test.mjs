@@ -266,9 +266,10 @@ const CASES = [
   { name: "read_permission_request" },
   { name: "show_waiting_card", refused: "failed", unverified: true },
   { name: "approve_permission_request", refused: "failed" },
-  { name: "decline_permission", refused: "failed" },
+  // Without the click the kernel asks for, nothing is sent: the user said no, which is not a failure.
+  { name: "decline_permission", refused: "done" },
   { name: "read_agent_question", with: { question: QUESTION, permission: null } },
-  { name: "answer_agent_question", with: { question: QUESTION, permission: null }, args: { options: ["1.2", "2.1", "2.2"] }, refused: "failed" },
+  { name: "answer_agent_question", with: { question: QUESTION, permission: null }, args: { options: ["1.2", "2.1", "2.2"] }, refused: "done" },
 
   { name: "read_timer" },
   { name: "set_timer", args: { minutes: 5, label: "tea" }, refused: "failed" },
@@ -391,6 +392,16 @@ test("the tiers: a click for what cannot be put back, an inverse for what can", 
   assert.deepEqual(reg.all().filter((c) => c.inSnapshot).map((c) => c.name).sort(), [
     "current_view", "list_pills", "list_sessions", "now_playing", "read_agent_question", "read_permission_request", "read_timer",
   ]);
+});
+
+test("the kernel confirms three by itself: sending a message, declining, answering", () => {
+  const { registry: reg } = app();
+  const kernel = reg.all().filter((c) => c.confirmedBy !== undefined);
+  assert.deepEqual(kernel.map((c) => c.name).sort(), ["answer_agent_question", "decline_permission", "send_chat_message"]);
+  for (const c of kernel) {
+    assert.equal(c.confirmedBy, "kernel", c.name);
+    assert.equal(c.tier, "confirm", `${c.name}: still a click`);
+  }
 });
 
 test("a confirmation says exactly what would change", async () => {

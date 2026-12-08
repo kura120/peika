@@ -19,7 +19,7 @@ import { sureOf, UNSURE_WORD } from "../../voice/resolve";
 import { among, contained, nearly, type Resolved } from "./match";
 import type { LearnedNames } from "./names";
 import { schemaOf } from "./schema";
-import type { Answer, ArgSpec, Args, Ask, Call, Capability, Entity, EntitySource, GuardHost, Registry, RunContext, ScreenContext, Tier, ToolResult } from "./types";
+import type { Answer, ArgSpec, Args, Ask, Call, Capability, Entity, EntitySource, GuardHost, Origin, Registry, RunContext, ScreenContext, Tier, ToolResult } from "./types";
 import { check } from "./validate";
 
 /** The lines the executor shows, worded and translated by its maker. */
@@ -85,6 +85,14 @@ const reason = (error: unknown) => (error instanceof Error ? error.message : Str
 const clip = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 const tierOf = (capability: Capability, args: Args): Tier => (typeof capability.tier === "function" ? capability.tier(args) : capability.tier);
 const required = (capability: Capability) => Object.values(capability.args).some((spec) => !spec.optional);
+/**
+ * A model's call (local or cloud) to an ability the kernel confirms itself: the
+ * kernel shows the toast, with words it makes from what it is about to do
+ * (kernel/voice_host.rs), so the executor shows none. Any other origin is asked
+ * here as before, and `instant` never gets this far.
+ */
+const confirmedByKernel = (capability: Capability, origin: Origin) =>
+  capability.confirmedBy === "kernel" && (origin === "local" || origin === "cloud");
 
 export function createRegistry(options: RegistryOptions): Registry {
   const { guard, words, names } = options;
@@ -259,7 +267,7 @@ export function createRegistry(options: RegistryOptions): Registry {
       // With no model there is nobody to have meant it: the instant tier never reaches a confirmation.
       if (context.origin === "instant") return refused(words.refused(), `"${capability.name}" needs a click to confirm and is never run without a model.`);
       if (!capability.describe) return refused(words.refused(), `"${capability.name}" needs a click to confirm and does not say what it changes.`);
-      if ((await guard.confirm(await capability.describe(args))) !== true) {
+      if (!confirmedByKernel(capability, context.origin) && (await guard.confirm(await capability.describe(args))) !== true) {
         return { ...done(words.unchanged(), false), detail: "Nothing was changed: the user did not click to confirm." };
       }
     }

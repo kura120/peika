@@ -26,7 +26,7 @@ import { ICONS } from "./icons";
 import { renderMarkdown, writeClipboard } from "./markdown";
 import { provideMenu } from "./menu";
 import {
-  Bridge, onEvent, type ChatContext, type ChatEdit, type ConversationSummary, type DictationEvent, type ModelInfo,
+  Bridge, NOT_CONFIRMED, onEvent, type ChatContext, type ChatEdit, type ConversationSummary, type DictationEvent, type ModelInfo,
   type RepoPulls,
 } from "../core/bridge";
 import {
@@ -1240,7 +1240,8 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     drawModelButton();
     Sound.play("send");
 
-    State.chatHistory.push({ id: nextId++, role: "user", content: query });
+    const asked = nextId++;
+    State.chatHistory.push({ id: asked, role: "user", content: query });
     State.stateOverride = "thinking";
     State.notify();
     onHeightChange();
@@ -1272,6 +1273,13 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
       Sound.play("finish");
     } catch (err) {
       State.stateOverride = null;
+      if (String(err) === NOT_CONFIRMED) {
+        // The click the kernel asked for (a send by voice) was not given: nothing went, and the message is
+        // back in the field as it was, to be sent later or left.
+        State.chatHistory = State.chatHistory.filter((message) => message.id !== asked);
+        if (!input.value) input.value = query;
+        return;
+      }
       State.noteMessage = String(err).replace(/^Error:\s*/, "");
       State.view = "note";
       Sound.play("error");
