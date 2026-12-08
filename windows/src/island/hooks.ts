@@ -403,7 +403,10 @@ function windowPills(): Set<string> {
  * sends it before the event that made it moot.
  */
 function endedApproval(island: Island, requestId: string): void {
-  if (typeof requestId !== "string" || !State.approvals.has(requestId)) return;
+  if (typeof requestId !== "string") return;
+  // A card answered and on its way to the kernel: it does not come back.
+  island.approvalEnded(requestId);
+  if (!State.approvals.has(requestId)) return;
   withdrawApprovals(island, [requestId]);
 }
 

@@ -19,7 +19,10 @@ const island = {
   reveal: () => asked.push("reveal"),
   dropPin: () => asked.push("dropPin"),
   cardGone: () => asked.push("cardGone"),
+  // A card answered on its way to the kernel is told of the end (island/answering.ts); kept apart from `asked`.
+  approvalEnded: (requestId) => endedOnCard.push(requestId),
 };
+const endedOnCard = [];
 const listening = registerHookHandlers(island);
 
 const hook = (payload) => emit("hook", payload);
@@ -819,10 +822,13 @@ test("a card answered here is not undone by the kernel's word that it ended", ()
   State.sessions.clear();
   State.updateTask(CLAUDE, "working");
   asked = [];
+  endedOnCard.length = 0;
   ended("r1");
   seconds(110);
   assert.deepEqual(asked, []);
   assert.equal(task().state, "working");
+  // The island is told, so a card it answered does not come back for a request that ended.
+  assert.deepEqual(endedOnCard, ["r1"]);
 });
 
 // ── What takes over from a stop ───────────────────────────────────────────────

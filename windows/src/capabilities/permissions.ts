@@ -16,7 +16,7 @@ import { capability, cut, ids, type Area } from "./shared";
 const AREA = "permissions";
 
 /** The request still waits: the click the kernel asked for was not given, and nothing was sent. */
-const unclicked = () => ({ ...done(t("OK, leaving it as is"), false), detail: "Nothing was sent: the user did not click to confirm." });
+const unclicked = () => ({ ...done(t("OK, leaving it as is"), false), detail: "Nothing was sent: the user did not click to confirm, or Peika refused it." });
 
 /** An option of the waiting question, as an entity's id: which question, which option. */
 const optionId = (question: number, option: number) => `${question + 1}.${option + 1}`;

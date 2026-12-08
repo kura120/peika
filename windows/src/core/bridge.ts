@@ -53,13 +53,16 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
 /** What the kernel says when it asked for the user's click and none came (kernel/voice_host.rs): nothing was done. */
 export const NOT_CONFIRMED = "not confirmed";
 
-/** A call the kernel may hold for the user's click: false only when that click was not given, and nothing was done. */
+/**
+ * A call the kernel may hold for the user's click: false when the kernel sent nothing (the click was not
+ * given, or the kernel refused the call), so the request still waits. True when it was sent, or came too late.
+ */
 async function settled(cmd: string, args: Record<string, unknown>): Promise<boolean> {
   const result = await callResult<void>(cmd, args);
   if (result.ok) return true;
   if (result.error.kind === "failed") {
-    if (String(result.error.cause) === NOT_CONFIRMED) return false;
-    console.error(`[peika] ${cmd} failed`, result.error.cause);
+    if (String(result.error.cause) !== NOT_CONFIRMED) console.error(`[peika] ${cmd} failed`, result.error.cause);
+    return false;
   }
   return true;
 }
@@ -209,7 +212,7 @@ export const Bridge = {
    */
   codexPlanUsage: () => call<unknown>("codex_plan_usage"),
 
-  /** False only when the kernel asked for a click (voice) and none came: the request still waits. */
+  /** False when the kernel sent nothing (a click it asked for did not come, or it refused): the request still waits. */
   approvalDecision: (requestId: string, decision: "allow" | "deny" | "always") =>
     settled("approval_decision", { requestId, decision }),
   /** "The card is up, or queued behind it": without it the kernel sends the request to the terminal after 3 s. */
