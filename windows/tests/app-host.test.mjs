@@ -162,9 +162,10 @@ test("the registry of the app: every capability declared, and the screen is the 
   assert.equal(snapshot.screen.view, "prompt");
 });
 
-test("the guard is a click on a toast: with nobody to click, it is no", async () => {
+test("the guard is a click on a toast Rust shows: with nobody to click, it is no", async () => {
   assert.equal(await guardHost.confirm({ title: "Quit Peika?", change: "Peika closes.", action: "Quit" }), false);
-  assert.equal(sent("toast_ask").length, 1);
+  assert.equal(sent("confirm_ask").length, 1);
+  assert.equal(sent("toast_ask").length, 0, "the page shows no toast of its own for it");
 });
 
 test("the executor's lines are worded", () => {

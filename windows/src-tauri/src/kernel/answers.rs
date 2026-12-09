@@ -1,9 +1,11 @@
 // Who may say what to an agent's permission request. A shell is never the user,
-// and this table is where that is said: one row per surface, one column per verb.
+// and this table is where that is said: one row per surface, one column per verb,
+// and in each cell no, yes, or yes after the user's click.
 //
 // pure and must stay so: no window, no task, no file, no clock, nothing logged.
 // Nothing here reads a page's text to know who is asking: a surface is made from
-// a `Caller`, or by the host itself once the request window's own check passed.
+// a `Caller` (the window, and whether a voice turn Rust began is live), or by the
+// host itself once the request window's own check passed.
 
 use std::collections::HashMap;
 use std::io;
@@ -68,7 +70,9 @@ pub enum Surface {
     Island,
     /// Settings, the Peika window, the pill, the capture window.
     OtherShell,
-    /// A model or a driver.
+    /// Voice, local or cloud: the island while a turn is live.
+    Voice,
+    /// Any other model, or a driver.
     Machine,
 }
 
@@ -78,6 +82,7 @@ impl Surface {
         match caller.kind() {
             Kind::Shell if Id::new(ISLAND).as_ref() == Ok(caller.id()) => Surface::Island,
             Kind::Shell => Surface::OtherShell,
+            Kind::Model if caller.is_voice() => Surface::Voice,
             Kind::Model | Kind::Driver => Surface::Machine,
         }
     }
@@ -88,23 +93,34 @@ impl Surface {
             Surface::RequestWindow => "request window",
             Surface::Island => "island",
             Surface::OtherShell => "another shell",
+            Surface::Voice => "voice",
             Surface::Machine => "machine",
         }
     }
 }
 
+/// What a cell of the table says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Permit {
+    No,
+    Yes,
+    /// Yes, once the user clicked on what Rust shows them.
+    Click,
+}
+
 /// The table. No page acknowledges or declines: the kernel decides that
 /// (decisions.rs). The island's card still draws every request, so it may answer,
 /// send one to the terminal, and say that it listens and that a card is up.
-pub fn permitted(surface: Surface, verb: Verb) -> bool {
+/// Voice may deny and answer, each after the user's click; it never allows.
+pub fn permit(surface: Surface, verb: Verb) -> Permit {
     match surface {
         Surface::RequestWindow => match verb {
-            Verb::Ack | Verb::Decline | Verb::Terminal | Verb::Ready | Verb::Shown => false,
-            Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer => true,
+            Verb::Ack | Verb::Decline | Verb::Terminal | Verb::Ready | Verb::Shown => Permit::No,
+            Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer => Permit::Yes,
         },
         Surface::Island => match verb {
-            Verb::Ack | Verb::Decline => false,
-            Verb::Terminal | Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer | Verb::Ready | Verb::Shown => true,
+            Verb::Ack | Verb::Decline => Permit::No,
+            Verb::Terminal | Verb::Deny | Verb::Allow | Verb::Always | Verb::Answer | Verb::Ready | Verb::Shown => Permit::Yes,
         },
         Surface::OtherShell => match verb {
             Verb::Ack
@@ -115,7 +131,11 @@ pub fn permitted(surface: Surface, verb: Verb) -> bool {
             | Verb::Always
             | Verb::Answer
             | Verb::Ready
-            | Verb::Shown => false,
+            | Verb::Shown => Permit::No,
+        },
+        Surface::Voice => match verb {
+            Verb::Deny | Verb::Answer => Permit::Click,
+            Verb::Ack | Verb::Decline | Verb::Terminal | Verb::Allow | Verb::Always | Verb::Ready | Verb::Shown => Permit::No,
         },
         Surface::Machine => match verb {
             Verb::Ack
@@ -126,7 +146,7 @@ pub fn permitted(surface: Surface, verb: Verb) -> bool {
             | Verb::Always
             | Verb::Answer
             | Verb::Ready
-            | Verb::Shown => false,
+            | Verb::Shown => Permit::No,
         },
     }
 }
@@ -136,6 +156,8 @@ pub fn permitted(surface: Surface, verb: Verb) -> bool {
 pub enum Refused {
     NotYours,
     NotUnderstood,
+    /// A click was asked for and not given: Cancel, closed, or a minute went by.
+    Unconfirmed,
 }
 
 impl Refused {
@@ -143,6 +165,7 @@ impl Refused {
         match self {
             Refused::NotYours => "not allowed",
             Refused::NotUnderstood => "not understood",
+            Refused::Unconfirmed => "not confirmed",
         }
     }
 }
@@ -219,29 +242,40 @@ mod tests {
 
     #[test]
     fn the_table_is_this_one() {
+        use Permit::{Click, No, Yes};
         // In the order of `VERBS`: ack, decline, terminal, deny, allow, always,
         // answer, ready, shown.
         let table = [
-            (Surface::RequestWindow, [false, false, false, true, true, true, true, false, false]),
-            (Surface::Island, [false, false, true, true, true, true, true, true, true]),
-            (Surface::OtherShell, [false, false, false, false, false, false, false, false, false]),
-            (Surface::Machine, [false, false, false, false, false, false, false, false, false]),
+            (Surface::RequestWindow, [No, No, No, Yes, Yes, Yes, Yes, No, No]),
+            (Surface::Island, [No, No, Yes, Yes, Yes, Yes, Yes, Yes, Yes]),
+            (Surface::OtherShell, [No, No, No, No, No, No, No, No, No]),
+            (Surface::Voice, [No, No, No, Click, No, No, Click, No, No]),
+            (Surface::Machine, [No, No, No, No, No, No, No, No, No]),
         ];
-        let mut allowed = 0;
+        let (mut yes, mut click) = (0, 0);
         for (surface, row) in table {
             for (verb, expected) in VERBS.into_iter().zip(row) {
-                assert_eq!(permitted(surface, verb), expected, "{surface:?} {verb:?}");
-                allowed += usize::from(permitted(surface, verb));
+                assert_eq!(permit(surface, verb), expected, "{surface:?} {verb:?}");
+                yes += usize::from(permit(surface, verb) == Yes);
+                click += usize::from(permit(surface, verb) == Click);
             }
         }
-        assert_eq!(allowed, 11);
+        assert_eq!((yes, click), (11, 2));
     }
 
     /// Where the island's row is decided: a later step takes `Allow` and `Always`
     /// from every shell.
     #[test]
     fn the_island_may_still_allow() {
-        assert!(permitted(Surface::Island, Verb::Allow) && permitted(Surface::Island, Verb::Always));
+        assert_eq!([permit(Surface::Island, Verb::Allow), permit(Surface::Island, Verb::Always)], [Permit::Yes; 2]);
+    }
+
+    /// Voice never allows, with or without a click.
+    #[test]
+    fn voice_cannot_allow() {
+        for verb in [Verb::Allow, Verb::Always, Verb::Terminal, Verb::Ack] {
+            assert_eq!(permit(Surface::Voice, verb), Permit::No, "{verb:?}");
+        }
     }
 
     #[test]
@@ -251,7 +285,11 @@ mod tests {
         for label in ["settings", "peika", "pill", "capture"] {
             assert_eq!(of(Caller::shell(label)), Ok(Surface::OtherShell), "{label}");
         }
-        for name in ["voice-cloud", "island", "request"] {
+        for name in ["voice", "voice-cloud"] {
+            assert_eq!(of(Caller::model(name)), Ok(Surface::Voice), "{name}");
+            assert_eq!(of(Caller::driver(name)), Ok(Surface::Machine), "{name}");
+        }
+        for name in ["island", "request", "voices"] {
             assert_eq!(of(Caller::model(name)), Ok(Surface::Machine), "{name}");
             assert_eq!(of(Caller::driver(name)), Ok(Surface::Machine), "{name}");
         }
@@ -298,8 +336,11 @@ mod tests {
     #[test]
     fn the_words_are_fixed() {
         assert_eq!(VERBS.map(Verb::word), ["ack", "decline", "terminal", "deny", "allow", "always", "answer", "ready", "shown"]);
-        let surfaces = [Surface::RequestWindow, Surface::Island, Surface::OtherShell, Surface::Machine];
-        assert_eq!(surfaces.map(Surface::word), ["request window", "island", "another shell", "machine"]);
-        assert_eq!([Refused::NotYours, Refused::NotUnderstood].map(Refused::words), ["not allowed", "not understood"]);
+        let surfaces = [Surface::RequestWindow, Surface::Island, Surface::OtherShell, Surface::Voice, Surface::Machine];
+        assert_eq!(surfaces.map(Surface::word), ["request window", "island", "another shell", "voice", "machine"]);
+        assert_eq!(
+            [Refused::NotYours, Refused::NotUnderstood, Refused::Unconfirmed].map(Refused::words),
+            ["not allowed", "not understood", "not confirmed"]
+        );
     }
 }

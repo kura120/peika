@@ -1,7 +1,8 @@
 // Who is asking: a model, a driver or a shell (a theme).
 //
 // Peika makes the identity, from facts it knows: the label of the window a
-// command came from, or the way a call came in. It is never read from what a
+// command came from, the way a call came in, or that a voice turn it began is
+// live (voice_turns.rs). It is never read from what a
 // page, a relay or a model sends, so nothing here can be made from text that
 // came from outside: a `Caller` only goes out, as JSON. Keep it that way
 // (tests/kernel-caller.test.mjs reads this file).
@@ -14,7 +15,14 @@ use serde::Serialize;
 use tauri::ipc::{CommandArg, CommandItem, InvokeError};
 use tauri::Runtime;
 
+use super::voice_turns::Live;
+
 const MAX_ID: usize = 64;
+
+/// Voice, while a turn Rust began is live: a model. Made by `Caller::voice` only.
+const VOICE: &str = "voice";
+/// The cloud model of a voice turn (voice/mcp.rs): voice too.
+const VOICE_CLOUD: &str = "voice-cloud";
 
 /// The windows that are a shell: their labels, which are their ids too.
 const SHELLS: [&str; 5] = ["island", "settings", "peika", "pill", "capture"];
@@ -82,6 +90,12 @@ impl Caller {
         Ok(Caller { kind: Kind::Driver, id: Id::new(id)? })
     }
 
+    /// Voice: the island's calls while a turn is live (voice_turns.rs). Only a
+    /// turn Rust began gives a `Live`, so no text and no page makes this one.
+    pub fn voice(_live: &Live) -> Caller {
+        Caller { kind: Kind::Model, id: Id(VOICE.to_string()) }
+    }
+
     /// The shell in the window of that label.
     pub fn shell(window_label: &str) -> Result<Caller, Error> {
         if REQUEST_WINDOW.contains(&window_label) {
@@ -99,6 +113,14 @@ impl Caller {
 
     pub fn id(&self) -> &Id {
         &self.id
+    }
+
+    /// Voice, local or cloud: the model `voice`, or the cloud model of a turn.
+    pub fn is_voice(&self) -> bool {
+        match self.kind {
+            Kind::Model => self.id.0 == VOICE || self.id.0 == VOICE_CLOUD,
+            Kind::Driver | Kind::Shell => false,
+        }
     }
 }
 
@@ -156,6 +178,23 @@ mod tests {
         assert_eq!(Caller::model("a"), Caller::model("a"));
         assert_ne!(Caller::model("a"), Caller::model("b"));
         assert_ne!(Caller::model("island"), Caller::shell("island"));
+    }
+
+    #[test]
+    fn voice_is_a_model_made_from_a_live_turn() {
+        let mut turns = super::super::voice_turns::Turns::new();
+        let now = std::time::Duration::from_secs(1);
+        turns.begin(now);
+        let Some(live) = turns.live(now) else { unreachable!("a turn just begun is live") };
+        let voice = Caller::voice(&live);
+        assert_eq!(voice.kind(), Kind::Model);
+        assert_eq!(voice.id(), &Id(VOICE.to_string()));
+        assert_eq!(Caller::model(VOICE), Ok(voice.clone()));
+        assert!(voice.is_voice());
+        assert_eq!(Caller::model(VOICE_CLOUD).map(|caller| caller.is_voice()), Ok(true));
+        for other in [Caller::model("voices"), Caller::model("island"), Caller::driver(VOICE), Caller::driver(VOICE_CLOUD), Caller::shell("island")] {
+            assert_eq!(other.map(|caller| caller.is_voice()), Ok(false));
+        }
     }
 
     #[test]

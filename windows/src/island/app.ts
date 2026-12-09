@@ -49,10 +49,10 @@ export interface IslandPorts {
   goTo(view: IslandViewName, after?: () => void): void;
   /** Brings the waiting card up, answering nothing. */
   showWaitingCard(): boolean;
-  /** Declines the waiting permission, as a click on Deny does. */
-  declineWaiting(): boolean;
-  /** Answers the waiting question, as a click on its card does. */
-  answerWaiting(answers: Record<string, string | string[]>): boolean;
+  /** Declines the waiting permission, as a click on Deny does. False when nothing was declined (the kernel's click not given). */
+  declineWaiting(): boolean | Promise<boolean>;
+  /** Answers the waiting question, as a click on its card does. False as `declineWaiting`. */
+  answerWaiting(answers: Record<string, string | string[]>): boolean | Promise<boolean>;
   /** Writes this in the chat's field, unsent. False when the chat has no field to write in. */
   prefillChat(message: string): boolean;
   /** Keeps an outfit, as a click in the wardrobe does. */
@@ -94,10 +94,12 @@ export function withSetting(settings: Settings, key: string, value: unknown): Se
   return out as unknown as Settings;
 }
 
-/** The exact change, on a toast: only a click on its button is a yes. */
+/**
+ * The exact change, on a toast that Rust draws and only the toasts' window
+ * answers (kernel/voice_host.rs): only a click on its button is a yes.
+ */
 export const guardHost: GuardHost = {
-  confirm: async ({ title, change, action }) =>
-    (await askToast({ kind: "warning", title, text: change, actions: { yes: action, no: t("Cancel") } })) === "yes",
+  confirm: ({ title, change, action }) => Bridge.confirmAsk(title, change, action),
 };
 
 /** The executor's own lines, in the interface's language. */

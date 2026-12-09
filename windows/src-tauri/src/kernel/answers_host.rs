@@ -1,26 +1,31 @@
-// The one way to a request that waits: every answer goes through `send`, and the
-// island's "Answer in the terminal" through `terminal`. Each is told
-// where it comes from by Peika, looks it up in the table (answers.rs), then asks
-// whether the request was given to that surface (`assigned`: the window's to the
-// window, the card's to the island, none to anyone else), and only then reaches
-// pipe.rs. Besides these, only the kernel's own decisions
-// (decisions_host.rs) acknowledge or decline, and no page can ask for that.
+// The one way to a request that waits: every answer goes through `send` (the
+// request window's) or `send_asked` (the island's and voice's), and the
+// island's "Answer in the terminal" through `terminal`. Each is told where it
+// comes from by Peika (the window, and whether a voice turn is live), looks it
+// up in the table (answers.rs), then asks whether the request was given to that
+// surface (`assigned`: the window's to the window, the card's to the island and
+// to voice, none to anyone else), and only then reaches pipe.rs. Where the
+// table asks for a click (voice's deny and answer), Rust shows the words itself,
+// made from what it is about to send, and sends only after a click on them.
+// Besides these, only the kernel's own decisions (decisions_host.rs)
+// acknowledge or decline, and no page can ask for that.
 //
 // The first answer wins: one that finds no request waiting sends nothing and is
-// not counted. Nothing here waits, retries or chooses an answer, and no lock is
-// taken. A refused caller is one fixed line in the log, with nothing of the
-// request.
+// not counted. Nothing here waits but for that click, retries or chooses an
+// answer, and no lock is taken. A refused caller is one fixed line in the log,
+// with nothing of the request.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value;
 use tauri::AppHandle;
 
-use super::answers::{self, Outcome, Refused, Surface, Verb};
+use super::answers::{self, Outcome, Permit, Refused, Surface, Verb};
 use super::caller::Caller;
 use super::decisions::Place;
 use super::request_feed::Said;
 use super::requests_host;
+use super::voice_host::{self, cut, Confirms, Toasted, Words};
 
 /// What a reply does.
 pub(super) trait Replies {
@@ -68,60 +73,129 @@ impl Replies for Real {
     }
 }
 
+/// Yes, or refused. No click is asked here: where the table wants one, this
+/// is no.
 pub(super) fn allowed(replies: &impl Replies, surface: Surface, verb: Verb) -> Result<(), Refused> {
-    if answers::permitted(surface, verb) {
-        return Ok(());
+    match answers::permit(surface, verb) {
+        Permit::Yes => Ok(()),
+        Permit::No | Permit::Click => Err(refused(replies, surface, verb)),
     }
-    refused(replies, surface, verb)
 }
 
 /// Only the surface a request was given to answers it. Asked of Rust's queue,
-/// never of what a page says about itself.
+/// never of what a page says about itself. Voice sees what the island's card
+/// holds, and nothing of the request window's.
 fn assigned(replies: &impl Replies, surface: Surface, verb: Verb, id: &str) -> Result<(), Refused> {
     let place = replies.place(id);
     let given = match surface {
         Surface::RequestWindow => place == Some(Place::Window),
-        Surface::Island => place == Some(Place::Island),
+        Surface::Island | Surface::Voice => place == Some(Place::Island),
         Surface::OtherShell | Surface::Machine => false,
     };
     if given {
         return Ok(());
     }
-    refused(replies, surface, verb)
+    Err(refused(replies, surface, verb))
 }
 
 /// One fixed line, with nothing of the request.
-fn refused(replies: &impl Replies, surface: Surface, verb: Verb) -> Result<(), Refused> {
+fn refused(replies: &impl Replies, surface: Surface, verb: Verb) -> Refused {
     replies.note(&format!("answer refused: {} {}", surface.word(), verb.word()));
-    Err(Refused::NotYours)
+    Refused::NotYours
 }
 
-/// An answer. Who may, then what may be said, then the reply, and only if it
-/// reached a request the recap.
-pub(super) fn send(replies: &impl Replies, surface: Surface, id: &str, said: &Said) -> Result<Outcome, Refused> {
-    let verb = answers::verb_of(said);
-    allowed(replies, surface, verb)?;
-    assigned(replies, surface, verb, id)?;
-    if let Err(refused) = answers::bounded(said) {
-        // The card closes on its answer, so nobody would answer again: the
-        // terminal asks at once instead of after the long wait.
+/// What cannot be understood is no answer: the card closes on its answer, so
+/// nobody would answer again, and the terminal asks at once instead of after
+/// the long wait.
+fn understood(replies: &impl Replies, id: &str, said: &Said) -> Result<(), Refused> {
+    answers::bounded(said).inspect_err(|_refused| {
         replies.forget_request(id);
         replies.decline(id);
-        return Err(refused);
-    }
+    })
+}
+
+/// The reply, and only if it reached a request the recap.
+fn reply(replies: &impl Replies, id: &str, said: &Said) -> Outcome {
     let reached = match said {
         Said::Decision(word) => replies.answer(id, word),
         Said::Answers(answers) => replies.answer_question(id, answers),
     };
     if !reached {
-        return Ok(Outcome::TooLate);
+        return Outcome::TooLate;
     }
     match said {
         Said::Decision(word) => replies.record_decision(id, word),
         // An answered question is not an Allow / Deny: nothing for the recap.
         Said::Answers(_) => replies.forget_request(id),
     }
-    Ok(Outcome::Sent)
+    Outcome::Sent
+}
+
+/// An answer that asks for no click (the request window's). Who may, then what
+/// may be said, then the reply.
+pub(super) fn send(replies: &impl Replies, surface: Surface, id: &str, said: &Said) -> Result<Outcome, Refused> {
+    let verb = answers::verb_of(said);
+    allowed(replies, surface, verb)?;
+    assigned(replies, surface, verb, id)?;
+    understood(replies, id, said)?;
+    Ok(reply(replies, id, said))
+}
+
+/// The click's words, made from what is about to be sent: for a deny the
+/// question alone, for a question's answers the options chosen. Nothing of what
+/// else a page passed.
+fn words(said: &Said) -> Words {
+    match said {
+        Said::Decision(_deny) => Words {
+            title: crate::i18n::t("Decline this request?"),
+            change: String::new(),
+            action: crate::i18n::t("Deny"),
+        },
+        Said::Answers(answers) => Words {
+            title: crate::i18n::t("Send this answer?"),
+            change: cut(&chosen(answers).join(", "), 200),
+            action: crate::i18n::t("Send"),
+        },
+    }
+}
+
+/// The options chosen, question by question in a fixed order.
+fn chosen(answers: &HashMap<String, Value>) -> Vec<String> {
+    let ordered: BTreeMap<&String, &Value> = answers.iter().collect();
+    let mut options = Vec::new();
+    for value in ordered.into_values() {
+        match value {
+            Value::String(option) => options.push(option.clone()),
+            Value::Array(several) => options.extend(several.iter().filter_map(Value::as_str).map(str::to_string)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::Object(_) => {}
+        }
+    }
+    options
+}
+
+/// An answer from the island or from voice. Who may, then whether it was given
+/// to them, then what may be said, then the user's click when the table asks
+/// for one, then the reply.
+pub(super) async fn send_asked(
+    replies: &impl Replies,
+    confirms: &impl Confirms,
+    surface: Surface,
+    id: &str,
+    said: &Said,
+) -> Result<Outcome, Refused> {
+    let verb = answers::verb_of(said);
+    let click = match answers::permit(surface, verb) {
+        Permit::No => return Err(refused(replies, surface, verb)),
+        Permit::Yes => false,
+        Permit::Click => true,
+    };
+    assigned(replies, surface, verb, id)?;
+    understood(replies, id, said)?;
+    if click && !confirms.click(words(said)).await {
+        replies.note(&format!("answer refused: {} {} not confirmed", surface.word(), verb.word()));
+        return Err(Refused::Unconfirmed);
+    }
+    Ok(reply(replies, id, said))
 }
 
 /// The user's own choice on the card: the terminal asks at once.
@@ -144,16 +218,23 @@ fn told(sent: Result<Outcome, Refused>) -> Result<(), &'static str> {
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 
-/// The island's Allow / Deny buttons.
+/// The island's Allow / Deny buttons, and voice's deny.
 #[tauri::command]
-pub fn approval_decision(caller: Caller, app: AppHandle, request_id: String, decision: String) -> Result<(), &'static str> {
-    told(send(&Real(app), Surface::of(&caller), &request_id, &answers::decision(&decision)))
+pub async fn approval_decision(caller: Caller, app: AppHandle, request_id: String, decision: String) -> Result<(), &'static str> {
+    let surface = Surface::of(&voice_host::who(caller));
+    told(send_asked(&Real(app.clone()), &Toasted(&app), surface, &request_id, &answers::decision(&decision)).await)
 }
 
-/// An option picked on the island for a question Claude Code asked.
+/// An option picked on the island, or said, for a question Claude Code asked.
 #[tauri::command]
-pub fn approval_answer(caller: Caller, app: AppHandle, request_id: String, answers: HashMap<String, Value>) -> Result<(), &'static str> {
-    told(send(&Real(app), Surface::of(&caller), &request_id, &Said::Answers(answers)))
+pub async fn approval_answer(
+    caller: Caller,
+    app: AppHandle,
+    request_id: String,
+    answers: HashMap<String, Value>,
+) -> Result<(), &'static str> {
+    let surface = Surface::of(&voice_host::who(caller));
+    told(send_asked(&Real(app.clone()), &Toasted(&app), surface, &request_id, &Said::Answers(answers)).await)
 }
 
 /// The card's "Answer in the terminal": Claude Code asks in the terminal at once.
@@ -166,13 +247,14 @@ pub fn approval_decline(caller: Caller, app: AppHandle, request_id: String) -> R
 #[cfg(test)]
 mod tests {
     use std::cell::{Cell, RefCell};
+    use std::panic::{catch_unwind, AssertUnwindSafe};
 
     use serde_json::json;
 
     use super::*;
 
     const ID: &str = "77-MARKER";
-    const SURFACES: [Surface; 4] = [Surface::RequestWindow, Surface::Island, Surface::OtherShell, Surface::Machine];
+    const SURFACES: [Surface; 5] = [Surface::RequestWindow, Surface::Island, Surface::OtherShell, Surface::Voice, Surface::Machine];
     const VERBS: [Verb; 5] = [Verb::Terminal, Verb::Deny, Verb::Allow, Verb::Always, Verb::Answer];
 
     /// One request, which takes one answer. No app: what would be done, in order.
@@ -190,7 +272,7 @@ mod tests {
         fn waiting_on(surface: Surface) -> Fake {
             let place = match surface {
                 Surface::RequestWindow => Some(Place::Window),
-                Surface::Island => Some(Place::Island),
+                Surface::Island | Surface::Voice => Some(Place::Island),
                 Surface::OtherShell | Surface::Machine => None,
             };
             Fake { waits: Cell::new(true), place: Cell::new(place), ..Fake::default() }
@@ -235,13 +317,45 @@ mod tests {
         }
     }
 
+    /// The user's click, as a test says it: yes, no, or an asker that fails.
+    #[derive(Default)]
+    struct Asker {
+        yes: Cell<bool>,
+        panics: Cell<bool>,
+        asked: RefCell<Vec<Words>>,
+    }
+
+    impl Asker {
+        fn saying(yes: bool) -> Asker {
+            Asker { yes: Cell::new(yes), ..Asker::default() }
+        }
+    }
+
+    impl Confirms for Asker {
+        async fn click(&self, words: Words) -> bool {
+            self.asked.borrow_mut().push(words);
+            if self.panics.get() {
+                panic!("the asker fails");
+            }
+            self.yes.get()
+        }
+    }
+
+    fn block_on<F: std::future::Future>(f: F) -> F::Output {
+        tokio::runtime::Builder::new_current_thread().build().unwrap_or_else(|_| unreachable!("a runtime")).block_on(f)
+    }
+
     fn picked() -> Said {
         Said::Answers(HashMap::from([("MARKER?".to_string(), json!(["MARKER", "b"]))]))
     }
 
-    /// The reply of each verb.
-    fn reply(fake: &Fake, surface: Surface, verb: Verb) -> Result<(), Refused> {
-        let sent = |said: &Said| send(fake, surface, ID, said).map(|_outcome| ());
+    fn asked(fake: &Fake, asker: &Asker, surface: Surface, said: &Said) -> Result<Outcome, Refused> {
+        block_on(send_asked(fake, asker, surface, ID, said))
+    }
+
+    /// The reply of each verb, as the commands run it.
+    fn reply(fake: &Fake, asker: &Asker, surface: Surface, verb: Verb) -> Result<(), Refused> {
+        let sent = |said: &Said| asked(fake, asker, surface, said).map(|_outcome| ());
         match verb {
             Verb::Terminal => terminal(fake, surface, ID),
             Verb::Deny => sent(&answers::decision("deny")),
@@ -260,6 +374,12 @@ mod tests {
                 assert_eq!(send(&fake, surface, ID, &answers::decision(word)), Ok(Outcome::Sent));
                 assert_eq!(fake.take(), [format!("answer {ID} {word}"), format!("record {ID} {word}")]);
                 assert!(fake.lines.take().is_empty());
+                // The same through the island's way, which asks nothing of the island.
+                let fake = Fake::waiting_on(surface);
+                let asker = Asker::default();
+                assert_eq!(asked(&fake, &asker, surface, &answers::decision(word)), Ok(Outcome::Sent));
+                assert_eq!(fake.take(), [format!("answer {ID} {word}"), format!("record {ID} {word}")]);
+                assert!(asker.asked.take().is_empty());
             }
         }
     }
@@ -308,13 +428,22 @@ mod tests {
 
     #[test]
     fn a_request_is_answered_by_the_surface_it_was_given_to_only() {
-        let verbs = [Verb::Terminal, Verb::Deny, Verb::Allow, Verb::Always, Verb::Answer];
-        for (given, surface) in [(Some(Place::Window), Surface::Island), (Some(Place::Island), Surface::RequestWindow), (None, Surface::Island), (None, Surface::RequestWindow)] {
-            for verb in verbs.into_iter().filter(|verb| answers::permitted(surface, *verb)) {
+        let given_to = [
+            (Some(Place::Window), Surface::Island),
+            (Some(Place::Window), Surface::Voice),
+            (Some(Place::Island), Surface::RequestWindow),
+            (None, Surface::Island),
+            (None, Surface::Voice),
+            (None, Surface::RequestWindow),
+        ];
+        for (given, surface) in given_to {
+            for verb in VERBS.into_iter().filter(|verb| answers::permit(surface, *verb) != Permit::No) {
                 let fake = Fake::waiting();
                 fake.place.set(given);
-                assert_eq!(reply(&fake, surface, verb), Err(Refused::NotYours), "{given:?} {surface:?} {verb:?}");
+                let asker = Asker::saying(true);
+                assert_eq!(reply(&fake, &asker, surface, verb), Err(Refused::NotYours), "{given:?} {surface:?} {verb:?}");
                 assert!(fake.take().is_empty(), "nothing is sent");
+                assert!(asker.asked.take().is_empty(), "nothing is asked");
                 assert!(fake.waits.get());
                 let lines = fake.lines.take();
                 assert_eq!(lines, [format!("answer refused: {} {}", surface.word(), verb.word())]);
@@ -335,6 +464,77 @@ mod tests {
                 assert!(fake.lines.take().is_empty());
             }
         }
+        // Voice is asked nothing for what is not understood.
+        let fake = Fake::waiting_on(Surface::Voice);
+        let asker = Asker::saying(true);
+        assert_eq!(asked(&fake, &asker, Surface::Voice, &many), Err(Refused::NotUnderstood));
+        assert!(asker.asked.take().is_empty());
+    }
+
+    #[test]
+    fn voice_denies_once_after_a_click_and_never_without() {
+        for clicks in [true, false] {
+            let fake = Fake::waiting_on(Surface::Voice);
+            let asker = Asker::saying(clicks);
+            let said = asked(&fake, &asker, Surface::Voice, &answers::decision("deny"));
+            assert_eq!(
+                asker.asked.take(),
+                [Words { title: "Decline this request?".into(), change: String::new(), action: "Deny".into() }]
+            );
+            let lines = fake.lines.take();
+            if clicks {
+                assert_eq!(said, Ok(Outcome::Sent));
+                assert_eq!(fake.take(), [format!("answer {ID} deny"), format!("record {ID} deny")]);
+                assert!(lines.is_empty());
+            } else {
+                assert_eq!(said, Err(Refused::Unconfirmed));
+                assert!(fake.take().is_empty(), "nothing is sent");
+                assert!(fake.waits.get(), "the request still waits");
+                assert_eq!(lines, ["answer refused: voice deny not confirmed"]);
+            }
+            assert!(!lines.concat().contains("MARKER"));
+        }
+    }
+
+    #[test]
+    fn voice_answers_once_after_a_click_on_the_options_chosen() {
+        let said = Said::Answers(HashMap::from([
+            ("Which MARKER?".to_string(), json!("Option B")),
+            ("And Q2?".to_string(), json!(["One", "Two"])),
+            ("Bad".to_string(), json!(3)),
+        ]));
+        for clicks in [true, false] {
+            let fake = Fake::waiting_on(Surface::Voice);
+            let asker = Asker::saying(clicks);
+            let sent = asked(&fake, &asker, Surface::Voice, &said);
+            // The options, question by question in a fixed order, and nothing of the questions.
+            assert_eq!(
+                asker.asked.take(),
+                [Words { title: "Send this answer?".into(), change: "One, Two, Option B".into(), action: "Send".into() }]
+            );
+            let (did, lines) = (fake.take(), fake.lines.take());
+            if clicks {
+                assert_eq!(sent, Ok(Outcome::Sent));
+                assert_eq!(did.len(), 2);
+                assert!(did[0].starts_with(&format!("question {ID} ")));
+            } else {
+                assert_eq!(sent, Err(Refused::Unconfirmed));
+                assert!(did.is_empty());
+                assert_eq!(lines, ["answer refused: voice answer not confirmed"]);
+            }
+            assert!(!lines.concat().contains("MARKER"));
+        }
+    }
+
+    #[test]
+    fn an_asker_that_fails_sends_nothing() {
+        let fake = Fake::waiting_on(Surface::Voice);
+        let asker = Asker::saying(true);
+        asker.panics.set(true);
+        let caught = catch_unwind(AssertUnwindSafe(|| asked(&fake, &asker, Surface::Voice, &answers::decision("deny"))));
+        assert!(caught.is_err());
+        assert!(fake.take().is_empty());
+        assert!(fake.waits.get());
     }
 
     #[test]
@@ -342,23 +542,34 @@ mod tests {
         let mut refused = 0;
         for surface in SURFACES {
             for verb in VERBS {
-                let fake = Fake::waiting_on(surface);
-                let said = reply(&fake, surface, verb);
-                let (did, lines) = (fake.take(), fake.lines.take());
-                if answers::permitted(surface, verb) {
-                    assert_eq!(said, Ok(()), "{surface:?} {verb:?}");
-                    assert!(!did.is_empty() && lines.is_empty(), "{surface:?} {verb:?}");
-                    continue;
+                for clicks in [true, false] {
+                    let fake = Fake::waiting_on(surface);
+                    let asker = Asker::saying(clicks);
+                    let said = reply(&fake, &asker, surface, verb);
+                    let (did, lines, asked) = (fake.take(), fake.lines.take(), asker.asked.take());
+                    let permit = answers::permit(surface, verb);
+                    assert_eq!(asked.len(), usize::from(permit == Permit::Click), "{surface:?} {verb:?}");
+                    if permit == Permit::Yes || (permit == Permit::Click && clicks) {
+                        assert_eq!(said, Ok(()), "{surface:?} {verb:?}");
+                        assert!(!did.is_empty() && lines.is_empty(), "{surface:?} {verb:?}");
+                        continue;
+                    }
+                    assert!(did.is_empty(), "{surface:?} {verb:?}: {did:?}");
+                    assert!(fake.waits.get());
+                    assert!(!lines.concat().contains("MARKER"));
+                    if permit == Permit::Click {
+                        assert_eq!(said, Err(Refused::Unconfirmed), "{surface:?} {verb:?}");
+                        assert_eq!(lines, [format!("answer refused: voice {} not confirmed", verb.word())]);
+                        continue;
+                    }
+                    refused += 1;
+                    assert_eq!(said, Err(Refused::NotYours), "{surface:?} {verb:?}");
+                    assert_eq!(lines, [format!("answer refused: {} {}", surface.word(), verb.word())]);
                 }
-                refused += 1;
-                assert_eq!(said, Err(Refused::NotYours), "{surface:?} {verb:?}");
-                assert!(did.is_empty(), "{surface:?} {verb:?}: {did:?}");
-                assert!(fake.waits.get());
-                assert_eq!(lines, [format!("answer refused: {} {}", surface.word(), verb.word())]);
-                assert!(!lines.concat().contains("MARKER"));
             }
         }
-        assert_eq!(refused, 11);
+        // Window: terminal; other shell and machine: all five; voice: terminal, allow, always.
+        assert_eq!(refused, 2 * (1 + 5 + 5 + 3));
     }
 
     #[test]
@@ -366,6 +577,15 @@ mod tests {
         let fake = Fake::waiting();
         assert_eq!(send(&fake, Surface::OtherShell, ID, &answers::decision("MARKER")), Err(Refused::NotYours));
         assert_eq!(fake.lines.take(), ["answer refused: another shell deny"]);
+        assert!(fake.take().is_empty());
+    }
+
+    #[test]
+    fn no_click_is_asked_where_none_can_be_given() {
+        // The request window's way, and the checks of the island's readiness, take no click: voice is refused there.
+        let fake = Fake::waiting_on(Surface::Voice);
+        assert_eq!(send(&fake, Surface::Voice, ID, &answers::decision("deny")), Err(Refused::NotYours));
+        assert_eq!(allowed(&fake, Surface::Voice, Verb::Ready), Err(Refused::NotYours));
         assert!(fake.take().is_empty());
     }
 
@@ -383,5 +603,6 @@ mod tests {
         assert_eq!(told(Ok(Outcome::TooLate)), Ok(()));
         assert_eq!(told(Err(Refused::NotYours)), Err("not allowed"));
         assert_eq!(told(Err(Refused::NotUnderstood)), Err("not understood"));
+        assert_eq!(told(Err(Refused::Unconfirmed)), Err("not confirmed"));
     }
 }

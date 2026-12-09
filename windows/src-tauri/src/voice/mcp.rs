@@ -14,6 +14,8 @@
 // - It answers only while a voice turn is running, and only to the relay that
 //   turn started: each message carries the turn's secret, made when the turn
 //   begins and forgotten when it ends.
+// - A call is handed on only while the voice turn the user began is live
+//   (kernel/voice_host.rs); the island then runs it as voice.
 // - Only names in the published list are forwarded.
 // - Arguments, results, the list itself and the calls of one turn are bounded.
 // - A call nobody answers in time is an error result, never a hang.
@@ -218,8 +220,9 @@ impl Endpoint {
 
     /// One MCP message from the relay, and the answer to write back: None for
     /// a notification. `secret` is what the relay sent with it, `emit` hands
-    /// a call to the island, `wait` is how long the island has to answer.
-    pub async fn answer(&self, secret: &str, message: &Value, wait: Duration, emit: impl Fn(Call)) -> Option<Value> {
+    /// a call to the island (false: it is for nobody, and is refused), `wait`
+    /// is how long the island has to answer.
+    pub async fn answer(&self, secret: &str, message: &Value, wait: Duration, emit: impl Fn(Call) -> bool) -> Option<Value> {
         let id = message.get("id").filter(|id| !id.is_null());
         let Some(method) = message.get("method").and_then(Value::as_str) else {
             // Not a request: a batch, a response, or nothing JSON-RPC knows.
@@ -260,7 +263,7 @@ impl Endpoint {
     }
 
     /// A tool call: checked, handed to the island, and waited for.
-    async fn call(&self, id: &Value, params: &Value, wait: Duration, emit: impl Fn(Call)) -> Value {
+    async fn call(&self, id: &Value, params: &Value, wait: Duration, emit: impl Fn(Call) -> bool) -> Value {
         let name = params.get("name").and_then(Value::as_str).unwrap_or("");
         let arguments = match params.get("arguments") {
             None | Some(Value::Null) => json!({}),
@@ -289,7 +292,10 @@ impl Endpoint {
             state.waiting.insert(call_id.clone(), tx);
             (call_id, rx)
         };
-        emit(Call { id: call_id.clone(), name: name.to_string(), arguments, caller });
+        if !emit(Call { id: call_id.clone(), name: name.to_string(), arguments, caller }) {
+            self.state().waiting.remove(&call_id);
+            return error(id, NO_TURN, "No voice turn is running.");
+        }
         match tokio::time::timeout(wait, answered).await {
             Ok(Ok(result)) => said(id, &result.chars().take(MAX_RESULT).collect::<String>(), false),
             // The turn ended (stopped, or out of time) while the island was at it.
@@ -310,9 +316,15 @@ pub async fn over_pipe(app: &AppHandle, asked: &Value) -> String {
     let island = app.clone();
     let answer = endpoint()
         .answer(secret, message, CALL_WAIT, move |call| {
+            // Only while the voice turn the user began is live (kernel/voice_host.rs).
+            if !crate::kernel::voice_host::live() {
+                crate::log::line("voice: cloud: refused: no voice turn");
+                return false;
+            }
             // That a call was made, never which or with what.
             crate::log::line("voice: cloud: a capability is asked for");
             let _ = island.emit_to(WINDOW_LABEL, CALL_EVENT, call);
+            true
         })
         .await;
     answer.map(|answer| answer.to_string()).unwrap_or_default()
@@ -383,9 +395,12 @@ mod tests {
         (endpoint, Arc::new(Mutex::new(Vec::new())))
     }
 
-    fn emit_to(calls: &Arc<Mutex<Vec<Call>>>) -> impl Fn(Call) {
+    fn emit_to(calls: &Arc<Mutex<Vec<Call>>>) -> impl Fn(Call) -> bool {
         let calls = calls.clone();
-        move |call| calls.lock().unwrap().push(call)
+        move |call| {
+            calls.lock().unwrap().push(call);
+            true
+        }
     }
 
     fn text(answer: &Value) -> (&str, bool) {
@@ -625,5 +640,18 @@ mod tests {
         let answer = endpoint.answer(&turn.secret, &call, Duration::ZERO, emit_to(&calls)).await.unwrap();
         assert!(text(&answer).1 && text(&answer).0.starts_with("Too many calls"));
         assert_eq!(calls.lock().unwrap().len(), MAX_CALLS);
+    }
+
+    /// A call that comes when no voice turn is live (kernel/voice_host.rs) is
+    /// refused at once, and nothing of it waits.
+    #[tokio::test]
+    async fn a_call_outside_a_live_voice_turn_is_refused() {
+        let (endpoint, _calls) = ready();
+        let Some(turn) = endpoint.begin() else { unreachable!("no turn runs yet") };
+        let call = request(7, "tools/call", json!({ "name": "music_next" }));
+        let answer = endpoint.answer(&turn.secret, &call, Duration::from_secs(5), |_call| false).await.unwrap_or_default();
+        assert_eq!(answer["id"], 7);
+        assert_eq!(answer["error"]["code"], NO_TURN);
+        assert!(endpoint.state().waiting.is_empty());
     }
 }

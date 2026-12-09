@@ -14,6 +14,7 @@ import { webAddress } from "../src/capabilities/apps.ts";
 import { createRegistry } from "../src/core/capabilities/registry.ts";
 
 const SOURCES = join(dirname(fileURLToPath(import.meta.url)), "../src/capabilities");
+const STRINGS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../src/i18n/extra.json"), "utf8")).strings;
 
 // ── A fake of the app ─────────────────────────────────────────────────────────
 
@@ -266,9 +267,10 @@ const CASES = [
   { name: "read_permission_request" },
   { name: "show_waiting_card", refused: "failed", unverified: true },
   { name: "approve_permission_request", refused: "failed" },
-  { name: "decline_permission", refused: "failed" },
+  // Without the click the kernel asks for, nothing is sent: the user said no, which is not a failure.
+  { name: "decline_permission", refused: "done" },
   { name: "read_agent_question", with: { question: QUESTION, permission: null } },
-  { name: "answer_agent_question", with: { question: QUESTION, permission: null }, args: { options: ["1.2", "2.1", "2.2"] }, refused: "failed" },
+  { name: "answer_agent_question", with: { question: QUESTION, permission: null }, args: { options: ["1.2", "2.1", "2.2"] }, refused: "done" },
 
   { name: "read_timer" },
   { name: "set_timer", args: { minutes: 5, label: "tea" }, refused: "failed" },
@@ -286,7 +288,8 @@ const CASES = [
 
   { name: "read_chat" },
   { name: "prepare_chat_message", args: { message: "Run the tests again" }, refused: "failed" },
-  { name: "send_chat_message", with: { chat: { provider: "claudecode", model: "claude-sonnet-5-5", busy: false, draft: "Run the tests again", conversationId: "c1", messages: 2 } }, refused: "failed" },
+  // A model's call: the kernel waits for the click, so it is not yet seen sent.
+  { name: "send_chat_message", with: { chat: { provider: "claudecode", model: "claude-sonnet-5-5", busy: false, draft: "Run the tests again", conversationId: "c1", messages: 2 } }, refused: "failed", unverified: true },
   { name: "stop_chat", with: { chat: { provider: "anthropic", model: "claude-opus-5", busy: true, draft: "", conversationId: "c1", messages: 2 } }, refused: "failed" },
   { name: "new_chat", refused: "failed" },
   { name: "pick_chat_model", args: { model: "ollama/library/llama3" }, refused: "failed" },
@@ -391,6 +394,35 @@ test("the tiers: a click for what cannot be put back, an inverse for what can", 
   assert.deepEqual(reg.all().filter((c) => c.inSnapshot).map((c) => c.name).sort(), [
     "current_view", "list_pills", "list_sessions", "now_playing", "read_agent_question", "read_permission_request", "read_timer",
   ]);
+});
+
+test("the kernel confirms three by itself: sending a message, declining, answering", () => {
+  const { registry: reg } = app();
+  const kernel = reg.all().filter((c) => c.confirmedBy !== undefined);
+  assert.deepEqual(kernel.map((c) => c.name).sort(), ["answer_agent_question", "decline_permission", "send_chat_message"]);
+  for (const c of kernel) {
+    assert.equal(c.confirmedBy, "kernel", c.name);
+    assert.equal(c.tier, "confirm", `${c.name}: still a click`);
+  }
+});
+
+test("a message sent by a model waits for the click, and nothing says it was sent", async () => {
+  const draft = { chat: { provider: "anthropic", model: "claude-opus-5", busy: false, draft: "Run the tests again", conversationId: "c1", messages: 2 } };
+  for (const origin of ["local", "cloud"]) {
+    const { get, log } = app(draft);
+    const result = await get("send_chat_message").run({}, { ...context(), origin });
+    assert.deepEqual([result.status, result.verified, result.line], ["done", false, "Click Send to send it"], origin);
+    assert.doesNotMatch(`${result.line} ${result.detail}`, /\bSent\b|\bwas sent\b/, origin);
+    assert.deepEqual(log, ["chat:send:Run the tests again"], origin);
+  }
+  // A card's button was the click already (the registry asked it): the message went.
+  const { get } = app(draft);
+  const clicked = await get("send_chat_message").run({}, { ...context(), origin: "ui" });
+  assert.deepEqual([clicked.status, clicked.line, clicked.verified], ["done", "Sent", true]);
+  assert.ok(STRINGS["Click Send to send it"], "the line is translated");
+  for (const language of ["zh-Hans", "hi", "es", "ar", "fr", "bn", "pt-BR", "ru", "id"]) {
+    assert.ok(STRINGS["Click Send to send it"][language], language);
+  }
 });
 
 test("a confirmation says exactly what would change", async () => {

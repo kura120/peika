@@ -63,9 +63,13 @@ pub struct Said {
     pub text: String,
 }
 
-/// Why a turn is not put to the cloud model, from the settings and the
-/// request alone; None when it may be.
-fn refused(settings: &Settings, system: &str, said: &str) -> Option<&'static str> {
+/// Why a turn is not put to the cloud model, from the settings, the request,
+/// and whether the voice turn the user began is live (kernel/voice_host.rs);
+/// None when it may be.
+fn refused(settings: &Settings, system: &str, said: &str, live: bool) -> Option<&'static str> {
+    if !live {
+        return Some("no voice turn is live");
+    }
     if !settings.voice.enabled || !settings.voice.cloud {
         return Some("the cloud tier is off in Settings");
     }
@@ -152,7 +156,7 @@ pub async fn voice_cloud(
         crate::log::line(format!("voice: cloud: not asked: {why}"));
         Ok(None)
     };
-    if let Some(why) = refused(&settings, &system, &said) {
+    if let Some(why) = refused(&settings, &system, &said, crate::kernel::voice_host::live()) {
         return nothing(why);
     }
     let Some(exe) = claude_code::installed() else { return nothing("Claude Code is not installed") };
@@ -210,25 +214,36 @@ mod tests {
 
     #[test]
     fn nothing_is_asked_unless_the_user_turned_it_on_for_claude_code() {
-        assert_eq!(refused(&on(), "briefing", "what is on my screen"), None);
+        assert_eq!(refused(&on(), "briefing", "what is on my screen", true), None);
         // Off by default, whatever the provider.
-        assert!(refused(&Settings::default(), "s", "hello").is_some());
+        assert!(refused(&Settings::default(), "s", "hello", true).is_some());
         let mut settings = on();
         settings.voice.cloud = false;
-        assert_eq!(refused(&settings, "s", "hello"), Some("the cloud tier is off in Settings"));
+        assert_eq!(refused(&settings, "s", "hello", true), Some("the cloud tier is off in Settings"));
         let mut settings = on();
         settings.voice.enabled = false;
-        assert!(refused(&settings, "s", "hello").is_some());
+        assert!(refused(&settings, "s", "hello", true).is_some());
         // Any other chat provider: not yet.
         for provider in [chat::ANTHROPIC, "openai", "ollama", ""] {
             let mut settings = on();
             settings.chat_provider = provider.into();
-            assert_eq!(refused(&settings, "s", "hello"), Some("the provider chosen for chat is not supported yet (Claude Code only)"), "{provider}");
+            assert_eq!(
+                refused(&settings, "s", "hello", true),
+                Some("the provider chosen for chat is not supported yet (Claude Code only)"),
+                "{provider}"
+            );
         }
         // A sentence, not a document.
-        assert!(refused(&on(), "s", "  ").is_some());
-        assert!(refused(&on(), "s", &"x".repeat(MAX_SAID + 1)).is_some());
-        assert!(refused(&on(), &"x".repeat(MAX_SYSTEM + 1), "hello").is_some());
+        assert!(refused(&on(), "s", "  ", true).is_some());
+        assert!(refused(&on(), "s", &"x".repeat(MAX_SAID + 1), true).is_some());
+        assert!(refused(&on(), &"x".repeat(MAX_SYSTEM + 1), "hello", true).is_some());
+    }
+
+    #[test]
+    fn nothing_is_asked_outside_a_live_voice_turn() {
+        assert_eq!(refused(&on(), "briefing", "what is on my screen", false), Some("no voice turn is live"));
+        // Looked at first: nothing else is said of a request that came at no turn.
+        assert_eq!(refused(&Settings::default(), "", "", false), Some("no voice turn is live"));
     }
 
     #[test]

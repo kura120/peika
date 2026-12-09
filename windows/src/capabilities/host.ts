@@ -160,10 +160,13 @@ export interface AppHost {
   agentQuestion(): AgentQuestion | null;
   /** Brings the waiting card up, answering nothing. False when none waits or it cannot be shown. */
   showWaitingCard(): boolean;
-  /** Declines the waiting permission, as a click on Deny does. */
-  declinePermission(): boolean;
-  /** Answers the waiting question: question text → the label chosen, or the labels. */
-  answerAgentQuestion(answers: Record<string, string | string[]>): boolean;
+  /**
+   * Declines the waiting permission, as a click on Deny does. By voice the
+   * kernel first asks for the user's click: false when it was not given.
+   */
+  declinePermission(): boolean | Promise<boolean>;
+  /** Answers the waiting question: question text → the label chosen, or the labels. False as `declinePermission`. */
+  answerAgentQuestion(answers: Record<string, string | string[]>): boolean | Promise<boolean>;
 
   // ── Timer ──
   timer(): { label: string; minutesLeft: number } | null;

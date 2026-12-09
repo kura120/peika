@@ -190,8 +190,8 @@ test("an answer is passed on in one place, once it is checked", () => {
   assert.equal(guard.match(/\bpipe::answer(?:_question)?\(/g)?.length, 2);
   // Answered, and only then counted, when it reached a request.
   assert.match(
-    block(guard, "fn send("),
-    /Said::Decision\(word\) => replies\.answer\(id, word\),\s*Said::Answers\(answers\) => replies\.answer_question\(id, answers\),\s*\};\s*if !reached \{\s*return Ok\(Outcome::TooLate\);\s*\}\s*match said \{\s*Said::Decision\(word\) => replies\.record_decision\(id, word\),\s*Said::Answers\(_\) => replies\.forget_request\(id\),/,
+    block(guard, "\nfn reply("),
+    /Said::Decision\(word\) => replies\.answer\(id, word\),\s*Said::Answers\(answers\) => replies\.answer_question\(id, answers\),\s*\};\s*if !reached \{\s*return Outcome::TooLate;\s*\}\s*match said \{\s*Said::Decision\(word\) => replies\.record_decision\(id, word\),\s*Said::Answers\(_\) => replies\.forget_request\(id\),/,
   );
   // The window's answers go the way of the island's.
   const host = code(read(HOST));

@@ -98,12 +98,18 @@ test("nothing in the kernel lets text become a caller", () => {
 
 test("a caller is built in kernel/caller.rs only, by its constructors and its command argument", () => {
   assert.ok(sources.length > 40, "the sources were found");
-  assert.equal(builds(read(CALLER)), 3);
-  assert.deepEqual(makers(read(CALLER), true), ["model", "driver", "shell", "from_command"]);
+  assert.equal(builds(read(CALLER)), 4);
+  assert.deepEqual(makers(read(CALLER), true), ["model", "driver", "voice", "shell", "from_command"]);
+  // Voice's identity is given by a live turn (voice_turns.rs): `who` passes a
+  // caller on, or makes voice's with `Caller::voice`, and builds none itself.
+  const PASSES_ON = {
+    [`${KERNEL}voice_turns.rs`]: ["who", "voice"],
+    [`${KERNEL}voice_host.rs`]: ["who"],
+  };
   for (const { file, text } of sources) {
     if (file === CALLER) continue;
     assert.equal(builds(text), 0, file);
-    assert.deepEqual(makers(text), [], file);
+    assert.deepEqual(makers(text), PASSES_ON[file] ?? [], file);
   }
 });
 

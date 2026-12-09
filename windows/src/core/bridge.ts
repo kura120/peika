@@ -50,6 +50,23 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
   return null;
 }
 
+/** What the kernel says when it asked for the user's click and none came (kernel/voice_host.rs): nothing was done. */
+export const NOT_CONFIRMED = "not confirmed";
+
+/**
+ * A call the kernel may hold for the user's click: false when the kernel sent nothing (the click was not
+ * given, or the kernel refused the call), so the request still waits. True when it was sent, or came too late.
+ */
+async function settled(cmd: string, args: Record<string, unknown>): Promise<boolean> {
+  const result = await callResult<void>(cmd, args);
+  if (result.ok) return true;
+  if (result.error.kind === "failed") {
+    if (String(result.error.cause) !== NOT_CONFIRMED) console.error(`[peika] ${cmd} failed`, result.error.cause);
+    return false;
+  }
+  return true;
+}
+
 export interface BootInfo {
   settings: Settings;
   /** Logical screen rect of the monitor the island lives on. */
@@ -195,15 +212,16 @@ export const Bridge = {
    */
   codexPlanUsage: () => call<unknown>("codex_plan_usage"),
 
+  /** False when the kernel sent nothing (a click it asked for did not come, or it refused): the request still waits. */
   approvalDecision: (requestId: string, decision: "allow" | "deny" | "always") =>
-    call<void>("approval_decision", { requestId, decision }),
+    settled("approval_decision", { requestId, decision }),
   /** "The card is up, or queued behind it": without it the kernel sends the request to the terminal after 3 s. */
   approvalShown: (requestId: string) => call<void>("approval_shown", { requestId }),
   /** "This page listens for requests": until then the kernel sends them to the terminal. */
   islandReady: () => call<void>("island_ready"),
-  /** Answers a question Claude Code asked: question text → chosen label. */
+  /** Answers a question Claude Code asked: question text → chosen label. False as `approvalDecision`. */
   approvalAnswer: (requestId: string, answers: Record<string, string | string[]>) =>
-    call<void>("approval_answer", { requestId, answers }),
+    settled("approval_answer", { requestId, answers }),
 
   /** The card's "Answer in the terminal": Claude Code asks in the terminal right away. */
   approvalDecline: (requestId: string) => call<void>("approval_decline", { requestId }),
@@ -328,6 +346,13 @@ export const Bridge = {
   voiceCancel: () => call<void>("voice_cancel"),
   /** What was said without the wake phrase was a command: another may follow it. */
   voiceFollowed: () => call<void>("voice_followed"),
+  /** The island is done with the voice turn of this number (the `voice` event's `turn`): its calls are its own clicks again. */
+  voiceTurnEnd: (turn: number) => call<void>("voice_turn_end", { turn }),
+  /**
+   * Shows these words on a toast that Rust draws and only the toasts' window
+   * answers, and waits (a minute at most). True only for a click on `action`.
+   */
+  confirmAsk: async (title: string, change: string, action: string) => (await call<boolean>("confirm_ask", { title, change, action })) === true,
   /**
    * The models the bundled engine can hear with, and which are on this machine;
    * and, last and with `server`, the model of the server chosen for voice when

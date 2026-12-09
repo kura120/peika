@@ -1,7 +1,9 @@
 // The chat: getting a message ready, stopping a turn, starting over, picking
 // the model, going back to a saved conversation. Sending is the one thing
 // here that leaves the machine for an agent or a provider: the exact words
-// are shown, and only a click sends them.
+// are shown, and only a click sends them. For a model's call the kernel shows
+// them itself, from the message it is about to send (kernel/chat_host.rs,
+// `confirmedBy`); a Cancel there puts the message back in the field.
 
 import type { Call } from "../core/capabilities/types";
 import { t } from "../i18n/i18n";
@@ -61,16 +63,22 @@ export function chat(host: AppHost): Area {
         description: "Sends the message that is in the chat's field to the agent or the provider the chat talks to. The user is shown the exact words and must click to send. Use prepare_chat_message first to write the message.",
         args: {},
         tier: "confirm",
+        confirmedBy: "kernel",
         available: () => (host.chat().draft.trim() ? (host.chat().busy ? t("The chat is still answering") : true) : t("The chat has no message to send")),
         describe() {
           const now = host.chat();
           return { title: t("Send this message?"), change: `${now.provider} · ${now.model}: ${cut(now.draft, 300)}`, action: t("Send") };
         },
-        async run() {
+        async run(_args, context) {
           const now = host.chat();
           if (!now.draft.trim()) return failed(t("The chat has no message to send"));
           if (now.busy) return failed(t("The chat is still answering"));
           if (!(await host.sendChat())) return failed(t("That did not work"), "The message was not sent.");
+          // A model's call: the kernel now shows the words and waits for the click, so nothing is sent
+          // yet and nothing may say it was. Cancel puts the message back in the field.
+          if (context.origin === "local" || context.origin === "cloud") {
+            return { ...done(t("Click Send to send it"), false), detail: "The message is shown to the user and goes only when they click Send." };
+          }
           return done(t("Sent"), host.chat().draft === "");
         },
       }),

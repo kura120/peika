@@ -11,7 +11,8 @@ import {
   type BotEmoteName, type IslandMode, type IslandViewName,
 } from "../core/layout";
 import { Sound } from "../core/sound";
-import { State } from "../core/state";
+import { State, type ApprovalInfo } from "../core/state";
+import { Answering } from "./answering";
 import { SPOTIFY_ID, Spotify, islandDances, nowPlayingLine } from "../core/spotify";
 import { createMarquee } from "../views/marquee";
 import { t } from "../i18n/i18n";
@@ -222,6 +223,27 @@ export class Island {
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
+  /** The card's answers on their way to the kernel (island/answering.ts). */
+  private readonly answering = new Answering();
+
+  /**
+   * A click on the card went to the kernel. When it was not sent (a voice turn
+   * was live and its toast was cancelled, or voice may not allow), the request
+   * still waits: its card comes back, never a request with no card.
+   */
+  private async answeredOnCard(request: ApprovalInfo, sent: Promise<boolean>) {
+    this.answering.begin(request);
+    const back = this.answering.settle(request.requestId, await sent);
+    if (!back) return;
+    void Bridge.log(`card back req=${back.requestId}`);
+    if (State.beginApproval(back) === "shown") showNextCard(this, back);
+  }
+
+  /** The kernel ended a request (`approval-ended`): a card answered meanwhile does not come back. */
+  approvalEnded(requestId: string) {
+    this.answering.ended(requestId);
+  }
+
   /** The request has its answer: the card goes and the session carries on. */
   private closeApproval() {
     const next = State.endApproval();
@@ -329,14 +351,14 @@ export class Island {
         void Bridge.log(`decide ${d} req=${req?.requestId ?? "none"}`);
         if (!req) return;
         Sound.play(d === "deny" ? "blip" : "approve");
-        void Bridge.approvalDecision(req.requestId, d);
+        void this.answeredOnCard(req, Bridge.approvalDecision(req.requestId, d));
         this.closeApproval();
       },
       answer: (answers) => {
         const req = State.pendingApproval;
         if (!req) return;
         Sound.play("approve");
-        void Bridge.approvalAnswer(req.requestId, answers);
+        void this.answeredOnCard(req, Bridge.approvalAnswer(req.requestId, answers));
         this.closeApproval();
       },
       answerInTerminal: () => {
@@ -791,13 +813,17 @@ export class Island {
     State.notify();
   }
 
-  /** Answers the waiting question, as a click on its card does. */
-  private answerWaiting(answers: Record<string, string | string[]>): boolean {
+  /**
+   * Answers the waiting question, as a click on its card does. By voice the
+   * kernel asks for the user's click first (kernel/answers_host.rs): without
+   * it nothing is sent, and the card stays.
+   */
+  private async answerWaiting(answers: Record<string, string | string[]>): Promise<boolean> {
     const pending = State.pendingApproval;
     if (!pending?.questions) return false;
+    if (!(await Bridge.approvalAnswer(pending.requestId, answers))) return false;
     Sound.play("approve");
-    void Bridge.approvalAnswer(pending.requestId, answers);
-    this.closeApproval();
+    if (State.pendingApproval?.requestId === pending.requestId) this.closeApproval();
     return true;
   }
 
@@ -1001,15 +1027,19 @@ export class Island {
     return true;
   }
 
-  /** Declines the waiting permission, as a click on Deny does. Never a question, never an Allow. */
-  private declineWaiting(): boolean {
+  /**
+   * Declines the waiting permission, as a click on Deny does. Never a
+   * question, never an Allow. The kernel asks for the user's click first
+   * (kernel/answers_host.rs): without it nothing is sent, and the card stays.
+   */
+  private async declineWaiting(): Promise<boolean> {
     const pending = State.pendingApproval;
     if (!pending || pending.questions) return false;
     void Bridge.log(`decide deny (voice) req=${pending.requestId}`);
+    if (!(await Bridge.approvalDecision(pending.requestId, "deny"))) return false;
     Sound.play("blip");
-    void Bridge.approvalDecision(pending.requestId, "deny");
     // The next request in line is left on the card for a click, never answered by voice.
-    if (!State.endApproval()) this.fsm.pinned = false;
+    if (State.pendingApproval?.requestId === pending.requestId && !State.endApproval(pending.requestId)) this.fsm.pinned = false;
     return true;
   }
 

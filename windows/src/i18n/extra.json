@@ -6768,6 +6768,17 @@
    "pt-BR": "Escolha todas as que se aplicam",
    "ru": "Выберите все подходящие варианты",
    "id": "Pilih semua yang sesuai"
+  },
+  "Click Send to send it": {
+   "zh-Hans": "点击“发送”即可发送",
+   "hi": "भेजने के लिए भेजें पर क्लिक करें",
+   "es": "Haz clic en Enviar para enviarlo",
+   "ar": "انقر على إرسال لإرساله",
+   "fr": "Cliquez sur Envoyer pour l’envoyer",
+   "bn": "পাঠাতে পাঠান-এ ক্লিক করুন",
+   "pt-BR": "Clique em Enviar para enviar",
+   "ru": "Нажмите «Отправить», чтобы отправить",
+   "id": "Klik Kirim untuk mengirimnya"
   }
  }
 }

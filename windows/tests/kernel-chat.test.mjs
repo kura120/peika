@@ -114,12 +114,15 @@ test("the table is made by rules alone", () => {
     assert.match(read(`${KERNEL}/mod.rs`), new RegExp(`\\n// - ${name}\\.rs: `));
   }
   // One arm per surface in the table, and no test of a name.
-  const table = block(code(rules), "pub fn permitted(surface: Surface, verb: Verb) -> bool");
-  assert.deepEqual([...table.matchAll(/Surface::(\w+)/g)].map(([, name]) => name), ["Island", "OtherShell", "Machine"]);
+  const table = block(code(rules), "pub fn permit(surface: Surface, verb: Verb) -> Permit");
+  assert.deepEqual([...table.matchAll(/Surface::(\w+)/g)].map(([, name]) => name), ["Island", "OtherShell", "Voice", "Machine"]);
   assert.doesNotMatch(table, /\bif\b|matches!|==/);
+  // Voice: a message after a click; stop, start over and open freely; never delete.
+  assert.match(block(table, "Surface::Voice => match verb"), /^\{\s*Verb::Send => Permit::Click,\s*Verb::Stop \| Verb::Reset \| Verb::Open => Permit::Yes,\s*Verb::Delete => Permit::No,\s*\}$/);
+  assert.equal(table.match(/Permit::Click/g)?.length, 1, "only voice is asked for a click");
   // Who first, then blank, then too long; and nothing about a turn that runs.
   const verdict = block(code(rules), "pub fn verdict(");
-  assert.match(verdict, /^\{\s*if !permitted\(surface, verb\) \{\s*return Err\(Refused::NotYours\);\s*\}\s*if inputs\.blank \{\s*return Err\(Refused::Empty\);\s*\}\s*if inputs\.query_chars > MAX_QUERY \{\s*return Err\(Refused::TooLong\);\s*\}\s*Ok\(\(\)\)\s*\}$/);
+  assert.match(verdict, /^\{\s*let permit = permit\(surface, verb\);\s*if permit == Permit::No \{\s*return Err\(Refused::NotYours\);\s*\}\s*if inputs\.blank \{\s*return Err\(Refused::Empty\);\s*\}\s*if inputs\.query_chars > MAX_QUERY \{\s*return Err\(Refused::TooLong\);\s*\}\s*Ok\(permit\)\s*\}$/);
   assert.match(code(rules), /pub const MAX_QUERY: usize = 200_000;/);
   assert.doesNotMatch(code(rules), /running|busy|in_flight/i);
 });
@@ -132,7 +135,15 @@ test("the five commands are the guard's, and each is told who calls", () => {
   const lib = code(read(LIB));
   for (const { name, args } of commands) {
     assert.ok(callerFirst(args), name);
-    assert.match(block(guard, `pub ${name === "chat_send" ? "async " : ""}fn ${name}(`), /\(&Live \{ app: &app, shared: &shared, chat: &chat \}, Surface::of\(&caller\)/, name);
+    // Told by Peika whether a voice turn is live; deleting is a click, never voice's.
+    const body = block(guard, `pub ${name === "chat_send" ? "async " : ""}fn ${name}(`);
+    if (name === "chat_send") {
+      assert.match(body, /^\{\s*let surface = Surface::of\(&voice_host::who\(caller\)\);\s*send\(&Live \{ app: &app, shared: &shared, chat: &chat \}, &Toasted\(&app\), surface, query, context\)\.await\s*\}$/, name);
+    } else if (name === "conversation_delete") {
+      assert.match(body, /\(&Live \{ app: &app, shared: &shared, chat: &chat \}, Surface::of\(&caller\)/, name);
+    } else {
+      assert.match(body, /\(&Live \{ app: &app, shared: &shared, chat: &chat \}, Surface::of\(&voice_host::who\(caller\)\)/, name);
+    }
     assert.deepEqual(having(new RegExp(`\\bfn ${name}\\b`)), [GUARD], name);
     // Named once in the whole of the code outside its file: its registration.
     assert.deepEqual(having(new RegExp(`\\b${name}\\b`)).filter((file) => file !== GUARD), [LIB], name);
@@ -171,20 +182,27 @@ test("the guard holds nothing over a wait, and logs fixed lines only", () => {
   const guard = code(read(GUARD));
   assert.doesNotMatch(guard, /\bMutex\b|\.lock\(|\bspawn|\bthread\b|\bsleep\b|\bemit|unwrap\(|expect\(|panic!/);
   // The settings are copied in a statement of their own, before the turn waits.
-  assert.equal(guard.match(/\.locked\(\)/g)?.length, 1);
-  assert.match(guard, /let settings = self\.shared\.settings\.locked\(\)\.clone\(\);/);
-  // The provider's answer, the turn, and the command's own wait on the guard.
-  assert.equal(guard.match(/\.await\b/g)?.length, 3);
+  assert.equal(guard.match(/\.locked\(\)/g)?.length, 2);
+  assert.equal(guard.match(/let settings = self\.shared\.settings\.locked\(\)\.clone\(\);/g)?.length, 2);
+  // The provider's answer, the turn, the user's click, and the command's own wait on the guard.
+  assert.equal(guard.match(/\.await\b/g)?.length, 4);
   assert.equal(guard.match(/\blog::/g)?.length, 1);
   const notes = [...guard.matchAll(/\.note\(/g)].map(({ index }) => balanced(guard, index + ".note".length).slice(1, -1));
   assert.deepEqual(notes, [
     '&format!("chat refused: {} {}", surface.word(), verb.word())',
     '"chat refused: empty"',
     '"chat refused: too long"',
+    '"chat refused: voice not confirmed"',
   ]);
-  assert.equal(guard.match(/\bformat!/g)?.length, 1);
-  // Who may, then what may be sent, then the turn, counted until it ends.
-  assert.match(block(guard, "pub(super) async fn send("), /^\{\s*if let Err\(why\) = chat_rules::verdict\(surface, Verb::Send, Inputs::of\(&query\)\) \{\s*return Err\(refused\(chats, surface, Verb::Send, why\)\.words\(\)\.to_string\(\)\);\s*\}\s*let _running = Running::begin\(chats\.turns\(\)\);\s*chats\.turn\(query, context\)\.await\s*\}$/);
+  // The other `format!` makes the click's words, which are shown, never logged.
+  assert.equal(guard.match(/\bformat!/g)?.length, 2);
+  assert.match(block(guard, "fn words(chats: &impl Chats"), /change: format!\("\{provider\} · \{model\}: \{\}", cut\(query, 300\)\),/);
+  // Who may, then what may be sent, then the click where the table asks for
+  // one, then the turn, counted until it ends.
+  assert.match(
+    block(guard, "pub(super) async fn send("),
+    /^\{\s*let permit = match chat_rules::verdict\(surface, Verb::Send, Inputs::of\(&query\)\) \{\s*Ok\(permit\) => permit,\s*Err\(why\) => return Err\(refused\(chats, surface, Verb::Send, why\)\.words\(\)\.to_string\(\)\),\s*\};\s*let why = match permit \{\s*Permit::Yes => None,\s*Permit::Click => \(!confirms\.click\(words\(chats, &query\)\)\.await\)\.then_some\(Refused::Unconfirmed\),\s*Permit::No => Some\(Refused::NotYours\),\s*\};\s*if let Some\(why\) = why \{\s*return Err\(refused\(chats, surface, Verb::Send, why\)\.words\(\)\.to_string\(\)\);\s*\}\s*let _running = Running::begin\(chats\.turns\(\)\);\s*chats\.turn\(query, context\)\.await\s*\}$/,
+  );
   for (const [verb, call] of [["Stop", "chats.stop()"], ["Reset", "chats.reset()"], ["Delete", "chats.delete(id)"]]) {
     const body = block(guard, `fn ${verb.toLowerCase()}(chats: &impl Chats`);
     assert.ok(body.startsWith(`{\n    allowed(chats, surface, Verb::${verb})?;\n    ${call};`), verb);
@@ -228,11 +246,16 @@ test("voice still sends only after its click", () => {
   const registry = read("src/core/capabilities/registry.ts");
   const confirm = block(registry, 'if (tier === "confirm")');
   assert.match(confirm, /if \(context\.origin === "instant"\) return refused\(/);
-  assert.match(confirm, /if \(\(await guard\.confirm\(await capability\.describe\(args\)\)\) !== true\) \{\s*return /);
+  // The page's own toast is skipped only where Rust shows one: a model's call
+  // (`confirmedBy: "kernel"`, origin local or cloud). A card's button still asks.
+  assert.match(entry, /\bconfirmedBy: "kernel",/);
+  assert.match(confirm, /if \(!confirmedByKernel\(capability, context\.origin\) && \(await guard\.confirm\(await capability\.describe\(args\)\)\) !== true\) \{\s*return /);
+  assert.match(registry, /\nconst confirmedByKernel = \(capability: Capability, origin: Origin\) =>\s*capability\.confirmedBy === "kernel" && \(origin === "local" \|\| origin === "cloud"\);/);
   assert.ok(registry.indexOf('if (tier === "confirm")') < registry.indexOf("await capability.run(args, context)"));
-  // The island's yes is the toast's click, and its send is the chat view's own.
+  // The island's yes is the click on a toast Rust shows, and its send is the chat view's own.
   const app = read("src/island/app.ts");
-  assert.match(app, /confirm: async \(\{ title, change, action \}\) =>\s*\(await askToast\(\{[^}]*actions: \{ yes: action, no: t\("Cancel"\) \} \}\)\) === "yes",/);
+  assert.match(app, /confirm: \(\{ title, change, action \}\) => Bridge\.confirmAsk\(title, change, action\),/);
+  assert.match(read(BRIDGE_FILE), /\bconfirmAsk: async \(title: string, change: string, action: string\) =>\s*\(await call<boolean>\("confirm_ask", \{ title, change, action \}\)\) === true,/);
   assert.match(app, /\bsendChat: async \(\) => ChatControls\.send\(\),/);
   assert.match(block(read("src/views/chat.ts"), "ChatControls.send = () =>"), /\bvoid submit\(\);/);
 });
