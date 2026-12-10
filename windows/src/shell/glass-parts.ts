@@ -1,8 +1,11 @@
-// The Enamel building blocks. Each takes final strings (a label the caller
+// The glass building blocks. Each takes final strings (a label the caller
 // already has in the right language) and builds nodes with text content only.
 // A block's own listeners live and die with its node.
 
-import { enamelIcon, svgNode } from "./enamel-icons";
+import { glassIcon, svgNode } from "./glass-icons";
+
+/** The agents that have a colour of their own; any other id gets the plain one. */
+export const AGENT_MARKS: readonly string[] = ["claude", "gemini", "local", "codex"];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -71,7 +74,7 @@ export function fold(opts: FoldOptions): HTMLDivElement {
   const head = el("button", "pk-fold-head");
   head.type = "button";
   head.setAttribute("aria-controls", id);
-  const chevron = enamelIcon("chevron", "pk-chevron");
+  const chevron = glassIcon("chevron", "pk-chevron");
   const copy = el("span", "pk-fold-text");
   const title = el("span", "pk-fold-title");
   title.textContent = opts.title;
@@ -117,7 +120,7 @@ export function light(kind: LightKind, on: boolean, label: string): HTMLSpanElem
   const node = el("span", on ? "pk-light pk-light-on" : "pk-light");
   node.setAttribute("role", "img");
   node.setAttribute("aria-label", label);
-  node.append(enamelIcon(kind, "pk-light-icon", on ? 1.9 : 1.5));
+  node.append(glassIcon(kind, "pk-light-icon", on ? 1.9 : 1.5));
   if (on) node.append(el("span", "pk-light-dot"));
   return node;
 }
@@ -166,5 +169,18 @@ export function lamp(kind: LampKind): SVGSVGElement {
   } else {
     svg.append(ring(5, kind === "need" ? 3 : 2));
   }
+  return svg as SVGSVGElement;
+}
+
+/** A flat disc in the agent's own colour (the colour comes from a class, never from a style attribute). */
+export function agentMark(modelId: string): SVGSVGElement {
+  const known = AGENT_MARKS.includes(modelId) ? ` pk-mark-${modelId}` : "";
+  const svg = svgNode("svg", {
+    viewBox: "0 0 22 22",
+    class: `pk-mark${known}`,
+    "aria-hidden": "true",
+    focusable: "false",
+  });
+  svg.append(svgNode("circle", { cx: 11, cy: 11, r: 5.5, fill: "currentColor" }));
   return svg as SVGSVGElement;
 }

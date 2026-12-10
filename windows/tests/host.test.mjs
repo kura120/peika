@@ -219,7 +219,7 @@ const SAMPLES = {
   "shelf-drag-out": { id: "x" }, "music-control": { action: "next" }, "start-timer": { minutes: 5 }, "stop-timer": { id: "t" }, "card-action": { id: "c" }, "go-on": { id: "c" },
   "choose-answerer": { modelId: "m" }, "keep-here": {}, "run-result": { id: "f" }, "voice-interrupt": {}, "voice-stop": {}, "voice-mute": { muted: true },
   "set-press-areas": { size: "bar", areas: [{ x: 0, y: 0, width: 10, height: 10 }] }, "set-dot-places": { places: { rest: { x: 1, y: 1 }, bar: { x: 1, y: 1 }, home: { x: 1, y: 1 } } },
-  "set-quiet": { on: true }, "set-voice": { on: true }, "set-look": { id: "enamel" }, "set-mode": { mode: "dark" }, "set-motion": { motion: "reduced" }, "set-bar-choice": { part: "music", mode: "never" },
+  "set-quiet": { on: true }, "set-voice": { on: true }, "set-look": { id: "glass" }, "set-mode": { mode: "dark" }, "set-motion": { motion: "reduced" }, "set-bar-choice": { part: "music", mode: "never" },
 };
 
 test("every ask of the contract is answered with a reason in plain words, and none throws or hangs", async () => {

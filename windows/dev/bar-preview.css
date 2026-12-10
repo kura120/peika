@@ -1,5 +1,5 @@
 /* The bar preview page only. The bar itself is in src/shell/bar.css and the
-   Enamel files; this lays the page out and gives the bar a screen to hang
+   glass files; this lays the page out and gives the bar a screen to hang
    from. Sizes are in rem so a larger text size scales the page with it. */
 
 :root { color-scheme: light dark; }

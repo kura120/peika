@@ -9,7 +9,7 @@
 import type { LightId, Point, Rect, Snapshot } from "../contract/index";
 import { actionWith, fillNodes, h, keyedRender, labelNode, send, type BarWords, type Memory, type PanelContext } from "./bar-dom";
 import { snapshotSwitch } from "./bar-controls";
-import { homeDot, homeLayout, homeSentence, nextMode, type HomeLayout, type Screen } from "./bar-home-model";
+import { homeDot, homeLayout, homeSentence, type HomeLayout, type Screen } from "./bar-home-model";
 import { createWings } from "./bar-home-wings";
 import { addLayers, type Pass } from "./bar-moments-play";
 import { needsYou } from "./bar-model";
@@ -17,8 +17,7 @@ import { buildAsk } from "./bar-panel-ask";
 import { buildLights } from "./bar-panel-lights";
 import { questionChoices } from "./bar-panel-running";
 import type { Disposer } from "./dispose";
-import { placeEngraving } from "./enamel-engraving";
-import { key as keyCap, lamp, light as lightBlock } from "./enamel-parts";
+import { key as keyCap, lamp, light as lightBlock } from "./glass-parts";
 import { fill, type Locale } from "./locale";
 
 export const HOME_CHOICES = 4;
@@ -230,16 +229,13 @@ export function buildHome(deps: HomeDeps): HomeView {
             reg("quiet", snapshotSwitch(words.quick.quiet, { on: quick.quiet, busy: memory.pending.has("quick:quiet"), onPress: () => send(ctx, "quick:quiet", { type: "set-quiet", on: !quick.quiet }, renderFoot, (r) => waits("quick:quiet", r)) })),
           ),
         );
-        const next = nextMode(quick.mode === "light" || quick.mode === "dark" ? quick.mode : "follow");
-        const nextWords = next === "follow" ? words.quick.follow : next === "light" ? words.quick.light : words.quick.dark;
+        // The glass look is dark only: the button says Dark whatever the mode is, and has nothing to switch.
+        const darkWord = words.quick.dark;
         const look = reg(
           "look",
-          actionWith([h("span", "pk-bar-muted", words.quick.look), h("span", "pk-bar-strong", nextWords)], {
-            disabled: memory.pending.has("quick:mode"),
-            onClick: () => send(ctx, "quick:mode", { type: "set-mode", mode: next }, renderFoot, (r) => waits("quick:mode", r)),
-          }),
+          actionWith([h("span", "pk-bar-muted", words.quick.look), h("span", "pk-bar-strong", darkWord)], { disabled: true, onClick: () => {} }),
         );
-        look.setAttribute("aria-label", `${words.quick.look}: ${nextWords}`);
+        look.setAttribute("aria-label", `${words.quick.look}: ${darkWord}`);
         out.push(look);
       }
       out.push(reg("settings", actionWith([ctx.words.settings], { disabled: memory.pending.has("quick:settings"), onClick: () => send(ctx, "quick:settings", { type: "open-settings" }, renderFoot) })));
@@ -259,7 +255,6 @@ export function buildHome(deps: HomeDeps): HomeView {
   const wings = createWings({ own, snapshot: snap, words, uid: deps.uid, makeCtx: deps.makeCtx, changed: deps.changed });
   let current: HomeLayout = homeLayout(deps.screen(), snap().requestRoom, deps.rtl);
   let shownWings = "";
-  const placeEngravings = placeEngraving(stage, dot, own);
 
   const px = (value: number): string => `${Math.round(value)}px`;
   const put = (node: HTMLElement, rect: Rect, wide: boolean): void => {
@@ -287,7 +282,6 @@ export function buildHome(deps: HomeDeps): HomeView {
     }
     if (nodes.first) put(nodes.first, current.wings[0], wide);
     if (nodes.second) put(nodes.second, current.wings[1], wide);
-    placeEngravings();
   };
 
   const refresh = (): void => {

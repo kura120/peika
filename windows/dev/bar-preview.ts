@@ -11,8 +11,8 @@
 //   ?threads=92|60|36 (the veil's threads to begin with)
 // The voice scenes drive the stand-in and a made-up loudness; there is no microphone.
 
-import "../src/shell/enamel-tokens.css";
-import "../src/shell/enamel-blocks.css";
+import "../src/shell/glass-tokens.css";
+import "../src/shell/glass-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
 import "../src/shell/bar-voice.css";
@@ -20,7 +20,6 @@ import "../src/shell/moments.css";
 import "./bar-preview.css";
 import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart, type Job, type LevelSample, type LightUse, type ShelfItem, type Snapshot, type StandIn, type ThemeStreams, type UsageMeter, type VoiceName } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
-import { engravingScale, renderEngraving } from "../src/shell/enamel-engraving";
 import { languagePicker, pickedLocale } from "./lang";
 
 // The intervals this page has alive, counted from here on: the bar's one ticker is the only one it may start.
@@ -846,30 +845,8 @@ const toolbar = div(
   languagePicker(),
 );
 
-// ------------------------------------------------------- the measurements
-
-function measure(): HTMLElement {
-  const out = div("bv-readout");
-  const lines: string[] = [`machine: ${navigator.hardwareConcurrency} threads, ${navigator.userAgent}; device pixel ratio ${window.devicePixelRatio}, so the bar draws at scale ${engravingScale(window.devicePixelRatio || 1)}`];
-  out.textContent = lines.join(" ");
-  const table = div("bv-readout");
-  const run = async (): Promise<void> => {
-    for (const [mode, colour] of [["light", "#3C5CD2"], ["dark", "#B2C6FF"]] as const) {
-      for (const scale of [1, 2] as const) {
-        const r = await renderEngraving(colour, scale);
-        const side = 960 * scale;
-        const line = div("", `${mode} x${scale}: draw ${r.drawMs.toFixed(1)} ms, encode ${r.encodeMs.toFixed(1)} ms, blob ${(r.blob.size / 1e6).toFixed(2)} MB, decoded ${side} x ${side} = ${((side * side * 4) / 1e6).toFixed(1)} MB`);
-        table.append(line);
-      }
-    }
-  };
-  void run();
-  out.append(table);
-  return out;
-}
-
 frame.style.width = `${width}px`;
-app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, momentsButton, momentsLine, voiceLine, voiceButton, measure()));
+app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, momentsButton, momentsLine, voiceLine, voiceButton));
 frame.addEventListener("click", watch);
 document.addEventListener("keyup", watch);
 mount();

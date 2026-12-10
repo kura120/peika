@@ -17,7 +17,7 @@ import { TODAY } from "./bar-panel-today";
 import { USAGE } from "./bar-panel-usage";
 import { WHO } from "./bar-panel-who";
 import { YOURS } from "./bar-panel-yours";
-import { display } from "./enamel-parts";
+import { display } from "./glass-parts";
 
 export const REGISTRY: Readonly<Record<PanelPart, PanelDef>> = {
   running: RUNNING,

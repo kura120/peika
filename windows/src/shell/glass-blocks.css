@@ -1,5 +1,5 @@
-/* The Enamel blocks: type, plate, buttons, switch, fold, light, key, rosette,
-   dot. Every selector starts with .pk-look, and every size that carries text
+/* The glass blocks: type, plate, buttons, switch, fold, light, key, agent
+   mark, dot. Every selector starts with .pk-look, and every size that carries text
    is in rem or em, so a larger text size scales the controls with it. Weights
    are 400, 500 and 600 only. Nothing moves at rest; the only movement is a
    state change, inside the no-preference block below. The .is-hover and
@@ -44,6 +44,16 @@
   padding: 3px 5px;
 }
 
+/* ------------------------------------------------------------ scrollbars */
+/* Every scrolling part of the look gets the thin, quiet bar, so the
+   browser's grey one does not break the glass. */
+
+.pk-look,
+.pk-look * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--look-scroll) transparent;
+}
+
 /* ---------------------------------------------------------------- focus */
 
 .pk-look :focus-visible,
@@ -53,31 +63,33 @@
 }
 
 /* --------------------------------------------------------------- plate */
-/* Layers, top to bottom: gloss, engraving, gradient, metal. The metal is the
-   border-box layer seen through the transparent border. The engraving image
-   is one image set on the root; each plate only moves it so the lines start
-   at the dot (the border is taken off, since the position counts from the
-   padding box). */
+/* The glass: the translucent fill, and the rim light as a 1 px gradient
+   border. The rim is a pseudo-element whose own border is the gradient (the
+   gradient is painted under the border box, and a mask keeps only the ring),
+   so the fill is not tinted by it and no style attribute is needed. */
 
 .pk-look .pk-plate {
   position: relative;
   box-sizing: border-box;
-  border: 1.25px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--look-radius);
-  background:
-    radial-gradient(130% 70px at 50% -8px, var(--look-gloss), transparent) padding-box,
-    var(--look-engraving, none) calc(var(--look-ex, 50%) - 480px - 1.25px) calc(var(--look-ey, 0px) - 480px - 1.25px) / 960px 960px no-repeat padding-box,
-    linear-gradient(var(--look-surface-1), var(--look-surface-2)) padding-box,
-    var(--look-metal) border-box;
+  background: var(--look-fill);
   box-shadow: var(--look-shadow);
   color: var(--look-text);
 }
 .pk-look .pk-plate::before {
   content: "";
   position: absolute;
-  inset: 3.75px;
-  border: 1px solid var(--look-keyline);
-  border-radius: calc(var(--look-radius) - 5px);
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background: var(--look-rim) border-box;
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: padding-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: padding-box, border-box;
+  mask-composite: exclude;
   pointer-events: none;
 }
 
@@ -92,7 +104,7 @@
   padding: .3125rem .75rem;
   border: 1px solid var(--look-wire);
   border-radius: var(--look-radius-small);
-  background: linear-gradient(var(--look-surface-1), var(--look-surface-2));
+  background: var(--look-surface-2);
   color: var(--look-text);
   font: 500 .8125rem/1.3 var(--look-font-ui);
   cursor: pointer;
@@ -235,18 +247,18 @@
   background: var(--look-dot);
 }
 
-/* ------------------------------------------------------------- rosette */
+/* ---------------------------------------------------------- agent mark */
 
-.pk-look .pk-rosette {
+.pk-look .pk-mark {
   width: 1.375rem;
   height: 1.375rem;
   flex: none;
   color: var(--look-text);
 }
-.pk-look .pk-rosette-claude { color: var(--look-claude); }
-.pk-look .pk-rosette-gemini { color: var(--look-gemini); }
-.pk-look .pk-rosette-local { color: var(--look-local); }
-.pk-look .pk-rosette-codex { color: var(--look-codex); }
+.pk-look .pk-mark-claude { color: var(--look-claude); }
+.pk-look .pk-mark-gemini { color: var(--look-gemini); }
+.pk-look .pk-mark-local { color: var(--look-local); }
+.pk-look .pk-mark-codex { color: var(--look-codex); }
 
 /* ----------------------------------------------------------------- dot */
 

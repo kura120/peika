@@ -1,5 +1,5 @@
-// Controls the panels share that Enamel's blocks do not give. The switch looks
-// like Enamel's `toggle` but never flips by itself: `toggle` changes before the
+// Controls the panels share that the glass blocks do not give. The switch looks
+// like the glass `toggle` but never flips by itself: `toggle` changes before the
 // host has answered, and a theme only shows what the snapshot says, so this one
 // changes `aria-checked` only when it is drawn again from a snapshot, and says
 // it is busy between the press and the answer. The choice group is a row of

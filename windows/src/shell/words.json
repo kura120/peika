@@ -2157,6 +2157,17 @@
    "ru": "Тёмная",
    "id": "Gelap"
   },
+  "Not available in this look": {
+   "zh-Hans": "此外观不可用",
+   "hi": "इस लुक में उपलब्ध नहीं",
+   "es": "No disponible en este aspecto",
+   "ar": "غير متاح في هذا المظهر",
+   "fr": "Indisponible dans cet aspect",
+   "bn": "এই লুকে উপলব্ধ নয়",
+   "pt-BR": "Indisponível neste visual",
+   "ru": "Недоступно в этом оформлении",
+   "id": "Tidak tersedia di tampilan ini"
+  },
   "Not ready yet": {
    "zh-Hans": "尚未就绪",
    "hi": "अभी तैयार नहीं है",

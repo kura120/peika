@@ -5,5 +5,5 @@
     "exactOptionalPropertyTypes": true,
     "noImplicitReturns": true
   },
-  "include": ["src/contract", "src/host/areas.ts", "src/host/asks.ts", "src/host/freeze.ts", "src/host/host.ts", "src/host/port.ts", "src/host/rows.ts", "src/host/waiting.ts", "src/capture", "src/shell/enamel-*.ts", "src/shell/bar.ts", "src/shell/bar-*.ts"]
+  "include": ["src/contract", "src/host/areas.ts", "src/host/asks.ts", "src/host/freeze.ts", "src/host/host.ts", "src/host/port.ts", "src/host/rows.ts", "src/host/waiting.ts", "src/capture", "src/shell/glass-*.ts", "src/shell/bar.ts", "src/shell/bar-*.ts"]
 }

@@ -5,7 +5,7 @@
 import type { Ask, AskResult, FindResult, Label, LightId, Snapshot } from "../contract/index";
 import type { EverythingRow } from "./bar-model";
 import type { Disposer } from "./dispose";
-import { action } from "./enamel-parts";
+import { action } from "./glass-parts";
 import type { Locale } from "./locale";
 import type { Words } from "./words";
 

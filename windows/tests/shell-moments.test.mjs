@@ -366,7 +366,7 @@ test("the bar: the start-up plays once on the first snapshot, the opening plays 
   const tab = withClass(theme, "pk-bar-tab")[0];
   const restDot = withClass(tab, "pk-bar-dot")[0];
   assert.ok(restDot.classList.contains("pk-moment-start"), "the start-up played on the dot");
-  assert.ok(withClass(tab, "pk-bar-glow")[0].classList.contains("pk-moment-start"), "and the engraving spreads from the glow layer");
+  assert.ok(withClass(tab, "pk-bar-glow")[0].classList.contains("pk-moment-start"), "and the pass of light spreads from the glow layer");
   assert.equal(withClass(theme, "pk-bar-shine").length, 1, "one pass of light is built once, on the bar's plate");
   assert.equal(withClass(theme, "pk-bar-shine-band").length, 1);
 

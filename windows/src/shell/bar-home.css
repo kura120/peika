@@ -1,4 +1,4 @@
-/* Home, the large view of the new island, in the Enamel look. It is loaded
+/* Home, the large view of the new island, in the Peika glass look. It is loaded
    wherever bar.css is. Every selector starts with .pk-look; text and sizes are
    in rem and em, so a larger text size grows the plates and they scroll inside
    their maximum heights; borders, corners and the dot are in px. Weights are
@@ -33,27 +33,17 @@
 /* ------------------------------------------------------------ the centre */
 
 .pk-look .pk-plate.pk-home-centre {
-  --look-radius: 34px;
+  --look-radius: var(--look-radius-bar);
   position: absolute;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   padding: 20px 24px 20px;
   overflow: auto;
-  border-block-start-width: 0;
-  border-radius: 0 0 34px 34px;
-}
-.pk-look .pk-home-centre::before {
-  border-block-start: 0;
-  border-radius: 0 0 29px 29px;
+  border-radius: 0 0 var(--look-radius-bar) var(--look-radius-bar);
 }
 .pk-look .pk-home-stage[data-shifted="true"] .pk-plate.pk-home-centre {
-  border-block-start-width: 1.25px;
-  border-radius: 14px;
-}
-.pk-look .pk-home-stage[data-shifted="true"] .pk-home-centre::before {
-  border-block-start: 1px solid var(--look-keyline);
-  border-radius: 9px;
+  border-radius: var(--look-radius);
 }
 .pk-look .pk-home-dot {
   appearance: none;
@@ -67,7 +57,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--look-radius-chip);
   background: transparent;
   color: var(--look-text);
   cursor: pointer;
@@ -151,7 +141,7 @@
   min-height: 2.75rem;
   padding: .375rem .5rem;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--look-radius-small);
   background: transparent;
   color: var(--look-text);
   font: inherit;
@@ -215,25 +205,13 @@
 /* ------------------------------------------------------------- the wings */
 
 .pk-look .pk-plate.pk-home-wing {
-  --look-radius: 14px;
+  --look-radius: 22px;
   position: absolute;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   padding: .875rem 1rem;
-  border-radius: 14px;
-}
-.pk-look .pk-plate.pk-home-wing-first {
-  border-start-start-radius: 40px;
-}
-.pk-look .pk-plate.pk-home-wing-second {
-  border-start-end-radius: 40px;
-}
-.pk-look .pk-home-wing-first::before {
-  border-start-start-radius: 35px;
-}
-.pk-look .pk-home-wing-second::before {
-  border-start-end-radius: 35px;
+  border-radius: var(--look-radius);
 }
 /* A short keyline joins each wing to the centre. */
 .pk-look .pk-home-wing::after {
@@ -242,7 +220,7 @@
   inset-block-start: 24px;
   width: 12px;
   height: 1px;
-  background: var(--look-keyline);
+  background: var(--look-hair);
 }
 .pk-look .pk-home-wing-first::after {
   inset-inline-end: -13px;
@@ -312,19 +290,19 @@
   width: 2.5rem;
   height: .375rem;
   border: 1px solid var(--look-wire);
-  border-radius: 999px;
+  border-radius: var(--look-radius-chip);
   overflow: hidden;
 }
 .pk-look .pk-home-minibar-fill {
   display: block;
   height: 100%;
-  background: var(--look-primary);
+  background: var(--look-aurora);
 }
 .pk-look .pk-home-marks {
   display: inline-flex;
   gap: .25rem;
 }
-.pk-look .pk-home-marks .pk-rosette {
+.pk-look .pk-home-marks .pk-mark {
   width: 1.125rem;
   height: 1.125rem;
 }
@@ -367,13 +345,13 @@
 }
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-plate.pk-home-centre {
   overflow: visible;
-  border-radius: 0 0 28px 28px;
+  border-radius: 0 0 var(--look-radius-bar) var(--look-radius-bar);
 }
 .pk-look .pk-home-stage[data-mode="narrow"][data-shifted="true"] .pk-plate.pk-home-centre {
-  border-radius: 14px;
+  border-radius: var(--look-radius);
 }
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-plate.pk-home-wing {
-  border-radius: 14px;
+  border-radius: var(--look-radius);
 }
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-home-wing::after {
   display: none;
@@ -437,9 +415,6 @@
     border: 1px solid CanvasText;
     background: Canvas;
     box-shadow: none;
-  }
-  .pk-look .pk-plate.pk-home-centre {
-    border-block-start-width: 0;
   }
   .pk-look .pk-home-dot,
   .pk-look .pk-home-dot .pk-lamp {

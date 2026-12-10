@@ -104,9 +104,10 @@ export function buildQuick(ctx: PanelContext): PanelView {
             words.mode,
             modes.map(([mode, text]) => ({
               key: `mode:${mode}`,
-              content: [text],
+              content: [text, ...(mode === "light" ? [h("span", "pk-bar-muted", words.notInThisLook)] : [])],
               on: quick.mode === mode,
-              disabled: memory.pending.has("quick:mode"),
+              disabled: mode === "light" || memory.pending.has("quick:mode"),
+              ...(mode === "light" ? { title: words.notInThisLook } : {}),
               onPick: () => send(ctx, "quick:mode", { type: "set-mode", mode }, render),
             })),
             reg,

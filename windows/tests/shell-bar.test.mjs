@@ -17,7 +17,6 @@ const { mountBar } = await import("../src/shell/bar.ts");
 const { createStandIn, ours, outside, no, yes, unavailable, MAX_AREAS } = await import("../src/contract/index.ts");
 const { translate, shellWords } = await import("../src/shell/words.ts");
 const { LOCALES, dirOf } = await import("../src/shell/locale.ts");
-const { createEngravingCache } = await import("../src/shell/enamel-engraving.ts");
 
 const shellDir = fileURLToPath(new URL("../src/shell/", import.meta.url));
 const devDir = fileURLToPath(new URL("../dev/", import.meta.url));
@@ -93,7 +92,7 @@ function setup({ locale = "en", ask, patch, dir, later = false } = {}) {
     streams: standIn.streams,
   };
   const root = dom.root();
-  const bar = mountBar(root, host, { locale, onHome: () => homes.push(1), engraving: null, ...(dir ? { dir } : {}) });
+  const bar = mountBar(root, host, { locale, onHome: () => homes.push(1), ...(dir ? { dir } : {}) });
   const theme = root.children[0];
   const toolbar = byRole(theme, "toolbar")[0];
   const open = () => byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
@@ -266,7 +265,7 @@ test("pressAreas and dotPlaces: whole pixels, in range, never the request window
 test("the structure: roles, one tab stop, the items in order, nothing drawn for the later parts", () => {
   const s = setup();
   assert.equal(s.theme.className, "pk-look pk-bar-theme");
-  assert.equal(s.theme.dataset.look, "enamel");
+  assert.equal(s.theme.dataset.look, "glass");
   assert.equal(s.theme.lang, "en");
   assert.equal(s.theme.dir, "ltr");
   assert.equal(s.toolbar.getAttribute("aria-label"), "Peika");
@@ -887,21 +886,16 @@ test("the bar's sources and its preview: no timers, no frames, no markup writers
 
 // ============================================================ what is left
 
-test("nothing is left after dispose: no listener, no timer, no frame, no node, every object URL revoked", async () => {
+test("nothing is left after dispose: no listener, no timer, no frame, no node", async () => {
   const had = typeof globalThis.getComputedStyle;
-  globalThis.getComputedStyle = () => ({ getPropertyValue: () => "#B2C6FF" });
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => "#F4F5FA" });
   try {
-    const made = [];
-    const revoked = [];
-    const port = { createObjectURL: () => { const url = `blob:t/${made.length + 1}`; made.push(url); return url; }, revokeObjectURL: (url) => revoked.push(url) };
-    const cache = createEngravingCache(() => ({ width: 0, height: 0, getContext: () => ({ beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, translate() {}, scale() {}, strokeStyle: "", lineWidth: 0 }), toBlob: (done) => done(new Blob(["x"])) }), port);
     const standIn = createStandIn();
     const host = { version: standIn.version, snapshot: () => standIn.snapshot(), subscribe: (l) => standIn.subscribe(l), ask: (r) => standIn.ask(r), find: standIn.find, streams: standIn.streams };
     const root = dom.root();
-    const bar = mountBar(root, host, { onHome() {}, engraving: cache });
+    const bar = mountBar(root, host, { onHome() {} });
     const theme = root.children[0];
     await flush();
-    assert.equal(made.length, 1, "one image");
     const open = (label) => byLabel(theme, label).fire("click");
     byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
     for (const label of [RUNNING_LABEL, WHO_LABEL, "Seeing: In use", "Your bar"]) open(label);
@@ -917,7 +911,6 @@ test("nothing is left after dispose: no listener, no timer, no frame, no node, e
     leaks.assertNone("after dispose");
     assert.equal(root.children.length, 0);
     assert.equal([...document.listeners.values()].flat().length, 0, "no document listener left");
-    assert.deepEqual(revoked.sort(), made.sort(), "every object URL was revoked");
     standIn.controls.addJob({ ...SAMPLE.jobs.jobs[0], id: "j-late" });
     await flush();
     assert.equal(root.children.length, 0, "a change after dispose draws nothing");
