@@ -1,0 +1,87 @@
+// What a theme may ask. The list is closed: one `switch` over the contract's
+// asks, and a type that is added there does not build until it is here.
+// Every ask comes back as a value, in plain words, and none throws. Nothing in
+// this file answers a request or a question: those are answered in Peika's own
+// window, and the contract has no ask that could.
+
+import { readAsk, type Ask, type AskResult } from "../contract/index";
+
+const refuse = (reason: string): AskResult => ({ ok: false, reason });
+
+const NOT_YET = "Peika cannot do this from here yet.";
+const WINDOW = "Answer this in Peika's own window.";
+
+export const answerAsk = (value: unknown): AskResult => {
+  let ask: Ask | null;
+  try {
+    ask = readAsk(value);
+  } catch {
+    ask = null;
+  }
+  if (ask === null) return refuse("Peika did not understand this.");
+  return refusalFor(ask);
+};
+
+const refusalFor = (ask: Ask): AskResult => {
+  switch (ask.type) {
+    // Part b does these three; until then they say so.
+    case "show":
+    case "hide":
+    case "open-settings":
+      return refuse("Not built yet: the window is not driven from here.");
+    case "answer-question":
+      return refuse(WINDOW);
+    case "resize":
+    case "set-press-areas":
+    case "set-dot-places":
+      return refuse("The window is not driven from here yet.");
+    case "send-words":
+    case "go-on":
+    case "choose-answerer":
+    case "keep-here":
+    case "run-result":
+      return refuse("Asking Peika from here is not built yet.");
+    case "open-session":
+    case "set-permission":
+    case "set-driver":
+    case "clear-marks":
+    case "undo":
+    case "forget":
+    case "stop-use":
+    case "set-light":
+    case "stop-job":
+    case "pause-job":
+    case "stop-everything":
+      return refuse(NOT_YET);
+    case "shelf-take-drop":
+    case "shelf-remove":
+    case "shelf-send":
+    case "shelf-drag-out":
+      return refuse("The shelf is not here yet.");
+    case "music-control":
+      return refuse("Music is not here yet.");
+    case "start-timer":
+    case "stop-timer":
+      return refuse("Timers are not here yet.");
+    case "card-action":
+      return refuse(NOT_YET);
+    case "voice-interrupt":
+    case "voice-stop":
+    case "voice-mute":
+    case "set-voice":
+      return refuse("The voice is not here yet.");
+    case "set-quiet":
+    case "set-look":
+    case "set-mode":
+    case "set-motion":
+    case "set-bar-choice":
+      return refuse("This setting is not changed from here yet.");
+    default:
+      return assertClosed(ask);
+  }
+};
+
+const assertClosed = (ask: never): AskResult => {
+  void ask;
+  return refuse(NOT_YET);
+};
