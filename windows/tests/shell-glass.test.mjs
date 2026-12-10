@@ -133,6 +133,12 @@ test("every selector of the blocks starts with .pk-look; no :root and no plain-t
   }
 });
 
+test("scrollbars are thin and quiet on every part of the look, from one token", () => {
+  assert.equal(valueOf("scroll"), "rgb(255 255 255 / .18)");
+  assert.match(blocksCss, /\.pk-look \*\s*\{[^}]*scrollbar-width:\s*thin;[^}]*scrollbar-color:\s*var\(--look-scroll\) transparent/);
+  for (const f of shellCss) for (const m of read(join(shellDir, f)).matchAll(/scrollbar-color:\s*([^;]+);/g)) assert.equal(m[1], "var(--look-scroll) transparent", `${f} sets its own scrollbar colour`);
+});
+
 test("the rim is a gradient border made without a style attribute: a pseudo-element with a mask", () => {
   assert.match(blocksCss, /\.pk-look \.pk-plate::before\s*\{[^}]*background:\s*var\(--look-rim\)/);
   assert.match(blocksCss, /\.pk-look \.pk-plate::before\s*\{[^}]*mask-composite:\s*exclude/);

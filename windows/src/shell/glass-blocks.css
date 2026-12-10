@@ -44,6 +44,16 @@
   padding: 3px 5px;
 }
 
+/* ------------------------------------------------------------ scrollbars */
+/* Every scrolling part of the look gets the thin, quiet bar, so the
+   browser's grey one does not break the glass. */
+
+.pk-look,
+.pk-look * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--look-scroll) transparent;
+}
+
 /* ---------------------------------------------------------------- focus */
 
 .pk-look :focus-visible,

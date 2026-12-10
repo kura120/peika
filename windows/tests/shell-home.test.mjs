@@ -379,13 +379,13 @@ test("the sill: three lights with who uses them, one light's view at a time; the
   await flush();
   assert.equal(quiet().getAttribute("aria-checked"), String(s.standIn.snapshot().quick.quiet), "follows the snapshot");
   const look = () => walk(s.centre()).find((e) => e.getAttribute("aria-label")?.startsWith("Look:"));
-  assert.equal(look().getAttribute("aria-label"), "Look: Light", "shows the next one");
-  const mark = s.calls.length;
-  look().fire("click");
-  look().fire("click");
-  await flush();
-  assert.equal(s.calls.slice(mark).filter((c) => c.type === "set-mode").length >= 1, true);
-  assert.equal(s.calls.slice(mark).filter((c) => c.type === "set-mode").length, 1, "once per press while it is busy");
+  assert.equal(look().getAttribute("aria-label"), "Look: Dark", "the glass look is dark only, whatever the mode");
+  assert.equal(look().disabled, true);
+  for (const mode of ["light", "follow", "dark"]) {
+    await s.standIn.ask({ type: "set-mode", mode });
+    await flush();
+    assert.equal(look().getAttribute("aria-label"), "Look: Dark", mode);
+  }
   button(s.centre(), "Settings").fire("click");
   await flush();
   assert.equal(s.calls.filter((c) => c.type === "open-settings").length, 1);

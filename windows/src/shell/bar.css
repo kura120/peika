@@ -312,7 +312,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--look-wire) transparent;
+  scrollbar-color: var(--look-scroll) transparent;
 }
 .pk-look .pk-bar-panel-body > div:focus {
   outline: none;

@@ -27,6 +27,7 @@
   --look-off: #8E93A8;
   --look-code: rgb(0 0 0 / .32);
   --look-focus: #5EEAD4;
+  --look-scroll: rgb(255 255 255 / .18);
 
   /* States: needs you, failed, live or on. */
   --look-need: #FDBA74;
