@@ -62,9 +62,9 @@
   color: var(--look-text);
   cursor: pointer;
 }
-.pk-look .pk-home-dot .pk-lamp {
-  width: 52px;
-  height: 52px;
+.pk-look .pk-home-dot .pk-orb {
+  width: 48px;
+  height: 48px;
 }
 .pk-look .pk-home-say {
   margin-block-start: 36px;
@@ -117,6 +117,15 @@
 .pk-look .pk-home-talk {
   flex: none;
   min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+.pk-look .pk-home-talk .pk-orb {
+  width: 48px;
+  height: 48px;
+  margin-block: -.25rem;
+  margin-inline-start: -.5rem;
 }
 /* Where the words go shows as soon as there are words, so always before they are sent. */
 .pk-look .pk-home-ask .pk-bar-ask-body:has(.pk-bar-ask-input:placeholder-shown) .pk-bar-where {
@@ -416,8 +425,7 @@
     background: Canvas;
     box-shadow: none;
   }
-  .pk-look .pk-home-dot,
-  .pk-look .pk-home-dot .pk-lamp {
+  .pk-look .pk-home-dot {
     color: CanvasText;
   }
   .pk-look .pk-home-dot[data-need="true"] {

@@ -71,7 +71,7 @@ const strokes = () => calls2d.filter((c) => c[0] === "stroke").length;
 
 const Proto = document.createElement("div").constructor.prototype;
 Proto.getContext = function () {
-  return this.tagName === "CANVAS" ? fakeCtx() : null;
+  return this.tagName === "CANVAS" && this.className.includes("pk-voice-canvas") ? fakeCtx() : null;
 };
 let screen = { width: 1366, height: 768 };
 const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });

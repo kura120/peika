@@ -1,0 +1,328 @@
+// Peika's orb: the state it shows, and when it is drawn. The picture is in
+// orb-draw.ts. One OrbSet per mounted theme owns everything that moves:
+//   - an orb draws once when its state changes (and when its size, the pixel
+//     ratio or the motion setting changes);
+//   - one frame loop, through the theme's Disposer like the voice's, runs only
+//     while an orb that is on show is Listening or Thinking, the page is
+//     visible and motion is allowed; in every other state no timer and no
+//     frame is pending;
+//   - the voice's loudness is listened to only while the rings are drawn.
+// Dispose stops all of it.
+
+import type { Snapshot, ThemeStreams } from "../contract/index";
+import { needsYou } from "./bar-model";
+import { h } from "./bar-dom";
+import type { Disposer } from "./dispose";
+import { drawEdge, drawOrb, ORB_SPREAD, type OrbState } from "./orb-draw";
+
+export type { OrbState } from "./orb-draw";
+export { ORB_STATES } from "./orb-draw";
+
+/**
+ * Which of the five states the theme shows, from what the snapshot says.
+ * The voice, while it hears, speaks or thinks, comes first (Peika speaks with
+ * the rings it listens with); then a request or a question that waits for the
+ * user; then quiet mode; else resting. A feed that is not live says nothing.
+ */
+export function orbStateOf(snap: Pick<Snapshot, "voice" | "quick" | "jobs" | "questions" | "requestRoom">): OrbState {
+  const voice = snap.voice;
+  if (voice.feed.state === "live") {
+    if (voice.state === "listening" || voice.state === "speaking") return "listening";
+    if (voice.state === "thinking") return "thinking";
+  }
+  const held = snap.requestRoom.feed.state === "live" && snap.requestRoom.count > 0;
+  if (held || needsYou(snap)) return "needs";
+  if (snap.quick.feed.state === "live" && snap.quick.quiet) return "quiet";
+  return "resting";
+}
+
+const moves = (state: OrbState): boolean => state === "listening" || state === "thinking";
+
+/** Frames closer than this draw nothing: 30 a second is plenty for something this small. */
+const GAP_MS = 31;
+const MAX_DT = 0.05;
+/** One turn of the arc, in seconds. */
+const TURN_S = 1.4;
+const TAU = Math.PI * 2;
+const MAX_SCALE = 3;
+
+export interface Orb {
+  /** The place it fills: a box of `size` px that the canvas overflows, without taking part in the layout. */
+  readonly node: HTMLElement;
+  /** ORB_SPREAD times the box, centred on it. */
+  readonly canvas: HTMLCanvasElement;
+  readonly size: number;
+  state(): OrbState;
+  set(state: OrbState): void;
+  /** Takes it out of the set (its canvas stays where it is). */
+  remove(): void;
+}
+
+export interface Edge {
+  readonly node: HTMLCanvasElement;
+  set(on: boolean): void;
+  /** The plate may have a new size. */
+  refresh(): void;
+  remove(): void;
+}
+
+export interface OrbDeps {
+  readonly own: Disposer;
+  readonly streams: ThemeStreams;
+  /** The theme's root, where `data-motion` is. */
+  readonly theme: HTMLElement;
+  /** Tests and previews: a clock in ms, whether the page is hidden, the pixel ratio. */
+  readonly clock?: () => number;
+  readonly hidden?: () => boolean;
+  readonly scale?: () => number;
+}
+
+export interface OrbSet {
+  /** A canvas of `size` px that shows the state it is given; `shown` says whether it is on screen now. */
+  orb(size: number, shown: () => boolean, state?: OrbState): Orb;
+  /** The warm rim for a plate: it shows only while the set's state is `needs`. */
+  edge(plate: HTMLElement, radius: number): Edge;
+  /** Every orb and edge of the set takes this state. */
+  set(state: OrbState): void;
+  state(): OrbState;
+  /** What is on show, the pixel ratio or a plate's size may have changed. */
+  refresh(): void;
+  /** The theme's `data-motion` changed. */
+  motionChanged(): void;
+  /** Whether a frame is waiting, for a development page. */
+  loopOn(): boolean;
+  dispose(): void;
+}
+
+interface Entry {
+  readonly orb: Orb;
+  readonly shown: () => boolean;
+  readonly ctx: CanvasRenderingContext2D | null;
+  state: OrbState;
+  /** `size|scale|state|reduced` of the picture on the canvas. */
+  drawn: string;
+}
+
+export function createOrbSet(deps: OrbDeps): OrbSet {
+  const mine = deps.own.child();
+  const clock = deps.clock ?? ((): number => performance.now());
+  const hidden = deps.hidden ?? ((): boolean => typeof document !== "undefined" && document.visibilityState === "hidden");
+  const scaleNow = (): number => {
+    const raw = deps.scale ? deps.scale() : typeof window === "undefined" ? 1 : window.devicePixelRatio;
+    return Math.min(MAX_SCALE, Math.max(1, Number.isFinite(raw) && raw > 0 ? raw : 1));
+  };
+  const systemReduces = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  // The theme's own setting (written by bar-motion.ts); without one, what the system says.
+  const reduced = (): boolean => {
+    const set = deps.theme.dataset["motion"];
+    return set === undefined ? systemReduces?.matches === true : set === "reduced";
+  };
+
+  const entries = new Set<Entry>();
+  const edges = new Set<{ readonly node: HTMLCanvasElement; readonly plate: HTMLElement; readonly radius: number; readonly ctx: CanvasRenderingContext2D | null; drawn: string; on: boolean }>();
+  let theState: OrbState = "resting";
+  let spin = 0;
+  let target = 0;
+  let level = 0;
+  let level2 = 0;
+  let last: number | null = null;
+  let cancelFrame: (() => void) | null = null;
+  let leaveStream: (() => void) | null = null;
+  let stopped = false;
+
+  const canvasOf = (className: string): { node: HTMLCanvasElement; ctx: CanvasRenderingContext2D | null } => {
+    const node = h("canvas", className);
+    node.setAttribute("aria-hidden", "true");
+    const ctx = typeof node.getContext === "function" ? node.getContext("2d") : null;
+    return { node, ctx };
+  };
+
+  const frameOf = (e: Entry, scale: number, calm: boolean) => ({ state: e.state, size: e.orb.size, scale, spin, level, level2, reduced: calm });
+
+  const sizeCanvas = (e: Entry, scale: number): void => {
+    const px = Math.round(e.orb.size * ORB_SPREAD * scale);
+    if (e.orb.canvas.width !== px) {
+      e.orb.canvas.width = px;
+      e.orb.canvas.height = px;
+      e.drawn = "";
+    }
+  };
+
+  /** Draws the picture again only if what it shows is not what is on the canvas. */
+  const paint = (e: Entry, force = false): void => {
+    if (!e.ctx) return;
+    const scale = scaleNow();
+    const calm = reduced();
+    sizeCanvas(e, scale);
+    // A moving picture is drawn by the loop; a still one is kept while nothing it shows has changed.
+    const key = `${e.orb.size}|${scale}|${e.state}|${calm}`;
+    if (!force && key === e.drawn) return;
+    e.drawn = key;
+    drawOrb(e.ctx, frameOf(e, scale, calm));
+  };
+
+  const paintEdge = (edge: { readonly node: HTMLCanvasElement; readonly plate: HTMLElement; readonly radius: number; readonly ctx: CanvasRenderingContext2D | null; drawn: string; on: boolean }): void => {
+    edge.node.dataset["on"] = String(edge.on);
+    if (!edge.ctx) return;
+    const width = edge.plate.offsetWidth || 0;
+    const height = edge.plate.offsetHeight || 0;
+    const scale = scaleNow();
+    const key = `${width}x${height}@${scale}|${edge.on}`;
+    if (key === edge.drawn || width <= 0 || height <= 0) return;
+    edge.drawn = key;
+    edge.node.width = Math.round(width * scale);
+    edge.node.height = Math.round(height * scale);
+    drawEdge(edge.ctx, width, height, scale, edge.radius, edge.on);
+  };
+
+  const live = (): Entry[] => [...entries].filter((e) => e.ctx !== null && e.shown() && moves(e.state));
+  /** The loop is wanted: something on show moves, the page is seen, and motion is allowed. */
+  const wantLoop = (): boolean => !stopped && !mine.disposed && !hidden() && !reduced() && live().length > 0;
+  const wantStream = (): boolean => wantLoop() && live().some((e) => e.state === "listening");
+
+  function tick(): void {
+    cancelFrame = null;
+    if (!wantLoop()) {
+      last = null;
+      run();
+      return;
+    }
+    const at = clock();
+    if (last !== null && at - last < GAP_MS) {
+      ask();
+      return;
+    }
+    const dt = last === null ? 1 / 60 : Math.min(MAX_DT, Math.max(0, (at - last) / 1000));
+    last = at;
+    spin = (spin + (dt * TAU) / TURN_S) % TAU;
+    level += (target - level) * (1 - Math.exp(-dt * 18));
+    level2 += (target - level2) * (1 - Math.exp(-dt * 6));
+    const scale = scaleNow();
+    for (const e of live()) {
+      sizeCanvas(e, scale);
+      e.drawn = "";
+      if (e.ctx) drawOrb(e.ctx, frameOf(e, scale, false));
+    }
+    ask();
+  }
+
+  function ask(): void {
+    if (cancelFrame || mine.disposed) return;
+    cancelFrame = mine.frame(tick);
+  }
+
+  /** Starts and stops what the state needs: the frame loop and the loudness. Nothing else is ever running. */
+  function run(): void {
+    if (mine.disposed) return;
+    if (wantLoop()) ask();
+    else if (cancelFrame) {
+      cancelFrame();
+      cancelFrame = null;
+      last = null;
+    }
+    if (wantStream() && !leaveStream) {
+      leaveStream = mine.add(
+        deps.streams.voiceLevel((sample) => {
+          target = Number.isFinite(sample.level) ? Math.min(1, Math.max(0, sample.level)) : 0;
+        }),
+      );
+    } else if (!wantStream() && leaveStream) {
+      leaveStream();
+      leaveStream = null;
+      target = 0;
+      level = 0;
+      level2 = 0;
+    }
+  }
+
+  const redrawAll = (force: boolean): void => {
+    for (const e of entries) paint(e, force);
+    for (const edge of edges) paintEdge(edge);
+  };
+
+  if (typeof document !== "undefined") mine.listen(document, "visibilitychange", () => run());
+  mine.add(() => {
+    stopped = true;
+    cancelFrame = null;
+    leaveStream = null;
+  });
+
+  return {
+    orb(size, shown, state = theState) {
+      const { node: canvas, ctx } = canvasOf("pk-orb-canvas");
+      const node = h("span", size >= 40 ? "pk-orb pk-orb-big" : "pk-orb", canvas);
+      node.setAttribute("aria-hidden", "true");
+      const entry: Entry = {
+        orb: {
+          node,
+          canvas,
+          size,
+          state: () => entry.state,
+          set(next) {
+            if (next === entry.state) return;
+            entry.state = next;
+            paint(entry);
+            run();
+          },
+          remove() {
+            entries.delete(entry);
+            run();
+          },
+        },
+        shown,
+        ctx,
+        state,
+        drawn: "",
+      };
+      entries.add(entry);
+      paint(entry);
+      run();
+      return entry.orb;
+    },
+    edge(plate, radius) {
+      const { node, ctx } = canvasOf("pk-orb-edge");
+      const edge = { node, plate, radius, ctx, drawn: "", on: theState === "needs" };
+      edges.add(edge);
+      paintEdge(edge);
+      return {
+        node,
+        set(on) {
+          if (on === edge.on) return;
+          edge.on = on;
+          paintEdge(edge);
+        },
+        refresh: () => paintEdge(edge),
+        remove() {
+          edges.delete(edge);
+          node.remove();
+        },
+      };
+    },
+    set(state) {
+      theState = state;
+      for (const e of entries) {
+        if (e.state === state) continue;
+        e.state = state;
+        paint(e);
+      }
+      for (const edge of edges) {
+        edge.on = state === "needs";
+        paintEdge(edge);
+      }
+      run();
+    },
+    state: () => theState,
+    refresh() {
+      redrawAll(false);
+      run();
+    },
+    motionChanged() {
+      redrawAll(false);
+      run();
+    },
+    loopOn: () => cancelFrame !== null,
+    dispose() {
+      mine.dispose();
+    },
+  };
+}

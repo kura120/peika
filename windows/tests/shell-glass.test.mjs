@@ -197,14 +197,15 @@ test("no file named enamel is left, and no word of it in src or dev", () => {
   assert.ok(!/enamel/i.test(read(join(root, "src/contract/sample.ts"))));
 });
 
-/** Where the aurora's three values, or the tokens that hold them, may appear in part a: the tokens, and the plan-used fills. */
+/** Where the aurora's three values, or the tokens that hold them, may appear: the tokens, the plan-used fills, and the orb. */
 const AURORA_LISTED = [
   { file: "glass-tokens.css", what: "the definitions" },
   { file: "bar.css", selector: ".pk-bar-meter-fill" },
   { file: "bar-home.css", selector: ".pk-home-minibar-fill" },
+  { file: "orb-draw.ts", what: "the orb: sphere, glow, rings and arc" },
 ];
 
-test("the aurora appears only where the issue lists it: the plan-used fill (and, later, the orb, the needs-you edge and the voice)", () => {
+test("the aurora appears only where the issue lists it: the plan-used fill and the orb", () => {
   const raw = ["#8B7CFF", "#FDBA8C", "look-aurora"];
   const files = [
     ...readdirSync(shellDir).filter((f) => /\.(css|ts)$/.test(f)).map((f) => join(shellDir, f)),
@@ -229,6 +230,9 @@ test("the aurora appears only where the issue lists it: the plan-used fill (and,
   const tokens = seen.get("glass-tokens.css");
   for (const hex of ["#8B7CFF", "#5EEAD4", "#FDBA8C"]) assert.ok(tokens.includes(hex), hex);
   assert.match(valueOf("aurora"), /#8B7CFF.*#5EEAD4.*#FDBA8C/);
+  // The orb draws all three, and only orb-draw.ts holds its colours (orb.ts and the pages draw nothing of their own).
+  for (const hex of ["#8B7CFF", "#5EEAD4", "#FDBA8C"]) assert.ok(read(join(shellDir, "orb-draw.ts")).includes(hex), hex);
+  for (const file of ["orb.ts", "bar-voice.ts", "bar-home.ts", "bar.ts"]) assert.ok(!/#[0-9a-f]{6}/i.test(read(join(shellDir, file))), file);
 });
 
 test("the aurora is not an agent's colour, a service's, or a state's", () => {

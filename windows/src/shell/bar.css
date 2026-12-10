@@ -71,6 +71,47 @@
 .pk-look .pk-bar-tab .pk-bar-dot {
   min-width: 54px;
 }
+
+/* ------------------------------------------------------------------ orb */
+
+/* Peika's orb is the sphere's own size (30 px in the bar, 48 in Home). Its canvas is
+   1.8 times that, centred on it, and overflows the box: glow, rings and arc reach
+   outside the sphere without taking part in the layout or the press areas. */
+.pk-look .pk-orb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+}
+.pk-look .pk-orb-big {
+  width: 48px;
+  height: 48px;
+}
+.pk-look .pk-orb-canvas {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 180%;
+  height: 180%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.pk-look[dir="rtl"] .pk-orb-canvas {
+  transform: translate(50%, -50%);
+}
+/* The warm rim of a plate with a request waiting. */
+.pk-look .pk-orb-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pk-look .pk-orb-edge:not([data-on="true"]) {
+  display: none;
+}
 .pk-look .pk-bar .pk-bar-dot {
   min-height: 2.75rem;
   margin-inline-start: .25rem;

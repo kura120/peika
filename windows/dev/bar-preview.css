@@ -40,6 +40,23 @@ body {
 
 .bv-stage { padding: 1rem; display: grid; gap: .75rem; }
 
+/* ?orb: the five states of the orb on the glass's own dark, as the bar has them. */
+.ov-page { min-height: 100vh; box-sizing: border-box; padding: 1.5rem; display: grid; align-content: start; gap: 1rem; background: linear-gradient(#0B1128, #060A1C); color: #F4F5FA; }
+.ov-page h1 { margin: 0; font: 600 1.25rem/1.3 system-ui, "Segoe UI", sans-serif; }
+.ov-row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.ov-card { width: 12rem; padding: 1rem; border-radius: 22px; background: rgb(23 23 43 / .73); border: 1px solid rgb(255 255 255 / .12); display: grid; gap: .5rem; justify-items: start; }
+.ov-card h2 { margin: 0; font: 600 1rem/1.3 system-ui, "Segoe UI", sans-serif; }
+.ov-card p { margin: 0; font-size: .8125rem; color: #A9AEC2; }
+.ov-orbs { display: flex; align-items: center; gap: 1rem; }
+.ov-tools { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; }
+.ov-group { display: inline-flex; align-items: center; gap: .375rem; }
+.ov-group > span { opacity: .75; }
+.ov-group button { font: inherit; padding: .25rem .625rem; color: inherit; background: transparent; border: 1px solid rgb(255 255 255 / .35); border-radius: 6px; cursor: pointer; }
+.ov-group button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+.ov-edge { padding-inline: 1rem; }
+.ov-plate { position: relative; width: 25rem; max-width: 100%; box-sizing: border-box; padding: .75rem 1.5rem; min-height: 2.875rem; border-radius: 0 0 28px 28px; }
+.ov-readout { font: .8125rem/1.4 ui-monospace, Consolas, monospace; color: #A9AEC2; }
+
 /* The screen: a wall the bar hangs from, with something behind it to cover. */
 .bv-frame {
   position: relative;

@@ -12,7 +12,8 @@ import { clearVeil, drawVeil } from "./bar-voice-draw";
 import { createVoiceLoop } from "./bar-voice-loop";
 import { hears, isMoving, isVeil, leanFor, newPart, newShape, newVeil, setLevel, setVeilState, shapeVeil, stepVeil, VEIL, veilColours, voiceLine, voiceWords, worthSaying, type VeilColours, type VeilState } from "./bar-voice-model";
 import type { Disposer } from "./dispose";
-import { lamp, plate } from "./glass-parts";
+import { plate } from "./glass-parts";
+import type { OrbSet } from "./orb";
 
 /** The words are read aloud at most this often. */
 const SAY_MS = 1500;
@@ -33,6 +34,8 @@ export interface VoiceDeps {
   readonly snapshot: () => Snapshot;
   readonly ask: (ask: Ask) => Promise<AskResult>;
   readonly streams: ThemeStreams;
+  /** The theme's orbs: the tab's dot is one. */
+  readonly orbs: OrbSet;
   readonly words: BarWords;
   readonly memory: Memory;
   readonly uid: number;
@@ -80,7 +83,7 @@ export function createVoice(deps: VoiceDeps): VoiceView {
   const snap = (): Snapshot => deps.snapshot();
 
   // ------------------------------------------------------------- the nodes
-  const tabDot = h("span", "pk-bar-dot", lamp("lit"));
+  const tabDot = h("span", "pk-bar-dot", deps.orbs.orb(30, () => phase !== "none" && home === null).node);
   tabDot.setAttribute("role", "img");
   tabDot.setAttribute("aria-label", words.name);
   tabDot.setAttribute("tabindex", "-1");
