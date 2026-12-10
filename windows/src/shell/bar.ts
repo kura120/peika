@@ -51,9 +51,10 @@ import { moments } from "./bar-moments";
 import { addLayers, createMoments, type MomentNodes } from "./bar-moments-play";
 import { createTicker } from "./bar-ticker";
 import { createVoice, type VoiceDev } from "./bar-voice";
+import { createOrbSet, orbStateOf } from "./orb";
 import { CARD_WIDTH, VEIL, voiceLayout } from "./bar-voice-model";
 import { Disposer } from "./dispose";
-import { agentMark, key as keyCap, lamp, light as lightBlock, plate } from "./glass-parts";
+import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-parts";
 import { dirOf, fill, localeOf } from "./locale";
 import { shellWords } from "./words";
 
@@ -124,18 +125,25 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   theme.lang = locale;
   theme.dir = dir;
 
-  const dotButton = (): HTMLButtonElement => {
+  // Peika's orb is the dot: one set draws every orb of this theme and owns the one loop they share.
+  const orbs = createOrbSet({ own, streams: host.streams, theme });
+  let size: Size = "rest";
+  /** The voice hangs under a dot tab in the bar's place; what is there again when it goes. */
+  let voiceHere = false;
+  const dotButton = (shown: () => boolean): HTMLButtonElement => {
     const node = h("button", "pk-bar-dot");
     node.type = "button";
+    node.append(orbs.orb(30, shown).node);
     return node;
   };
-  const restDot = dotButton();
+  const restDot = dotButton(() => size === "rest");
   const tab = plate(restDot);
   tab.classList.add("pk-bar-tab");
   const tabLayers = addLayers(tab, false);
+  tab.append(orbs.edge(tab, 28).node);
   const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", tab);
 
-  const barDot = dotButton();
+  const barDot = dotButton(() => size === "bar" && !voiceHere);
   const group = h("span", "pk-bar-group");
   const extras = h("span", "pk-bar-group pk-bar-extras");
   const askField = h("button", "pk-bar-ask", h("span", "pk-bar-ask-text", words.ask), keyCap("Ctrl K"));
@@ -156,6 +164,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const bar = plate(barDot, group, h("span", "pk-bar-sep"), askField, extras, h("span", "pk-bar-sep"), moreButton);
   bar.classList.add("pk-bar");
   const barLayers = addLayers(bar, true);
+  bar.append(orbs.edge(bar, 28).node);
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label", words.name);
   bar.setAttribute("aria-orientation", "horizontal");
@@ -168,7 +177,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   own.add(() => theme.remove());
 
   // ---------------------------------------------------------------- state
-  let size: Size = "rest";
   let tabKey = "dot";
   let items: Item[] = [];
   let fit: Fit = { kept: [], dropped: [], needs: false, lights: [] };
@@ -186,8 +194,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
   let anchorSeen: PanelAnchor | null = null;
   let barTicks: (() => void)[] = [];
-  /** The voice hangs under a dot tab in the bar's place; what is there again when it goes. */
-  let voiceHere = false;
   let voiceBack: "rest" | "bar" = "bar";
 
   // ----------------------------------------------------------- the moments
@@ -239,12 +245,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   };
 
   // ------------------------------------------------------ the dots, items
-  const setLamp = (button: HTMLButtonElement, need: boolean, label: string): void => {
-    const kind = need ? "need" : "lit";
-    if (button.getAttribute("data-lamp") !== kind) {
-      button.replaceChildren(lamp(kind));
-      button.setAttribute("data-lamp", kind);
-    }
+  const setLabel = (button: HTMLButtonElement, label: string): void => {
     button.setAttribute("aria-label", label);
   };
 
@@ -457,8 +458,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       (["music", "timers", "usage", "today", "happened", "shelf"] as const).map((id) => [extraLabel(id, s), extraNeed(id, s)]),
       soonestTimer(s.timers.items) === null ? null : [soonestTimer(s.timers.items)?.state, soonestTimer(s.timers.items)?.endsAt],
     ]);
-    setLamp(restDot, held, held ? words.dot.openNeed : words.dot.open);
-    setLamp(barDot, held, held ? words.dot.homeNeed : words.dot.home);
+    setLabel(restDot, held ? words.dot.openNeed : words.dot.open);
+    setLabel(barDot, held ? words.dot.homeNeed : words.dot.home);
     if (!force && key === viewKey) return false;
     viewKey = key;
 
@@ -634,6 +635,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       origin: () => theme.getBoundingClientRect(),
       makeCtx: (inner, arg) => makeContext(inner, arg, true),
       onTalk: options.onTalk,
+      orbs,
       close: () => closeHome(true),
       changed: () => publish(),
     });
@@ -669,6 +671,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     snapshot: snap,
     ask: (request) => host.ask(request),
     streams: host.streams,
+    orbs,
     words,
     memory,
     uid,
@@ -806,6 +809,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   // ------------------------------------------------------------- layout
   /** Tells Peika the geometry, only what changed. */
   function publish(): void {
+    orbs.refresh();
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
     const areas =
@@ -842,6 +846,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     }
     buildBar(true);
     place();
+    orbs.refresh();
   }
 
   // ------------------------------------------------------------- events
@@ -926,9 +931,13 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     else closeBar(false);
   });
 
-  const motion = watchMotion(own, [theme], snap, () => voice.motionChanged());
+  const motion = watchMotion(own, [theme], snap, () => {
+    voice.motionChanged();
+    orbs.motionChanged();
+  });
   const redraw = (): void => {
     motion();
+    orbs.set(orbStateOf(snap()));
     voice.refresh();
     if (size === "home") {
       home?.refresh();
@@ -957,6 +966,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     observer.observe(probe);
     own.add(() => observer.disconnect());
   }
+  orbs.set(orbStateOf(snap()));
   layout();
   voice.refresh();
   notice();

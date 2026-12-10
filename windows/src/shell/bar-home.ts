@@ -17,7 +17,8 @@ import { buildAsk } from "./bar-panel-ask";
 import { buildLights } from "./bar-panel-lights";
 import { questionChoices } from "./bar-panel-running";
 import type { Disposer } from "./dispose";
-import { key as keyCap, lamp, light as lightBlock } from "./glass-parts";
+import { key as keyCap, light as lightBlock } from "./glass-parts";
+import type { OrbSet } from "./orb";
 import { fill, type Locale } from "./locale";
 
 export const HOME_CHOICES = 4;
@@ -39,6 +40,8 @@ export interface HomeDeps {
   readonly makeCtx: (own: Disposer, arg: LightId | null) => PanelContext;
   /** The optional Talk button. Without it there is no button. */
   readonly onTalk?: (() => void) | undefined;
+  /** The theme's orbs: the big dot and the Talk button each show one. */
+  readonly orbs: OrbSet;
   /** The big dot: back to the bar. */
   readonly close: () => void;
   /** A section or the sill opened or closed: the press areas may have changed. */
@@ -84,6 +87,9 @@ export function buildHome(deps: HomeDeps): HomeView {
   const dot = h("button", "pk-home-dot");
   dot.type = "button";
   dot.setAttribute("aria-label", words.home.closeHome);
+  const dotOrb = deps.orbs.orb(48, () => true);
+  dot.append(dotOrb.node);
+  own.add(() => dotOrb.remove());
   const sayBox = h("div", "pk-home-say");
   const voice = h("div", "pk-home-voice");
   const askRow = h("div", "pk-home-ask");
@@ -96,14 +102,9 @@ export function buildHome(deps: HomeDeps): HomeView {
   const ctx = deps.makeCtx(own.child(), null);
 
   // ---------------------------------------------------------- the big dot
-  let lampKind = "";
   const setLamp = (): void => {
     const s = snap();
     const need = (s.requestRoom.feed.state === "live" && s.requestRoom.count > 0) || needsYou(s);
-    const kind = need ? "need" : "lit";
-    if (kind === lampKind) return;
-    lampKind = kind;
-    dot.replaceChildren(lamp(kind));
     dot.dataset["need"] = String(need);
   };
   own.listen(dot, "click", () => deps.close());
@@ -150,7 +151,9 @@ export function buildHome(deps: HomeDeps): HomeView {
   const askInput = askView.node.querySelectorAll<HTMLInputElement>(".pk-bar-ask-input")[0];
   askInput?.setAttribute("placeholder", words.ask);
   if (deps.onTalk) {
-    const talk = actionWith([words.home.talk], { onClick: () => deps.onTalk?.() });
+    const talkOrb = deps.orbs.orb(48, () => true);
+    own.add(() => talkOrb.remove());
+    const talk = actionWith([talkOrb.node, words.home.talk], { onClick: () => deps.onTalk?.() });
     talk.classList.add("pk-home-talk");
     askRow.append(talk);
   }

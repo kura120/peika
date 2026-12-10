@@ -71,6 +71,32 @@
 .pk-look .pk-bar-tab .pk-bar-dot {
   min-width: 54px;
 }
+
+/* ------------------------------------------------------------------ orb */
+
+/* Peika's orb is a canvas, drawn in orb-draw.ts; the box is the size it is drawn at. */
+.pk-look .pk-orb {
+  display: block;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+}
+.pk-look .pk-orb-big {
+  width: 48px;
+  height: 48px;
+}
+/* The warm rim of a plate with a request waiting. */
+.pk-look .pk-orb-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pk-look .pk-orb-edge:not([data-on="true"]) {
+  display: none;
+}
 .pk-look .pk-bar .pk-bar-dot {
   min-height: 2.75rem;
   margin-inline-start: .25rem;

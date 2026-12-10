@@ -9,6 +9,7 @@
 //   ?width=1366|800|400   ?scene=<id>   ?mode=light|dark|system   ?text=200
 //   ?dir=rtl   ?lang=<code>   ?home=1 (open Home when the page starts)
 //   ?threads=92|60|36 (the veil's threads to begin with)
+//   ?orb (instead of the bar: the orb's five states side by side; with ?motion=reduced|full)
 // The voice scenes drive the stand-in and a made-up loudness; there is no microphone.
 
 import "../src/shell/glass-tokens.css";
@@ -21,6 +22,7 @@ import "./bar-preview.css";
 import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart, type Job, type LevelSample, type LightUse, type ShelfItem, type Snapshot, type StandIn, type ThemeStreams, type UsageMeter, type VoiceName } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
 import { languagePicker, pickedLocale } from "./lang";
+import { showOrbs } from "./orb-preview";
 
 // The intervals this page has alive, counted from here on: the bar's one ticker is the only one it may start.
 const alive = new Set<number>();
@@ -845,9 +847,13 @@ const toolbar = div(
   languagePicker(),
 );
 
-frame.style.width = `${width}px`;
-app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, momentsButton, momentsLine, voiceLine, voiceButton));
-frame.addEventListener("click", watch);
-document.addEventListener("keyup", watch);
-mount();
-if (typeof ResizeObserver === "function") new ResizeObserver(watch).observe(frame);
+if (params.has("orb")) {
+  showOrbs(app, params, { frames: () => frames, pending: () => pendingFrames.size, intervals: () => alive.size });
+} else {
+  frame.style.width = `${width}px`;
+  app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, momentsButton, momentsLine, voiceLine, voiceButton));
+  frame.addEventListener("click", watch);
+  document.addEventListener("keyup", watch);
+  mount();
+  if (typeof ResizeObserver === "function") new ResizeObserver(watch).observe(frame);
+}
