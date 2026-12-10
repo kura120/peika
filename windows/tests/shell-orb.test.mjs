@@ -93,7 +93,7 @@ test("every state draws a sphere with a conic gradient, the shade and the highli
     const ctx = fakeCtx();
     drawOrb(ctx, frame(state));
     assert.deepEqual(ctx.calls[0], ["setTransform", 2, 0, 0, 2, 0, 0], state);
-    assert.deepEqual(ctx.calls[1], ["clearRect", 0, 0, 30, 30], state);
+    assert.deepEqual(ctx.calls[1], ["clearRect", 0, 0, 54, 54], state);
     const sphere = conic(ctx);
     assert.ok(sphere, `${state}: a conic gradient`);
     assert.equal(sphere.stops.length, 4);
@@ -139,7 +139,7 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   drawOrb(quiet, frame("listening", { level: 0, level2: 0 }));
   const loud = fakeCtx();
   drawOrb(loud, frame("listening", { level: 1, level2: 1 }));
-  const rings = (ctx) => ctx.calls.filter((c) => c[0] === "arc" && c[5] === Math.PI * 2 && c[3] > 30 * 0.37 && c[3] < 15);
+  const rings = (ctx) => ctx.calls.filter((c) => c[0] === "arc" && c[5] === Math.PI * 2 && c[3] > 15 && c[3] < 27);
   assert.equal(count(quiet, "stroke"), 2);
   assert.equal(count(loud, "stroke"), 2);
   assert.equal(rings(quiet).length, 2);
@@ -147,7 +147,7 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   const [a1, b1] = rings(loud).map((c) => c[3]);
   assert.ok(a1 > a0 && b1 > b0, "the rings open with the voice");
   assert.ok(b0 > a0 && b1 > a1, "the second ring is outside the first");
-  assert.ok(Math.max(a1, b1) <= 15, "inside the box");
+  assert.ok(a0 > 15 && Math.max(a1, b1) <= 26.5, "outside the sphere at rest, inside the canvas at full level");
   assert.ok(loud.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(94,234,212,")), "teal");
 
   const think = fakeCtx();
@@ -239,8 +239,8 @@ test("it draws once at the start and once on a change of state; the same state d
   const ctx = s.ctxs[0];
   const clears = () => count(ctx, "clearRect");
   assert.equal(clears(), 1, "once when it is made");
-  assert.equal(s.orb.node.width, 45, "the canvas is sized to its box times the pixel ratio");
-  assert.equal(s.orb.node.height, 45);
+  assert.equal(s.orb.canvas.width, 81, "the canvas is 1.8 times the box, times the pixel ratio");
+  assert.equal(s.orb.canvas.height, 81);
   s.set.set("resting");
   s.set.refresh();
   assert.equal(clears(), 1);
@@ -289,7 +289,7 @@ test("the rings follow the level stream", () => {
   const ctx = s.ctxs[0];
   s.set.set("listening");
   for (let i = 0; i < 4; i += 1) s.run();
-  const radius = () => ctx.calls.filter((c) => c[0] === "arc" && c[3] > 30 * 0.37 && c[3] < 15).slice(-2).map((c) => c[3]);
+  const radius = () => ctx.calls.filter((c) => c[0] === "arc" && c[3] > 15 && c[3] < 27).slice(-2).map((c) => c[3]);
   const calm = radius();
   [...s.listeners][0]({ level: 1, who: "you" });
   for (let i = 0; i < 20; i += 1) s.run();

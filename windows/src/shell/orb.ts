@@ -13,7 +13,7 @@ import type { Snapshot, ThemeStreams } from "../contract/index";
 import { needsYou } from "./bar-model";
 import { h } from "./bar-dom";
 import type { Disposer } from "./dispose";
-import { drawEdge, drawOrb, type OrbState } from "./orb-draw";
+import { drawEdge, drawOrb, ORB_SPREAD, type OrbState } from "./orb-draw";
 
 export type { OrbState } from "./orb-draw";
 export { ORB_STATES } from "./orb-draw";
@@ -47,7 +47,10 @@ const TAU = Math.PI * 2;
 const MAX_SCALE = 3;
 
 export interface Orb {
-  readonly node: HTMLCanvasElement;
+  /** The place it fills: a box of `size` px that the canvas overflows, without taking part in the layout. */
+  readonly node: HTMLElement;
+  /** ORB_SPREAD times the box, centred on it. */
+  readonly canvas: HTMLCanvasElement;
   readonly size: number;
   state(): OrbState;
   set(state: OrbState): void;
@@ -137,10 +140,10 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   const frameOf = (e: Entry, scale: number, calm: boolean) => ({ state: e.state, size: e.orb.size, scale, spin, level, level2, reduced: calm });
 
   const sizeCanvas = (e: Entry, scale: number): void => {
-    const px = Math.round(e.orb.size * scale);
-    if (e.orb.node.width !== px) {
-      e.orb.node.width = px;
-      e.orb.node.height = px;
+    const px = Math.round(e.orb.size * ORB_SPREAD * scale);
+    if (e.orb.canvas.width !== px) {
+      e.orb.canvas.width = px;
+      e.orb.canvas.height = px;
       e.drawn = "";
     }
   };
@@ -246,10 +249,13 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
 
   return {
     orb(size, shown, state = theState) {
-      const { node, ctx } = canvasOf(size >= 40 ? "pk-orb pk-orb-big" : "pk-orb");
+      const { node: canvas, ctx } = canvasOf("pk-orb-canvas");
+      const node = h("span", size >= 40 ? "pk-orb pk-orb-big" : "pk-orb", canvas);
+      node.setAttribute("aria-hidden", "true");
       const entry: Entry = {
         orb: {
           node,
+          canvas,
           size,
           state: () => entry.state,
           set(next) {

@@ -74,8 +74,11 @@
 
 /* ------------------------------------------------------------------ orb */
 
-/* Peika's orb is a canvas, drawn in orb-draw.ts; the box is the size it is drawn at. */
+/* Peika's orb is the sphere's own size (30 px in the bar, 48 in Home). Its canvas is
+   1.8 times that, centred on it, and overflows the box: glow, rings and arc reach
+   outside the sphere without taking part in the layout or the press areas. */
 .pk-look .pk-orb {
+  position: relative;
   display: block;
   flex: none;
   width: 30px;
@@ -85,6 +88,18 @@
 .pk-look .pk-orb-big {
   width: 48px;
   height: 48px;
+}
+.pk-look .pk-orb-canvas {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 180%;
+  height: 180%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.pk-look[dir="rtl"] .pk-orb-canvas {
+  transform: translate(50%, -50%);
 }
 /* The warm rim of a plate with a request waiting. */
 .pk-look .pk-orb-edge {

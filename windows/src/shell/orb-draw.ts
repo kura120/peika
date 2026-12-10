@@ -8,7 +8,7 @@ export const ORB_STATES: readonly OrbState[] = ["resting", "listening", "thinkin
 
 export interface OrbFrame {
   readonly state: OrbState;
-  /** The canvas's box in logical px; the sphere is 74 percent of it, the rest is for the glow and the rings. */
+  /** The sphere's diameter in logical px: the size of the place it fills. The canvas is SPREAD times larger, centred on it, for the glow, rings and arc. */
   readonly size: number;
   /** Device px per logical px. */
   readonly scale: number;
@@ -21,6 +21,8 @@ export interface OrbFrame {
   readonly reduced: boolean;
 }
 
+/** The canvas is this many times the sphere, so the glow, rings and arc reach outside it. */
+export const ORB_SPREAD = 1.8;
 const TAU = Math.PI * 2;
 const ARC = (150 * Math.PI) / 180;
 
@@ -61,16 +63,17 @@ function glowOf(f: OrbFrame): { hex: string; alpha: number } | null {
 
 const clamp01 = (n: number): number => (n > 0 ? (n < 1 ? n : 1) : 0);
 
-export function clearOrb(c: CanvasRenderingContext2D, size: number, scale: number): void {
+export function clearOrb(c: CanvasRenderingContext2D, side: number, scale: number): void {
   c.setTransform(scale, 0, 0, scale, 0, 0);
-  c.clearRect(0, 0, size, size);
+  c.clearRect(0, 0, side, side);
 }
 
 export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
   const { size } = f;
-  clearOrb(c, size, f.scale);
-  const mid = size / 2;
-  const R = size * 0.37;
+  const side = size * ORB_SPREAD;
+  clearOrb(c, side, f.scale);
+  const mid = side / 2;
+  const R = size / 2;
   c.save();
   if (f.state === "quiet") c.globalAlpha = 0.55;
 
@@ -116,16 +119,17 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
 
   // What moves, only when motion is allowed.
   if (!f.reduced && f.state === "listening") {
-    c.lineWidth = Math.max(1, size * 0.04);
+    // Two rings that are never gone: at silence they sit just outside the sphere, at full level the outer one nears the canvas's edge.
+    c.lineWidth = 1.5;
     const a = clamp01(f.level);
     const b = clamp01(f.level2);
-    c.strokeStyle = rgba(TEAL, 0.3 + 0.55 * a);
+    c.strokeStyle = rgba(TEAL, 0.5 * (0.6 + 0.4 * a));
     c.beginPath();
-    c.arc(mid, mid, R * (1.08 + 0.14 * a), 0, TAU);
+    c.arc(mid, mid, R * (1.1 + 0.35 * a), 0, TAU);
     c.stroke();
-    c.strokeStyle = rgba(TEAL, 0.15 + 0.4 * b);
+    c.strokeStyle = rgba(TEAL, 0.25 * (0.6 + 0.4 * b));
     c.beginPath();
-    c.arc(mid, mid, R * (1.18 + 0.12 * b), 0, TAU);
+    c.arc(mid, mid, R * (1.2 + 0.55 * b), 0, TAU);
     c.stroke();
   } else if (!f.reduced && f.state === "thinking") {
     c.lineWidth = Math.max(1.5, size * 0.06);
