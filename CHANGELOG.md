@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A real host for the plain theme** (Windows and Linux, development only): the plain theme's page gets a host that reads the kernel's sessions and requests once, follows their events, and says "not available" for everything else. Nothing in the app uses it yet, so nothing looks different; a development page, `dev/host-preview.html`, shows the bar over it with a fake kernel.
 - **Voice goes through the kernel's guard** (Windows and Linux): Peika now knows a spoken command from a click. Sending a chat message, denying a request and answering a question by voice are confirmed by a click on a toast that Peika's own code shows with the exact words, and nothing else can answer that toast. Voice still cannot allow a permission.
 - **Only the toasts' window answers a toast** (Windows and Linux): a Yes/No answer is now taken only from the toasts' own window, and a page can no longer show, ask or dismiss a toast under an id of the form `confirm-<n>`, which Peika keeps for its own confirmations. Nothing looks different; an ignored call writes one fixed line in the log.
 - **Chat goes through the kernel's guard** (Windows and Linux): sending a message, stopping, starting over, opening or deleting a saved conversation now go through one guarded entry in Rust, and only the island's chat view may use it; another window of Peika cannot send a message or change the chat. Nothing looks different, and voice still shows the exact words and sends only after your click.
