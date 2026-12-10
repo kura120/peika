@@ -89,7 +89,7 @@ function setup({ locale = "en", ask, patch, dir, width, onHome = true, onTalk, q
     streams: standIn.streams,
   };
   const root = dom.root();
-  const bar = mountBar(root, host, { locale, engraving: null, now: () => clock.now, ...(onHome ? { onHome: () => homes.push(1) } : {}), ...(onTalk ? { onTalk: () => talks.push(1) } : {}), ...(dir ? { dir } : {}) });
+  const bar = mountBar(root, host, { locale, now: () => clock.now, ...(onHome ? { onHome: () => homes.push(1) } : {}), ...(onTalk ? { onTalk: () => talks.push(1) } : {}), ...(dir ? { dir } : {}) });
   const theme = root.children[0];
   const size = () => theme.dataset.size;
   const tabDot = () => byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0];
@@ -596,8 +596,6 @@ test("bar-home.css: selectors under .pk-look, weights 400 500 600, no px in font
   for (const [, weight] of css.matchAll(/font-weight:\s*(\d+)/g)) assert.ok(["400", "500", "600"].includes(weight), weight);
   for (const m of css.matchAll(/font-size:\s*([^;]+);/g)) assert.ok(!/px/.test(m[1]), m[1]);
   assert.ok(!/\b(?:margin|padding|border|inset)-(?:left|right)\b/.test(css), "logical properties");
-  assert.match(css, /border-start-start-radius/);
-  assert.match(css, /border-start-end-radius/);
   assert.match(css, /\.pk-home-voice:empty\s*\{[^}]*display:\s*none/);
   assert.match(css, /\.pk-home-dim\s*\{[^}]*pointer-events:\s*none/);
 });
@@ -616,14 +614,12 @@ test("Home's sources: flat bar- files, no timer, no frame, no markup writer, imp
   assert.match(read(join(fileURLToPath(new URL("../dev/", import.meta.url)), "bar-preview.ts")), /import "\.\.\/src\/shell\/bar-home\.css"/);
 });
 
-test("the engraving: the old call is untouched, and Home gives every plate its offset from the big dot without an interval", () => {
-  const source = read(join(shellDir, "enamel-engraving.ts"));
-  assert.ok(/export function placeEngraving\(root: HTMLElement, dotEl: Element, own: Disposer\)/.test(source), "no new argument was needed");
+test("Home draws its three plates with no engraving offset, no interval and no frame", () => {
   const s = setup({ quiet: true, patch: (snap) => ({ timers: { ...snap.timers, items: [] }, music: { ...snap.music, playing: false } }) });
   s.openHome();
   const plates = walk(s.home()).filter((e) => e.classList.contains("pk-plate"));
   assert.equal(plates.length, 3);
-  for (const plate of plates) assert.ok("--look-ex" in plate.style && "--look-ey" in plate.style, "offset from the dot");
+  for (const plate of plates) assert.ok(!("--look-ex" in plate.style) && !("--look-ey" in plate.style), "no engraving offset");
   assert.equal(leaks.counts().intervals, 0);
   assert.equal(leaks.counts().frames, 0, "no animation frame");
   s.bar.dispose();

@@ -7,8 +7,7 @@ import type { AgentQuestion, Job } from "../contract/index";
 import { MAX_CHOICE_LABEL } from "../contract/index";
 import { actionWith, fillNodes, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";
 import { rosetteFor } from "./bar-model";
-import { display } from "./enamel-parts";
-import { rosette } from "./enamel-rosette";
+import { agentMark, display } from "./glass-parts";
 
 const qKey = (id: string): string => `q:${id}`;
 
@@ -124,7 +123,7 @@ export function buildRunning(ctx: PanelContext): PanelView {
 
   function jobRow(job: Job, reg: <T extends HTMLElement>(key: string, node: T) => T): HTMLElement {
     const key = `stop:${job.id}`;
-    const lead = rosette(rosetteFor(job.owner?.id));
+    const lead = agentMark(rosetteFor(job.owner?.id));
     const copy = h("span", "pk-bar-copy", labelNode(job.title, "pk-bar-strong"), labelNode(job.doing, "pk-bar-muted"));
     const row = h("div", "pk-bar-row", lead, copy);
     row.dataset["momentId"] = job.id;

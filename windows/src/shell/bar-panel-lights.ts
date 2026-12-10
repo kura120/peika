@@ -7,8 +7,7 @@ import type { Light, LightUse } from "../contract/index";
 import { actionWith, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";
 import { clockTime, rosetteFor } from "./bar-model";
 import { fill } from "./locale";
-import { display, light as lightBlock } from "./enamel-parts";
-import { rosette } from "./enamel-rosette";
+import { agentMark, display, light as lightBlock } from "./glass-parts";
 
 export function buildLights(ctx: PanelContext): PanelView {
   const words = ctx.words.lights;
@@ -22,7 +21,7 @@ export function buildLights(ctx: PanelContext): PanelView {
     const row = h(
       "div",
       "pk-bar-row",
-      rosette(rosetteFor(use.who.id)),
+      agentMark(rosetteFor(use.who.id)),
       h(
         "span",
         "pk-bar-copy",

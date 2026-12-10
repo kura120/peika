@@ -17,8 +17,7 @@ import { buildAsk } from "./bar-panel-ask";
 import { buildLights } from "./bar-panel-lights";
 import { questionChoices } from "./bar-panel-running";
 import type { Disposer } from "./dispose";
-import { placeEngraving } from "./enamel-engraving";
-import { key as keyCap, lamp, light as lightBlock } from "./enamel-parts";
+import { key as keyCap, lamp, light as lightBlock } from "./glass-parts";
 import { fill, type Locale } from "./locale";
 
 export const HOME_CHOICES = 4;
@@ -259,7 +258,6 @@ export function buildHome(deps: HomeDeps): HomeView {
   const wings = createWings({ own, snapshot: snap, words, uid: deps.uid, makeCtx: deps.makeCtx, changed: deps.changed });
   let current: HomeLayout = homeLayout(deps.screen(), snap().requestRoom, deps.rtl);
   let shownWings = "";
-  const placeEngravings = placeEngraving(stage, dot, own);
 
   const px = (value: number): string => `${Math.round(value)}px`;
   const put = (node: HTMLElement, rect: Rect, wide: boolean): void => {
@@ -287,7 +285,6 @@ export function buildHome(deps: HomeDeps): HomeView {
     }
     if (nodes.first) put(nodes.first, current.wings[0], wide);
     if (nodes.second) put(nodes.second, current.wings[1], wide);
-    placeEngravings();
   };
 
   const refresh = (): void => {

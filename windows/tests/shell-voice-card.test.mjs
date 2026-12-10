@@ -131,7 +131,7 @@ function setup({ locale = "en", patch, dir, onTalk = true, ask, now } = {}) {
     streams: { voiceLevel: (l) => (s.listeners.add(l), () => s.listeners.delete(l)) },
   };
   const root = dom.root();
-  const bar = mountBar(root, host, { locale, engraving: null, ...(now ? { now } : {}), ...(dir ? { dir } : {}), ...(onTalk ? { onTalk: () => (s.talks += 1) } : {}), voice: { onFrame: (ms, threads) => s.frames.push([ms, threads]) } });
+  const bar = mountBar(root, host, { locale, ...(now ? { now } : {}), ...(dir ? { dir } : {}), ...(onTalk ? { onTalk: () => (s.talks += 1) } : {}), voice: { onFrame: (ms, threads) => s.frames.push([ms, threads]) } });
   const theme = root.children[0];
   const one = (name) => byClass(theme, name)[0];
   return Object.assign(s, {

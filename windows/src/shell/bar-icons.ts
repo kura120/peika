@@ -1,8 +1,8 @@
-// The icons of the bar, in the hand of enamel-icons.ts: 20 x 20, a round
+// The icons of the bar, in the hand of glass-icons.ts: 20 x 20, a round
 // stroke in the text colour. "More" is three filled dots, "close" a cross, and
 // the note and the clock stand for music and timers.
 
-import { ENAMEL_PATHS, svgNode } from "./enamel-icons";
+import { GLASS_PATHS, svgNode } from "./glass-icons";
 import type { VeilState } from "./bar-voice-model";
 
 export const CLOSE_PATH = "M5 5l10 10M15 5L5 15";
@@ -53,10 +53,10 @@ export function clockIcon(className: string): SVGSVGElement {
 
 /** The voice's states, each a different shape: an ear, three dots, a wave, a pause, a crossed ear, a cross. */
 export const VOICE_PATHS: Readonly<Record<Exclude<VeilState, "thinking">, string>> = {
-  listening: ENAMEL_PATHS.hear,
+  listening: GLASS_PATHS.hear,
   speaking: "M3 8v4M6.5 5.5v9M10 3v14M13.5 5.5v9M17 8v4",
   stopped: "M7 4.5v11M13 4.5v11",
-  muted: `${ENAMEL_PATHS.hear} M3 17.5L17 2.5`,
+  muted: `${GLASS_PATHS.hear} M3 17.5L17 2.5`,
   error: CLOSE_PATH,
 };
 

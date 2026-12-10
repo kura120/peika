@@ -96,7 +96,7 @@ function setup({ locale = "en", ask, find, patch: patched, dir, width, loud = fa
     streams: standIn.streams,
   };
   const root = dom.root();
-  const bar = mountBar(root, host, { locale, onHome: () => homes.push(1), engraving: null, now: () => clock.now, ...(dir ? { dir } : {}) });
+  const bar = mountBar(root, host, { locale, onHome: () => homes.push(1), now: () => clock.now, ...(dir ? { dir } : {}) });
   const theme = root.children[0];
   const toolbar = byRole(theme, "toolbar")[0];
   const open = () => byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
@@ -1034,7 +1034,10 @@ test("shelf: items with their facts; Send once for the next words; Remove once a
 
 test("quick controls: a switch changes only from the snapshot and is busy between; the voice waits for Peika's window; a look not ready is disabled", async () => {
   const gate = deferred();
-  const s = setup({ ask: (request, standIn) => (request.type === "set-quiet" ? gate.promise : request.type === "set-voice" ? Promise.resolve({ ok: true, waitingForClick: true }) : standIn.ask(request)) });
+  const s = setup({
+    ask: (request, standIn) => (request.type === "set-quiet" ? gate.promise : request.type === "set-voice" ? Promise.resolve({ ok: true, waitingForClick: true }) : standIn.ask(request)),
+    patch: (snap) => ({ quick: { ...snap.quick, looks: [...snap.quick.looks, { id: "later", name: snap.quick.looks[0].name, ready: false }] } }),
+  });
   s.open();
   s.press("Your bar");
   byText(s.panel(), "Quick controls").fire("click");
@@ -1065,10 +1068,11 @@ test("quick controls: a switch changes only from the snapshot and is busy betwee
   assert.equal(looks[1].disabled, true);
   assert.ok(textOf(looks[1]).includes("Not ready yet"));
   looks[0].fire("click");
-  assert.deepEqual(real(s.calls).filter((c) => c.type === "set-look"), [{ type: "set-look", id: "enamel" }]);
+  assert.deepEqual(real(s.calls).filter((c) => c.type === "set-look"), [{ type: "set-look", id: "glass" }]);
   const modes = byRole(byRole(s.panel(), "radiogroup")[1], "radio");
-  assert.deepEqual(modes.map(textOf), ["Follow the system", "Light", "Dark"]);
+  assert.deepEqual(modes.map(textOf), ["Follow the system", "LightNot available in this look", "Dark"]);
   assert.equal(modes[0].getAttribute("aria-checked"), "true");
+  assert.equal(modes[1].disabled, true, "Light is listed but not available in the glass look");
   modes[2].fire("click");
   byText(s.panel(), "Settings").fire("click");
   byText(s.panel(), "Settings").fire("click");

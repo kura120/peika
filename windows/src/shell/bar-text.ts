@@ -79,6 +79,7 @@ export const BAR_TEXT = {
     full: "Full",
     reduced: "Reduced",
     notReady: "Not ready yet",
+    notInThisLook: "Not available in this look",
   },
   who: {
     title: "Who's here",

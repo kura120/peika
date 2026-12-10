@@ -348,10 +348,9 @@ export const sample = (now: number = NOW): Snapshot => ({
     voice: yes,
     mode: "follow",
     motion: "follow",
-    look: "enamel",
+    look: "glass",
     looks: [
-      { id: "enamel", name: ours("Enamel"), ready: true },
-      { id: "engraved", name: ours("Engraved"), ready: false },
+      { id: "glass", name: ours("Peika glass"), ready: true },
     ],
   },
   bar: {

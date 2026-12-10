@@ -4,8 +4,7 @@
 import type { Presence } from "../contract/index";
 import { h, keyedRender, labelNode, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";
 import { rosetteFor } from "./bar-model";
-import { display } from "./enamel-parts";
-import { rosette } from "./enamel-rosette";
+import { agentMark, display } from "./glass-parts";
 
 export function buildWho(ctx: PanelContext): PanelView {
   const words = ctx.words.who;
@@ -20,7 +19,7 @@ export function buildWho(ctx: PanelContext): PanelView {
     for (const text of [place, state]) if (text) parts.push(h("span", "pk-bar-fact", text));
     if (person.job) parts.push(labelNode(person.job, "pk-bar-fact"));
     facts.append(...parts);
-    const head = h("div", "pk-bar-row", rosette(rosetteFor(person.modelId ?? person.id)), h("span", "pk-bar-copy", labelNode(person.name, "pk-bar-strong"), facts));
+    const head = h("div", "pk-bar-row", agentMark(rosetteFor(person.modelId ?? person.id)), h("span", "pk-bar-copy", labelNode(person.name, "pk-bar-strong"), facts));
     if (person.current) head.append(h("span", "pk-bar-tag", words.now));
     const card = h("div", "pk-bar-person", head);
     const may = person.mayDo.filter((one) => Object.hasOwn(words.groups, one.group));

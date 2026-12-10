@@ -283,7 +283,7 @@ const GOOD = {
   "set-dot-places": { places: { rest: { x: 10, y: 10 }, bar: { x: 20, y: 10 }, home: { x: 30, y: 10 } } },
   "set-quiet": { on: true },
   "set-voice": { on: false },
-  "set-look": { id: "enamel" },
+  "set-look": { id: "glass" },
   "set-mode": { mode: "dark" },
   "set-motion": { motion: "reduced" },
   "set-bar-choice": { part: "usage", mode: "always" },
@@ -535,11 +535,11 @@ test("quick controls and the bar: quiet, mode, look, and a locked part may not b
   assert.equal(host.snapshot().quick.quiet, true);
   assert.deepEqual(await host.ask({ type: "set-mode", mode: "dark" }), { ok: true });
   assert.equal(host.snapshot().quick.mode, "dark");
-  const unready = await host.ask({ type: "set-look", id: "engraved" });
-  assert.deepEqual(unready, { ok: false, reason: "That look is not ready yet." });
-  assert.equal(host.snapshot().quick.look, "enamel");
+  const unknown = await host.ask({ type: "set-look", id: "engraved" });
+  assert.deepEqual(unknown, { ok: false, reason: "Peika has no such look." });
+  assert.equal(host.snapshot().quick.look, "glass");
   assert.equal((await host.ask({ type: "set-look", id: "nope" })).ok, false);
-  assert.deepEqual(await host.ask({ type: "set-look", id: "enamel" }), { ok: true });
+  assert.deepEqual(await host.ask({ type: "set-look", id: "glass" }), { ok: true });
   for (const part of ["ask", "quick"]) {
     const result = await host.ask({ type: "set-bar-choice", part, mode: "never" });
     assert.equal(result.ok, false, part);
@@ -804,15 +804,15 @@ test("an area that is not fed has an empty list and words, for all sixteen areas
   }
 });
 
-test("the voice's stop and an unready look say why, in words", async () => {
+test("the voice's stop and an unknown look say why, in words", async () => {
   const snapshot = sample();
   assert.equal(snapshot.voice.stop.ok, false);
   assert.ok(snapshot.voice.stop.reason.text.length > 0);
   const host = fixed();
-  const result = await host.ask({ type: "set-look", id: snapshot.quick.looks.find((one) => !one.ready).id });
+  assert.deepEqual(snapshot.quick.looks.map((one) => [one.id, one.ready]), [["glass", true]], "one look, and it is ready");
+  const result = await host.ask({ type: "set-look", id: "later" });
   assert.equal(result.ok, false);
   assert.ok(result.reason.length > 0);
-  assert.equal(host.snapshot().quick.looks.find((one) => !one.ready).ready, false);
 });
 
 // ---- hygiene ---------------------------------------------------------------------

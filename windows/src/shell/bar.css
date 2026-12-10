@@ -1,4 +1,4 @@
-/* The bar and its panels in the Enamel look. Every selector starts with
+/* The bar and its panels in the Peika glass look. Every selector starts with
    .pk-look and uses only the --look-* tokens. Text and sizes are in rem and em
    so a larger text size scales the bar with it; borders, the press areas and
    the focus ring stay in px. Weights are 400, 500 and 600. Nothing moves at
@@ -41,7 +41,7 @@
 /* ----------------------------------------------------------------- rest */
 
 .pk-look .pk-plate.pk-bar-tab {
-  --look-radius: 16px;
+  --look-radius: var(--look-radius-bar);
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
@@ -51,21 +51,7 @@
   display: flex;
   align-items: center;
   padding: 3px .25rem;
-  border-block-start-width: 0;
-  border-radius: 0 0 16px 16px;
-  background:
-    radial-gradient(130% 70px at 50% -8px, var(--look-gloss), transparent) padding-box,
-    var(--look-engraving, none) calc(var(--look-ex, 50%) - 480px - 1.25px) calc(var(--look-ey, 0px) - 480px) / 960px 960px no-repeat padding-box,
-    linear-gradient(var(--look-surface-1), var(--look-surface-2)) padding-box,
-    var(--look-metal) border-box;
-}
-.pk-look .pk-bar-tab::before,
-.pk-look .pk-bar::before {
-  border-block-start: 0;
-  border-radius: 0 0 11px 11px;
-}
-.pk-look .pk-bar::before {
-  border-radius: 0 0 17px 17px;
+  border-radius: 0 0 var(--look-radius-bar) var(--look-radius-bar);
 }
 
 .pk-look .pk-bar-dot {
@@ -77,7 +63,7 @@
   min-height: 1.875rem;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--look-radius-chip);
   background: transparent;
   color: var(--look-text);
   cursor: pointer;
@@ -93,7 +79,7 @@
 /* ------------------------------------------------------------------ bar */
 
 .pk-look .pk-plate.pk-bar {
-  --look-radius: 22px;
+  --look-radius: var(--look-radius-bar);
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
@@ -103,13 +89,7 @@
   display: flex;
   align-items: stretch;
   padding-inline: 0 .25rem;
-  border-block-start-width: 0;
-  border-radius: 0 0 22px 22px;
-  background:
-    radial-gradient(130% 70px at 50% -8px, var(--look-gloss), transparent) padding-box,
-    var(--look-engraving, none) calc(var(--look-ex, 50%) - 480px - 1.25px) calc(var(--look-ey, 0px) - 480px) / 960px 960px no-repeat padding-box,
-    linear-gradient(var(--look-surface-1), var(--look-surface-2)) padding-box,
-    var(--look-metal) border-box;
+  border-radius: 0 0 var(--look-radius-bar) var(--look-radius-bar);
 }
 .pk-look .pk-bar-group,
 .pk-look .pk-bar-lights {
@@ -186,7 +166,7 @@
   border: 2px solid var(--look-need-dot);
   border-radius: 50%;
 }
-.pk-look .pk-bar-item .pk-rosette {
+.pk-look .pk-bar-item .pk-mark {
   width: 1.25rem;
   height: 1.25rem;
 }
@@ -196,7 +176,7 @@
   min-height: 2.5rem;
   justify-content: center;
   padding: 0;
-  border-radius: 9px;
+  border-radius: var(--look-radius-small);
 }
 /* The light is an icon with a dot under it; sit the icon on the text's line. */
 .pk-look .pk-bar-light-button .pk-light {
@@ -229,7 +209,7 @@
   min-height: 2rem;
   padding: 0 .5rem 0 .75rem;
   border: 1px solid var(--look-wire);
-  border-radius: 9px;
+  border-radius: var(--look-radius-small);
   background: transparent;
   color: var(--look-muted);
   font: 400 .875rem/1.3 var(--look-font-ui);
@@ -279,7 +259,7 @@
 /* --------------------------------------------------------------- panels */
 
 .pk-look .pk-plate.pk-bar-panel {
-  --look-radius: 16px;
+  --look-radius: 22px;
   position: absolute;
   top: 0;
   left: 0;
@@ -310,7 +290,7 @@
   height: 2.25rem;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--look-radius-small);
   background: transparent;
   color: var(--look-muted);
   cursor: pointer;
@@ -608,7 +588,7 @@
   min-height: 2.5rem;
   padding: .5rem .75rem;
   border: 1px solid var(--look-wire);
-  border-radius: 9px;
+  border-radius: var(--look-radius-small);
   background: transparent;
   color: var(--look-text);
   font: 400 .9375rem/1.3 var(--look-font-ui);
@@ -640,7 +620,7 @@
   box-sizing: border-box;
   min-height: 2.5rem;
   padding: .4375rem .625rem;
-  border-radius: 9px;
+  border-radius: var(--look-radius-small);
   cursor: pointer;
 }
 .pk-look .pk-bar-option:hover,
@@ -695,7 +675,7 @@
 .pk-look .pk-bar-chip {
   padding: .0625rem .5rem;
   border: 1px solid var(--look-wire);
-  border-radius: 999px;
+  border-radius: var(--look-radius-chip);
   font-size: .8125rem;
   overflow-wrap: anywhere;
 }
@@ -787,14 +767,14 @@
 .pk-look .pk-bar-meter {
   position: relative;
   height: .5rem;
-  border-radius: 999px;
+  border-radius: var(--look-radius-chip);
   background: var(--look-hair);
   box-shadow: inset 0 0 0 1px var(--look-wire);
 }
 .pk-look .pk-bar-meter-fill {
   height: 100%;
-  border-radius: 999px;
-  background: var(--look-text);
+  border-radius: var(--look-radius-chip);
+  background: var(--look-aurora);
 }
 .pk-look .pk-bar-meter-mark {
   position: absolute;
@@ -823,7 +803,7 @@
   margin-block: .25rem .5rem;
   padding: .75rem;
   border: 1.5px dashed var(--look-wire);
-  border-radius: 12px;
+  border-radius: var(--look-radius-small);
   text-align: center;
 }
 .pk-look .pk-bar-panel.is-over .pk-bar-drop {
@@ -927,17 +907,13 @@
   .pk-look .pk-plate.pk-bar-tab,
   .pk-look .pk-plate.pk-bar-panel {
     border: 1px solid CanvasText;
-    border-block-start-width: 0;
     background: Canvas;
     box-shadow: none;
-  }
-  .pk-look .pk-plate.pk-bar-panel {
-    border-block-start-width: 1px;
   }
   .pk-look :focus-visible {
     outline-color: Highlight;
   }
-  .pk-look svg.pk-rosette,
+  .pk-look svg.pk-mark,
   .pk-look svg.pk-lamp,
   .pk-look .pk-light,
   .pk-look .pk-bar-more-icon,

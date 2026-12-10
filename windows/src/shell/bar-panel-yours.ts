@@ -6,7 +6,7 @@
 import type { BarChoice, BarMode, BarPart } from "../contract/index";
 import { actionWith, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";
 import { moveFocus, type EverythingRow } from "./bar-model";
-import { light as lightBlock } from "./enamel-parts";
+import { light as lightBlock } from "./glass-parts";
 import { dirOf } from "./locale";
 
 const MODES: readonly Exclude<BarMode, "unknown">[] = ["always", "when-in-use", "never"];

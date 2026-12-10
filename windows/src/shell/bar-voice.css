@@ -1,4 +1,4 @@
-/* The voice in the Enamel look: the dot tab, the veil's box and the card. It is
+/* The voice in the Peika glass look: the dot tab, the veil's box and the card. It is
    loaded wherever bar.css is. Every selector starts with .pk-look. Text and
    sizes are in rem and em; the veil, the tab's dot and the borders are in px,
    like the dot they hang from. The threads move in the canvas (bar-voice-loop.ts);
@@ -13,7 +13,7 @@
 /* ------------------------------------------------------------------ tab */
 
 .pk-look .pk-plate.pk-voice-tab {
-  --look-radius: 22px;
+  --look-radius: var(--look-radius-bar);
   position: absolute;
   inset-block-start: 0;
   width: max-content;
@@ -21,12 +21,7 @@
   display: flex;
   align-items: stretch;
   padding-inline: .25rem;
-  border-block-start-width: 0;
-  border-radius: 0 0 22px 22px;
-}
-.pk-look .pk-voice-tab::before {
-  border-block-start: 0;
-  border-radius: 0 0 17px 17px;
+  border-radius: 0 0 var(--look-radius-bar) var(--look-radius-bar);
 }
 .pk-look .pk-voice-tab .pk-bar-dot {
   min-height: 2.75rem;
@@ -61,7 +56,7 @@
   text-align: center;
 }
 .pk-look .pk-plate.pk-voice-panel {
-  --look-radius: 16px;
+  --look-radius: 22px;
   position: absolute;
   z-index: 1;
   top: 0;
@@ -211,9 +206,6 @@
     border: 1px solid CanvasText;
     background: Canvas;
     box-shadow: none;
-  }
-  .pk-look .pk-plate.pk-voice-tab {
-    border-block-start-width: 0;
   }
   .pk-look .pk-voice-icon,
   .pk-look .pk-voice-words.is-hint {

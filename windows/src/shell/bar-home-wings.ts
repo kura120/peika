@@ -9,6 +9,7 @@
 import type { LightId, Snapshot } from "../contract/index";
 import { h, keyedRender, labelNode, type BarWords, type PanelContext, type PanelView } from "./bar-dom";
 import { formatLeft, rosetteFor } from "./bar-model";
+import { agentMark } from "./glass-parts";
 import { defaultFolds, homeWings, keepFolds, openFold, todayRows, todayTicks, type FoldState, type Section, type SectionId, type Summary, type Wing } from "./bar-home-model";
 import { CONVERSATIONS } from "./bar-panel-conversations";
 import { musicRow } from "./bar-panel-music";
@@ -17,7 +18,6 @@ import { cardRow } from "./bar-panel-today";
 import { timerRow } from "./bar-panel-timers";
 import { addLayers, type Pass } from "./bar-moments-play";
 import type { Disposer } from "./dispose";
-import { rosette } from "./enamel-rosette";
 import { fill } from "./locale";
 
 export interface WingDeps {
@@ -114,7 +114,7 @@ function summaryNode(summary: Summary): HTMLElement | null {
     }
     case "rosettes": {
       const marks = h("span", "pk-home-marks");
-      for (const id of summary.ids.slice(0, 5)) marks.append(rosette(rosetteFor(id)));
+      for (const id of summary.ids.slice(0, 5)) marks.append(agentMark(rosetteFor(id)));
       return h("span", "pk-home-sum", marks);
     }
     case "label":

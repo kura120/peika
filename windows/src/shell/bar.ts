@@ -1,4 +1,4 @@
-// The bar: the new island's two sizes in the Enamel look. At rest it is a tiny
+// The bar: the new island's two sizes in the Peika glass look. At rest it is a tiny
 // tab holding the dot; opened, a plate with who is here, what is running, the
 // lights in use, the ask field, music, timers, plan used, today, what happened,
 // the shelf and "more", and one panel at a time under its item. Everything is
@@ -53,9 +53,7 @@ import { createTicker } from "./bar-ticker";
 import { createVoice, type VoiceDev } from "./bar-voice";
 import { CARD_WIDTH, VEIL, voiceLayout } from "./bar-voice-model";
 import { Disposer } from "./dispose";
-import { createEngravingCache, engravingScale, placeEngraving, setEngraving, type EngravingCache } from "./enamel-engraving";
-import { key as keyCap, lamp, light as lightBlock, plate } from "./enamel-parts";
-import { rosette } from "./enamel-rosette";
+import { agentMark, key as keyCap, lamp, light as lightBlock, plate } from "./glass-parts";
 import { dirOf, fill, localeOf } from "./locale";
 import { shellWords } from "./words";
 
@@ -72,8 +70,6 @@ export interface BarOptions {
   dir?: "ltr" | "rtl";
   /** For a development page: the veil's threads and what its pictures cost. */
   voice?: VoiceDev;
-  /** The engraving image holder. Without one the bar makes its own; null draws no engraving. The bar clears it at dispose. */
-  engraving?: EngravingCache | null;
 }
 
 export interface BarHandle {
@@ -123,7 +119,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   // ------------------------------------------------------------- the nodes
   const theme = h("div", "pk-look pk-bar-theme");
-  theme.dataset["look"] = "enamel";
+  theme.dataset["look"] = "glass";
   theme.dataset["size"] = "rest";
   theme.lang = locale;
   theme.dir = dir;
@@ -308,7 +304,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       const into: Item[] = [];
       let item: HTMLButtonElement;
       if (vis.who === "live" && current) {
-        item = makeItem(into, "who", "who", null, [rosette(rosetteFor(current.modelId ?? current.id)), labelNode(current.name, "pk-bar-ellipsis")], fill(words.who.label, { name: current.name.text }), "pk-bar-who");
+        item = makeItem(into, "who", "who", null, [agentMark(rosetteFor(current.modelId ?? current.id)), labelNode(current.name, "pk-bar-ellipsis")], fill(words.who.label, { name: current.name.text }), "pk-bar-who");
         item.title = current.name.text;
       } else if (vis.who === "live") {
         item = makeItem(into, "who", "who", null, [h("span", "pk-bar-name", words.who.nobody)], words.who.nobody, "pk-bar-who");
@@ -644,7 +640,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.append(home.node);
     showVoiceInHome();
     home.layout();
-    refreshEngraving();
     publish();
     played.play([{ kind: "home" }]);
     if (focus === "field") home.focusField();
@@ -777,7 +772,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     place();
   }
 
-  /** Puts the open panel under its item, clear of Peika's request window, and keeps its engraving going. */
+  /** Puts the open panel under its item, clear of Peika's request window. */
   function positionPanel(): void {
     if (!frame || !open) return;
     const s = snap();
@@ -809,31 +804,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   // ------------------------------------------------------------- layout
-  const placeRest = placeEngraving(restStage, restDot, own);
-  const placeBar = placeEngraving(barStage, barDot, own);
-  const placeVoice = placeEngraving(voice.stage, voice.tabDot, own);
-  const cache = options.engraving === undefined ? createEngravingCache() : options.engraving;
-  let engravingKey = "";
-  own.add(() => cache?.clear());
-
-  function refreshEngraving(): void {
-    if (!cache || typeof getComputedStyle !== "function") return;
-    const colour = getComputedStyle(theme).getPropertyValue("--look-engrave").trim();
-    if (!/^#[0-9a-f]{6}$/i.test(colour)) return;
-    const scale = engravingScale(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
-    const wanted = `${colour}|${scale}`;
-    if (wanted === engravingKey) return;
-    engravingKey = wanted;
-    cache.url(colour, colour, scale, (css) => {
-      if (!own.disposed) setEngraving(theme, css);
-    }).then(undefined, () => {});
-  }
-
-  function refreshLook(): void {
-    refreshEngraving();
-    voice.recolour();
-  }
-
   /** Tells Peika the geometry, only what changed. */
   function publish(): void {
     const origin = theme.getBoundingClientRect();
@@ -857,14 +827,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     }
   }
 
-  /** After a change of size, panel, screen or text: position, engraving, geometry. */
+  /** After a change of size, panel, screen or text: position and geometry. */
   function place(): void {
     positionPanel();
     positionVoice();
-    placeRest();
-    placeBar();
-    if (voiceHere) placeVoice();
-    refreshEngraving();
     publish();
   }
 
@@ -991,16 +957,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     observer.observe(probe);
     own.add(() => observer.disconnect());
   }
-  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-    const dark = window.matchMedia("(prefers-color-scheme: dark)");
-    own.listen(dark, "change", refreshLook);
-  }
-  if (typeof MutationObserver === "function" && typeof document.documentElement === "object") {
-    const watch = new MutationObserver(refreshLook);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    own.add(() => watch.disconnect());
-  }
-
   layout();
   voice.refresh();
   notice();
