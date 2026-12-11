@@ -58,6 +58,6 @@ console.log("proto:desktop: building the shell (cargo build -p peika-proto-shell
 const build = spawnSync("cargo", ["build", "-p", "peika-proto-shell"], { cwd: root, stdio: "inherit" });
 if (build.status !== 0 || !existsSync(exe)) stop(build.status || 1);
 
-console.log("proto:desktop: running. Quit: Ctrl+Shift+Q in the window, the tray icon, or Ctrl+C here.");
+console.log("proto:desktop: running. Quit: Ctrl+Alt+Q in the window, the tray icon, or Ctrl+C here.");
 shell = spawn(exe, [], { cwd: root, stdio: "inherit" });
 shell.on("exit", (code) => stop(code ?? 0));

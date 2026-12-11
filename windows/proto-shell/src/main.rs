@@ -12,7 +12,7 @@
 // the cursor against those rects, with a small margin so a moving cursor finds
 // the flag already off when it reaches a button.
 //
-// Quit: Ctrl+C in the terminal, Ctrl+Shift+Q in the window, or the tray icon.
+// Quit: Ctrl+C in the terminal, Ctrl+Alt+Q in the window, or the tray icon.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -198,7 +198,7 @@ fn main() {
             let handle = app.handle().clone();
             open_window(&handle)?;
             if let Err(err) = tray(&handle) {
-                eprintln!("peika-proto: no tray icon ({err}); quit with Ctrl+Shift+Q or Ctrl+C");
+                eprintln!("peika-proto: no tray icon ({err}); quit with Ctrl+Alt+Q or Ctrl+C");
             }
             std::thread::spawn(move || poll(handle, hit));
             Ok(())

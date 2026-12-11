@@ -18,7 +18,7 @@ the browser's server on 5211 is left alone), builds the shell and opens the
 window. Edits to the prototype reload in it as in the browser. With
 `PEIKA_PROTO_DEBUG=1` set, the shell prints every shape the page reports.
 
-Quit with **Ctrl+Shift+Q** in the window (click the bar first), **Quit
+Quit with **Ctrl+Alt+Q** in the window (click the bar first), **Quit
 prototype** in the tray icon's menu, or **Ctrl+C** in the terminal.
 
 ## How it works

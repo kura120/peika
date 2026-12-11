@@ -81,11 +81,11 @@ if (tauri) {
   addEventListener("DOMContentLoaded", soon);
   soon();
 
-  // Quit from the window: Ctrl+Shift+Q (also: the tray icon, Ctrl+C in the terminal).
+  // Quit from the window: Ctrl+Alt+Q (also: the tray icon, Ctrl+C in the terminal).
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "q") {
+      if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === "KeyQ") {
         e.preventDefault();
         void tauri.invoke("quit").catch(() => {});
       }
