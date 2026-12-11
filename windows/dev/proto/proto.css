@@ -22,6 +22,8 @@
   --out: cubic-bezier(0.22, 1, 0.36, 1);
   --in: cubic-bezier(0.55, 0, 0.75, 0.2);
   --spring: cubic-bezier(0.3, 1.32, 0.5, 1);
+  /* --out played backwards (time and value mirrored), for closing Home. */
+  --back: cubic-bezier(0.64, 0, 0.78, 0);
   --open: 260ms;
   --fold: 200ms;
   --mono: "Roboto Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
@@ -378,7 +380,9 @@ button {
 .dim { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity var(--open) var(--out); }
 .dim.on { opacity: 1; pointer-events: auto; }
 .dim.fold { transition-duration: var(--fold); }
-#dimHome { background: rgba(5, 6, 13, 0.6); z-index: 10; }
+#dimHome { background: rgba(5, 6, 13, 0.6); z-index: 10; transition: opacity 220ms var(--out); }
+/* Home's scrim leaves last: in the final 220 ms of the reversed sequence. */
+#dimHome.fold { transition: opacity 220ms var(--back) var(--scrim-out, 0ms); }
 #dimReq { background: rgba(5, 6, 12, 0.45); z-index: 18; }
 
 /* ── The request window (10:609) ──────────────────────────────────────── */
@@ -471,9 +475,11 @@ button {
   /* Opening (beyond the file): the greeting stays put and fades in, with an
      aurora glow that comes up with it and dims away as the cards arrive. */
   opacity: 0;
-  transition: opacity 120ms var(--in);
+  transition: opacity 280ms var(--back) var(--greet-out, 0ms);
 }
-#home.on .greet { opacity: 1; transition: opacity 360ms var(--out); animation: greet-glow 1000ms var(--out) both; }
+#home.on .greet { opacity: 1; transition: opacity 280ms var(--out); animation: greet-glow 700ms var(--out) both; }
+/* Closing is the open backwards: the glow comes up and goes as it fades out. */
+#home.closing .greet { animation: greet-glow 700ms var(--back) reverse both; }
 @keyframes greet-glow {
   0% { text-shadow: 0 0 6px rgba(140, 125, 255, 0), 0 0 22px rgba(94, 235, 212, 0), 0 0 40px rgba(253, 186, 140, 0); }
   30% { text-shadow: 0 0 6px rgba(160, 148, 255, 0.55), 0 0 22px rgba(94, 235, 212, 0.4), 0 0 40px rgba(253, 186, 140, 0.28); }
@@ -483,18 +489,19 @@ button {
 .col { display: flex; flex-direction: column; gap: 14px; }
 .card { position: relative; border-radius: 22px; display: flex; flex-direction: column; padding: 15px 17px; }
 /* Each card surfaces: it grows in, sharpens and fades in, the delay set by
-   home.ts from its place (x + y). Closing is quicker and runs backwards. */
+   home.ts from its place (x + y). Closing is the same, backwards: the mirror
+   curve (--back), bottom right first (--dc). */
 .reveal {
   opacity: 0;
   transform: scale(0.96);
   filter: blur(3px);
-  transition: opacity 150ms var(--in) var(--dc, 0ms), transform 170ms var(--in) var(--dc, 0ms), filter 150ms linear var(--dc, 0ms);
+  transition: opacity 220ms var(--back) var(--dc, 0ms), transform 220ms var(--back) var(--dc, 0ms), filter 220ms var(--back) var(--dc, 0ms);
 }
 #home.on .reveal {
   opacity: 1;
   transform: none;
   filter: none;
-  transition: opacity 280ms var(--out) var(--d, 0ms), transform 300ms var(--out) var(--d, 0ms), filter 260ms var(--out) var(--d, 0ms);
+  transition: opacity 220ms var(--out) var(--d, 0ms), transform 220ms var(--out) var(--d, 0ms), filter 220ms var(--out) var(--d, 0ms);
 }
 .hd { display: flex; height: 16px; align-items: center; justify-content: space-between; line-height: normal; }
 .row {
@@ -553,11 +560,43 @@ button {
 .choice:active { transform: scale(0.97); }
 .choice.picked { background: var(--ink); color: #14151f; }
 .choice.picked::before { opacity: 0; }
-.chip { position: relative; width: 160px; height: 38px; border-radius: 12px; display: flex; align-items: center; gap: 8px; padding: 0 13px; text-align: left; }
+/* Capability chips (round 3): an icon well, the capability, its state. */
+.chip { position: relative; width: 160px; height: 48px; border-radius: 14px; display: flex; align-items: center; gap: 9px; padding: 0 10px; text-align: left; }
 .chip:hover > .g-fill { background: rgba(35, 35, 62, 0.8); }
 .chip:active { transform: scale(0.98); }
-.chip .d { width: 8px; height: 8px; border-radius: 50%; transition: background-color 160ms; flex: none; }
-.chip .v { transition: color 160ms; }
+.chip .well {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink2);
+  transition: background-color 160ms var(--out), color 160ms var(--out), box-shadow 160ms var(--out);
+}
+.chip.on .well { background: rgba(94, 234, 212, 0.14); color: var(--teal); box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.22); }
+.chip .cap { min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: normal; }
+.chip .cap .sb13 { transition: color 160ms; }
+.chip:not(.on) .cap .sb13 { color: var(--ink2); }
+.chip .st { color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 160ms; }
+.chip:not(.on) .st { color: rgba(169, 174, 194, 0.7); }
+.chip .d { width: 6px; height: 6px; border-radius: 50%; flex: none; background: rgba(169, 174, 194, 0.35); transition: background-color 160ms, box-shadow 160ms; }
+.chip.on .d { background: var(--teal); box-shadow: 0 0 6px rgba(94, 234, 212, 0.7); }
+
+/* Empty cards (round 3): the list folds away and the header says why. */
+.fold.moving, .fold.shut { overflow: hidden; }
+.fold.shut { opacity: 0; margin-top: calc(-1 * var(--gap, 0px)); }
+.card.fold.shut { padding-top: 0; padding-bottom: 0; pointer-events: none; }
+.fold { transition: height 240ms var(--out), opacity 200ms var(--out), margin-top 240ms var(--out), padding 240ms var(--out); }
+/* The Questions card is a .reveal too: while it folds, its fold wins. */
+#home .card.fold.moving { transition: height 240ms var(--out), opacity 200ms var(--out), margin-top 240ms var(--out), padding 240ms var(--out); }
+#home .card.fold.shut { opacity: 0; }
+.card:not(.empty) .empty-only, .card.empty .full-only { display: none; }
+.card .note { flex: 1; margin-left: 12px; white-space: nowrap; animation: note-in 200ms var(--out) both; }
+@keyframes note-in { from { opacity: 0; transform: translateX(-4px); } }
+.card.empty .hd { height: 22px; }
+.ib.sm { width: 22px; height: 22px; border-radius: 7px; }
 .switch { position: relative; width: 30px; height: 18px; border-radius: 9px; background: rgba(169, 174, 194, 0.35); flex: none; transition: background-color 180ms var(--out); }
 .switch i { position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 220ms var(--spring); }
 .on > .switch { background: var(--teal); }
@@ -572,8 +611,9 @@ button {
 /* Icon buttons: the bar's are round, Home's rounded squares. */
 .ib {
   position: relative;
-  width: 27px;
-  height: 27px;
+  /* 28: an even box, so a 16 px icon sits on whole pixels (27 put it on halves). */
+  width: 28px;
+  height: 28px;
   border-radius: 99px;
   display: inline-grid;
   place-items: center;

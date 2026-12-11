@@ -9,7 +9,7 @@
 
 import { h, glass } from "./dom";
 import { Orb } from "./orb";
-import { icon, wave } from "./icons";
+import { icon, wave, type IconName } from "./icons";
 import { iconButton, setTip } from "./tip";
 import { motion } from "./loop";
 
@@ -20,11 +20,17 @@ export interface HomeHooks {
   isFrosted(): boolean;
 }
 
+export type EmptyCard = "running" | "questions" | "timers" | "today";
+
 export interface Home {
   readonly el: HTMLElement;
   readonly orb: Orb;
   open(live: boolean): void;
   close(): void;
+  /** How long the close takes (the open, backwards), for the scrim. */
+  closeMs(): number;
+  /** Empties a card (dev panel), or fills it again. */
+  empty(which: EmptyCard, on: boolean): void;
   /** Puts every row, choice, timer and song back as in the file. */
   reset(): void;
   /** Shows the current look on the Look button. */
@@ -33,10 +39,18 @@ export interface Home {
 
 const NUM = ["Nothing is", "One thing is", "Two things are", "Three things are", "Four things are"];
 
+// The opening (round 3, about 20 % quicker than round 2). Keep in step with
+// proto.css: CARD is the cards' transition, GREET the greeting's fade, GLOW
+// its glow; the scrim takes --open.
 /** The cards surface this far apart, in the order of x + y. */
-const STAGGER = 40;
+const STAGGER = 30;
 /** The greeting goes first; the first card follows after this. */
-const FIRST = 90;
+const FIRST = 60;
+const CARD = 220;
+const GREET = 280;
+const GLOW = 700;
+/** The rim light fades to nothing this far (px) from a card's edge. */
+const REACH = 160;
 
 function card(cls: string, ...kids: Array<Node | null>): HTMLElement {
   return glass(h("div", { class: `card glass h reveal ${cls}` }, ...kids));
@@ -58,8 +72,41 @@ export function buildHome(hooks: HomeHooks): Home {
   const greetCount = span("c2", "");
   const greet = div("greet", "", span("c1", "Good evening. "), greetCount);
   const setGreet = (n: number): void => {
-    greetCount.textContent = `${NUM[Math.max(0, Math.min(4, n))]} running, and Claude Code needs you.`;
+    greetCount.textContent = n <= 0 ? "Nothing is running right now." : `${NUM[Math.min(4, n)]} running, and Claude Code needs you.`;
   };
+
+  // ── Empty cards (round 3) ──
+  // A list card with nothing in it folds, with a height transition, into one
+  // line: its title, a muted line that says the useful thing, and a "+".
+  function emptyLine(note: string, plusTip: string): HTMLElement[] {
+    return [span("r12 c2 empty-only note", note), iconButton("plus", plusTip, () => hooks.listen(), "ib sq sm empty-only")];
+  }
+  /** Opens or shuts a box by animating its height (and the gap above it). */
+  function foldBox(box: HTMLElement, open: boolean, gap: number): void {
+    box.style.setProperty("--gap", `${gap}px`);
+    if (open === !box.classList.contains("shut")) return;
+    if (motion.reduced || !el.classList.contains("on")) {
+      box.classList.toggle("shut", !open);
+      box.style.height = open ? "" : "0px";
+      return;
+    }
+    box.style.height = `${box.offsetHeight}px`;
+    box.classList.add("moving");
+    void box.offsetHeight;
+    box.classList.toggle("shut", !open);
+    box.style.height = open ? `${box.scrollHeight}px` : "0px";
+    const end = (e: TransitionEvent): void => {
+      if (e.target !== box || e.propertyName !== "height") return;
+      box.removeEventListener("transitionend", end);
+      box.classList.remove("moving");
+      if (open) box.style.height = "";
+    };
+    box.addEventListener("transitionend", end);
+  }
+  function setEmpty(c: HTMLElement, body: HTMLElement, gap: number, on: boolean): void {
+    c.classList.toggle("empty", on);
+    foldBox(body, !on, gap);
+  }
 
   // ── Running ──
   const runCount = span("sb12 c2", "4");
@@ -67,7 +114,8 @@ export function buildHome(hooks: HomeHooks): Home {
   const stopAll = iconButton("stopAll", "Stop every running task", () => {
     rows.filter((r) => r.dataset.stop === "1").forEach((r, i) => window.setTimeout(() => removeRow(r), i * 60));
   }, "ib red");
-  const running = card("", div("hd", "", span("b13 c1", "Running"), div("", "display:flex;align-items:center;gap:6px", runCount, stopAll)), runBody);
+  const runFold = div("fold", "", runBody);
+  const running = card("", div("hd", "", span("b13 c1", "Running"), div("full-only", "display:flex;align-items:center;gap:6px", runCount, stopAll), ...emptyLine("Nothing is running", "Start a task — say “OK Peika” and ask for it")), runFold);
   running.style.gap = "4px";
 
   const rows: HTMLElement[] = [];
@@ -78,6 +126,7 @@ export function buildHome(hooks: HomeHooks): Home {
     runCount.textContent = String(count());
     setGreet(count());
     stopAll.disabled = !rows.some((x) => !x.classList.contains("gone") && x.dataset.stop === "1");
+    if (count() === 0) window.setTimeout(() => count() === 0 && setEmpty(running, runFold, 4, true), 230);
   };
   const RUN = [
     { dot: "#a78bfa", name: "Summer pages", what: "Building the pages", stop: true },
@@ -118,10 +167,12 @@ export function buildHome(hooks: HomeHooks): Home {
     runCount.textContent = "4";
     stopAll.disabled = false;
     setGreet(4);
+    setEmpty(running, runFold, 4, false);
   };
 
+  // Questions: with none, the card leaves and the column closes up.
   const questions = card(
-    "",
+    "fold",
     div("hd", "", span("b13 c1", "Questions"), span("sb12 c2", "1")),
     div(
       "",
@@ -185,24 +236,47 @@ export function buildHome(hooks: HomeHooks): Home {
   say.addEventListener("pointerleave", () => small.set(1, 1));
   small.set(1, 1);
 
-  // ── The three chips ──
-  const chip = (label: string, on: string, off: string, start: boolean): HTMLButtonElement => {
-    const dot = h("i", { class: "d" });
-    const val = span("sb13 v", "");
-    const b = glass(h("button", { class: "chip glass h reveal" }, dot, span("sb12 c2", label), val));
+  // ── What Peika can do: three capability chips (round 3) ──
+  // An icon well, the capability, and its state in a small line. On: a teal
+  // well and a soft teal dot; off: muted. The tooltip says what a click does.
+  interface Cap {
+    icon: IconName;
+    label: string;
+    on: string;
+    off: string;
+    /** What a click does, when it is on / off. */
+    turnOff: string;
+    turnOn: string;
+    start: boolean;
+  }
+  const CAPS: Cap[] = [
+    { icon: "screen", label: "Screen", on: "Watching Claude", off: "Off — sees nothing", turnOff: "Stop looking at the Claude window", turnOn: "Let me see the Claude window", start: true },
+    { icon: "voice", label: "Voice", on: "Hears “OK Peika”", off: "Off — not listening", turnOff: "Stop listening for “OK Peika”", turnOn: "Listen for “OK Peika” again", start: true },
+    { icon: "control", label: "Control", on: "Clicks and types", off: "Off — can't click", turnOff: "Stop me from clicking and typing", turnOn: "Let me click and type for you", start: false },
+  ];
+  const chip = (c: Cap): HTMLButtonElement => {
+    const state = span("m11 st", "");
+    const b = glass(
+      h(
+        "button",
+        { class: "chip glass h reveal", type: "button" },
+        h("i", { class: "well" }, icon(c.icon)),
+        div("cap", "", div("", "display:flex;align-items:center;gap:6px", span("sb13 c1", c.label), h("i", { class: "d" })), state),
+      ),
+    );
     const set = (v: boolean): void => {
-      b.dataset.on = v ? "1" : "0";
-      dot.style.background = v ? "#5eead4" : "#a9aec2";
-      val.textContent = v ? on : off;
-      val.style.color = v ? "var(--ink)" : "var(--ink2)";
+      b.classList.toggle("on", v);
+      state.textContent = v ? c.on : c.off;
+      b.dataset.tip = v ? c.turnOff : c.turnOn;
+      b.setAttribute("aria-label", `${c.label}: ${v ? c.on : c.off}`);
       b.setAttribute("aria-pressed", String(v));
     };
-    b.addEventListener("click", () => set(b.dataset.on !== "1"));
-    set(start);
-    (b as HTMLButtonElement & { reset?: () => void }).reset = () => set(start);
+    b.addEventListener("click", () => set(!b.classList.contains("on")));
+    set(c.start);
+    (b as HTMLButtonElement & { reset?: () => void }).reset = () => set(c.start);
     return b;
   };
-  const chips = [chip("I see", "Claude", "nothing", true), chip("I hear", "you", "no one", true), chip("I act", "yes", "not yet", false)];
+  const chips = CAPS.map(chip);
 
   // ── Quiet, Look, Settings ──
   const quiet = h("button", { class: "btn sq reveal", style: "height:30px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;line-height:15px", "aria-pressed": "false" }, h("i", { class: "switch" }, h("i")), span("", "Quiet"));
@@ -220,11 +294,8 @@ export function buildHome(hooks: HomeHooks): Home {
   settings.style.cssText = "width:30px;height:30px";
 
   // ── Right column ──
-  const today = card(
-    "",
-    div("hd", "", span("b13 c1", "Today")),
-    div("", "display:flex;align-items:center;gap:8px;height:20px", span("sb14 c1", "One review is waiting"), h("i", { style: "flex:1" }), needsMark("Claude Code needs you: one review is waiting")),
-  );
+  const todayFold = div("fold", "", div("", "display:flex;align-items:center;gap:8px;height:20px", span("sb14 c1", "One review is waiting"), h("i", { style: "flex:1" }), needsMark("Claude Code needs you: one review is waiting")));
+  const today = card("", div("hd", "", span("b13 c1", "Today"), ...emptyLine("Nothing else today", "Add a reminder — say “OK Peika, remind me…”")), todayFold);
   today.style.gap = "10px";
 
   const plan = card(
@@ -240,7 +311,8 @@ export function buildHome(hooks: HomeHooks): Home {
   plan.style.gap = "8px";
 
   const timerBody = div("", "display:flex;flex-direction:column;gap:6px");
-  const timers = card("", div("hd", "", span("b13 c1", "Timers")), timerBody);
+  const timerFold = div("fold", "", timerBody);
+  const timers = card("", div("hd", "", span("b13 c1", "Timers"), ...emptyLine("No timers running", "Set a timer — say “OK Peika, set a timer”")), timerFold);
   timers.style.gap = "6px";
   interface Tm {
     name: string;
@@ -256,18 +328,20 @@ export function buildHome(hooks: HomeHooks): Home {
       { name: "Pasta", left: 718 },
     ].map(({ name, left }) => {
       const out = span("b15 c1 num", fmt(left));
-      const row = div("row", "height:27px;padding:0;gap:8px;border-radius:8px", span("m14 c1", name, "flex:1;line-height:normal"), out);
+      const row = div("row", "height:28px;padding:0;gap:8px;border-radius:8px", span("m14 c1", name, "flex:1;line-height:normal"), out);
       const tm: Tm = { name, left, row, out };
       row.append(
         iconButton("stop", `Stop the ${name} timer`, () => {
           row.classList.add("gone");
           tms = tms.filter((x) => x !== tm);
+          if (!tms.length) window.setTimeout(() => !tms.length && setEmpty(timers, timerFold, 6, true), 230);
         }, "ib sq"),
       );
       row.style.setProperty("--gone-gap", "-6px");
       timerBody.append(row);
       return tm;
     });
+    setEmpty(timers, timerFold, 6, false);
   };
 
   // ── Music: a small player ──
@@ -399,22 +473,25 @@ export function buildHome(hooks: HomeHooks): Home {
       const hh = r.height / k;
       let x = (e.clientX - r.left) / k;
       let y = (e.clientY - r.top) / k;
-      let a: number;
+      // The light sits on the edge point nearest the pointer, and its strength
+      // comes only from the distance to that edge, inside or out: full at the
+      // edge, nothing from REACH px away, so crossing the edge is seamless.
+      let d: number;
       if (x >= 0 && x <= w && y >= 0 && y <= hh) {
-        // Inside: the light sits on the nearest side.
-        const m = Math.min(x, w - x, y, hh - y);
-        if (m === x) x = 0;
-        else if (m === w - x) x = w;
-        else if (m === y) y = 0;
+        d = Math.min(x, w - x, y, hh - y);
+        if (d === x) x = 0;
+        else if (d === w - x) x = w;
+        else if (d === y) y = 0;
         else y = hh;
-        a = 1;
       } else {
         const cx = Math.max(0, Math.min(w, x));
         const cy = Math.max(0, Math.min(hh, y));
-        a = 0.4 * Math.max(0, 1 - Math.hypot(x - cx, y - cy) / 240);
+        d = Math.hypot(x - cx, y - cy);
         x = cx;
         y = cy;
       }
+      const t = Math.max(0, 1 - d / REACH);
+      const a = t * t * (3 - 2 * t);
       c.style.setProperty("--mx", `${x.toFixed(1)}px`);
       c.style.setProperty("--my", `${y.toFixed(1)}px`);
       c.style.setProperty("--la", a.toFixed(3));
@@ -451,6 +528,8 @@ export function buildHome(hooks: HomeHooks): Home {
   const reset = (): void => {
     fillRows();
     fillTimers();
+    setEmpty(today, todayFold, 10, false);
+    foldBox(questions, true, 14);
     choices.forEach((c) => c.classList.remove("picked"));
     hint.textContent = HINT;
     hint.style.color = "";
@@ -464,15 +543,21 @@ export function buildHome(hooks: HomeHooks): Home {
   };
   reset();
 
-  // The order the cards surface in: top left first, by x + y.
+  // The order the cards surface in: top left first, by x + y. Closing is the
+  // same timeline run backwards: card i leaves at T − (its open delay + CARD),
+  // the greeting fades in the last GREET ms, the scrim in the last SCRIM ms.
+  let timeline = 0;
   const stagger = (): void => {
-    const items = [...el.querySelectorAll<HTMLElement>(".reveal")].map((n) => ({ n, s: n.offsetLeft + n.offsetTop + offset(n) }));
+    const items = [...el.querySelectorAll<HTMLElement>(".reveal:not(.shut)")].map((n) => ({ n, s: n.offsetLeft + n.offsetTop + offset(n) }));
     items.sort((a, b) => a.s - b.s);
+    timeline = Math.max(GLOW, FIRST + (items.length - 1) * STAGGER + CARD);
     items.forEach(({ n }, i) => {
       n.style.setProperty("--d", `${FIRST + i * STAGGER}ms`);
-      n.style.setProperty("--dc", `${(items.length - 1 - i) * 10}ms`);
+      n.style.setProperty("--dc", `${timeline - (FIRST + i * STAGGER + CARD)}ms`);
     });
+    el.style.setProperty("--greet-out", `${timeline - GREET}ms`);
   };
+  let closing = 0;
   // offsetLeft/Top are relative to the nearest positioned parent: add theirs up to Home.
   const offset = (n: HTMLElement): number => {
     let s = 0;
@@ -485,6 +570,8 @@ export function buildHome(hooks: HomeHooks): Home {
     orb,
     open(live: boolean) {
       syncLook();
+      window.clearTimeout(closing);
+      el.classList.remove("closing");
       stagger();
       el.classList.add("on");
       lastTick = performance.now();
@@ -496,9 +583,31 @@ export function buildHome(hooks: HomeHooks): Home {
     },
     close() {
       el.classList.remove("on", "lit");
+      if (!motion.reduced) {
+        el.classList.add("closing");
+        window.clearTimeout(closing);
+        closing = window.setTimeout(() => el.classList.remove("closing"), timeline + 20);
+      }
       window.clearInterval(tick);
       // Stopped rows leave for good once Home is folded.
       for (const r of [...el.querySelectorAll<HTMLElement>(".row.gone")]) r.remove();
+    },
+    closeMs: () => (motion.reduced ? 160 : timeline),
+    empty(which, on) {
+      if (which === "running") {
+        if (on) {
+          for (const r of rows) r.classList.add("gone");
+          setGreet(0);
+          setEmpty(running, runFold, 4, true);
+        } else fillRows();
+      } else if (which === "timers") {
+        if (on) {
+          for (const tm of tms) tm.row.classList.add("gone");
+          tms = [];
+          setEmpty(timers, timerFold, 6, true);
+        } else fillTimers();
+      } else if (which === "today") setEmpty(today, todayFold, 10, on);
+      else foldBox(questions, !on, 14);
     },
     reset,
     sync: syncLook,

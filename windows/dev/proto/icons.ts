@@ -100,15 +100,21 @@ const S = { stroke: "currentColor", "stroke-width": 1.5, "stroke-linecap": "roun
 const F = { fill: "currentColor" } as const;
 
 const ICONS = {
-  /** A rounded square: stop one thing. */
-  stop: [["rect", { ...S, x: 4.25, y: 4.25, width: 7.5, height: 7.5, rx: 1.75 }]],
+  /** A solid rounded square: stop one thing (the same weight as pause and play). */
+  stop: [["rect", { ...F, x: 4, y: 4, width: 8, height: 8, rx: 2 }]],
   /** A square in a ring: stop every running task. */
   stopAll: [
     ["circle", { ...S, cx: 8, cy: 8, r: 6.25 }],
     ["rect", { ...F, x: 5.75, y: 5.75, width: 4.5, height: 4.5, rx: 1 }],
   ],
-  pause: [["path", { ...S, d: "M6 4.25V11.75M10 4.25V11.75" }]],
-  play: [["path", { ...S, ...F, d: "M5.5 4.1V11.9C5.5 12.4 6 12.7 6.45 12.45L12.6 8.55C13 8.3 13 7.7 12.6 7.45L6.45 3.55C6 3.3 5.5 3.6 5.5 4.1Z" }]],
+  /** Two solid bars, 2.75 wide, so pause weighs what play and stop weigh. */
+  pause: [
+    ["rect", { ...F, x: 4.5, y: 3.75, width: 2.75, height: 8.5, rx: 1.1 }],
+    ["rect", { ...F, x: 8.75, y: 3.75, width: 2.75, height: 8.5, rx: 1.1 }],
+  ],
+  /** Its box is centred at x 8.5, half a unit right: a triangle's weight sits
+      left of its box, so this puts its centroid at 8. */
+  play: [["path", { ...S, ...F, d: "M4.8 4.1V11.9C4.8 12.4 5.3 12.7 5.75 12.45L11.9 8.55C12.3 8.3 12.3 7.7 11.9 7.45L5.75 3.55C5.3 3.3 4.8 3.6 4.8 4.1Z" }]],
   prev: [
     ["path", { ...S, ...F, d: "M11.75 4.6V11.4C11.75 11.8 11.3 12.05 10.95 11.8L6.4 8.4C6.1 8.2 6.1 7.8 6.4 7.6L10.95 4.2C11.3 3.95 11.75 4.2 11.75 4.6Z" }],
     ["path", { ...S, d: "M4.25 4.25V11.75" }],
@@ -118,11 +124,24 @@ const ICONS = {
     ["path", { ...S, d: "M11.75 4.25V11.75" }],
   ],
   more: [
-    ["circle", { ...F, cx: 3.5, cy: 8, r: 1.25 }],
-    ["circle", { ...F, cx: 8, cy: 8, r: 1.25 }],
-    ["circle", { ...F, cx: 12.5, cy: 8, r: 1.25 }],
+    ["circle", { ...F, cx: 3.5, cy: 8, r: 1.4 }],
+    ["circle", { ...F, cx: 8, cy: 8, r: 1.4 }],
+    ["circle", { ...F, cx: 12.5, cy: 8, r: 1.4 }],
   ],
-  chevron: [["path", { ...S, d: "M6.5 4L10.5 8L6.5 12" }]],
+  chevron: [["path", { ...S, d: "M6 4L10 8L6 12" }]],
+  plus: [["path", { ...S, d: "M8 3.75V12.25M3.75 8H12.25" }]],
+  /** An eye: Peika can see the screen. */
+  screen: [
+    ["path", { ...S, d: "M1.75 8C3.15 5.25 5.35 3.75 8 3.75C10.65 3.75 12.85 5.25 14.25 8C12.85 10.75 10.65 12.25 8 12.25C5.35 12.25 3.15 10.75 1.75 8Z" }],
+    ["circle", { ...F, cx: 8, cy: 8, r: 2.1 }],
+  ],
+  /** A microphone: Peika can hear. */
+  voice: [
+    ["rect", { ...S, x: 5.75, y: 1.75, width: 4.5, height: 7.5, rx: 2.25 }],
+    ["path", { ...S, d: "M3.25 7.5C3.25 10.12 5.38 12.25 8 12.25C10.62 12.25 12.75 10.12 12.75 7.5M8 12.25V14.25" }],
+  ],
+  /** A pointer: Peika can click and type. */
+  control: [["path", { ...S, d: "M3.6 3.1L12.35 7.2L8.45 8.55L6.8 12.85L3.6 3.1Z" }]],
   /** Two sliders: settings. */
   settings: [
     ["path", { ...S, d: "M2.75 5H8.25M12.75 5H13.25M2.75 11H3.25M7.75 11H13.25" }],

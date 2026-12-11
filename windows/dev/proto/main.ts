@@ -88,7 +88,7 @@ const panes: Record<State, HTMLElement> = {
     "home",
     t("m14 c2", "Ask Peika anything", 53, 17.5),
     kbd("Ctrl K", 406, 16.5, 44, "background:rgba(255,255,255,0.09)"),
-    iconAt("more", "More: open the menu", 463, 13, () => {}, "ib sq"),
+    iconAt("more", "More: open the menu", 463, 12, () => {}, "ib sq"),
   ),
   listening: pane("listening"),
   thinking: pane("thinking"),
@@ -145,7 +145,7 @@ panes.thinking.append(
   h("i", { class: "abs", style: "left:25px;top:81px;width:590px;height:1px;background:rgba(255,255,255,0.08)" }),
   ...steps.map((s) => s.el),
   t("m12 c2", "Thinking on this computer", 25, 224),
-  iconAt("stop", "Stop, and set no timer", 588, 218, () => go("rest")),
+  iconAt("stop", "Stop, and set no timer", 588, 217.5, () => go("rest")),
 );
 
 // Done (9:430).
@@ -155,7 +155,7 @@ ring.el.style.cssText += ";left:17px;top:13px";
 const ovenLeft = t("r12 c2 num", "20:00 · ends at 7:42 PM", 75, 37);
 const foldText = h("div", { class: "t r12 c2 num", style: "right:23px;top:155px" }, "Folds away in 6 s");
 const foldBar = h("i", { style: "width:200px" });
-const pauseBtn = iconAt("pause", "Pause the oven timer", 477, 21.5, () => toggleOven());
+const pauseBtn = iconAt("pause", "Pause the oven timer", 477, 21, () => toggleOven());
 const timerCard = h(
   "div",
   { class: "timer stroke" },
@@ -163,7 +163,7 @@ const timerCard = h(
   t("b15 c1", "Oven", 75, 18),
   ovenLeft,
   pauseBtn,
-  iconAt("stop", "Stop the oven timer", 512, 21.5, () => toast("Oven timer stopped.")),
+  iconAt("stop", "Stop the oven timer", 512, 21, () => toast("Oven timer stopped.")),
 );
 panes.done.append(
   t("sb16 c1", "Done. Your oven timer ends at 7:42, and I’ll remind you then.", 67, 24, "line-height:22px"),
@@ -334,7 +334,11 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   reqNote.classList.toggle("on", next === "request");
   if (next === "request") reqOrb.set("resting", 0);
   if (next === "home") home.open(!opts.still);
-  else if (prev === "home") home.close();
+  else if (prev === "home") {
+    home.close();
+    // The scrim goes last, in the final 220 ms of the reversed opening.
+    dimHome.style.setProperty("--scrim-out", `${Math.max(0, home.closeMs() - 220)}ms`);
+  }
 
   steps.forEach((s) => s.set("hide"));
   shown = quiet && next === "rest" ? "quiet" : next;
@@ -649,6 +653,15 @@ const dev = h(
   h("h4", {}, "Peika glass · prototype"),
   h("div", { class: "grp" }, ...stateBtns),
   h("div", { class: "grp" }, ...playBtns),
+  h("h4", {}, "Home cards"),
+  h(
+    "div",
+    { class: "grp" },
+    ...(["running", "questions", "timers", "today"] as const).flatMap((c) => [
+      h("button", { onclick: () => home.empty(c, true) }, `Empty ${c}`),
+      h("button", { onclick: () => home.empty(c, false) }, `Fill ${c}`),
+    ]),
+  ),
   h("label", {}, reduced, "Reduced motion"),
   h("label", {}, frosted, "Frosted (native acrylic look)"),
   h("label", {}, "Compare ", cmpMode),
