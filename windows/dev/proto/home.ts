@@ -39,16 +39,20 @@ export interface Home {
 
 const NUM = ["Nothing is", "One thing is", "Two things are", "Three things are", "Four things are"];
 
-// The opening (round 3, about 20 % quicker than round 2). Keep in step with
-// proto.css: CARD is the cards' transition, GREET the greeting's fade, GLOW
-// its glow; the scrim takes --open.
+// The opening (round 3): the greeting fades in over 280 ms with a 700 ms
+// glow, the scrim over 220 ms, each card over 220 ms (proto.css). With 15
+// cards the open takes FIRST + 14 × STAGGER + 220 = 700 ms.
 /** The cards surface this far apart, in the order of x + y. */
 const STAGGER = 30;
 /** The greeting goes first; the first card follows after this. */
 const FIRST = 60;
-const CARD = 220;
-const GREET = 280;
-const GLOW = 700;
+// The close (round 4): the same order backwards, ease-out, ~70 % of the open
+// (14 × 20 + 160 − 120 + 180 = 500 ms with 15 cards). Keep in step with proto.css.
+const C_STAGGER = 20;
+const C_CARD = 160;
+const C_GREET = 180;
+/** The greeting starts fading this long before the last card is gone. */
+const C_OVERLAP = 120;
 /** The rim light fades to nothing this far (px) from a card's edge. */
 const REACH = 160;
 
@@ -543,19 +547,22 @@ export function buildHome(hooks: HomeHooks): Home {
   };
   reset();
 
-  // The order the cards surface in: top left first, by x + y. Closing is the
-  // same timeline run backwards: card i leaves at T − (its open delay + CARD),
-  // the greeting fades in the last GREET ms, the scrim in the last SCRIM ms.
-  let timeline = 0;
+  // The order the cards surface in: top left first, by x + y. Closing keeps
+  // the reverse order (bottom right first, then the greeting, then the scrim)
+  // but every step is an ease-out and the whole is about 70 % of the open:
+  // card i leaves after (n − 1 − i) × C_STAGGER, the greeting fades over the
+  // last C_GREET ms (overlapping the last cards), the scrim with it.
+  let closeTotal = 0;
   const stagger = (): void => {
     const items = [...el.querySelectorAll<HTMLElement>(".reveal:not(.shut)")].map((n) => ({ n, s: n.offsetLeft + n.offsetTop + offset(n) }));
     items.sort((a, b) => a.s - b.s);
-    timeline = Math.max(GLOW, FIRST + (items.length - 1) * STAGGER + CARD);
+    const cardsOut = (items.length - 1) * C_STAGGER + C_CARD;
+    closeTotal = cardsOut - C_OVERLAP + C_GREET;
     items.forEach(({ n }, i) => {
       n.style.setProperty("--d", `${FIRST + i * STAGGER}ms`);
-      n.style.setProperty("--dc", `${timeline - (FIRST + i * STAGGER + CARD)}ms`);
+      n.style.setProperty("--dc", `${(items.length - 1 - i) * C_STAGGER}ms`);
     });
-    el.style.setProperty("--greet-out", `${timeline - GREET}ms`);
+    el.style.setProperty("--greet-out", `${closeTotal - C_GREET}ms`);
   };
   let closing = 0;
   // offsetLeft/Top are relative to the nearest positioned parent: add theirs up to Home.
@@ -586,13 +593,13 @@ export function buildHome(hooks: HomeHooks): Home {
       if (!motion.reduced) {
         el.classList.add("closing");
         window.clearTimeout(closing);
-        closing = window.setTimeout(() => el.classList.remove("closing"), timeline + 20);
+        closing = window.setTimeout(() => el.classList.remove("closing"), closeTotal + 20);
       }
       window.clearInterval(tick);
       // Stopped rows leave for good once Home is folded.
       for (const r of [...el.querySelectorAll<HTMLElement>(".row.gone")]) r.remove();
     },
-    closeMs: () => (motion.reduced ? 160 : timeline),
+    closeMs: () => (motion.reduced ? 160 : closeTotal),
     empty(which, on) {
       if (which === "running") {
         if (on) {

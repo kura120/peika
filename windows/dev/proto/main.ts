@@ -336,8 +336,8 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   if (next === "home") home.open(!opts.still);
   else if (prev === "home") {
     home.close();
-    // The scrim goes last, in the final 220 ms of the reversed opening.
-    dimHome.style.setProperty("--scrim-out", `${Math.max(0, home.closeMs() - 220)}ms`);
+    // The scrim goes last, with the greeting, in the close's final 180 ms.
+    dimHome.style.setProperty("--scrim-out", `${Math.max(0, home.closeMs() - 180)}ms`);
   }
 
   steps.forEach((s) => s.set("hide"));

@@ -381,8 +381,8 @@ button {
 .dim.on { opacity: 1; pointer-events: auto; }
 .dim.fold { transition-duration: var(--fold); }
 #dimHome { background: rgba(5, 6, 13, 0.6); z-index: 10; transition: opacity 220ms var(--out); }
-/* Home's scrim leaves last: in the final 220 ms of the reversed sequence. */
-#dimHome.fold { transition: opacity 220ms var(--back) var(--scrim-out, 0ms); }
+/* Home's scrim leaves last, with the greeting: an ease-out over the close's final 180 ms. */
+#dimHome.fold { transition: opacity 180ms var(--out) var(--scrim-out, 0ms); }
 #dimReq { background: rgba(5, 6, 12, 0.45); z-index: 18; }
 
 /* ── The request window (10:609) ──────────────────────────────────────── */
@@ -475,11 +475,11 @@ button {
   /* Opening (beyond the file): the greeting stays put and fades in, with an
      aurora glow that comes up with it and dims away as the cards arrive. */
   opacity: 0;
-  transition: opacity 280ms var(--back) var(--greet-out, 0ms);
+  transition: opacity 180ms var(--out) var(--greet-out, 0ms);
 }
 #home.on .greet { opacity: 1; transition: opacity 280ms var(--out); animation: greet-glow 700ms var(--out) both; }
-/* Closing is the open backwards: the glow comes up and goes as it fades out. */
-#home.closing .greet { animation: greet-glow 700ms var(--back) reverse both; }
+/* Closing: the glow comes up and goes as it fades out (fast, ease-out). */
+#home.closing .greet { animation: greet-glow 220ms var(--out) var(--greet-out, 0ms) reverse both; }
 @keyframes greet-glow {
   0% { text-shadow: 0 0 6px rgba(140, 125, 255, 0), 0 0 22px rgba(94, 235, 212, 0), 0 0 40px rgba(253, 186, 140, 0); }
   30% { text-shadow: 0 0 6px rgba(160, 148, 255, 0.55), 0 0 22px rgba(94, 235, 212, 0.4), 0 0 40px rgba(253, 186, 140, 0.28); }
@@ -489,13 +489,14 @@ button {
 .col { display: flex; flex-direction: column; gap: 14px; }
 .card { position: relative; border-radius: 22px; display: flex; flex-direction: column; padding: 15px 17px; }
 /* Each card surfaces: it grows in, sharpens and fades in, the delay set by
-   home.ts from its place (x + y). Closing is the same, backwards: the mirror
-   curve (--back), bottom right first (--dc). */
+   home.ts from its place (x + y). Closing runs in the reverse order, bottom
+   right first (--dc), but each card leaves with an ease-out (a fast start), in
+   160 ms: the close takes about 70 % of the open. */
 .reveal {
   opacity: 0;
   transform: scale(0.96);
   filter: blur(3px);
-  transition: opacity 220ms var(--back) var(--dc, 0ms), transform 220ms var(--back) var(--dc, 0ms), filter 220ms var(--back) var(--dc, 0ms);
+  transition: opacity 160ms var(--out) var(--dc, 0ms), transform 160ms var(--out) var(--dc, 0ms), filter 160ms var(--out) var(--dc, 0ms);
 }
 #home.on .reveal {
   opacity: 1;
