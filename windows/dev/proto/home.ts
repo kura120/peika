@@ -18,6 +18,8 @@ export interface HomeHooks {
   review(): void;
   look(frosted: boolean): void;
   isFrosted(): boolean;
+  /** The settings button (round 5). */
+  settings(): void;
 }
 
 export type EmptyCard = "running" | "questions" | "timers" | "today";
@@ -25,8 +27,10 @@ export type EmptyCard = "running" | "questions" | "timers" | "today";
 export interface Home {
   readonly el: HTMLElement;
   readonly orb: Orb;
-  open(live: boolean): void;
-  close(): void;
+  /** `delay`: wait before the first card (while Settings' cards leave, round 5). */
+  open(live: boolean, delay?: number): void;
+  /** `handoff`: Settings takes Home's place, so the greeting goes first, not last (round 5). */
+  close(handoff?: boolean): void;
   /** How long the close takes (the open, backwards), for the scrim. */
   closeMs(): number;
   /** Empties a card (dev panel), or fills it again. */
@@ -48,6 +52,8 @@ export interface Home {
   point(name: string): void;
   /** Adds to the shelf count (negative takes away); returns the new count. */
   shelf(delta: number): number;
+  /** The shelf count, read only. */
+  shelfCount(): number;
   caps(): Record<CapName, boolean>;
   setCap(name: CapName, on: boolean): void;
   quietOn(): boolean;
@@ -332,7 +338,7 @@ export function buildHome(hooks: HomeHooks): Home {
     hooks.look(f);
   });
   look.classList.add("reveal");
-  const settings = iconButton("settings", "Open Peika's settings", () => {}, "ib sq reveal");
+  const settings = iconButton("settings", "Open Peika's settings", () => hooks.settings(), "ib sq reveal");
   settings.style.cssText = "width:30px;height:30px";
 
   // ── Right column ──
@@ -564,16 +570,17 @@ export function buildHome(hooks: HomeHooks): Home {
   // card i leaves after (n − 1 − i) × C_STAGGER, the greeting fades over the
   // last C_GREET ms (overlapping the last cards), the scrim with it.
   let closeTotal = 0;
-  const stagger = (): void => {
+  const stagger = (delay = 0): void => {
     const items = [...el.querySelectorAll<HTMLElement>(".reveal:not(.shut)")].map((n) => ({ n, s: n.offsetLeft + n.offsetTop + offset(n) }));
     items.sort((a, b) => a.s - b.s);
     const cardsOut = (items.length - 1) * C_STAGGER + C_CARD;
     closeTotal = cardsOut - C_OVERLAP + C_GREET;
     items.forEach(({ n }, i) => {
-      n.style.setProperty("--d", `${FIRST + i * STAGGER}ms`);
+      n.style.setProperty("--d", `${delay + FIRST + i * STAGGER}ms`);
       n.style.setProperty("--dc", `${(items.length - 1 - i) * C_STAGGER}ms`);
     });
     el.style.setProperty("--greet-out", `${closeTotal - C_GREET}ms`);
+    el.style.setProperty("--greet-in", `${delay}ms`);
   };
   let closing = 0;
   // offsetLeft/Top are relative to the nearest positioned parent: add theirs up to Home.
@@ -586,11 +593,11 @@ export function buildHome(hooks: HomeHooks): Home {
   return {
     el,
     orb,
-    open(live: boolean) {
+    open(live: boolean, delay = 0) {
       syncLook();
       window.clearTimeout(closing);
       el.classList.remove("closing");
-      stagger();
+      stagger(live && !motion.reduced ? delay : 0);
       el.classList.add("on");
       lastTick = performance.now();
       window.clearInterval(tick);
@@ -599,7 +606,8 @@ export function buildHome(hooks: HomeHooks): Home {
       orb.place(17 + 24, 17 + 24, 96, 0);
       orb.set("home", 0);
     },
-    close() {
+    close(handoff = false) {
+      if (handoff) el.style.setProperty("--greet-out", "0ms");
       el.classList.remove("on", "lit");
       if (!motion.reduced) {
         el.classList.add("closing");
@@ -671,6 +679,7 @@ export function buildHome(hooks: HomeHooks): Home {
       changed();
       return shelfN;
     },
+    shelfCount: () => shelfN,
     caps: () => ({ screen: capOf("screen").classList.contains("on"), voice: capOf("voice").classList.contains("on"), control: capOf("control").classList.contains("on") }),
     setCap(name, on) {
       (capOf(name) as HTMLButtonElement & { set?: (v: boolean) => void }).set?.(on);

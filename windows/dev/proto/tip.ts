@@ -111,7 +111,7 @@ export function tips(stage: HTMLElement, scale: () => number): Tips {
   document.addEventListener("click", () => {
     window.setTimeout(() => {
       if (!target) return;
-      if (!target.isConnected || target.closest(".gone, #home:not(.on)")) return hide();
+      if (!target.isConnected || target.closest(".gone, #home:not(.on), #settings:not(.on)")) return hide();
       if (shown) show(target, true);
     }, 0);
   });

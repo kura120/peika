@@ -10,7 +10,7 @@ import { icon, type IconName } from "./icons";
 export type MenuItem =
   | { kind: "switch"; icon: IconName; label: string; get(): boolean; set(on: boolean): void }
   | { kind: "look"; icon: IconName; label: string; get(): boolean; set(frosted: boolean): void }
-  | { kind: "act"; icon: IconName; label: string; hint?: string; run(): void }
+  | { kind: "act"; icon: IconName; label: string; hint?: string | (() => string); run(): void }
   | { kind: "sep" };
 
 export interface Menu {
@@ -76,7 +76,17 @@ export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void =
       syncs.push(sync);
     } else {
       b.setAttribute("role", "menuitem");
-      if (it.hint) b.append(h("span", { class: "kbd sm sb10 mn-kbd" }, it.hint));
+      if (it.hint) {
+        // A hotkey can change (Settings): read it each time the menu opens.
+        const k = h("span", { class: "kbd sm sb10 mn-kbd" });
+        const hint = it.hint;
+        const sync = (): void => {
+          k.textContent = typeof hint === "function" ? hint() : hint;
+          k.hidden = !k.textContent;
+        };
+        b.append(k);
+        syncs.push(sync);
+      }
       b.addEventListener("click", () => {
         close(false);
         it.run();

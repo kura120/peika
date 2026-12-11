@@ -14,13 +14,18 @@ import { tips, iconButton, setTip } from "./tip";
 import { buildSuggest, type Row } from "./ask";
 import { buildMenu } from "./menu";
 import { openMic, type Mic } from "./mic";
+import { buildSettings, type SectionId } from "./settings";
+import { say, type HotkeyId } from "./hotkeys";
 
-type State = "rest" | "home" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
+type State = "rest" | "home" | "settings" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
+/** Home and Settings (round 5): a window over the dimmed screen, the bar as Home has it. */
+const overlay = (s: State): boolean => s === "home" || s === "settings";
 
 /** The bar's box per state: width, height, radius (8:198, 8:307, 9:296, 9:430, 10:489, 10:604, 10:775). */
 const BOX: Record<State, readonly [number, number, number]> = {
   rest: [500, 52, 28],
   home: [500, 52, 28],
+  settings: [500, 52, 28],
   listening: [640, 311, 30],
   thinking: [640, 266, 30],
   done: [600, 212, 30],
@@ -35,6 +40,7 @@ const BOX: Record<State, readonly [number, number, number]> = {
 const ORB: Record<State, readonly [number, number, number, OrbState]> = {
   rest: [41, 26, 60, "resting"],
   home: [26, 26, 60, "home"],
+  settings: [26, 26, 60, "home"],
   listening: [320, 79, 112, "listening"],
   thinking: [47, 43, 44, "thinking"],
   done: [39, 35, 32, "resting"],
@@ -74,7 +80,7 @@ const tip = tips(stage, () => currentScale);
 
 const kbd = (text: string, x: number, y: number, w: number, extra = ""): HTMLElement =>
   h("div", { class: "kbd sb11", style: `left:${x}px;top:${y}px;width:${w}px;${extra}` }, text);
-const pane = (s: State, ...kids: Node[]): HTMLElement => h("div", { class: "pane", style: `width:${BOX[s][0]}px;height:${BOX[s][1]}px` }, ...kids);
+const pane = (s: PaneName, ...kids: Node[]): HTMLElement => h("div", { class: "pane", style: `width:${BOX[s][0]}px;height:${BOX[s][1]}px` }, ...kids);
 const button = (cls: string, label: string, x: number, y: number, onclick: () => void, extra = ""): HTMLButtonElement =>
   h("button", { class: cls, style: `position:absolute;left:${x}px;top:${y}px;${extra}`, onclick }, label);
 /** An icon button placed in a pane (beyond the file: icons in place of words). */
@@ -94,7 +100,10 @@ bar.append(orb.el);
 const MORE_TIP = "More: quiet, voice, look and more";
 const moreRest = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more rest");
 const moreHome = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more");
-const panes: Record<State, HTMLElement> = {
+// Settings shows Home's pane: the bar does not change between the two.
+type PaneName = Exclude<State, "settings">;
+const paneOf = (s: State): PaneName => (s === "settings" ? "home" : s);
+const panes: Record<PaneName, HTMLElement> = {
   rest: pane("rest", kbd("Ctrl K", 447, 16.5, 44), moreRest),
   home: pane("home", kbd("Ctrl K", 406, 16.5, 44, "background:rgba(255,255,255,0.09)"), moreHome),
   listening: pane("listening"),
@@ -330,8 +339,41 @@ const home = buildHome({
   review: () => go("request"),
   look: (f) => setFrosted(f),
   isFrosted: () => stage.classList.contains("frosted"),
+  settings: () => openSettings(),
 });
-stage.append(home.el, subRest, subNeeds, hidePill, barSh, bar, dimReq);
+
+// Settings (round 5): opened like Home, over the same scrim.
+const settings = buildSettings({
+  home: () => go("home"),
+  close: () => go("rest"),
+  caps: () => home.caps(),
+  setCap: (n, v) => home.setCap(n, v),
+  quietOn: () => home.quietOn(),
+  setQuietOn: (v) => home.setQuietOn(v),
+  frosted: () => stage.classList.contains("frosted"),
+  setFrosted: (f) => setFrosted(f),
+  shelf: () => home.shelfCount(),
+  clearShelf: () => void home.shelf(-home.shelfCount()),
+  running: (agent) => home.tasks().filter((t) => t.agent === agent).length,
+  hideTip: () => tip.hide(),
+});
+/** Where Esc goes back to from Settings: Home if it was opened from there. */
+let settingsBack: "home" | "rest" = "rest";
+/** What the next opening of Settings shows (a section, the caret in its search). */
+let settingsWant: { section?: SectionId; focus?: boolean } = {};
+/** The share of the leaving window's close before the other one starts to open. */
+const HANDOFF = 0.4;
+function openSettings(want: { section?: SectionId; focus?: boolean } = {}): void {
+  settingsWant = want;
+  if (state === "settings" && want.section) settings.show(want.section);
+  go("settings");
+}
+// A click on the dimmed screen around the cards closes it, as Home's does.
+settings.el.addEventListener("click", (e) => {
+  const t = e.target as HTMLElement;
+  if (t === settings.el || t.matches(".s-head, .s-grid, .s-grid > .col, .s-scroll, .ssec")) go("rest");
+});
+stage.append(home.el, settings.el, subRest, subNeeds, hidePill, barSh, bar, dimReq);
 
 // The request window (10:609).
 const reqOrb = new Orb({ max: 18, margin: 30 });
@@ -431,7 +473,7 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   clearLater();
   tip.hide();
   menu.close();
-  if (next !== "rest" && next !== "home" && document.activeElement === askInput) askInput.blur();
+  if (next !== "rest" && !overlay(next) && document.activeElement === askInput) askInput.blur();
   bar.classList.remove("hot");
   stopLoop?.();
   stopLoop = null;
@@ -447,7 +489,7 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   orb.voice = () => 0;
   panes.done.classList.remove("in");
   const [w, hgt, r] = BOX[next];
-  const folding = hgt < BOX[prev][1] || (prev === "home" && next !== "home");
+  const folding = hgt < BOX[prev][1] || (overlay(prev) && !overlay(next));
   // A big change of size (the bar into a panel and back) takes a little
   // longer than a small one, so the eye can follow it; the content cross-fades
   // inside it (proto.css, .pane).
@@ -466,7 +508,7 @@ function go(next: State, opts: { still?: boolean } = {}): void {
     el.style.borderRadius = `${r}px`;
   }
   bar.classList.toggle("noclip", next === "needs" || next === "request");
-  for (const [s, p] of Object.entries(panes)) p.classList.toggle("on", s === next);
+  for (const [s, p] of Object.entries(panes)) p.classList.toggle("on", s === paneOf(next));
 
   const [cx, cy, size, look] = ORB[next];
   orb.frozen = Boolean(opts.still);
@@ -483,23 +525,38 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   // The orb button and the input live in the bar, placed with the orb.
   const ox = next === "listening" ? 32 : 20;
   orbBtn.style.cssText = `left:${cx - ox}px;top:${cy - ox}px;width:${2 * ox}px;height:${2 * ox}px`;
-  orbBtn.hidden = !(next === "rest" || next === "home" || next === "listening");
+  orbBtn.hidden = !(next === "rest" || overlay(next) || next === "listening");
   setTip(orbBtn, next === "listening" ? "Stop listening (Esc)" : "Talk to Peika (V)");
-  askInput.tabIndex = next === "rest" || next === "home" ? 0 : -1;
+  askInput.tabIndex = next === "rest" || overlay(next) ? 0 : -1;
   if (next === "needs") showWait(false);
   syncSubs();
-  dimHome.classList.toggle("on", next === "home");
-  dimHome.classList.toggle("fold", next !== "home");
+  // Between Home and Settings the scrim stays: one window's cards leave as
+  // the other's arrive, a little after (round 5).
+  dimHome.classList.toggle("on", overlay(next));
+  dimHome.classList.toggle("fold", !overlay(next));
   dimReq.classList.toggle("on", next === "request");
   req.classList.toggle("on", next === "request");
   reqNote.classList.toggle("on", next === "request");
   if (next === "request") reqOrb.set("resting", 0);
-  if (next === "home") home.open(!opts.still);
-  else if (prev === "home") {
-    home.close();
-    // The scrim goes last, with the greeting, in the close's final 180 ms.
-    dimHome.style.setProperty("--scrim-out", `${Math.max(0, home.closeMs() - 180)}ms`);
+  let leaving = 0;
+  if (prev === "home" && next !== "home") {
+    home.close(next === "settings");
+    leaving = home.closeMs();
   }
+  if (prev === "settings" && next !== "settings") {
+    settings.close(next === "home");
+    leaving = settings.closeMs();
+  }
+  /** The other window's first card comes once the leaving one is half gone. */
+  const handoff = Math.round(leaving * HANDOFF);
+  if (next === "home") home.open(!opts.still, prev === "settings" ? handoff : 0);
+  if (next === "settings") {
+    if (prev !== "settings") settingsBack = prev === "home" ? "home" : "rest";
+    settings.open(!opts.still, { delay: prev === "home" ? handoff : 0, from: settingsBack, ...settingsWant });
+    settingsWant = {};
+  }
+  // The scrim goes last, with the greeting, in the close's final 180 ms.
+  if (overlay(prev) && !overlay(next)) dimHome.style.setProperty("--scrim-out", `${Math.max(0, leaving - 180)}ms`);
 
   steps.forEach((s) => s.set("hide"));
   shown = quiet && next === "rest" ? "quiet" : next;
@@ -936,7 +993,7 @@ function setQuiet(on: boolean, live = true): void {
       video.fill.style.width = `${(1344 * videoAt) / (47 * 60 + 12)}px`;
     }, 1000);
   }
-  go(state === "home" || state === "request" || state === "needs" ? state : "rest");
+  go(overlay(state) || state === "request" || state === "needs" ? state : "rest");
 }
 qpill.addEventListener("pointerenter", () => {
   peek = true;
@@ -964,12 +1021,12 @@ bar.addEventListener("pointerenter", () => {
 bar.addEventListener("click", (e) => {
   if ((e.target as HTMLElement).closest("button,input")) return;
   if (state === "toast") go("rest");
-  if (state === "rest" || state === "home") askInput.focus();
+  if (state === "rest" || overlay(state)) askInput.focus();
 });
 // The rim light, by the cards' rule: one listener, nothing while still.
 stage.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || motion.reduced) return;
-  const on = (state === "rest" || state === "home") && !bar.classList.contains("gone");
+  const on = (state === "rest" || overlay(state)) && !bar.classList.contains("gone");
   bar.classList.toggle("lit", on);
   if (on) rimLight(bar, e, 160);
 });
@@ -1009,6 +1066,13 @@ function rows(q: string): Row[] {
     },
   });
   out.push({ group: "Actions", label: "Open the shelf", icon: "shelf", complete: "Open the shelf", run: () => openHomeAt("Shelf") });
+  // Round 5: Settings, and each of its sections.
+  out.push({ group: "Actions", label: "Open Home", icon: "home", complete: "Open Home", run: () => go("home") });
+  out.push({ group: "Actions", label: "Settings", icon: "settings", complete: "Settings", run: () => openSettings({ focus: true }) });
+  for (const sec of settings.sections) {
+    const label = `${sec.label} settings`;
+    out.push({ group: "Actions", label, icon: "settings", complete: label, run: () => openSettings({ section: sec.id }) });
+  }
   for (const t of tasks) out.push({ group: "Sessions", label: t.name, hint: `${t.agent} · ${t.what}`, dot: t.dot, complete: t.name, run: () => openHomeAt(t.name) });
   const text = q.trim();
   out.push({ group: "Ask", label: `Ask Claude Code: ${text}`, icon: "chat", always: true, complete: text, run: () => askAgent("Claude Code", text) });
@@ -1065,6 +1129,16 @@ askInput.addEventListener("blur", () => {
 askInput.addEventListener("input", refreshAsk);
 askInput.addEventListener("keydown", (e) => {
   const k = e.key;
+  // A hotkey with Ctrl, Alt or Win works while typing too (a bare one types).
+  const hk = (e.ctrlKey || e.altKey || e.metaKey) && k.toLowerCase() !== "k" ? settings.hotkeys.match(e) : null;
+  if (hk) {
+    e.preventDefault();
+    e.stopPropagation();
+    askInput.value = "";
+    askInput.blur();
+    runHotkey(hk);
+    return;
+  }
   if (k === "ArrowDown" || k === "ArrowUp") {
     e.preventDefault();
     suggest.move(k === "ArrowDown" ? 1 : -1);
@@ -1103,8 +1177,8 @@ const menu = buildMenu(
     { kind: "switch", icon: "screen", label: "Screen", get: () => home.caps().screen, set: (v) => home.setCap("screen", v) },
     { kind: "switch", icon: "control", label: "Control", get: () => home.caps().control, set: (v) => home.setCap("control", v) },
     { kind: "look", icon: "look", label: "Look", get: () => stage.classList.contains("frosted"), set: (f) => setFrosted(f) },
-    { kind: "act", icon: "home", label: "Open Home", run: () => go("home") },
-    { kind: "act", icon: "settings", label: "Settings", run: () => toast("Settings open in their own window.") },
+    { kind: "act", icon: "home", label: "Open Home", hint: () => say(settings.hotkeys.get("home")), run: () => go("home") },
+    { kind: "act", icon: "settings", label: "Settings", hint: () => say(settings.hotkeys.get("settings")), run: () => openSettings() },
     { kind: "sep" },
     { kind: "act", icon: "hide", label: "Hide Peika for 1 hour", run: () => hideForHour() },
   ],
@@ -1123,7 +1197,9 @@ function toggleMenu(e: Event): void {
 home.onChange(() => {
   menu.sync();
   syncStatus();
+  settings.sync();
 });
+settings.hotkeys.onChange(() => menu.sync());
 
 function hideForHour(): void {
   hidden = true;
@@ -1155,7 +1231,7 @@ window.addEventListener("dragenter", (e) => {
   if (dragDepth !== 1 || state === "request") return;
   const n = e.dataTransfer?.items.length ?? 0;
   dropCount.textContent = n ? `${files(n)} · nothing is opened until you ask` : "Nothing is opened until you ask";
-  beforeDrop = state === "home" ? "home" : "rest";
+  beforeDrop = overlay(state) ? state : "rest";
   if (hidden) hidden = false;
   go("drop");
 });
@@ -1202,18 +1278,28 @@ window.addEventListener("keydown", (e) => {
     if (state === "request") return;
     if (hidden) unhide();
     if (quiet && !peek) peek = true;
-    if (state !== "rest" && state !== "home") go("rest");
+    if (state !== "rest" && !overlay(state)) go("rest");
     else if (quiet) go(state);
     askInput.focus();
     askInput.select();
     return;
   }
+  // The hotkeys of Settings (round 5). A bare key in a text field types.
+  const hk = settings.hotkeys.match(e);
+  const field = (e.target as Element | null)?.matches?.("input, textarea, select, [contenteditable]") ?? false;
+  if (hk && !(field && !e.ctrlKey && !e.altKey && !e.metaKey)) {
+    e.preventDefault();
+    runHotkey(hk, true);
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === "Escape") {
-    // One level back: a send waiting is cancelled, a thought stopped, a panel folded.
+    // One level back: a send waiting is cancelled, a thought stopped, a panel
+    // folded; Settings opened from Home goes back to Home.
     if (state === "request") deny.click();
     else if (state === "listening" && footSend.classList.contains("on")) cancelSend();
     else if (state === "thinking") stopThinking();
+    else if (state === "settings") go(settingsBack);
     else if (state !== "rest") go("rest");
     return;
   }
@@ -1231,15 +1317,32 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   const lower = k.toLowerCase();
-  const heardNothing = state === "listening" && footMiss.classList.contains("on");
-  if (lower === "v" && state !== "request" && (state !== "listening" || heardNothing)) go("listening");
-  else if (lower === "r" && state !== "request") {
+  // R and Q are the prototype's own simulations (not hotkeys: Settings refuses them).
+  if (lower === "r" && state !== "request") {
     enqueue();
     go("needs");
   }
   else if (lower === "q") setQuiet(!quiet);
   else if (dev.classList.contains("on") && /^[1-8]$/.test(k)) jump(Number(k));
 });
+
+/** What a hotkey does (Settings › Hotkeys). Nothing over a request: it waits for an answer. */
+function runHotkey(id: HotkeyId, byKey = false): void {
+  if (state === "request") return;
+  if (id === "talk") {
+    const heardNothing = state === "listening" && footMiss.classList.contains("on");
+    if (state !== "listening" || heardNothing) go("listening");
+  } else if (id === "home") go(state === "home" ? "rest" : "home");
+  else if (id === "settings") {
+    if (state === "settings") go(settingsBack);
+    else openSettings({ focus: byKey });
+  } else if (id === "quiet") {
+    const on = !home.quietOn();
+    home.setQuietOn(on);
+    if (!overlay(state)) toast(on ? "Quiet is on. Only a dot shows." : "Quiet is off.");
+  } else if (id === "shelf") openHomeAt("Shelf");
+  else if (id === "hide") hideForHour();
+}
 
 // ── Scale ────────────────────────────────────────────────────────────────
 
@@ -1300,6 +1403,8 @@ const playBtns = [
   h("button", { onclick: () => (enqueue(), go("needs")) }, "Agent asks (R)"),
   h("button", { onclick: () => setQuiet(!quiet) }, "Video (Q)"),
   h("button", { onclick: () => go(state === "home" ? "rest" : "home") }, "Home"),
+  h("button", { onclick: () => (state === "settings" ? go("rest") : openSettings()) }, "Settings"),
+  h("button", { onclick: () => openSettings({ section: "hotkeys" }) }, "Hotkeys"),
 ];
 // The bar's states (round 4), each from a clean resting bar.
 const fresh = (): void => {
@@ -1397,6 +1502,8 @@ function setFrosted(on: boolean): void {
   stage.classList.toggle("frosted", on);
   frosted.checked = on;
   home.sync();
+  settings.sync();
+  menu.sync();
 }
 frosted.addEventListener("change", () => setFrosted(frosted.checked));
 reduced.addEventListener("change", () => {
@@ -1503,6 +1610,8 @@ const magnify = (...r: number[]): void => {
   running,
   // Round 4: the bar, for checks from the console or a test.
   bar: { typeAsk, fakeDrag, fresh, menu, waiting: () => waiting.map((w) => w.agent), home },
+  // Round 5: Settings.
+  settings: { open: (section?: SectionId) => openSettings({ section }), el: settings.el, hotkeys: settings.hotkeys },
   // The Listening → Thinking → Done flows.
   flow: {
     ask: (agent: string, text: string) => (fresh(), askAgent(agent, text)),
@@ -1525,6 +1634,8 @@ void document.fonts.ready.then(() => {
   if (q.has("frosted")) setFrosted(true);
   if (s0 >= 1 && s0 <= 8) jump(s0);
   else go("rest", { still: true });
+  // ?settings or ?settings=hotkeys opens Settings (at a section).
+  if (q.has("settings")) openSettings({ section: (q.get("settings") || undefined) as SectionId | undefined });
   syncStatus();
   syncDev();
   window.setTimeout(() => (stats.frames = 0), 1500);
