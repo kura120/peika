@@ -2734,6 +2734,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "peika-proto-shell"
+version = "0.4.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,5 +1,5 @@
 [workspace]
-members = ["src-tauri", "hook"]
+members = ["src-tauri", "hook", "proto-shell"]
 resolver = "2"
 
 [workspace.package]
