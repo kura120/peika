@@ -10,6 +10,7 @@ import { want, motion, stats, running } from "./loop";
 import { buildWall, buildVideo } from "./wall";
 import { buildHome } from "./home";
 import * as I from "./icons";
+import { tips, iconButton, setTip } from "./tip";
 
 type State = "rest" | "home" | "listening" | "thinking" | "done" | "needs" | "request" | "toast";
 
@@ -60,12 +61,20 @@ stage.append(video.el);
 const dimHome = h("div", { id: "dimHome", class: "dim" });
 const dimReq = h("div", { id: "dimReq", class: "dim" });
 stage.append(dimHome);
+// One tooltip for the stage (tip.ts); it reads the stage's scale when it places itself.
+const tip = tips(stage, () => currentScale);
 
 const kbd = (text: string, x: number, y: number, w: number, extra = ""): HTMLElement =>
   h("div", { class: "kbd sb11", style: `left:${x}px;top:${y}px;width:${w}px;${extra}` }, text);
 const pane = (s: State, ...kids: Node[]): HTMLElement => h("div", { class: "pane", style: `width:${BOX[s][0]}px;height:${BOX[s][1]}px` }, ...kids);
 const button = (cls: string, label: string, x: number, y: number, onclick: () => void, extra = ""): HTMLButtonElement =>
   h("button", { class: cls, style: `position:absolute;left:${x}px;top:${y}px;${extra}`, onclick }, label);
+/** An icon button placed in a pane (beyond the file: icons in place of words). */
+const iconAt = (name: I.IconName, tip: string, x: number, y: number, onclick: () => void, cls = "ib"): HTMLButtonElement => {
+  const b = iconButton(name, tip, onclick, cls);
+  b.style.cssText += `;position:absolute;left:${x}px;top:${y}px`;
+  return b;
+};
 
 // The bar and its panes.
 const bar = glass(h("div", { id: "bar", class: "glass" }), ["fill"]);
@@ -79,7 +88,7 @@ const panes: Record<State, HTMLElement> = {
     "home",
     t("m14 c2", "Ask Peika anything", 53, 17.5),
     kbd("Ctrl K", 406, 16.5, 44, "background:rgba(255,255,255,0.09)"),
-    button("btn sq b14", "···", 462, 14.5, () => {}, "width:29px;height:23px;padding:2px 8px 4px;line-height:17px;font-weight:700;font-size:14px"),
+    iconAt("more", "More: open the menu", 463, 13, () => {}, "ib sq"),
   ),
   listening: pane("listening"),
   thinking: pane("thinking"),
@@ -136,7 +145,7 @@ panes.thinking.append(
   h("i", { class: "abs", style: "left:25px;top:81px;width:590px;height:1px;background:rgba(255,255,255,0.08)" }),
   ...steps.map((s) => s.el),
   t("m12 c2", "Thinking on this computer", 25, 224),
-  button("btn", "Stop", 563, 218, () => go("rest")),
+  iconAt("stop", "Stop, and set no timer", 588, 218, () => go("rest")),
 );
 
 // Done (9:430).
@@ -146,7 +155,7 @@ ring.el.style.cssText += ";left:17px;top:13px";
 const ovenLeft = t("r12 c2 num", "20:00 · ends at 7:42 PM", 75, 37);
 const foldText = h("div", { class: "t r12 c2 num", style: "right:23px;top:155px" }, "Folds away in 6 s");
 const foldBar = h("i", { style: "width:200px" });
-const pauseBtn = button("btn", "Pause", 415, 21.5, () => toggleOven());
+const pauseBtn = iconAt("pause", "Pause the oven timer", 477, 21.5, () => toggleOven());
 const timerCard = h(
   "div",
   { class: "timer stroke" },
@@ -154,7 +163,7 @@ const timerCard = h(
   t("b15 c1", "Oven", 75, 18),
   ovenLeft,
   pauseBtn,
-  button("btn", "Stop", 489, 21.5, () => toast("Oven timer stopped.")),
+  iconAt("stop", "Stop the oven timer", 512, 21.5, () => toast("Oven timer stopped.")),
 );
 panes.done.append(
   t("sb16 c1", "Done. Your oven timer ends at 7:42, and I’ll remind you then.", 67, 24, "line-height:22px"),
@@ -280,6 +289,7 @@ let stopLoop: (() => void) | null = null;
 
 function go(next: State, opts: { still?: boolean } = {}): void {
   clearLater();
+  tip.hide();
   stopLoop?.();
   stopLoop = null;
   const prev = state;
@@ -414,16 +424,14 @@ function setOven(): void {
 }
 function toggleOven(): void {
   ovenPaused = !ovenPaused;
-  pauseBtn.textContent = ovenPaused ? "Resume" : "Pause";
-  pauseBtn.style.width = ovenPaused ? "70px" : "";
-  pauseBtn.style.left = ovenPaused ? "405px" : "415px";
+  pauseBtn.replaceChildren(I.icon(ovenPaused ? "play" : "pause"));
+  setTip(pauseBtn, ovenPaused ? "Resume the oven timer" : "Pause the oven timer");
 }
 function done(still: boolean): void {
   ovenLeftS = 1200;
   ovenPaused = false;
-  pauseBtn.textContent = "Pause";
-  pauseBtn.style.width = "";
-  pauseBtn.style.left = "415px";
+  pauseBtn.replaceChildren(I.icon("pause"));
+  setTip(pauseBtn, "Pause the oven timer");
   setOven();
   foldBar.style.transition = "none";
   foldBar.style.width = "200px";
@@ -662,6 +670,13 @@ reduced.addEventListener("change", () => {
   document.documentElement.classList.toggle("reduced", reduced.checked);
   go(state);
 });
+// Reduced motion follows this switch only, not the system setting: the
+// prototype is there to show the motion (?reduced starts with it on).
+if (new URLSearchParams(location.search).has("reduced")) {
+  reduced.checked = true;
+  motion.reduced = true;
+  document.documentElement.classList.add("reduced");
+}
 function refresh(): void {
   const mode = cmpMode.value;
   const src = `proto/ref/${REF[shown] ?? "1-resting"}.png`;

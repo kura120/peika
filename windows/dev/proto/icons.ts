@@ -1,6 +1,7 @@
-// The small vector pictures of the file, path for path (Figma's SVG export).
+// The small vector pictures of the file, path for path (Figma's SVG export),
+// and below them the action icons drawn for the prototype (not in the file).
 
-import { svg } from "./dom";
+import { svg, type SvgNode } from "./dom";
 
 /** A step that is done (9:307): a teal disc at 18 % and a check. */
 export const stepDone = (): SVGSVGElement =>
@@ -89,3 +90,62 @@ export const lock = (): SVGSVGElement =>
   ]);
 
 export const close = (): SVGSVGElement => svg(20, 20, [["path", { d: "M6 6L14 14M14 6L6 14", "stroke-width": 1.5, "stroke-linecap": "round", stroke: "#A9AEC2" }]]);
+
+// ── The action icons (beyond the file) ───────────────────────────────────
+// One set: a 16 px grid, 1.5 px strokes, round caps and joins, currentColor.
+// Solid shapes (play, the transport triangles, the dots) are filled with
+// currentColor as well, so the set keeps one weight.
+
+const S = { stroke: "currentColor", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
+const F = { fill: "currentColor" } as const;
+
+const ICONS = {
+  /** A rounded square: stop one thing. */
+  stop: [["rect", { ...S, x: 4.25, y: 4.25, width: 7.5, height: 7.5, rx: 1.75 }]],
+  /** A square in a ring: stop every running task. */
+  stopAll: [
+    ["circle", { ...S, cx: 8, cy: 8, r: 6.25 }],
+    ["rect", { ...F, x: 5.75, y: 5.75, width: 4.5, height: 4.5, rx: 1 }],
+  ],
+  pause: [["path", { ...S, d: "M6 4.25V11.75M10 4.25V11.75" }]],
+  play: [["path", { ...S, ...F, d: "M5.5 4.1V11.9C5.5 12.4 6 12.7 6.45 12.45L12.6 8.55C13 8.3 13 7.7 12.6 7.45L6.45 3.55C6 3.3 5.5 3.6 5.5 4.1Z" }]],
+  prev: [
+    ["path", { ...S, ...F, d: "M11.75 4.6V11.4C11.75 11.8 11.3 12.05 10.95 11.8L6.4 8.4C6.1 8.2 6.1 7.8 6.4 7.6L10.95 4.2C11.3 3.95 11.75 4.2 11.75 4.6Z" }],
+    ["path", { ...S, d: "M4.25 4.25V11.75" }],
+  ],
+  next: [
+    ["path", { ...S, ...F, d: "M4.25 4.6V11.4C4.25 11.8 4.7 12.05 5.05 11.8L9.6 8.4C9.9 8.2 9.9 7.8 9.6 7.6L5.05 4.2C4.7 3.95 4.25 4.2 4.25 4.6Z" }],
+    ["path", { ...S, d: "M11.75 4.25V11.75" }],
+  ],
+  more: [
+    ["circle", { ...F, cx: 3.5, cy: 8, r: 1.25 }],
+    ["circle", { ...F, cx: 8, cy: 8, r: 1.25 }],
+    ["circle", { ...F, cx: 12.5, cy: 8, r: 1.25 }],
+  ],
+  chevron: [["path", { ...S, d: "M6.5 4L10.5 8L6.5 12" }]],
+  /** Two sliders: settings. */
+  settings: [
+    ["path", { ...S, d: "M2.75 5H8.25M12.75 5H13.25M2.75 11H3.25M7.75 11H13.25" }],
+    ["circle", { ...S, cx: 10.5, cy: 5, r: 1.75 }],
+    ["circle", { ...S, cx: 5.5, cy: 11, r: 1.75 }],
+  ],
+  /** An arrow through a door: join (a session, a call). */
+  join: [["path", { ...S, d: "M9.5 3.25H11.25C12.08 3.25 12.75 3.92 12.75 4.75V11.25C12.75 12.08 12.08 12.75 11.25 12.75H9.5M3.25 8H9.25M6.75 5.5L9.25 8L6.75 10.5" }]],
+  /** The attention mark: someone needs you (amber, from its class). */
+  needs: [
+    ["circle", { cx: 8, cy: 8, r: 6.75, fill: "currentColor", "fill-opacity": 0.2 }],
+    ["circle", { ...S, cx: 8, cy: 8, r: 6.25, "stroke-opacity": 0.55 }],
+    ["path", { ...S, d: "M8 4.9V8.6" }],
+    ["circle", { ...F, cx: 8, cy: 11, r: 0.95 }],
+  ],
+} satisfies Record<string, readonly SvgNode[]>;
+
+export type IconName = keyof typeof ICONS;
+
+export function icon(name: IconName, size = 16): SVGSVGElement {
+  const el = svg(16, 16, ICONS[name], `ic ic-${name}`);
+  el.setAttribute("width", String(size));
+  el.setAttribute("height", String(size));
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
