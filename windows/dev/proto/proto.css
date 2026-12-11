@@ -328,10 +328,45 @@ button {
   line-height: 30px;
   letter-spacing: -0.01em;
   white-space: normal;
+  display: grid;
+  align-content: center;
 }
-.said span { color: rgba(244, 245, 250, 0.45); transition: color 320ms var(--out), opacity 200ms var(--out); }
+.said span { display: inline-block; color: rgba(244, 245, 250, 0.45); transition: color 420ms var(--out), opacity 200ms var(--out); }
 .said span.firm { color: var(--ink); }
-.said span.new { opacity: 0; }
+.said span.new { display: none; }
+/* The newest word settles in: it rises a little, out of a blur (beyond the file). */
+.said span.arrive { animation: word-in 360ms var(--out) both; }
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(5px); filter: blur(5px); }
+  60% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.said, .said-miss { transition: opacity 220ms var(--out), transform 260ms var(--out); }
+.said-miss {
+  position: absolute;
+  left: 25px;
+  top: 166px;
+  width: 590px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 30px;
+  letter-spacing: -0.01em;
+  color: var(--ink2);
+  opacity: 0;
+  transform: translateY(6px);
+}
+.missed .said { opacity: 0; }
+.missed .said-miss { opacity: 1; transform: none; }
+/* The foot's three faces cross-fade in place. */
+.lfoot { opacity: 0; visibility: hidden; transform: translateY(3px); transition: opacity 160ms var(--out), transform 200ms var(--out), visibility 0s linear 160ms; }
+.lfoot.on { opacity: 1; visibility: visible; transform: none; transition: opacity 220ms var(--out) 60ms, transform 260ms var(--out) 60ms, visibility 0s; }
+.row-c { position: absolute; left: 0; width: 640px; height: 27px; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; line-height: normal; }
+.row-c svg { flex: none; }
+.lbtn { display: inline-flex; align-items: center; gap: 7px; padding-right: 7px; }
+.lbtn .kbd.sm { position: static; color: var(--ink2); background: rgba(0, 0, 0, 0.22); }
+.lnk { color: var(--ink2); border-radius: 6px; padding: 2px 4px; margin: 0 -4px; transition: color 120ms; }
+.lnk:hover { color: var(--ink); }
 
 /* ── Thinking (9:296) ─────────────────────────────────────────────────── */
 
@@ -348,6 +383,22 @@ button {
 .step .t { left: 26px; top: 0; }
 .spin { animation: spin 900ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* A step that ticks: the check pops in on a spring. */
+.step .ico .pop { animation: tick-pop 420ms var(--spring) both; transform-origin: 50% 50%; }
+@keyframes tick-pop { from { transform: scale(0.4); } }
+/* The step at work: a light passes along its words (beyond the file). */
+.step.working .t {
+  background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 40%, #b9b0ff 50%, var(--ink) 60%, var(--ink) 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.where { display: flex; align-items: center; gap: 7px; }
+.agent-mark { display: none; width: 16px; height: 16px; border-radius: 5px; background: #d97757; color: #fff; font-style: normal; font-size: 10px; line-height: 16px; text-align: center; }
+.where.to-agent .agent-mark { display: block; }
+.where.to-agent { top: 223.5px !important; }
 
 /* ── Done (9:430) ──────────────────────────────────────────────────────── */
 
@@ -361,6 +412,18 @@ button {
   background: rgba(255, 255, 255, 0.06);
 }
 .track { position: absolute; left: 23px; top: 190px; width: 554px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+/* The action pills of Done, 8 apart, as in the file (9:446). */
+.acts { position: absolute; left: 23px; top: 149px; display: flex; gap: 8px; }
+/* Done arrives (beyond the file): the line sweeps in left to right, then the
+   card rises, then the actions and the fold. Animations end, so nothing runs after. */
+.pane.in .rv1 { animation: sweep-in 520ms var(--out) both; }
+.pane.in .rv2 { animation: rise-in 360ms var(--out) 140ms both; }
+.pane.in .rv3 { animation: rise-in 320ms var(--out) 240ms both; }
+@keyframes sweep-in {
+  from { -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%); -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; transform: translateX(-4px); }
+  to { -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%); -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-position: 0 0; mask-position: 0 0; transform: none; }
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 .track i { position: absolute; left: 0; top: 0; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #8b7cff 0%, #5eead4 50%, #fdba8c 100%); }
 
 /* ── The pills under the bar (8:204, 10:499) ──────────────────────────── */

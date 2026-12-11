@@ -13,6 +13,7 @@ import * as I from "./icons";
 import { tips, iconButton, setTip } from "./tip";
 import { buildSuggest, type Row } from "./ask";
 import { buildMenu } from "./menu";
+import { openMic, type Mic } from "./mic";
 
 type State = "rest" | "home" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
 
@@ -128,29 +129,66 @@ const said = h("div", { class: "said" });
 const bigWave = I.wave(true);
 bigWave.el.classList.add("abs");
 bigWave.el.style.cssText += ";left:200px;top:227px";
-panes.listening.append(
-  said,
-  bigWave.el,
-  h(
-    "div",
-    { class: "abs", style: "left:205px;top:271px;width:230px;height:19px" },
-    t("sb12", "Listening", 0, 2, "color:#5eead4"),
-    t("sb12 c2", "·", 64, 2),
-    t("r12 c2", "Say “stop” or press", 78, 2),
-    kbd("Esc", 196, 0, 34),
-  ),
+// The foot of Listening has three faces (beyond the file for the last two):
+// listening, about to send (a pause in speech), and nothing heard.
+const footListen = h(
+  "div",
+  { class: "abs lfoot on", style: "left:205px;top:271px;width:230px;height:19px" },
+  t("sb12", "Listening", 0, 2, "color:#5eead4"),
+  t("sb12 c2", "·", 64, 2),
+  t("r12 c2", "Say “stop” or press", 78, 2),
+  kbd("Esc", 196, 0, 34),
 );
+const sendRing = I.countRing(14);
+const sendCancel = h("button", { class: "btn lbtn", type: "button", onclick: () => cancelSend() }, "Cancel", h("span", { class: "kbd sm sb10" }, "Esc"));
+const footSend = h(
+  "div",
+  { class: "lfoot row-c", style: "top:266px" },
+  sendRing.el,
+  h("span", { class: "sb12", style: "color:#5eead4" }, "Sending in a moment"),
+  h("span", { class: "sb12 c2" }, "·"),
+  h("button", { class: "lnk r12", type: "button", onclick: () => sendNow() }, "Send now"),
+  sendCancel,
+);
+const footMiss = h(
+  "div",
+  { class: "lfoot row-c", style: "top:266px" },
+  h("button", { class: "btn lbtn", type: "button", onclick: () => go("listening") }, "Try again", h("span", { class: "kbd sm sb10" }, "V")),
+  h("span", { class: "r12 c2" }, "or press"),
+  h("span", { class: "kbd sb11", style: "position:static" }, "Esc"),
+);
+const missText = h("div", { class: "said-miss" }, "I didn’t catch that");
+panes.listening.append(said, missText, bigWave.el, footListen, footSend, footMiss);
+type Foot = "listen" | "send" | "miss";
+function foot(f: Foot): void {
+  footListen.classList.toggle("on", f === "listen");
+  footSend.classList.toggle("on", f === "send");
+  footMiss.classList.toggle("on", f === "miss");
+  panes.listening.classList.toggle("missed", f === "miss");
+}
 const WORDS = "Set a timer for twenty minutes and remind me to check the oven".split(" ");
 const PALE = 4;
+/** What Listening hears: the oven sentence, or nothing at all. */
+type Script = "oven" | "silence";
+let script: Script = "oven";
+/** The dev panel's "Real mic level": the wave follows the microphone. */
+let realMic = false;
+let mic: Mic | null = null;
+let micWant = 0;
+function closeMic(): void {
+  micWant++;
+  mic?.close();
+  mic = null;
+}
 
 // Thinking (9:296).
-const thinkStop = iconAt("stop", "Stop, and set no timer", 588, 217.5, () => go("rest"));
+const thinkStop = iconAt("stop", "Stop, and set no timer", 588, 217.5, () => stopThinking());
 const QUOTE = "“Set a timer for twenty minutes and remind me to check the oven”";
 const STEPS = ["Heard you", "A timer of 20 minutes, named “Oven”", "Starting the timer…", "A reminder when it ends"];
 /** What the bar is doing between Thinking and Done: a timer, or a question (round 4). */
 type Job =
   | { kind: "timer"; voice: boolean; quote: string; name: string; label: string; secs: number; steps: string[] }
-  | { kind: "ask"; agent: string; text: string; steps: string[] };
+  | { kind: "ask"; agent: string; text: string; steps: string[]; follow?: string };
 const OVEN: Job = { kind: "timer", voice: true, quote: QUOTE, name: "Oven", label: "oven", secs: 1200, steps: STEPS };
 let job: Job = OVEN;
 /** The clock on the wall says 7:22 PM. */
@@ -166,24 +204,33 @@ const steps = STEPS.map((label, i) => {
   const wait = I.stepWait();
   const text = t("m14", label, 26, 0);
   const el = h("div", { class: "step", style: `top:${98 + 29 * i}px` }, h("div", { class: "ico" }, done, work, wait), text);
-  const set = (s: StepState): void => {
+  let was: StepState = "hide";
+  // live: a change as it happens (the check pops in); still: as the file draws it.
+  const set = (s: StepState, live = false): void => {
     el.classList.toggle("hide", s === "hide");
     done.style.opacity = s === "done" ? "1" : "0";
     work.style.opacity = s === "work" ? "1" : "0";
     wait.style.opacity = s === "wait" ? "1" : "0";
     work.classList.toggle("spin", s === "work" && !motion.reduced);
+    el.classList.toggle("working", s === "work" && live && !motion.reduced);
+    done.classList.toggle("pop", s === "done" && was !== "done" && live && !motion.reduced);
     text.style.color = s === "wait" ? "var(--ink2)" : "var(--ink)";
+    was = s;
   };
   return { el, set, text };
 });
 const saidLabel = t("sb12 c2", "You said", 83, 24);
 const quoteEl = t("m15 c1", QUOTE, 83, 41, "line-height:21px;width:532px;overflow:hidden;text-overflow:ellipsis");
+// Where it thinks: here, or the agent it goes to (with the agent's mark).
+const agentMark = h("i", { class: "agent-mark b12" }, "C");
+const whereText = h("span", {}, "Thinking on this computer");
+const whereEl = h("div", { class: "t m12 c2 where", style: "left:25px;top:224px" }, agentMark, whereText);
 panes.thinking.append(
   saidLabel,
   quoteEl,
   h("i", { class: "abs", style: "left:25px;top:81px;width:590px;height:1px;background:rgba(255,255,255,0.08)" }),
   ...steps.map((s) => s.el),
-  t("m12 c2", "Thinking on this computer", 25, 224),
+  whereEl,
   thinkStop,
 );
 
@@ -200,35 +247,35 @@ const timerStop = iconAt("stop", "Stop the oven timer", 512, 21, () => {
   if (job.kind === "timer") home.removeTimer(job.name);
   toast(job.kind === "timer" && !job.voice ? "Timer stopped." : "Oven timer stopped.");
 });
-const timerCard = h("div", { class: "timer stroke" }, ring.el, timerName, ovenLeft, pauseBtn, timerStop);
-const doneHead = t("sb16 c1", "Done. Your oven timer ends at 7:42, and I’ll remind you then.", 67, 24, "line-height:22px;width:510px;overflow:hidden;text-overflow:ellipsis");
+const timerCard = h("div", { class: "timer stroke rv rv2" }, ring.el, timerName, ovenLeft, pauseBtn, timerStop);
+const doneHead = t("sb16 c1 rv rv1", "Done. Your oven timer ends at 7:42, and I’ll remind you then.", 67, 24, "line-height:22px;width:510px;overflow:hidden;text-overflow:ellipsis");
+/** A row of pill buttons, 8 apart (9:446). */
+const actions = (...kids: HTMLElement[]): HTMLElement => h("div", { class: "acts rv rv3" }, ...kids);
+const pill = (label: string, onclick: () => void): HTMLButtonElement => h("button", { class: "btn", type: "button", onclick }, label);
 const doneTimer = h(
   "div",
   { class: "abs", style: "inset:0" },
   timerCard,
-  button("btn", "Undo", 23, 149, () => {
-    if (job.kind === "timer") home.removeTimer(job.name);
-    toast("Undone. No timer is set.");
-  }),
-  button("btn", "All timers", 86, 149, () => go("home")),
+  actions(
+    pill("Undo", () => {
+      if (job.kind === "timer") home.removeTimer(job.name);
+      toast("Undone. No timer is set.");
+    }),
+    pill("All timers", () => openHomeAt(job.kind === "timer" ? job.name : "")),
+  ),
 );
-const answerTitle = t("sb14 c1", "", 75, 17);
-const answerSub = t("r12 c2", "", 75, 37);
-const answerIco = h("i", { class: "abs ans-ic", style: "left:23px;top:19px" });
+const answerTitle = t("sb14 c1", "", 75, 17, "width:460px;overflow:hidden;text-overflow:ellipsis");
+const answerSub = t("r12 c2", "", 75, 37, "width:460px;overflow:hidden;text-overflow:ellipsis");
+const answerIco = h("i", { class: "abs ans-ic", style: "left:23px;top:17px" });
+const copyBtn = pill("Copy", () => copyAnswer());
 const doneAnswer = h(
   "div",
   { class: "abs", style: "inset:0" },
-  h("div", { class: "timer stroke" }, answerIco, answerTitle, answerSub),
-  button("btn", "Open in Home", 23, 149, () => go("home")),
-  button("btn", "Ask again", 125, 149, () => {
-    const text = job.kind === "ask" ? job.text : "";
-    go("rest");
-    askInput.value = text;
-    askInput.focus();
-    askInput.select();
-  }),
+  h("div", { class: "timer stroke rv rv2" }, answerIco, answerTitle, answerSub),
+  actions(pill("Ask a follow-up", () => followUp()), copyBtn, pill("Open in Home", () => go("home"))),
 );
-panes.done.append(doneHead, doneTimer, doneAnswer, foldText, h("div", { class: "track" }, foldBar));
+foldText.classList.add("rv", "rv3");
+panes.done.append(doneHead, doneTimer, doneAnswer, foldText, h("div", { class: "track rv rv3" }, foldBar));
 
 // Needs you (10:489).
 const review = h(
@@ -396,9 +443,20 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   (always.firstChild as Text).textContent = "Always in this folder";
   (allow.firstChild as Text).textContent = "Allow once";
 
+  if (prev === "listening" && next !== "listening") closeMic();
+  orb.voice = () => 0;
+  panes.done.classList.remove("in");
   const [w, hgt, r] = BOX[next];
   const folding = hgt < BOX[prev][1] || (prev === "home" && next !== "home");
+  // A big change of size (the bar into a panel and back) takes a little
+  // longer than a small one, so the eye can follow it; the content cross-fades
+  // inside it (proto.css, .pane).
+  const dh = Math.abs(hgt - BOX[prev][1]);
+  const big = !opts.still && dh > 120;
   for (const el of [bar, barSh]) {
+    el.style.setProperty("--open", big && !folding ? "360ms" : "");
+    el.style.setProperty("--fold", big && folding ? "260ms" : "");
+    el.classList.toggle("big", big);
     el.classList.toggle("fold", folding);
     el.className = el.className.replace(/\bs-\w+/g, "").trim();
     el.classList.add(`s-${next}`);
@@ -516,11 +574,49 @@ function resolve(kind: Wait["kind"]): void {
 
 // Listening: the words arrive as spoken, the newest still pale; the rings
 // and the wave follow a fake voice level.
+/** The words of the oven sentence as spoken: when each starts, how long, how loud. */
+interface Spoken {
+  at: number;
+  dur: number;
+  loud: number;
+  syl: number;
+}
+function speech(): Spoken[] {
+  // A fixed seed: the same take every time, so it can be judged.
+  let seed = 7;
+  const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const out: Spoken[] = [];
+  let at = 520;
+  WORDS.forEach((wd, i) => {
+    const syl = Math.max(1, Math.round(wd.replace(/[^aeiouy]+/gi, " ").trim().split(" ").length));
+    const dur = 90 + 80 * syl + 10 * wd.length;
+    // Louder at the start of a phrase, softer at its tail; short words are quick.
+    const loud = 0.62 + 0.38 * rnd() - (i === 5 || i === WORDS.length - 1 ? 0.12 : 0);
+    out.push({ at, dur, loud, syl });
+    // A breath after "minutes" and a smaller one after "me".
+    at += dur + (i === 5 ? 430 : i === 8 ? 190 : 40 + 70 * rnd());
+  });
+  return out;
+}
+
+// Listening: a voice that comes in bursts, words that arrive as they are
+// heard (the newest settles in, the last few stay pale until the next ones
+// confirm them), a pause that sends, or silence that gives up.
 function listen(still: boolean): void {
-  job = OVEN;
+  closeMic();
   said.replaceChildren();
-  const spans = WORDS.map((wd, i) => h("span", { class: "new" }, wd + (i < WORDS.length - 1 ? " " : "")));
-  said.append(...spans);
+  foot("listen");
+  sendRing.arc.style.transition = "none";
+  sendRing.arc.style.strokeDashoffset = "0";
+  orb.set("listening", still ? 0 : 320);
+  const silent = !still && script === "silence";
+  script = "oven";
+  if (!silent) job = OVEN;
+  const spans = silent ? [] : WORDS.map((wd) => h("span", { class: "new" }, wd));
+  // One block, centred both ways in the transcript's box (one line or two).
+  const line = h("div", {});
+  said.append(line);
+  spans.forEach((s, i) => line.append(s, i < spans.length - 1 ? " " : ""));
   const firm = (n: number): void => spans.forEach((s, i) => s.classList.toggle("firm", i < n));
   if (still) {
     spans.forEach((s) => s.classList.remove("new"));
@@ -528,44 +624,115 @@ function listen(still: boolean): void {
     bigWave.set(1, 1);
     return;
   }
-  let shownWords = 0;
-  let burst = 0;
-  const t0 = performance.now();
-  // Word times (ms after the bar opens), like speech: a breath after "minutes".
-  const at = [420, 600, 760, 980, 1180, 1470, 1950, 2160, 2330, 2480, 2700, 2860, 3020];
-  at.forEach((ms, i) =>
-    later(ms, () => {
+  const words = silent ? [] : speech();
+  words.forEach((w, i) =>
+    // A word shows once it is heard: a little after it ends.
+    later(w.at + w.dur * 0.7 + 90, () => {
+      // The line stays centred on what was heard: the words already there
+      // glide to their new places (FLIP) as the new one joins.
+      const shown = spans.slice(0, i);
+      const before = shown.map((s) => s.getBoundingClientRect());
       spans[i].classList.remove("new");
-      shownWords = i + 1;
-      firm(Math.max(0, shownWords - PALE));
-      burst = 1;
+      spans[i].classList.add("arrive");
+      firm(Math.max(0, i + 1 - PALE));
+      if (motion.reduced) return;
+      shown.forEach((s, j) => {
+        const a = s.getBoundingClientRect();
+        const dx = (before[j].left - a.left) / currentScale;
+        const dy = (before[j].top - a.top) / currentScale;
+        if (Math.abs(dx) < 0.2 && Math.abs(dy) < 0.2) return;
+        s.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: dy ? 380 : 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      });
     }),
   );
-  const end = at[at.length - 1];
-  later(end + 650, () => firm(WORDS.length));
-  later(end + 1200, () => go("thinking"));
+  const last = words[words.length - 1];
+  const end = last ? last.at + last.dur : 0;
+  if (silent) later(3600, () => missed());
+  else {
+    later(end + 420, () => firm(WORDS.length));
+    // The pause in speech: Peika is about to send, and says so.
+    later(end + 650, () => sending());
+  }
+  // The voice level: a word is a run of syllable bursts at its loudness, with
+  // a quick attack and a soft release; between words only the room's hiss.
+  const t0 = performance.now();
   let level = 0;
+  let wi = 0;
+  const target = (t: number): number => {
+    while (wi < words.length - 1 && t > words[wi].at + words[wi].dur + 60) wi++;
+    const w = words[wi];
+    if (!w || t < w.at - 30 || t > w.at + w.dur + 80) return 0.04 + 0.03 * Math.sin(t / 97) * Math.sin(t / 61);
+    const u = Math.max(0, Math.min(1, (t - w.at) / w.dur));
+    const syll = Math.pow(Math.abs(Math.sin(Math.PI * u * w.syl)), 0.55);
+    const edge = Math.min(1, u * 8, (1 - u) * 5 + 0.15);
+    return w.loud * (0.35 + 0.65 * syll) * edge;
+  };
+  if (realMic) {
+    const ask = ++micWant;
+    openMic()
+      .then((m) => {
+        if (ask !== micWant || state !== "listening") m.close();
+        else mic = m;
+      })
+      .catch(() => {
+        // No microphone, or no permission: the wave stays simulated, the switch goes off.
+        if (ask !== micWant) return;
+        realMic = false;
+        micBox.checked = false;
+      });
+  }
   orb.voice = () => level;
   stopLoop = want((now, dt) => {
     const t = now - t0;
-    const speaking = t > 380 && t < end + 260;
-    burst = Math.max(0, burst - dt / 260);
-    const target = speaking ? 0.35 + 0.3 * Math.abs(Math.sin(t / 110) * Math.sin(t / 287 + 1)) + 0.35 * burst : 0;
-    level += (target - level) * Math.min(1, dt / 60);
-    const a = 0.3 + 1.1 * level;
-    bigWave.set(a, 0.3 + 1.1 * Math.max(0, level - 0.08 * Math.sin(t / 160)));
+    const goal = mic ? mic.level() : footSend.classList.contains("on") || footMiss.classList.contains("on") ? 0.03 : target(t);
+    // Fast up, slower down: a voice meter's ballistics.
+    level += (goal - level) * Math.min(1, dt / (goal > level ? 35 : 110));
+    if (motion.reduced) bigWave.set(0.5 + level, 0.5 + level);
+    else bigWave.live(0.22 + 1.0 * level, 0.18 + 0.92 * level, t);
+    if (footMiss.classList.contains("on") && level < 0.035) {
+      bigWave.set(0.2, 0.2);
+      return false;
+    }
     return state === "listening";
   });
+}
+
+/** The pause after speech: a ring runs down and the ask goes; Esc or Cancel stops it. */
+const SEND_MS = 1500;
+function sending(): void {
+  if (state !== "listening") return;
+  foot("send");
+  sendRing.arc.style.transition = "none";
+  sendRing.arc.style.strokeDashoffset = "0";
+  void sendRing.arc.getBoundingClientRect();
+  sendRing.arc.style.transition = `stroke-dashoffset ${SEND_MS}ms linear`;
+  sendRing.arc.style.strokeDashoffset = "100";
+  later(SEND_MS, () => go("thinking"));
+}
+function sendNow(): void {
+  if (state === "listening" && footSend.classList.contains("on")) go("thinking");
+}
+function cancelSend(): void {
+  if (state === "listening") toast("Not sent. Nothing was set.");
+}
+/** Nothing was said: say so, and offer another go. */
+function missed(): void {
+  if (state !== "listening") return;
+  foot("miss");
+  orb.set("resting", 420);
+  orb.voice = () => 0;
 }
 
 // Thinking: the arc turns and each step shows as it happens.
 function think(still: boolean): void {
   // The words and steps of the job: the oven (the file), a typed timer, a question.
-  saidLabel.textContent = job.kind === "timer" && job.voice ? "You said" : "You typed";
+  saidLabel.textContent = job.kind === "timer" && job.voice ? "You said" : job.kind === "ask" && job.follow ? "Your follow-up" : "You typed";
   quoteEl.textContent = job.kind === "timer" ? job.quote : `“${job.text}”`;
   job.steps.forEach((label, i) => (steps[i].text.textContent = label));
-  panes.thinking.querySelector<HTMLElement>(".t.m12")!.textContent = job.kind === "ask" && job.agent !== "Peika" ? `Sending to ${job.agent}` : "Thinking on this computer";
-  setTip(thinkStop, job.kind === "timer" ? "Stop, and set no timer" : "Stop, and ask nothing");
+  const agent = job.kind === "ask" && job.agent !== "Peika" ? job.agent : "";
+  whereText.textContent = agent ? `Sending to ${agent}` : "Thinking on this computer";
+  whereEl.classList.toggle("to-agent", Boolean(agent));
+  setTip(thinkStop, job.kind === "timer" ? "Stop, and set no timer" : agent ? `Stop, and send nothing to ${agent}` : "Stop, and ask nothing");
   if (still) {
     steps[0].set("done");
     steps[1].set("done");
@@ -574,18 +741,27 @@ function think(still: boolean): void {
     for (const s of panes.thinking.querySelectorAll(".spin")) s.classList.remove("spin");
     return;
   }
+  // Each step works, then ticks; the next one shows as waiting a beat before
+  // its turn, so the list grows in order and never jumps.
   const plan: Array<[number, number, StepState]> = [
-    [40, 0, "done"],
-    [450, 1, "work"],
-    [1000, 1, "done"],
-    [1000, 2, "work"],
+    [60, 0, "work"],
+    [420, 0, "done"],
+    [420, 1, "work"],
+    [700, 2, "wait"],
+    [1100, 1, "done"],
+    [1100, 2, "work"],
     [1500, 3, "wait"],
-    [2300, 2, "done"],
-    [2300, 3, "work"],
-    [2900, 3, "done"],
+    [2150, 2, "done"],
+    [2150, 3, "work"],
+    [2750, 3, "done"],
   ];
-  for (const [ms, i, s] of plan) later(ms, () => steps[i].set(s));
-  later(3450, () => go("done"));
+  for (const [ms, i, s] of plan) later(ms, () => steps[i].set(s, true));
+  later(3250, () => go("done"));
+}
+function stopThinking(): void {
+  if (state !== "thinking") return;
+  const agent = job.kind === "ask" && job.agent !== "Peika" ? job.agent : "";
+  toast(job.kind === "timer" ? "Stopped. No timer is set." : agent ? `Stopped. Nothing went to ${agent}.` : "Stopped. Nothing was asked.");
 }
 
 // Done: one line, the timer, a way back, and it folds away after 6 s.
@@ -632,51 +808,108 @@ function done(still: boolean): void {
   pauseBtn.replaceChildren(I.icon("pause"));
   setTip(pauseBtn, `Pause the ${timerLabel()} timer`);
   setOven();
+  copyBtn.textContent = "Copy";
   foldBar.style.transition = "none";
   foldBar.style.width = "200px";
   foldText.textContent = "Folds away in 6 s";
   if (still) return;
+  // The answer arrives: the line sweeps in, then the card, then the actions.
+  if (!motion.reduced) {
+    void panes.done.offsetWidth;
+    panes.done.classList.add("in");
+  }
   void foldBar.offsetWidth;
-  let left = 6;
-  let hover = false;
+  // The fold: 6 s, paused while the pointer is over the bar or the focus is
+  // in it, resumed from where it stood. The bar fills from 200 to 554 (9:454).
+  const FOLD = 6000;
+  let left = FOLD;
+  let since = 0;
+  let kept = { hover: bar.matches(":hover"), focus: Boolean(document.activeElement?.matches(":focus-visible") && bar.contains(document.activeElement)) };
+  let endId = 0;
+  const running = (): boolean => !kept.hover && !kept.focus;
+  const width = (ms: number): number => 554 - (354 * ms) / FOLD;
+  const label = (): void => {
+    foldText.textContent = running() ? `Folds away in ${Math.max(1, Math.ceil(left / 1000))} s` : "Kept while you look";
+  };
   const begin = (): void => {
-    foldBar.style.transition = `width ${left}s linear`;
+    since = performance.now();
+    foldBar.style.transition = `width ${left}ms linear`;
     foldBar.style.width = "554px";
+    window.clearTimeout(endId);
+    endId = window.setTimeout(() => go("rest"), left);
   };
   const hold = (): void => {
-    const now = foldBar.getBoundingClientRect().width / currentScale;
+    left = Math.max(0, left - (performance.now() - since));
+    window.clearTimeout(endId);
     foldBar.style.transition = "none";
-    foldBar.style.width = `${now}px`;
+    foldBar.style.width = `${width(left)}px`;
+  };
+  timers.push(() => window.clearTimeout(endId));
+  const keep = (k: Partial<typeof kept>): void => {
+    if (state !== "done") return;
+    const was = running();
+    kept = { ...kept, ...k };
+    if (was && !running()) hold();
+    else if (!was && running()) begin();
+    label();
   };
   const tick = (): void => {
     if (!ovenPaused) {
       ovenLeftS = Math.max(0, ovenLeftS - 1);
       setOven();
     }
-    if (!hover) {
-      left--;
-      foldText.textContent = `Folds away in ${left} s`;
-      if (left <= 0) {
-        go("rest");
-        return;
-      }
+    if (running()) {
+      const now = performance.now();
+      left = Math.max(0, left - (now - since));
+      since = now;
     }
+    label();
     later(1000, tick);
   };
-  later(30, begin);
+  later(40, () => {
+    if (running()) begin();
+    else foldBar.style.width = `${width(left)}px`;
+    label();
+  });
   later(1000, tick);
-  bar.onpointerenter = () => {
-    if (state !== "done") return;
-    hover = true;
-    hold();
-    foldText.textContent = "Kept while you look";
+  doneKeep = keep;
+}
+/** Done's fold holder, while Done is up: the pointer over the bar, or the focus in it. */
+let doneKeep: ((k: { hover?: boolean; focus?: boolean }) => void) | null = null;
+bar.addEventListener("pointerenter", () => doneKeep?.({ hover: true }));
+bar.addEventListener("pointerleave", () => doneKeep?.({ hover: false }));
+// Focus from the keys holds it; a click's focus does not (the pointer already does).
+bar.addEventListener("focusin", (e) => doneKeep?.({ focus: (e.target as Element).matches(":focus-visible") }));
+bar.addEventListener("focusout", (e) => doneKeep?.({ focus: bar.contains(e.relatedTarget as Node | null) }));
+
+/** The answer, as text, for Copy. */
+function answerText(): string {
+  if (job.kind === "timer") return doneHead.textContent ?? "";
+  return `${doneHead.textContent} ${answerTitle.textContent} ${answerSub.textContent}`;
+}
+function copyAnswer(): void {
+  const text = answerText();
+  const ok = (): void => {
+    copyBtn.textContent = "Copied";
+    window.setTimeout(() => (copyBtn.textContent = "Copy"), 1400);
   };
-  bar.onpointerleave = () => {
-    if (state !== "done" || !hover) return;
-    hover = false;
-    foldText.textContent = `Folds away in ${left} s`;
-    begin();
-  };
+  navigator.clipboard?.writeText(text).then(ok, ok) ?? ok();
+}
+/** Ask a follow-up: back to the bar, the caret in the box, the question kept as context. */
+let follow: string | null = null;
+function followUp(): void {
+  if (job.kind !== "ask") return;
+  const about = job.text;
+  go("rest");
+  follow = about;
+  const short = about.length > 34 ? `${about.slice(0, 33)}…` : about;
+  askInput.placeholder = `Follow up on “${short}”`;
+  askInput.value = "";
+  askInput.focus();
+}
+function dropFollow(): void {
+  follow = null;
+  askInput.placeholder = "Ask Peika anything";
 }
 
 function toast(line: string): void {
@@ -800,10 +1033,13 @@ function typedTimer(n: number): void {
   go("thinking");
 }
 function askAgent(agent: string, text: string): void {
+  const before = follow ?? undefined;
+  const read = before ? "Read it, with what came before" : agent === "Peika" ? "Read your question" : "Read it";
   job =
     agent === "Peika"
-      ? { kind: "ask", agent, text, steps: ["Read your question", "Looking at what’s on screen", "Writing the answer", "Keeping it in Conversations"] }
-      : { kind: "ask", agent, text, steps: ["Read it", `Opening ${agent} in summer-site`, `Sending it to ${agent}…`, "Watching for its answer"] };
+      ? { kind: "ask", agent, text, follow: before, steps: [read, "Looking at what’s on screen", "Writing the answer", "Keeping it in Conversations"] }
+      : { kind: "ask", agent, text, follow: before, steps: [read, `Opening ${agent} in summer-site`, `Sending it to ${agent}…`, "Watching for its answer"] };
+  dropFollow();
   go("thinking");
 }
 
@@ -820,6 +1056,8 @@ askInput.addEventListener("focus", () => {
   refreshAsk();
 });
 askInput.addEventListener("blur", () => {
+  // A follow-up left empty lets its context go.
+  if (follow && !askInput.value.trim() && state !== "thinking") dropFollow();
   suggest.open(false);
   bar.classList.remove("asking");
   syncSubs();
@@ -972,7 +1210,10 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === "Escape") {
+    // One level back: a send waiting is cancelled, a thought stopped, a panel folded.
     if (state === "request") deny.click();
+    else if (state === "listening" && footSend.classList.contains("on")) cancelSend();
+    else if (state === "thinking") stopThinking();
     else if (state !== "rest") go("rest");
     return;
   }
@@ -986,10 +1227,12 @@ window.addEventListener("keydown", (e) => {
     if (f && f !== document.body && (f as HTMLElement).closest("button,[role=button],.row")) return;
     if (state === "needs") reviewWait();
     else if (state === "request") allow.click();
+    else if (state === "listening") sendNow();
     return;
   }
   const lower = k.toLowerCase();
-  if (lower === "v" && state !== "request" && state !== "listening") go("listening");
+  const heardNothing = state === "listening" && footMiss.classList.contains("on");
+  if (lower === "v" && state !== "request" && (state !== "listening" || heardNothing)) go("listening");
   else if (lower === "r" && state !== "request") {
     enqueue();
     go("needs");
@@ -1102,6 +1345,10 @@ const barBtns: Array<[string, () => void]> = [
     },
   ],
   ["Listening (orb)", () => (fresh(), orbBtn.click())],
+  ["Heard nothing", () => (fresh(), (script = "silence"), go("listening"))],
+  ["Typed timer", () => (fresh(), typedTimer(15))],
+  ["Ask Peika", () => (fresh(), askAgent("Peika", "why is the build slow"))],
+  ["Ask Claude Code", () => (fresh(), askAgent("Claude Code", "add a test for the timetable page"))],
   ["Needs you ×2", () => (fresh(), enqueue(), go("needs"))],
   ["Something waits", () => (fresh(), (waiting = [ASKS[0]]), syncStatus())],
   ["Drop target", () => (fresh(), fakeDrag("dragenter"))],
@@ -1110,6 +1357,12 @@ const barBtns: Array<[string, () => void]> = [
 ];
 const reduced = h("input", { type: "checkbox" });
 const frosted = h("input", { type: "checkbox" });
+const micBox = h("input", { type: "checkbox" });
+micBox.addEventListener("change", () => {
+  realMic = micBox.checked;
+  // Off closes the microphone at once; on takes effect from the next Listening.
+  if (!realMic) closeMic();
+});
 const cmpMode = h("select", {}, h("option", { value: "off" }, "off"), h("option", { value: "over" }, "overlay"), h("option", { value: "side" }, "side by side"), h("option", { value: "diff" }, "difference"));
 const cmpOp = h("input", { type: "range", min: "0", max: "100", value: "50" });
 const dev = h(
@@ -1130,6 +1383,7 @@ const dev = h(
     ]),
   ),
   h("label", {}, reduced, "Reduced motion"),
+  h("label", { title: "The microphone's loudness drives the wave while listening. Local only: nothing is recorded, stored or sent." }, micBox, "Real mic level"),
   h("label", {}, frosted, "Frosted (native acrylic look)"),
   h("label", {}, "Compare ", cmpMode),
   h("label", {}, "Figma ", cmpOp),
@@ -1249,6 +1503,14 @@ const magnify = (...r: number[]): void => {
   running,
   // Round 4: the bar, for checks from the console or a test.
   bar: { typeAsk, fakeDrag, fresh, menu, waiting: () => waiting.map((w) => w.agent), home },
+  // The Listening → Thinking → Done flows.
+  flow: {
+    ask: (agent: string, text: string) => (fresh(), askAgent(agent, text)),
+    timer: (n: number) => (fresh(), typedTimer(n)),
+    silence: () => (fresh(), (script = "silence"), go("listening")),
+    sendNow,
+    follow: () => followUp(),
+  },
 };
 
 // Start: the resting bar, after the font is in.

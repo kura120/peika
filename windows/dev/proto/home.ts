@@ -658,7 +658,7 @@ export function buildHome(hooks: HomeHooks): Home {
       tm?.row.querySelector("button")?.click();
     },
     point(name) {
-      const r = name === "Shelf" ? shelfRow : rows.find((x) => x.dataset.name === name);
+      const r = name === "Shelf" ? shelfRow : (rows.find((x) => x.dataset.name === name) ?? tms.find((x) => x.name === name)?.row);
       if (!r) return;
       r.classList.remove("pointed");
       void r.offsetWidth;

@@ -56,7 +56,7 @@ export function timerRing(): { el: SVGSVGElement; set: (p: number) => void } {
 }
 
 /** The voice wave of Listening (8:313), 240 × 28. Returns a setter for its level. */
-export function wave(big: boolean): { el: SVGSVGElement; set: (a: number, b: number) => void } {
+export function wave(big: boolean): { el: SVGSVGElement; set: (a: number, b: number) => void; live: (a: number, b: number, t: number) => void } {
   const A = big
     ? "M2 14C22 2 38 26 60 14C82 2 98 2 120 14C142 26 158 26 180 14C202 2 218 2 238 14"
     : "M2 12C10 4 14 20 22 12C30 4 34 4 42 12C50 20 54 20 62 12";
@@ -80,7 +80,46 @@ export function wave(big: boolean): { el: SVGSVGElement; set: (a: number, b: num
     pa.setAttribute("d", scaled(A, a));
     pb.setAttribute("d", scaled(B, b));
   };
-  return { el, set };
+  // Live (beyond the file): two strands of the same length as the drawing,
+  // their height the voice level. Each strand is a sine under an envelope
+  // that tapers to the ends and swells where a bulge travels along it, so
+  // loud syllables roll across the wave instead of pumping it in place.
+  const W = big ? 236 : 60;
+  const x0 = 2;
+  const N = big ? 72 : 24;
+  const maxAmp = big ? 12 : 8;
+  const strand = (level: number, t: number, s: 0 | 1): string => {
+    const dir = s === 0 ? 1 : -1;
+    const phase = dir * t * 0.0042 + (s === 0 ? 0 : Math.PI);
+    const travel = t * 0.0016 + s * 1.7;
+    let d = "";
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const taper = Math.pow(Math.sin(Math.PI * u), 0.85);
+      const bulge = 0.72 + 0.28 * Math.sin(TAU * (u * 0.8) - travel) * Math.sin(TAU * (u * 0.33) + travel * 0.6);
+      const y = mid - maxAmp * level * taper * bulge * Math.sin(TAU * u * 2 + phase);
+      d += `${i ? "L" : "M"}${(x0 + W * u).toFixed(2)} ${y.toFixed(2)}`;
+    }
+    return d;
+  };
+  const live = (a: number, b: number, t: number): void => {
+    pa.setAttribute("d", strand(a, t, 0));
+    pb.setAttribute("d", strand(b, t, 1));
+  };
+  for (const p of [pa, pb]) p.setAttribute("stroke-linejoin", "round");
+  return { el, set, live };
+}
+const TAU = Math.PI * 2;
+
+/** A small countdown ring (beyond the file): `set(p)` with p from 1 to 0, eased by CSS. */
+export function countRing(size = 14): { el: SVGSVGElement; arc: SVGCircleElement } {
+  const c = size / 2;
+  const r = c - 1.5;
+  const el = svg(size, size, [
+    ["circle", { cx: c, cy: c, r, "stroke-width": 1.5, stroke: "#5EEAD4", "stroke-opacity": 0.2 }],
+    ["circle", { cx: c, cy: c, r, "stroke-width": 1.5, "stroke-linecap": "round", stroke: "#5EEAD4", transform: `rotate(-90 ${c} ${c})`, pathLength: 100, "stroke-dasharray": "100 100" }],
+  ]);
+  return { el, arc: el.lastElementChild as SVGCircleElement };
 }
 
 export const lock = (): SVGSVGElement =>
