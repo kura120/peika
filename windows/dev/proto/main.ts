@@ -4,15 +4,17 @@
 // one animation loop (loop.ts) stops when nothing moves.
 
 import "./proto.css";
-import { h, t, glass } from "./dom";
+import { h, t, glass, rimLight } from "./dom";
 import { Orb, type OrbState } from "./orb";
 import { want, motion, stats, running } from "./loop";
 import { buildWall, buildVideo } from "./wall";
 import { buildHome } from "./home";
 import * as I from "./icons";
 import { tips, iconButton, setTip } from "./tip";
+import { buildSuggest, type Row } from "./ask";
+import { buildMenu } from "./menu";
 
-type State = "rest" | "home" | "listening" | "thinking" | "done" | "needs" | "request" | "toast";
+type State = "rest" | "home" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
 
 /** The bar's box per state: width, height, radius (8:198, 8:307, 9:296, 9:430, 10:489, 10:604, 10:775). */
 const BOX: Record<State, readonly [number, number, number]> = {
@@ -24,6 +26,9 @@ const BOX: Record<State, readonly [number, number, number]> = {
   needs: [620, 56, 28],
   request: [420, 52, 28],
   toast: [500, 52, 28],
+  // Beyond the file (round 4): files dragged over the window, and dropped.
+  drop: [500, 56, 28],
+  dropped: [500, 52, 28],
 };
 /** The orb in the bar: centre x, y and the instance's box (the core is half of it). */
 const ORB: Record<State, readonly [number, number, number, OrbState]> = {
@@ -35,6 +40,8 @@ const ORB: Record<State, readonly [number, number, number, OrbState]> = {
   needs: [41, 28, 60, "needs"],
   request: [39, 26, 56, "needs"],
   toast: [41, 26, 60, "resting"],
+  drop: [41, 28, 60, "listening"],
+  dropped: [41, 26, 60, "resting"],
 };
 /** The frames of the file, for the compare mode. */
 const REF: Record<string, string> = {
@@ -70,7 +77,7 @@ const pane = (s: State, ...kids: Node[]): HTMLElement => h("div", { class: "pane
 const button = (cls: string, label: string, x: number, y: number, onclick: () => void, extra = ""): HTMLButtonElement =>
   h("button", { class: cls, style: `position:absolute;left:${x}px;top:${y}px;${extra}`, onclick }, label);
 /** An icon button placed in a pane (beyond the file: icons in place of words). */
-const iconAt = (name: I.IconName, tip: string, x: number, y: number, onclick: () => void, cls = "ib"): HTMLButtonElement => {
+const iconAt = (name: I.IconName, tip: string, x: number, y: number, onclick: (e: Event) => void, cls = "ib"): HTMLButtonElement => {
   const b = iconButton(name, tip, onclick, cls);
   b.style.cssText += `;position:absolute;left:${x}px;top:${y}px`;
   return b;
@@ -82,22 +89,39 @@ const barSh = glass(h("div", { id: "barSh" }), ["sh", "gl"]);
 const orb = new Orb({ max: 112, margin: 48 });
 bar.append(orb.el);
 
+// The "···" buttons (Home's, and the resting bar's, shown on hover) open the quick menu.
+const MORE_TIP = "More: quiet, voice, look and more";
+const moreRest = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more rest");
+const moreHome = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more");
 const panes: Record<State, HTMLElement> = {
-  rest: pane("rest", t("m14 c2", "Ask Peika anything", 83, 17.5), kbd("Ctrl K", 447, 16.5, 44)),
-  home: pane(
-    "home",
-    t("m14 c2", "Ask Peika anything", 53, 17.5),
-    kbd("Ctrl K", 406, 16.5, 44, "background:rgba(255,255,255,0.09)"),
-    iconAt("more", "More: open the menu", 463, 12, () => {}, "ib sq"),
-  ),
+  rest: pane("rest", kbd("Ctrl K", 447, 16.5, 44), moreRest),
+  home: pane("home", kbd("Ctrl K", 406, 16.5, 44, "background:rgba(255,255,255,0.09)"), moreHome),
   listening: pane("listening"),
   thinking: pane("thinking"),
   done: pane("done"),
   needs: pane("needs"),
   request: pane("request", t("sb14 c1", "Waiting for your answer", 79, 17.5), t("m12 c2", "1 of 2", 375, 18.5)),
   toast: pane("toast"),
+  drop: pane("drop"),
+  dropped: pane("dropped"),
 };
 for (const p of Object.values(panes)) bar.append(p);
+panes.rest.querySelector(".kbd")?.classList.add("ck");
+
+// Ask (round 4): Ctrl K or a click on the bar puts the caret here. One input
+// for the resting bar and Home's, moved with the orb.
+const askInput = h("input", {
+  class: "ask m14",
+  type: "text",
+  placeholder: "Ask Peika anything",
+  spellcheck: "false",
+  autocomplete: "off",
+  "aria-label": "Ask Peika anything",
+});
+bar.append(askInput);
+// The orb is a button: a click listens, as V does; in Listening it stops.
+const orbBtn = h("button", { class: "orb-hit", type: "button", onclick: () => (state === "listening" ? go("rest") : go("listening")) });
+bar.append(orbBtn);
 
 // Listening (8:307).
 const said = h("div", { class: "said" });
@@ -120,8 +144,21 @@ const WORDS = "Set a timer for twenty minutes and remind me to check the oven".s
 const PALE = 4;
 
 // Thinking (9:296).
+const thinkStop = iconAt("stop", "Stop, and set no timer", 588, 217.5, () => go("rest"));
 const QUOTE = "“Set a timer for twenty minutes and remind me to check the oven”";
 const STEPS = ["Heard you", "A timer of 20 minutes, named “Oven”", "Starting the timer…", "A reminder when it ends"];
+/** What the bar is doing between Thinking and Done: a timer, or a question (round 4). */
+type Job =
+  | { kind: "timer"; voice: boolean; quote: string; name: string; label: string; secs: number; steps: string[] }
+  | { kind: "ask"; agent: string; text: string; steps: string[] };
+const OVEN: Job = { kind: "timer", voice: true, quote: QUOTE, name: "Oven", label: "oven", secs: 1200, steps: STEPS };
+let job: Job = OVEN;
+/** The clock on the wall says 7:22 PM. */
+const at722 = (min: number): string => {
+  const m = 22 + min;
+  const hh = 7 + Math.floor(m / 60);
+  return `${((hh - 1) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${hh >= 12 && hh < 24 ? "AM" : "PM"}`;
+};
 type StepState = "hide" | "wait" | "work" | "done";
 const steps = STEPS.map((label, i) => {
   const done = I.stepDone();
@@ -137,15 +174,17 @@ const steps = STEPS.map((label, i) => {
     work.classList.toggle("spin", s === "work" && !motion.reduced);
     text.style.color = s === "wait" ? "var(--ink2)" : "var(--ink)";
   };
-  return { el, set };
+  return { el, set, text };
 });
+const saidLabel = t("sb12 c2", "You said", 83, 24);
+const quoteEl = t("m15 c1", QUOTE, 83, 41, "line-height:21px;width:532px;overflow:hidden;text-overflow:ellipsis");
 panes.thinking.append(
-  t("sb12 c2", "You said", 83, 24),
-  t("m15 c1", QUOTE, 83, 41, "line-height:21px;width:532px;overflow:hidden;text-overflow:ellipsis"),
+  saidLabel,
+  quoteEl,
   h("i", { class: "abs", style: "left:25px;top:81px;width:590px;height:1px;background:rgba(255,255,255,0.08)" }),
   ...steps.map((s) => s.el),
   t("m12 c2", "Thinking on this computer", 25, 224),
-  iconAt("stop", "Stop, and set no timer", 588, 217.5, () => go("rest")),
+  thinkStop,
 );
 
 // Done (9:430).
@@ -156,50 +195,86 @@ const ovenLeft = t("r12 c2 num", "20:00 · ends at 7:42 PM", 75, 37);
 const foldText = h("div", { class: "t r12 c2 num", style: "right:23px;top:155px" }, "Folds away in 6 s");
 const foldBar = h("i", { style: "width:200px" });
 const pauseBtn = iconAt("pause", "Pause the oven timer", 477, 21, () => toggleOven());
-const timerCard = h(
+const timerName = t("b15 c1", "Oven", 75, 18);
+const timerStop = iconAt("stop", "Stop the oven timer", 512, 21, () => {
+  if (job.kind === "timer") home.removeTimer(job.name);
+  toast(job.kind === "timer" && !job.voice ? "Timer stopped." : "Oven timer stopped.");
+});
+const timerCard = h("div", { class: "timer stroke" }, ring.el, timerName, ovenLeft, pauseBtn, timerStop);
+const doneHead = t("sb16 c1", "Done. Your oven timer ends at 7:42, and I’ll remind you then.", 67, 24, "line-height:22px;width:510px;overflow:hidden;text-overflow:ellipsis");
+const doneTimer = h(
   "div",
-  { class: "timer stroke" },
-  ring.el,
-  t("b15 c1", "Oven", 75, 18),
-  ovenLeft,
-  pauseBtn,
-  iconAt("stop", "Stop the oven timer", 512, 21, () => toast("Oven timer stopped.")),
-);
-panes.done.append(
-  t("sb16 c1", "Done. Your oven timer ends at 7:42, and I’ll remind you then.", 67, 24, "line-height:22px"),
+  { class: "abs", style: "inset:0" },
   timerCard,
-  button("btn", "Undo", 23, 149, () => toast("Undone. No timer is set.")),
+  button("btn", "Undo", 23, 149, () => {
+    if (job.kind === "timer") home.removeTimer(job.name);
+    toast("Undone. No timer is set.");
+  }),
   button("btn", "All timers", 86, 149, () => go("home")),
-  foldText,
-  h("div", { class: "track" }, foldBar),
 );
+const answerTitle = t("sb14 c1", "", 75, 17);
+const answerSub = t("r12 c2", "", 75, 37);
+const answerIco = h("i", { class: "abs ans-ic", style: "left:23px;top:19px" });
+const doneAnswer = h(
+  "div",
+  { class: "abs", style: "inset:0" },
+  h("div", { class: "timer stroke" }, answerIco, answerTitle, answerSub),
+  button("btn", "Open in Home", 23, 149, () => go("home")),
+  button("btn", "Ask again", 125, 149, () => {
+    const text = job.kind === "ask" ? job.text : "";
+    go("rest");
+    askInput.value = text;
+    askInput.focus();
+    askInput.select();
+  }),
+);
+panes.done.append(doneHead, doneTimer, doneAnswer, foldText, h("div", { class: "track" }, foldBar));
 
 // Needs you (10:489).
 const review = h(
   "button",
-  { class: "btn amber", style: "position:absolute;left:501px;top:14.5px;width:110px", onclick: () => go("request") },
+  { class: "btn amber", style: "position:absolute;left:501px;top:14.5px;width:110px", onclick: () => reviewWait() },
   "Review",
   h("span", { class: "kbd sm sb10" }, "Enter"),
 );
-panes.needs.append(t("sb14 c1", "Claude Code wants to run a command", 83, 11.5), t("mono12 c2", "summer-site · npm test", 83, 28.5), review);
+const needTitle = t("sb14 c1", "Claude Code wants to run a command", 83, 11.5);
+const needWhere = t("mono12 c2", "summer-site · npm test", 83, 28.5);
+const needText = h("div", { class: "abs", style: "inset:0" }, needTitle, needWhere);
+panes.needs.append(needText, review);
+
+// Drop (round 4): files over the window turn the bar into a target.
+const dropCount = t("m12 c2", "", 83, 30);
+panes.drop.append(h("i", { class: "dash" }), t("sb14 c1", "Drop to put on my shelf", 83, 11), dropCount, h("span", { class: "abs drop-ic", style: "left:452px;top:18px" }, I.icon("shelf", 20)));
+const droppedText = t("sb14 c1", "", 107, 17.5);
+let lastDrop = 0;
+panes.dropped.append(
+  h("span", { class: "abs", style: "left:83px;top:18px;width:16px;height:16px" }, I.stepDone()),
+  droppedText,
+  button("btn", "Undo", 0, 12.5, () => {
+    home.shelf(-lastDrop);
+    toast(`Took ${files(lastDrop)} off the shelf.`);
+  }, "right:14px;left:auto"),
+);
 
 // A one-line answer after a choice.
 const toastText = t("sb14 c1 toast-line", "", 83, 17.5);
 panes.toast.append(toastText);
 
 // The pills under the bar (8:204, 10:499).
-const subRest = glass(h(
-  "button",
-  { class: "glass pill off", style: "left:646.5px;top:80px;width:147px;text-align:left", onclick: () => go("home") },
-  h("i", { class: "abs", style: "left:13px;top:13px;width:7px;height:7px;border-radius:50%;background:#5eead4" }),
-  t("sb12 c2", "4 running · all fine", 28, 9),
-));
-const subNeeds = glass(h(
-  "button",
-  { class: "glass pill off", style: "left:589.5px;top:82px;width:261px;text-align:left", onclick: () => go("home") },
-  t("sb12 c2", "1 more waiting", 13, 9),
-  h("i", { class: "abs", style: "left:105px;top:15px;width:3px;height:3px;border-radius:50%;background:#a9aec2" }),
-  t("m12 c2", "Codex asks a question", 116, 9),
+// The status chip: built from the state, a click opens Home (round 4).
+const statusText = h("span", { class: "sb12 c2" }, "4 running · all fine");
+const subRest = glass(h("button", { class: "glass pill off status", type: "button", onclick: () => go("home") }, h("i", { class: "sdot" }), statusText));
+setTip(subRest, "Open Home");
+const moreText = h("span", { class: "sb12 c2" }, "1 more waiting");
+const nextText = h("span", { class: "m12 c2" }, "Codex asks a question");
+const subNeeds = glass(h("button", { class: "glass pill off status needs-more", type: "button", onclick: () => cycle(1) }, moreText, h("i", { class: "mdot" }), nextText));
+setTip(subNeeds, "Show the next one (← →)");
+// Hidden for an hour: a word where the bar was, for a few seconds.
+const hidePill = glass(h(
+  "div",
+  { class: "glass pill off status hidepill" },
+  h("span", { class: "m12 c2" }, `Hidden until ${at722(60)} · Ctrl K brings me back`),
+  h("button", { class: "btn", type: "button", onclick: () => unhide() }, "Undo"),
 ));
 
 // Home (10:674).
@@ -209,7 +284,7 @@ const home = buildHome({
   look: (f) => setFrosted(f),
   isFrosted: () => stage.classList.contains("frosted"),
 });
-stage.append(home.el, subRest, subNeeds, barSh, bar, dimReq);
+stage.append(home.el, subRest, subNeeds, hidePill, barSh, bar, dimReq);
 
 // The request window (10:609).
 const reqOrb = new Orb({ max: 18, margin: 30 });
@@ -220,6 +295,7 @@ const chosen = (b: HTMLButtonElement, label: string, line: string): void => {
   b.classList.add("chosen");
   const first = b.firstChild;
   if (first) first.textContent = label;
+  resolve("command");
   window.setTimeout(() => toast(line), 380);
 };
 const deny = h("button", { class: "rbtn deny", style: "left:28px" }, "Deny", h("span", { class: "kbd sm sb10" }, "Esc"));
@@ -277,6 +353,23 @@ let state: State = "rest";
 let quiet = false;
 let peek = false;
 let shown = "rest";
+/** Hidden for an hour from the quick menu; hint: the word where the bar was. */
+let hidden = false;
+let hideHint = false;
+
+// Who waits for an answer (round 4): Needs you shows one, ←/→ go round.
+interface Wait {
+  agent: string;
+  title: string;
+  where: string;
+  kind: "command" | "question";
+}
+const ASKS: Wait[] = [
+  { agent: "Claude Code", title: "Claude Code wants to run a command", where: "summer-site · npm test", kind: "command" },
+  { agent: "Codex", title: "Codex asks a question", where: "What should the new page be called?", kind: "question" },
+];
+let waiting: Wait[] = [];
+let cur = 0;
 const timers: Array<() => void> = [];
 const later = (ms: number, fn: () => void): void => {
   const id = window.setTimeout(fn, ms);
@@ -290,6 +383,9 @@ let stopLoop: (() => void) | null = null;
 function go(next: State, opts: { still?: boolean } = {}): void {
   clearLater();
   tip.hide();
+  menu.close();
+  if (next !== "rest" && next !== "home" && document.activeElement === askInput) askInput.blur();
+  bar.classList.remove("hot");
   stopLoop?.();
   stopLoop = null;
   const prev = state;
@@ -320,13 +416,20 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   orb.set(look, opts.still ? 0 : 320);
   if (opts.still) orb.still();
 
-  const inQuiet = quiet && !peek && (next === "rest" || next === "toast");
-  bar.classList.toggle("gone", inQuiet);
-  barSh.classList.toggle("gone", inQuiet);
-  barSh.classList.toggle("gone", inQuiet);
-  qpill.classList.toggle("on", inQuiet);
-  subRest.classList.toggle("off", !(next === "rest" && !quiet));
-  subNeeds.classList.toggle("off", next !== "needs");
+  const calm = next === "rest" || next === "toast";
+  const inQuiet = quiet && !peek && calm;
+  const away = inQuiet || (hidden && calm);
+  bar.classList.toggle("gone", away);
+  barSh.classList.toggle("gone", away);
+  qpill.classList.toggle("on", inQuiet && !hidden);
+  // The orb button and the input live in the bar, placed with the orb.
+  const ox = next === "listening" ? 32 : 20;
+  orbBtn.style.cssText = `left:${cx - ox}px;top:${cy - ox}px;width:${2 * ox}px;height:${2 * ox}px`;
+  orbBtn.hidden = !(next === "rest" || next === "home" || next === "listening");
+  setTip(orbBtn, next === "listening" ? "Stop listening (Esc)" : "Talk to Peika (V)");
+  askInput.tabIndex = next === "rest" || next === "home" ? 0 : -1;
+  if (next === "needs") showWait(false);
+  syncSubs();
   dimHome.classList.toggle("on", next === "home");
   dimHome.classList.toggle("fold", next !== "home");
   dimReq.classList.toggle("on", next === "request");
@@ -348,11 +451,73 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   else if (next === "thinking") think(Boolean(opts.still));
   else if (next === "done") done(Boolean(opts.still));
   else if (next === "toast") later(2200, () => go("rest"));
+  else if (next === "dropped" && !opts.still) later(4000, () => go("rest"));
+}
+
+/** The pills under the bar: what is running (at rest), or who else waits. */
+function syncSubs(): void {
+  const busy = suggest.isOpen() || menu.isOpen();
+  subRest.classList.toggle("off", !(state === "rest" && !quiet && !hidden && !busy));
+  subNeeds.classList.toggle("off", !(state === "needs" && waiting.length > 1));
+  hidePill.classList.toggle("off", !(hidden && hideHint && (state === "rest" || state === "toast")));
+}
+
+/** The status chip, from the state: who waits, or how many tasks run. */
+function syncStatus(): void {
+  const n = home.tasks().length;
+  const w = waiting[0];
+  subRest.classList.toggle("warn", Boolean(w));
+  statusText.textContent = w
+    ? `${w.agent} needs you${waiting.length > 1 ? ` · ${waiting.length} waiting` : ""}`
+    : n === 0
+      ? "Nothing running"
+      : `${n} running · all fine`;
+  setTip(subRest, w ? "Open Home to answer" : "Open Home");
+}
+
+/** Needs you: shows the waiting one at `cur`, and the next in the pill. */
+function showWait(swap: boolean): void {
+  const w = waiting[cur];
+  if (!w) return;
+  needTitle.textContent = w.title;
+  needWhere.textContent = w.where;
+  needWhere.className = `t ${w.kind === "command" ? "mono12" : "m12"} c2`;
+  const others = waiting.length - 1;
+  moreText.textContent = `${others} more waiting`;
+  nextText.textContent = waiting[(cur + 1) % waiting.length].title;
+  if (swap && !motion.reduced) {
+    for (const el of [needText, nextText]) {
+      el.classList.remove("swap");
+      void el.offsetWidth;
+      el.classList.add("swap");
+    }
+  }
+}
+function cycle(by: number): void {
+  if (state !== "needs" || waiting.length < 2) return;
+  cur = (cur + by + waiting.length) % waiting.length;
+  showWait(true);
+}
+function reviewWait(): void {
+  const w = waiting[cur];
+  if (!w || w.kind === "command") go("request");
+  else go("home");
+}
+function enqueue(): void {
+  waiting = ASKS.map((a) => ({ ...a }));
+  cur = 0;
+  syncStatus();
+}
+function resolve(kind: Wait["kind"]): void {
+  waiting = waiting.filter((w) => w.kind !== kind);
+  cur = 0;
+  syncStatus();
 }
 
 // Listening: the words arrive as spoken, the newest still pale; the rings
 // and the wave follow a fake voice level.
 function listen(still: boolean): void {
+  job = OVEN;
   said.replaceChildren();
   const spans = WORDS.map((wd, i) => h("span", { class: "new" }, wd + (i < WORDS.length - 1 ? " " : "")));
   said.append(...spans);
@@ -395,6 +560,12 @@ function listen(still: boolean): void {
 
 // Thinking: the arc turns and each step shows as it happens.
 function think(still: boolean): void {
+  // The words and steps of the job: the oven (the file), a typed timer, a question.
+  saidLabel.textContent = job.kind === "timer" && job.voice ? "You said" : "You typed";
+  quoteEl.textContent = job.kind === "timer" ? job.quote : `“${job.text}”`;
+  job.steps.forEach((label, i) => (steps[i].text.textContent = label));
+  panes.thinking.querySelector<HTMLElement>(".t.m12")!.textContent = job.kind === "ask" && job.agent !== "Peika" ? `Sending to ${job.agent}` : "Thinking on this computer";
+  setTip(thinkStop, job.kind === "timer" ? "Stop, and set no timer" : "Stop, and ask nothing");
   if (still) {
     steps[0].set("done");
     steps[1].set("done");
@@ -420,22 +591,46 @@ function think(still: boolean): void {
 // Done: one line, the timer, a way back, and it folds away after 6 s.
 let ovenLeftS = 1200;
 let ovenPaused = false;
+const timerLabel = (): string => (job.kind === "timer" ? job.label : "oven");
+const timerSecs = (): number => (job.kind === "timer" ? job.secs : 1200);
 function setOven(): void {
   const m = Math.floor(ovenLeftS / 60);
   const s = Math.floor(ovenLeftS % 60);
-  ovenLeft.textContent = `${m}:${String(s).padStart(2, "0")} · ends at 7:42 PM`;
-  ring.set(ovenLeftS / 1200);
+  ovenLeft.textContent = `${m}:${String(s).padStart(2, "0")} · ends at ${at722(timerSecs() / 60)}`;
+  ring.set(ovenLeftS / timerSecs());
 }
 function toggleOven(): void {
   ovenPaused = !ovenPaused;
   pauseBtn.replaceChildren(I.icon(ovenPaused ? "play" : "pause"));
-  setTip(pauseBtn, ovenPaused ? "Resume the oven timer" : "Pause the oven timer");
+  setTip(pauseBtn, `${ovenPaused ? "Resume" : "Pause"} the ${timerLabel()} timer`);
 }
 function done(still: boolean): void {
-  ovenLeftS = 1200;
+  const isTimer = job.kind === "timer";
+  doneTimer.hidden = !isTimer;
+  doneAnswer.hidden = isTimer;
+  if (job.kind === "timer") {
+    const ends = at722(job.secs / 60).replace(/ [AP]M$/, "");
+    doneHead.textContent = job.voice
+      ? `Done. Your oven timer ends at ${ends}, and I’ll remind you then.`
+      : `Done. Your ${job.label} timer ends at ${ends}, and I’ll remind you then.`;
+    timerName.textContent = job.name;
+    setTip(timerStop, `Stop the ${job.label} timer`);
+    // The timer is real in Home from now on.
+    if (!still) {
+      home.removeTimer(job.name);
+      home.addTimer(job.name, job.secs);
+    }
+  } else {
+    const peika = job.agent === "Peika";
+    doneHead.textContent = peika ? "Here’s what I found." : `Sent to ${job.agent}.`;
+    answerTitle.textContent = `“${job.text}”`;
+    answerSub.textContent = peika ? "My answer is in Conversations · just now" : `${job.agent} has it in summer-site · I’ll tell you when it answers`;
+    answerIco.replaceChildren(I.icon(peika ? "sparkle" : "chat", 20));
+  }
+  ovenLeftS = timerSecs();
   ovenPaused = false;
   pauseBtn.replaceChildren(I.icon("pause"));
-  setTip(pauseBtn, "Pause the oven timer");
+  setTip(pauseBtn, `Pause the ${timerLabel()} timer`);
   setOven();
   foldBar.style.transition = "none";
   foldBar.style.width = "200px";
@@ -518,7 +713,7 @@ qpill.addEventListener("keydown", (e) => {
   if (e.key === "Enter") go("home");
 });
 bar.addEventListener("pointerleave", () => {
-  if (!quiet || !peek || state !== "rest") return;
+  if (!quiet || !peek || state !== "rest" || document.activeElement === askInput) return;
   later(500, () => {
     peek = false;
     go("rest");
@@ -528,21 +723,227 @@ bar.addEventListener("pointerenter", () => {
   if (quiet && peek) clearLater();
 });
 
-// ── Opening Home ─────────────────────────────────────────────────────────
+// ── The bar at rest (round 4) ────────────────────────────────────────────
+// Hovering only brightens the pill and lights its rim (no more opening Home
+// on hover: the pill is where you type). A click puts the caret in it; the
+// status chip, the quick menu and "All timers" open Home.
 
-let intent = 0;
-bar.addEventListener("pointerenter", () => {
-  if (state !== "rest" || quiet) return;
-  window.clearTimeout(intent);
-  intent = window.setTimeout(() => {
-    if (state === "rest") go("home");
-  }, 380);
-});
-bar.addEventListener("pointerleave", () => window.clearTimeout(intent));
 bar.addEventListener("click", (e) => {
-  if ((e.target as HTMLElement).closest("button")) return;
-  if (state === "rest" || state === "toast") go("home");
+  if ((e.target as HTMLElement).closest("button,input")) return;
+  if (state === "toast") go("rest");
+  if (state === "rest" || state === "home") askInput.focus();
 });
+// The rim light, by the cards' rule: one listener, nothing while still.
+stage.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse" || motion.reduced) return;
+  const on = (state === "rest" || state === "home") && !bar.classList.contains("gone");
+  bar.classList.toggle("lit", on);
+  if (on) rimLight(bar, e, 160);
+});
+stage.addEventListener("pointerleave", () => bar.classList.remove("lit"));
+
+// ── Ask: the input and its suggestions ───────────────────────────────────
+
+const suggest = buildSuggest(askInput, () => {
+  askInput.value = "";
+  askInput.blur();
+});
+stage.append(suggest.el);
+
+/** The rows for a query, from the state: actions, sessions, then the asks. */
+function rows(q: string): Row[] {
+  const out: Row[] = [];
+  const m = /\b(\d{1,3})\b/.exec(q);
+  const n = m ? Math.max(1, Math.min(600, Number(m[1]))) : 20;
+  const timer = `Set a timer for ${n} minute${n === 1 ? "" : "s"}`;
+  out.push({ group: "Actions", label: timer, icon: "timer", complete: timer, run: () => typedTimer(n) });
+  const tasks = home.tasks();
+  for (const t of tasks) {
+    if (!t.canStop) continue;
+    const label = `Stop ${t.name}`;
+    out.push({ group: "Actions", label, icon: "stop", complete: label, run: () => (home.stopTask(t.name), toast(`Stopped ${t.name}.`)) });
+  }
+  const music = home.music();
+  const play = `${music.playing ? "Pause" : "Play"} ${music.title}`;
+  out.push({
+    group: "Actions",
+    label: play,
+    icon: music.playing ? "pause" : "play",
+    complete: play,
+    run: () => {
+      home.toggleMusic();
+      toast(music.playing ? `Paused ${music.title}.` : `Playing ${music.title}.`);
+    },
+  });
+  out.push({ group: "Actions", label: "Open the shelf", icon: "shelf", complete: "Open the shelf", run: () => openHomeAt("Shelf") });
+  for (const t of tasks) out.push({ group: "Sessions", label: t.name, hint: `${t.agent} · ${t.what}`, dot: t.dot, complete: t.name, run: () => openHomeAt(t.name) });
+  const text = q.trim();
+  out.push({ group: "Ask", label: `Ask Claude Code: ${text}`, icon: "chat", always: true, complete: text, run: () => askAgent("Claude Code", text) });
+  out.push({ group: "Ask", label: `Ask Peika: ${text}`, icon: "sparkle", always: true, complete: text, run: () => askAgent("Peika", text) });
+  return out;
+}
+function openHomeAt(name: string): void {
+  go("home");
+  later(motion.reduced ? 60 : 280, () => home.point(name));
+}
+function typedTimer(n: number): void {
+  const label = `${n} minute`;
+  job = {
+    kind: "timer",
+    voice: false,
+    quote: `“Set a timer for ${n} minute${n === 1 ? "" : "s"}”`,
+    name: `${n} min`,
+    label,
+    secs: n * 60,
+    steps: ["Read it", `A timer of ${n} minute${n === 1 ? "" : "s"}`, "Starting the timer…", "A reminder when it ends"],
+  };
+  go("thinking");
+}
+function askAgent(agent: string, text: string): void {
+  job =
+    agent === "Peika"
+      ? { kind: "ask", agent, text, steps: ["Read your question", "Looking at what’s on screen", "Writing the answer", "Keeping it in Conversations"] }
+      : { kind: "ask", agent, text, steps: ["Read it", `Opening ${agent} in summer-site`, `Sending it to ${agent}…`, "Watching for its answer"] };
+  go("thinking");
+}
+
+function refreshAsk(): void {
+  const focused = document.activeElement === askInput;
+  const n = suggest.update(askInput.value, rows(askInput.value));
+  suggest.open(focused && n > 0);
+  bar.classList.toggle("asking", focused);
+  syncSubs();
+}
+askInput.addEventListener("focus", () => {
+  tip.hide();
+  menu.close();
+  refreshAsk();
+});
+askInput.addEventListener("blur", () => {
+  suggest.open(false);
+  bar.classList.remove("asking");
+  syncSubs();
+});
+askInput.addEventListener("input", refreshAsk);
+askInput.addEventListener("keydown", (e) => {
+  const k = e.key;
+  if (k === "ArrowDown" || k === "ArrowUp") {
+    e.preventDefault();
+    suggest.move(k === "ArrowDown" ? 1 : -1);
+  } else if (k === "Enter") {
+    e.preventDefault();
+    // Nothing typed, nothing done.
+    if (askInput.value.trim()) suggest.run();
+  } else if (k === "Tab" && !e.shiftKey && suggest.isOpen()) {
+    const row = suggest.current();
+    if (row && row.complete !== askInput.value) {
+      e.preventDefault();
+      askInput.value = row.complete;
+      refreshAsk();
+    }
+  } else if (k === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    // Esc clears, then closes.
+    if (askInput.value) {
+      askInput.value = "";
+      refreshAsk();
+    } else askInput.blur();
+  } else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "k") {
+    e.preventDefault();
+    askInput.select();
+  }
+  e.stopPropagation();
+});
+
+// ── The quick menu ───────────────────────────────────────────────────────
+
+const menu = buildMenu(
+  [
+    { kind: "switch", icon: "quiet", label: "Quiet", get: () => home.quietOn(), set: (v) => home.setQuietOn(v) },
+    { kind: "switch", icon: "voice", label: "Voice listening", get: () => home.caps().voice, set: (v) => home.setCap("voice", v) },
+    { kind: "switch", icon: "screen", label: "Screen", get: () => home.caps().screen, set: (v) => home.setCap("screen", v) },
+    { kind: "switch", icon: "control", label: "Control", get: () => home.caps().control, set: (v) => home.setCap("control", v) },
+    { kind: "look", icon: "look", label: "Look", get: () => stage.classList.contains("frosted"), set: (f) => setFrosted(f) },
+    { kind: "act", icon: "home", label: "Open Home", run: () => go("home") },
+    { kind: "act", icon: "settings", label: "Settings", run: () => toast("Settings open in their own window.") },
+    { kind: "sep" },
+    { kind: "act", icon: "hide", label: "Hide Peika for 1 hour", run: () => hideForHour() },
+  ],
+  () => {
+    tip.hide();
+    syncSubs();
+  },
+);
+stage.append(menu.el);
+function toggleMenu(e: Event): void {
+  const b = e.currentTarget as HTMLElement;
+  if (menu.isOpen()) menu.close(true);
+  // A click from the keys (Enter, Space) has no pointer: detail is 0.
+  else menu.open(b, (e as MouseEvent).detail === 0);
+}
+home.onChange(() => {
+  menu.sync();
+  syncStatus();
+});
+
+function hideForHour(): void {
+  hidden = true;
+  hideHint = true;
+  go("rest");
+  later(4000, () => {
+    hideHint = false;
+    syncSubs();
+  });
+}
+function unhide(): void {
+  hidden = false;
+  hideHint = false;
+  go("rest");
+}
+
+// ── Drop: files over the window ──────────────────────────────────────────
+// Real drag events, any file; nothing is read, only counted. The browser must
+// be told no for files everywhere, or it would open the file in the tab.
+
+let dragDepth = 0;
+let beforeDrop: State = "rest";
+const hasFiles = (e: DragEvent): boolean => Boolean(e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files"));
+const files = (n: number): string => `${n} file${n === 1 ? "" : "s"}`;
+window.addEventListener("dragenter", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  if (dragDepth !== 1 || state === "request") return;
+  const n = e.dataTransfer?.items.length ?? 0;
+  dropCount.textContent = n ? `${files(n)} · nothing is opened until you ask` : "Nothing is opened until you ask";
+  beforeDrop = state === "home" ? "home" : "rest";
+  if (hidden) hidden = false;
+  go("drop");
+});
+window.addEventListener("dragover", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = state === "drop" ? "copy" : "none";
+});
+window.addEventListener("dragleave", (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0 && state === "drop") go(beforeDrop);
+});
+window.addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  if (state !== "drop") return;
+  dropped(e.dataTransfer?.files.length ?? 1);
+});
+function dropped(n: number): void {
+  lastDrop = n;
+  home.shelf(n);
+  droppedText.textContent = `Put ${files(n)} on the shelf`;
+  go("dropped");
+}
 dimHome.addEventListener("click", () => go("rest"));
 home.el.addEventListener("click", (e) => {
   if (e.target === home.el || (e.target as HTMLElement).classList.contains("grid") || (e.target as HTMLElement).classList.contains("col")) go("rest");
@@ -558,27 +959,41 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "k") {
+    // Ctrl K: the caret in the bar, wherever Peika was (not over a request).
     e.preventDefault();
-    if (state === "home") go("rest");
-    else if (state !== "request") go("home");
+    if (state === "request") return;
+    if (hidden) unhide();
+    if (quiet && !peek) peek = true;
+    if (state !== "rest" && state !== "home") go("rest");
+    else if (quiet) go(state);
+    askInput.focus();
+    askInput.select();
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === "Escape") {
     if (state === "request") deny.click();
-    else if (state === "home" || state === "listening" || state === "thinking" || state === "done" || state === "toast") go("rest");
+    else if (state !== "rest") go("rest");
+    return;
+  }
+  if ((k === "ArrowLeft" || k === "ArrowRight") && state === "needs") {
+    e.preventDefault();
+    cycle(k === "ArrowRight" ? 1 : -1);
     return;
   }
   if (k === "Enter") {
     const f = document.activeElement;
     if (f && f !== document.body && (f as HTMLElement).closest("button,[role=button],.row")) return;
-    if (state === "needs") go("request");
+    if (state === "needs") reviewWait();
     else if (state === "request") allow.click();
     return;
   }
   const lower = k.toLowerCase();
   if (lower === "v" && state !== "request" && state !== "listening") go("listening");
-  else if (lower === "r" && state !== "request") go("needs");
+  else if (lower === "r" && state !== "request") {
+    enqueue();
+    go("needs");
+  }
   else if (lower === "q") setQuiet(!quiet);
   else if (dev.classList.contains("on") && /^[1-8]$/.test(k)) jump(Number(k));
 });
@@ -639,9 +1054,59 @@ const stateBtns = (
 ).map(([n, label]) => h("button", { onclick: () => jump(n) }, label));
 const playBtns = [
   h("button", { onclick: () => go("listening") }, "OK Peika (V)"),
-  h("button", { onclick: () => go("needs") }, "Agent asks (R)"),
+  h("button", { onclick: () => (enqueue(), go("needs")) }, "Agent asks (R)"),
   h("button", { onclick: () => setQuiet(!quiet) }, "Video (Q)"),
-  h("button", { onclick: () => go(state === "home" ? "rest" : "home") }, "Home (Ctrl K)"),
+  h("button", { onclick: () => go(state === "home" ? "rest" : "home") }, "Home"),
+];
+// The bar's states (round 4), each from a clean resting bar.
+const fresh = (): void => {
+  if (quiet) setQuiet(false);
+  hidden = false;
+  waiting = [];
+  askInput.value = "";
+  syncStatus();
+  go("rest");
+};
+const typeAsk = (text: string): void => {
+  fresh();
+  askInput.focus();
+  askInput.value = text;
+  refreshAsk();
+};
+/** A drag of `n` files, as the browser sends it (a real DragEvent with files in it). */
+const fakeDrag = (type: "dragenter" | "dragleave" | "drop", n = 2): void => {
+  const dt = new DataTransfer();
+  for (let i = 0; i < n; i++) dt.items.add(new File([""], `file-${i + 1}.txt`, { type: "text/plain" }));
+  window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+};
+const barBtns: Array<[string, () => void]> = [
+  ["Resting", fresh],
+  [
+    "Hover",
+    () => {
+      fresh();
+      bar.classList.add("hot", "lit");
+      bar.style.setProperty("--mx", "330px");
+      bar.style.setProperty("--my", "52px");
+      bar.style.setProperty("--la", "0.9");
+    },
+  ],
+  ["Ask “su”", () => typeAsk("su")],
+  ["Ask, no match", () => typeAsk("why is the build slow")],
+  ["Ask, empty", () => typeAsk("")],
+  [
+    "Quick menu",
+    () => {
+      fresh();
+      menu.open(moreRest, true);
+    },
+  ],
+  ["Listening (orb)", () => (fresh(), orbBtn.click())],
+  ["Needs you ×2", () => (fresh(), enqueue(), go("needs"))],
+  ["Something waits", () => (fresh(), (waiting = [ASKS[0]]), syncStatus())],
+  ["Drop target", () => (fresh(), fakeDrag("dragenter"))],
+  ["Dropped 2", () => (fresh(), fakeDrag("dragenter"), fakeDrag("drop"))],
+  ["Hidden 1 h", () => (fresh(), hideForHour())],
 ];
 const reduced = h("input", { type: "checkbox" });
 const frosted = h("input", { type: "checkbox" });
@@ -653,6 +1118,8 @@ const dev = h(
   h("h4", {}, "Peika glass · prototype"),
   h("div", { class: "grp" }, ...stateBtns),
   h("div", { class: "grp" }, ...playBtns),
+  h("h4", {}, "Bar"),
+  h("div", { class: "grp" }, ...barBtns.map(([label, fn]) => h("button", { onclick: fn }, label))),
   h("h4", {}, "Home cards"),
   h(
     "div",
@@ -750,6 +1217,14 @@ function jump(n: number): void {
     window.clearInterval(videoTick);
   }
   home.reset();
+  job = OVEN;
+  hidden = false;
+  askInput.value = "";
+  if (n === 5 || n === 6) enqueue();
+  else {
+    waiting = [];
+    syncStatus();
+  }
   const s: State = (["rest", "listening", "thinking", "done", "needs", "request", "rest", "home"] as const)[n - 1];
   go(s, { still: true });
 }
@@ -764,7 +1239,17 @@ const magnify = (...r: number[]): void => {
   region = r.length === 4 ? [r[0], r[1], r[2], r[3]] : null;
   fit();
 };
-(window as Window & { peika?: unknown }).peika = { stats, go, jump, compare, magnify, state: () => state, running };
+(window as Window & { peika?: unknown }).peika = {
+  stats,
+  go,
+  jump,
+  compare,
+  magnify,
+  state: () => state,
+  running,
+  // Round 4: the bar, for checks from the console or a test.
+  bar: { typeAsk, fakeDrag, fresh, menu, waiting: () => waiting.map((w) => w.agent), home },
+};
 
 // Start: the resting bar, after the font is in.
 void document.fonts.ready.then(() => {
@@ -778,6 +1263,7 @@ void document.fonts.ready.then(() => {
   if (q.has("frosted")) setFrosted(true);
   if (s0 >= 1 && s0 <= 8) jump(s0);
   else go("rest", { still: true });
+  syncStatus();
   syncDev();
   window.setTimeout(() => (stats.frames = 0), 1500);
 });

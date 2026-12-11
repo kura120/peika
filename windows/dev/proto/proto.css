@@ -22,8 +22,6 @@
   --out: cubic-bezier(0.22, 1, 0.36, 1);
   --in: cubic-bezier(0.55, 0, 0.75, 0.2);
   --spring: cubic-bezier(0.3, 1.32, 0.5, 1);
-  /* --out played backwards (time and value mirrored), for closing Home. */
-  --back: cubic-bezier(0.64, 0, 0.78, 0);
   --open: 260ms;
   --fold: 200ms;
   --mono: "Roboto Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
@@ -711,6 +709,145 @@ button {
 
 .toast-line { transition: opacity 200ms; }
 
+/* ── The bar works (round 4) ──────────────────────────────────────────── */
+
+/* Ask: a real input where the placeholder was (8:198: x 83, Home 53). */
+#bar .ask {
+  position: absolute;
+  left: 83px;
+  top: 14px;
+  width: 352px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--teal);
+  font-family: inherit;
+  line-height: 24px;
+  z-index: 2;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 140ms var(--out), visibility 0s linear 140ms, left var(--open) var(--spring), width var(--open) var(--spring);
+}
+#bar .ask::placeholder { color: var(--ink2); opacity: 1; }
+#bar .ask:focus-visible { outline: none; }
+#bar.s-rest .ask, #bar.s-home .ask { opacity: 1; visibility: visible; transition: opacity 180ms var(--out) 60ms, visibility 0s, left var(--open) var(--spring), width var(--open) var(--spring); }
+#bar.s-home .ask { left: 53px; width: 340px; }
+#bar.asking.s-rest .ask { width: 312px; }
+/* While typing, the bar's rim is the input's focus ring: a little brighter. */
+#bar.asking { --rim: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.1) 100%); }
+
+/* The orb is a button (a click listens, like V). */
+.orb-hit { position: absolute; z-index: 4; border-radius: 50%; background: transparent; cursor: pointer; }
+.orb-hit[hidden] { display: none; }
+.orb-hit:focus-visible { outline-offset: -2px; }
+
+/* At rest, hover brightens the pill and shows "···" (Ctrl K moves over). */
+#bar > .g-fill { transition: background-color 180ms var(--out), opacity var(--open) var(--out); }
+#bar.s-rest:hover > .g-fill, #bar.s-rest.hot > .g-fill, #bar.s-rest.asking > .g-fill { background: rgba(30, 30, 56, 0.8); }
+#bar.s-home:hover > .g-fill { background: rgba(30, 30, 56, 0.78); }
+#bar .ck { transition: left 180ms var(--out); }
+#bar .more { transition: opacity 180ms var(--out), background-color 120ms var(--out), transform 120ms var(--out); }
+.pane .more.rest { opacity: 0; pointer-events: none; }
+#bar.s-rest:is(:hover, .hot, .asking, :focus-within) .ck { left: 406px !important; }
+#bar.s-rest:is(:hover, .hot, .asking, :focus-within) .more.rest { opacity: 1; pointer-events: auto; }
+/* The rim light, by the cards' rule (home.ts, rimLight). */
+#bar.lit.s-rest::before, #bar.lit.s-home::before {
+  background:
+    radial-gradient(140px circle at var(--mx, 50%) var(--my, 0px), rgba(255, 255, 255, calc(0.95 * var(--la, 0))), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.05) 100%);
+}
+
+/* The status chip and the "more waiting" pill: as wide as their words, centred. */
+.pill.status { left: 720px; translate: -50% 0; top: 80px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 28px; line-height: normal; white-space: nowrap; cursor: pointer; }
+.pill.status > span { position: relative; z-index: 1; }
+.pill.status .sdot { position: absolute; left: 13px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); transition: background-color 200ms; }
+.pill.status.warn .sdot { background: var(--amber); box-shadow: 0 0 6px rgba(253, 186, 116, 0.6); }
+.pill.status.warn > span { color: var(--amber); }
+.pill.status:hover > .g-fill { background: rgba(30, 30, 56, 0.82); }
+.pill.needs-more { top: 82px; padding: 0 14px 0 13px; }
+.pill.needs-more .mdot { position: relative; width: 3px; height: 3px; border-radius: 50%; background: #a9aec2; flex: none; }
+.pill.hidepill { top: 24px; height: 36px; padding: 0 5px 0 16px; gap: 12px; cursor: default; z-index: 21; }
+.pill.hidepill .btn { position: relative; z-index: 1; }
+.swap { animation: swap-in 180ms var(--out) both; }
+@keyframes swap-in { from { opacity: 0; transform: translateX(6px); } }
+
+/* Suggestions: glass under the bar, its width (8:198 + 8). */
+#sugg {
+  left: 470px;
+  top: 74px;
+  width: 500px;
+  border-radius: 20px;
+  z-index: 22;
+  padding: 6px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.985);
+  transform-origin: 50% 0;
+  transition: opacity 130ms var(--out), transform 130ms var(--out), visibility 0s linear 130ms;
+}
+#sugg.on { opacity: 1; visibility: visible; transform: none; transition: opacity 180ms var(--out), transform 180ms var(--out), visibility 0s; }
+#sugg > .g-fill { background: rgba(23, 23, 43, 0.8); }
+.sg-list { position: relative; z-index: 1; display: flex; flex-direction: column; }
+.sg-group { height: 24px; padding: 7px 10px 0; color: var(--ink2); line-height: normal; letter-spacing: 0.02em; }
+.sg-group:not(:first-child) { margin-top: 4px; }
+.sg-row { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 12px; cursor: pointer; line-height: normal; white-space: nowrap; }
+.sg-row.sel { background: rgba(255, 255, 255, 0.08); }
+.sg-ic { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; flex: none; background: rgba(255, 255, 255, 0.06); color: var(--ink2); }
+.sg-row.sel .sg-ic { color: var(--ink); }
+.sg-dot { width: 9px; height: 9px; border-radius: 50%; }
+.sg-label { color: var(--ink2); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.sg-label b, .sg-hint b { color: var(--ink); font-weight: 650; }
+.sg-row.sel .sg-label { color: rgba(244, 245, 250, 0.86); }
+.sg-hint { color: rgba(169, 174, 194, 0.75); overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
+.sg-enter { position: static; margin-left: auto; flex: none; color: var(--ink2); opacity: 0; transition: opacity 120ms; }
+.sg-row.sel .sg-enter { opacity: 1; }
+
+/* The quick menu: glass under "···", right edges together. */
+#qmenu {
+  left: 709px;
+  top: 74px;
+  width: 252px;
+  border-radius: 18px;
+  z-index: 23;
+  padding: 6px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.985);
+  transform-origin: 100% 0;
+  transition: opacity 130ms var(--out), transform 130ms var(--out), visibility 0s linear 130ms;
+}
+#qmenu.on { opacity: 1; visibility: visible; transform: none; transition: opacity 180ms var(--out), transform 180ms var(--out), visibility 0s; }
+#qmenu > .g-fill { background: rgba(23, 23, 43, 0.82); }
+.mn-list { position: relative; z-index: 1; display: flex; flex-direction: column; }
+.mn-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 11px; text-align: left; color: var(--ink); line-height: normal; }
+.mn-item:hover, .mn-item:focus-visible { background: rgba(255, 255, 255, 0.08); }
+.mn-item:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px rgba(139, 124, 255, 0.9); }
+.mn-ic { width: 16px; height: 16px; flex: none; color: var(--ink2); display: grid; place-items: center; }
+.mn-item.on .mn-ic { color: var(--teal); }
+.mn-label { flex: 1; }
+.mn-item .switch { transform: scale(0.85); transform-origin: 100% 50%; }
+.mn-seg { display: flex; padding: 2px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); }
+.mn-seg .seg { padding: 3px 7px; border-radius: 6px; color: var(--ink2); transition: background-color 140ms var(--out), color 140ms var(--out); }
+.mn-seg .seg.on { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
+.mn-kbd { position: static; }
+.mn-sep { height: 1px; margin: 5px 8px; background: rgba(255, 255, 255, 0.08); }
+
+/* Drop: a dashed teal rim, the orb listening. */
+#bar.s-drop::before { opacity: 0; }
+.pane .dash { position: absolute; inset: 3px; border-radius: 25px; border: 1.5px dashed rgba(94, 234, 212, 0.75); }
+.pane .drop-ic { color: var(--teal); }
+#barSh.s-drop { --glow: rgba(94, 235, 212, 0.25); }
+#bar.s-drop > .g-fill { background: rgba(22, 36, 48, 0.8); }
+
+/* Done, as an answer (round 4). */
+.ans-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(139, 124, 255, 0.16); color: #c4bbff; }
+
+/* A row the bar pointed at in Home. */
+.row.pointed, .lrow.pointed { animation: pointed 1.2s var(--out); }
+@keyframes pointed { 0%, 35% { background-color: rgba(139, 124, 255, 0.22); } 100% { background-color: rgba(139, 124, 255, 0); } }
+
 /* ── Dev panel, compare ───────────────────────────────────────────────── */
 
 #dev {
@@ -747,4 +884,7 @@ button {
 .reduced { --open: 1ms; --fold: 1ms; }
 .reduced *, .reduced *::before, .reduced *::after { transition-duration: 1ms !important; transition-delay: 0ms !important; animation: none !important; }
 /* Reduced motion: Home is a plain fade, the rims keep their still light. */
+/* Reduced: the bar's popovers only fade. */
+.reduced #sugg, .reduced #qmenu { transform: none !important; transition: opacity 120ms linear, visibility 0s linear 120ms !important; }
+.reduced #sugg.on, .reduced #qmenu.on { transition: opacity 120ms linear, visibility 0s !important; }
 .reduced #home .reveal, .reduced #home .greet { transform: none !important; filter: none !important; transition: opacity 160ms linear !important; }

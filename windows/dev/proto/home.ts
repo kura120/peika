@@ -7,7 +7,7 @@
 // cards surface one after another from the top left, the music card is a
 // player, and the cards' rims catch a light that follows the pointer.
 
-import { h, glass } from "./dom";
+import { h, glass, rimLight } from "./dom";
 import { Orb } from "./orb";
 import { icon, wave, type IconName } from "./icons";
 import { iconButton, setTip } from "./tip";
@@ -35,6 +35,34 @@ export interface Home {
   reset(): void;
   /** Shows the current look on the Look button. */
   sync(): void;
+  // ── What the bar reads and does (round 4) ──
+  /** The tasks still running, in Home's order. */
+  tasks(): Task[];
+  /** Stops a task by name; false if it cannot be stopped. */
+  stopTask(name: string): boolean;
+  music(): { title: string; playing: boolean };
+  toggleMusic(): void;
+  addTimer(name: string, seconds: number): void;
+  removeTimer(name: string): void;
+  /** Draws the eye to a row of Home (a task by name, or "Shelf"). */
+  point(name: string): void;
+  /** Adds to the shelf count (negative takes away); returns the new count. */
+  shelf(delta: number): number;
+  caps(): Record<CapName, boolean>;
+  setCap(name: CapName, on: boolean): void;
+  quietOn(): boolean;
+  setQuietOn(on: boolean): void;
+  /** Called after anything above changes, from Home or from the bar. */
+  onChange(fn: () => void): void;
+}
+
+export type CapName = "screen" | "voice" | "control";
+export interface Task {
+  name: string;
+  what: string;
+  dot: string;
+  agent: string;
+  canStop: boolean;
 }
 
 const NUM = ["Nothing is", "One thing is", "Two things are", "Three things are", "Four things are"];
@@ -73,6 +101,8 @@ function needsMark(tip: string): HTMLElement {
 const fmt = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export function buildHome(hooks: HomeHooks): Home {
+  const watchers: Array<() => void> = [];
+  const changed = (): void => watchers.forEach((f) => f());
   const greetCount = span("c2", "");
   const greet = div("greet", "", span("c1", "Good evening. "), greetCount);
   const setGreet = (n: number): void => {
@@ -131,12 +161,13 @@ export function buildHome(hooks: HomeHooks): Home {
     setGreet(count());
     stopAll.disabled = !rows.some((x) => !x.classList.contains("gone") && x.dataset.stop === "1");
     if (count() === 0) window.setTimeout(() => count() === 0 && setEmpty(running, runFold, 4, true), 230);
+    changed();
   };
   const RUN = [
-    { dot: "#a78bfa", name: "Summer pages", what: "Building the pages", stop: true },
-    { dot: "#fdba8c", name: "Timetable", what: "Waiting for your word", stop: false },
-    { dot: "#5eead4", name: "Filling column D", what: "Reading the Fares table", stop: true },
-    { dot: "#a78bfa", name: "Summer page checks", what: "Watching for changes", stop: true },
+    { dot: "#a78bfa", name: "Summer pages", what: "Building the pages", stop: true, agent: "Claude Code" },
+    { dot: "#fdba8c", name: "Timetable", what: "Waiting for your word", stop: false, agent: "Claude Code" },
+    { dot: "#5eead4", name: "Filling column D", what: "Reading the Fares table", stop: true, agent: "Gemini CLI" },
+    { dot: "#a78bfa", name: "Summer page checks", what: "Watching for changes", stop: true, agent: "Codex" },
   ];
   const fillRows = (): void => {
     runBody.replaceChildren();
@@ -149,6 +180,7 @@ export function buildHome(hooks: HomeHooks): Home {
         div("txt", "", span("sb14 c1", r.name), span("r12 c2", r.what)),
       );
       row.dataset.stop = r.stop ? "1" : "0";
+      row.dataset.name = r.name;
       if (r.stop) {
         row.append(iconButton("stop", `Stop ${r.name}`, () => removeRow(row), "ib sq"));
       } else {
@@ -275,12 +307,17 @@ export function buildHome(hooks: HomeHooks): Home {
       b.setAttribute("aria-label", `${c.label}: ${v ? c.on : c.off}`);
       b.setAttribute("aria-pressed", String(v));
     };
-    b.addEventListener("click", () => set(!b.classList.contains("on")));
+    b.addEventListener("click", () => {
+      set(!b.classList.contains("on"));
+      changed();
+    });
+    (b as HTMLButtonElement & { set?: (v: boolean) => void }).set = set;
     set(c.start);
     (b as HTMLButtonElement & { reset?: () => void }).reset = () => set(c.start);
     return b;
   };
   const chips = CAPS.map(chip);
+  const capOf = (n: CapName): HTMLButtonElement => chips[["screen", "voice", "control"].indexOf(n)];
 
   // ── Quiet, Look, Settings ──
   const quiet = h("button", { class: "btn sq reveal", style: "height:30px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;line-height:15px", "aria-pressed": "false" }, h("i", { class: "switch" }, h("i")), span("", "Quiet"));
@@ -288,6 +325,7 @@ export function buildHome(hooks: HomeHooks): Home {
     const on = !quiet.classList.contains("on");
     quiet.classList.toggle("on", on);
     quiet.setAttribute("aria-pressed", String(on));
+    changed();
   });
   const look = btn("Look: Peika glass", () => {
     const f = !hooks.isFrosted();
@@ -327,26 +365,26 @@ export function buildHome(hooks: HomeHooks): Home {
   let tms: Tm[] = [];
   const fillTimers = (): void => {
     timerBody.replaceChildren();
-    tms = [
-      { name: "Tea", left: 250 },
-      { name: "Pasta", left: 718 },
-    ].map(({ name, left }) => {
-      const out = span("b15 c1 num", fmt(left));
-      const row = div("row", "height:28px;padding:0;gap:8px;border-radius:8px", span("m14 c1", name, "flex:1;line-height:normal"), out);
-      const tm: Tm = { name, left, row, out };
-      row.append(
-        iconButton("stop", `Stop the ${name} timer`, () => {
-          row.classList.add("gone");
-          tms = tms.filter((x) => x !== tm);
-          if (!tms.length) window.setTimeout(() => !tms.length && setEmpty(timers, timerFold, 6, true), 230);
-        }, "ib sq"),
-      );
-      row.style.setProperty("--gone-gap", "-6px");
-      timerBody.append(row);
-      return tm;
-    });
+    tms = [];
+    for (const [name, left] of [["Tea", 250], ["Pasta", 718]] as const) addTimerRow(name, left);
     setEmpty(timers, timerFold, 6, false);
   };
+  function addTimerRow(name: string, left: number): void {
+    const out = span("b15 c1 num", fmt(left));
+    const row = div("row", "height:28px;padding:0;gap:8px;border-radius:8px", span("m14 c1", name, "flex:1;line-height:normal"), out);
+    const tm: Tm = { name, left, row, out };
+    row.append(
+      iconButton("stop", `Stop the ${name} timer`, () => {
+        row.classList.add("gone");
+        tms = tms.filter((x) => x !== tm);
+        if (!tms.length) window.setTimeout(() => !tms.length && setEmpty(timers, timerFold, 6, true), 230);
+        changed();
+      }, "ib sq"),
+    );
+    row.style.setProperty("--gone-gap", "-6px");
+    timerBody.append(row);
+    tms.push(tm);
+  }
 
   // ── Music: a small player ──
   const SONGS = [
@@ -446,7 +484,9 @@ export function buildHome(hooks: HomeHooks): Home {
 
   const lrow = (name: string, val: string): HTMLButtonElement =>
     h("button", { class: "lrow" }, span("sb13 c1", name, "flex:1;text-align:left"), span("m12 c2", val), icon("chevron", 14));
-  const links = card("", lrow("What happened", "3"), lrow("Shelf", "3"), lrow("Conversations", "Timetable planning"));
+  const shelfRow = lrow("Shelf", "3");
+  let shelfN = 3;
+  const links = card("", lrow("What happened", "3"), shelfRow, lrow("Conversations", "Timetable planning"));
   links.style.cssText += ";gap:2px;padding:9px 17px";
 
   const el = h(
@@ -470,36 +510,7 @@ export function buildHome(hooks: HomeHooks): Home {
   el.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || motion.reduced || !el.classList.contains("on")) return;
     el.classList.add("lit");
-    for (const c of lit()) {
-      const r = c.getBoundingClientRect();
-      const k = r.width / (c.offsetWidth || 1);
-      const w = r.width / k;
-      const hh = r.height / k;
-      let x = (e.clientX - r.left) / k;
-      let y = (e.clientY - r.top) / k;
-      // The light sits on the edge point nearest the pointer, and its strength
-      // comes only from the distance to that edge, inside or out: full at the
-      // edge, nothing from REACH px away, so crossing the edge is seamless.
-      let d: number;
-      if (x >= 0 && x <= w && y >= 0 && y <= hh) {
-        d = Math.min(x, w - x, y, hh - y);
-        if (d === x) x = 0;
-        else if (d === w - x) x = w;
-        else if (d === y) y = 0;
-        else y = hh;
-      } else {
-        const cx = Math.max(0, Math.min(w, x));
-        const cy = Math.max(0, Math.min(hh, y));
-        d = Math.hypot(x - cx, y - cy);
-        x = cx;
-        y = cy;
-      }
-      const t = Math.max(0, 1 - d / REACH);
-      const a = t * t * (3 - 2 * t);
-      c.style.setProperty("--mx", `${x.toFixed(1)}px`);
-      c.style.setProperty("--my", `${y.toFixed(1)}px`);
-      c.style.setProperty("--la", a.toFixed(3));
-    }
+    for (const c of lit()) rimLight(c, e, REACH);
   });
   el.addEventListener("pointerleave", () => el.classList.remove("lit"));
 
@@ -618,5 +629,59 @@ export function buildHome(hooks: HomeHooks): Home {
     },
     reset,
     sync: syncLook,
+    tasks: () =>
+      rows
+        .filter((r) => !r.classList.contains("gone"))
+        .map((r) => {
+          const d = RUN.find((x) => x.name === r.dataset.name)!;
+          return { name: d.name, what: d.what, dot: d.dot, agent: d.agent, canStop: d.stop };
+        }),
+    stopTask(name) {
+      const r = rows.find((x) => x.dataset.name === name && !x.classList.contains("gone"));
+      if (!r || r.dataset.stop !== "1") return false;
+      removeRow(r);
+      return true;
+    },
+    music: () => ({ title: SONGS[song].title, playing }),
+    toggleMusic() {
+      playing = !playing;
+      render();
+      changed();
+    },
+    addTimer(name, seconds) {
+      addTimerRow(name, seconds);
+      setEmpty(timers, timerFold, 6, false);
+      changed();
+    },
+    removeTimer(name) {
+      const tm = tms.find((x) => x.name === name);
+      tm?.row.querySelector("button")?.click();
+    },
+    point(name) {
+      const r = name === "Shelf" ? shelfRow : rows.find((x) => x.dataset.name === name);
+      if (!r) return;
+      r.classList.remove("pointed");
+      void r.offsetWidth;
+      r.classList.add("pointed");
+      window.setTimeout(() => r.classList.remove("pointed"), 1400);
+    },
+    shelf(delta) {
+      shelfN = Math.max(0, shelfN + delta);
+      (shelfRow.children[1] as HTMLElement).textContent = String(shelfN);
+      changed();
+      return shelfN;
+    },
+    caps: () => ({ screen: capOf("screen").classList.contains("on"), voice: capOf("voice").classList.contains("on"), control: capOf("control").classList.contains("on") }),
+    setCap(name, on) {
+      (capOf(name) as HTMLButtonElement & { set?: (v: boolean) => void }).set?.(on);
+      changed();
+    },
+    quietOn: () => quiet.classList.contains("on"),
+    setQuietOn(on) {
+      quiet.classList.toggle("on", on);
+      quiet.setAttribute("aria-pressed", String(on));
+      changed();
+    },
+    onChange: (fn) => void watchers.push(fn),
   };
 }

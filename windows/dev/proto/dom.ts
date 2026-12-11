@@ -49,6 +49,40 @@ export function glass<T extends HTMLElement>(el: T, parts: ReadonlyArray<"sh" | 
 }
 
 /**
+ * The light on a glass rim (round 3): sets --mx, --my (the point of the rim
+ * nearest the pointer) and --la (how bright it is there) on `c`. The strength
+ * comes only from the distance to that edge, inside or out: full at the edge,
+ * nothing from `reach` px away, so crossing the edge is seamless.
+ */
+export function rimLight(c: HTMLElement, e: PointerEvent, reach: number): void {
+  const r = c.getBoundingClientRect();
+  const k = r.width / (c.offsetWidth || 1);
+  const w = r.width / k;
+  const hh = r.height / k;
+  let x = (e.clientX - r.left) / k;
+  let y = (e.clientY - r.top) / k;
+  let d: number;
+  if (x >= 0 && x <= w && y >= 0 && y <= hh) {
+    d = Math.min(x, w - x, y, hh - y);
+    if (d === x) x = 0;
+    else if (d === w - x) x = w;
+    else if (d === y) y = 0;
+    else y = hh;
+  } else {
+    const cx = Math.max(0, Math.min(w, x));
+    const cy = Math.max(0, Math.min(hh, y));
+    d = Math.hypot(x - cx, y - cy);
+    x = cx;
+    y = cy;
+  }
+  const t = Math.max(0, 1 - d / reach);
+  const a = t * t * (3 - 2 * t);
+  c.style.setProperty("--mx", `${x.toFixed(1)}px`);
+  c.style.setProperty("--my", `${y.toFixed(1)}px`);
+  c.style.setProperty("--la", a.toFixed(3));
+}
+
+/**
  * A Figma linear gradient as CSS. Figma's transform maps the node, normalised
  * to 0..1 on each axis, into gradient space; the gradient runs along its
  * first row. In pixels that is the direction (a / w, b / h), which CSS can
