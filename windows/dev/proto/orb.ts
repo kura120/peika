@@ -100,6 +100,13 @@ export class Orb {
   private breathLeft = 0;
   private amp = 0;
   private stop: (() => void) | null = null;
+  /**
+   * The start-up (startup.ts) wakes the orb with these; at rest they change
+   * nothing. twirl: radians added to the aurora's turn (the colours swirl in);
+   * white: 0 to 1, the orb as a point of light; alpha: how present it is;
+   * glow: a factor on the glow's strength and reach.
+   */
+  readonly wake = { twirl: 0, white: 0, alpha: 1, glow: 1 };
 
   constructor(o: OrbOptions) {
     this.side = o.max + 2 * (o.margin ?? 48);
@@ -227,15 +234,16 @@ export class Orb {
     const m = this.side / 2;
     const R = this.s / 4;
     if (R <= 0) return;
-    const fill = x.createConicGradient(BASE - look.phi, m, m);
+    const fill = x.createConicGradient(BASE - look.phi + this.wake.twirl, m, m);
     for (const [hex, at] of look.stops) fill.addColorStop(at, hex);
     // The glow, breathing a little while the orb is alive.
     if (look.glow) {
       const swell = state === "listening" ? 0.25 * this.l2 : state === "thinking" || state === "needs" ? 0.18 * this.amp * Math.sin(this.breath * TAU) : 0;
       const r = state === "home" ? this.homeGlow : look.glow.r;
       x.save();
-      x.shadowColor = css(look.glow.c, 1 + swell);
-      x.shadowBlur = r * (1 + swell * 0.6) * k;
+      const wg = this.wake.glow;
+      x.shadowColor = css(look.glow.c, (1 + swell) * wg);
+      x.shadowBlur = r * (1 + swell * 0.6) * wg * k;
       x.fillStyle = fill;
       x.beginPath();
       x.arc(m, m, R, 0, TAU);
@@ -327,9 +335,16 @@ export class Orb {
       const c = this.off[0];
       this.layer(c, look, st);
       cx.globalCompositeOperation = "lighter";
-      cx.globalAlpha = w * look.alpha;
+      cx.globalAlpha = w * look.alpha * this.wake.alpha;
       cx.drawImage(c, 0, 0);
     });
+    // Waking: a point of light first, the colours under it as it fades.
+    if (this.wake.white > 0) {
+      cx.globalCompositeOperation = "source-atop";
+      cx.globalAlpha = Math.min(1, this.wake.white);
+      cx.fillStyle = "#fffaf2";
+      cx.fillRect(0, 0, core.width, core.height);
+    }
     cx.globalCompositeOperation = "source-over";
     cx.globalAlpha = 1;
     x.drawImage(core, 0, 0);

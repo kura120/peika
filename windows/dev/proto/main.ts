@@ -16,6 +16,8 @@ import { buildMenu } from "./menu";
 import { openMic, type Mic } from "./mic";
 import { buildSettings, loadSize, type SectionId } from "./settings";
 import { say, type HotkeyId } from "./hotkeys";
+import * as sfx from "./sounds";
+import { playStartup, greeting, type Boot } from "./startup";
 
 type State = "rest" | "home" | "settings" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
 /** Home and Settings (round 5): a window over the dimmed screen, the bar as Home has it. */
@@ -97,6 +99,9 @@ const orb = new Orb({ max: 112, margin: 48 });
 bar.append(orb.el);
 // Focus (round 6): the accent rim of the bar you are typing in (proto.css, .g-ring).
 bar.append(h("i", { class: "g-ring" }));
+// The start-up's greeting (startup.ts), where you type.
+const bootGreet = t("sb14 c1 boot-greet", "", 83, 14);
+bar.append(bootGreet);
 
 // The "···" buttons (Home's, and the resting bar's, shown on hover) open the quick menu.
 const MORE_TIP = "More: quiet, voice, look and more";
@@ -473,8 +478,51 @@ const clearLater = (): void => {
   while (timers.length) timers.pop()!();
 };
 let stopLoop: (() => void) | null = null;
+/** The start-up while it plays (startup.ts); the status chip waits for its cue. */
+let boot: Boot | null = null;
+let chipHeld = false;
+// Quiet mutes every sound but the needs-you cue (if "Even in Quiet" is on).
+sfx.soundsQuiet(() => quiet || home.quietOn());
+
+/** Plays the start-up: from the resting bar, as Peika launches. `hellos`: a few languages first. */
+function startUp(hellos = false): void {
+  boot?.finish();
+  if (state !== "rest" || quiet || hidden) {
+    if (quiet) setQuiet(false);
+    hidden = false;
+    go("rest", { still: true });
+  }
+  if (document.activeElement === askInput) askInput.blur();
+  tip.hide();
+  menu.close();
+  chipHeld = true;
+  syncSubs();
+  const [cx, cy, size] = ORB.rest;
+  sfx.startup();
+  boot = playStartup(
+    {
+      bar,
+      barSh,
+      orb,
+      greet: bootGreet,
+      rest: [cx, cy, size],
+      size: [BOX.rest[0], BOX.rest[1]],
+      chip: () => {
+        chipHeld = false;
+        syncSubs();
+      },
+      end: () => {
+        boot = null;
+        orb.set("resting", 0);
+      },
+    },
+    { reduced: motion.reduced, words: greeting({ hellos }) },
+  );
+}
 
 function go(next: State, opts: { still?: boolean } = {}): void {
+  // Anything that happens during the start-up ends it first.
+  boot?.finish();
   clearLater();
   tip.hide();
   menu.close();
@@ -490,6 +538,8 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   (always.firstChild as Text).textContent = "Always in this folder";
   (allow.firstChild as Text).textContent = "Allow once";
 
+  // Sounds (sounds.ts), for the change as it happens: none for a still screen.
+  if (!opts.still) cue(prev, next, prev === "listening" && footMiss.classList.contains("on"));
   if (prev === "listening" && next !== "listening") closeMic();
   orb.voice = () => 0;
   panes.done.classList.remove("in");
@@ -574,9 +624,24 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   else if (next === "dropped" && !opts.still) later(4000, () => go("rest"));
 }
 
+/** The sound for a change of state. `retry`: Listening again after nothing was heard. */
+function cue(prev: State, next: State, retry: boolean): void {
+  if (overlay(next) && prev !== next) sfx.open();
+  else if (overlay(prev) && !overlay(next)) sfx.close();
+  if (next === "listening") {
+    if (prev !== "listening" || retry) sfx.listenStart();
+  } else if (prev === "listening") {
+    if (next === "thinking") sfx.send();
+    else sfx.listenStop();
+  } else if (next === "done" && prev !== "done") sfx.done();
+  else if (next === "needs" && prev !== "needs" && prev !== "request") sfx.needs();
+  else if (next === "toast") sfx.toast();
+  else if (next === "dropped") sfx.drop();
+}
+
 /** The pills under the bar: what is running (at rest), or who else waits. */
 function syncSubs(): void {
-  const busy = suggest.isOpen() || menu.isOpen();
+  const busy = suggest.isOpen() || menu.isOpen() || chipHeld;
   subRest.classList.toggle("off", !(state === "rest" && !quiet && !hidden && !busy));
   subNeeds.classList.toggle("off", !(state === "needs" && waiting.length > 1));
   hidePill.classList.toggle("off", !(hidden && hideHint && (state === "rest" || state === "toast")));
@@ -781,6 +846,7 @@ function cancelSend(): void {
 function missed(): void {
   if (state !== "listening") return;
   foot("miss");
+  sfx.error();
   orb.set("resting", 420);
   orb.voice = () => 0;
 }
@@ -1035,7 +1101,7 @@ bar.addEventListener("click", (e) => {
 // once more as it leaves, so the light fades as it does here.
 const desk = document.documentElement.classList.contains("desk");
 function barRim(p: { clientX: number; clientY: number }): void {
-  if (motion.reduced) return;
+  if (motion.reduced || boot) return;
   const on = (state === "rest" || overlay(state)) && !bar.classList.contains("gone");
   bar.classList.toggle("lit", on);
   if (on) rimLight(bar, p, 160);
@@ -1455,6 +1521,11 @@ const stateBtns = (
     [8, "8 Home"],
   ] as const
 ).map(([n, label]) => h("button", { onclick: () => jump(n) }, label));
+const bootBtns = [
+  h("button", { onclick: () => startUp() }, "Replay start-up"),
+  h("button", { onclick: () => startUp(true) }, "Start-up, hellos"),
+];
+const soundBtns = sfx.CUES.map(([label, fn]) => h("button", { onclick: fn }, label));
 const playBtns = [
   h("button", { onclick: () => go("listening") }, "Hey Peika (V)"),
   h("button", { onclick: () => (enqueue(), go("needs")) }, "Agent asks (R)"),
@@ -1533,6 +1604,9 @@ const dev = h(
   h("h4", {}, "Peika glass · prototype"),
   h("div", { class: "grp" }, ...stateBtns),
   h("div", { class: "grp" }, ...playBtns),
+  h("h4", {}, "Start-up and sounds"),
+  h("div", { class: "grp" }, ...bootBtns),
+  h("div", { class: "grp" }, ...soundBtns),
   h("h4", {}, "Bar"),
   h("div", { class: "grp" }, ...barBtns.map(([label, fn]) => h("button", { onclick: fn }, label))),
   h("h4", {}, "Home cards"),
@@ -1669,6 +1743,9 @@ const magnify = (...r: number[]): void => {
   bar: { typeAsk, fakeDrag, fresh, menu, waiting: () => waiting.map((w) => w.agent), home },
   // Round 5: Settings.
   settings: { open: (section?: SectionId) => openSettings({ section }), el: settings.el, hotkeys: settings.hotkeys },
+  // The start-up: play it, or hold it at a moment (ms) for a still.
+  startup: (hellos = false) => startUp(hellos),
+  startupAt: (ms: number, hellos = false) => (startUp(hellos), boot?.hold(ms)),
   // The Listening → Thinking → Done flows.
   flow: {
     ask: (agent: string, text: string) => (fresh(), askAgent(agent, text)),
@@ -1695,5 +1772,10 @@ void document.fonts.ready.then(() => {
   if (q.has("settings")) openSettings({ section: (q.get("settings") || undefined) as SectionId | undefined });
   syncStatus();
   syncDev();
-  window.setTimeout(() => (stats.frames = 0), 1500);
+  // The start-up plays as Peika launches: ?nostartup skips it, a still screen
+  // (?s) or Settings (?settings) too unless ?startup asks (?startup=hellos:
+  // a few languages first).
+  const still = (s0 >= 1 && s0 <= 8) || q.has("settings");
+  if (q.has("startup") || (!still && !q.has("nostartup"))) startUp(q.get("startup") === "hellos");
+  window.setTimeout(() => (stats.frames = 0), 2600);
 });

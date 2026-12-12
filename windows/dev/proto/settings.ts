@@ -14,6 +14,7 @@ import { iconButton, setTip } from "./tip";
 import { motion } from "./loop";
 import { HOTKEYS, FIXED, keysOf, say, refuse, comboOf, modsOf, loadHotkeys, type Hotkeys, type HotkeyId } from "./hotkeys";
 import type { CapName } from "./home";
+import { NEEDS_SOUNDS, soundPrefs, setSoundPref, needs as needsSound, sample as soundSample, type NeedsSound } from "./sounds";
 
 export type SectionId = "general" | "agents" | "voice" | "abilities" | "notify" | "integrations" | "hotkeys" | "about";
 
@@ -115,9 +116,6 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     autoVideo: true,
     autoShare: true,
     hours: "off",
-    sound: "chime",
-    volume: 60,
-    quietReq: true,
     winNotify: false,
     badge: true,
     music: true,
@@ -633,7 +631,17 @@ export function buildSettings(hooks: SettingsHooks): Settings {
   ]);
 
   // ── Notifications and Quiet ──
-  const hearSound = btn("Hear it", () => flash(hearSound, "Playing…", 900));
+  // Sounds (sounds.ts): real, kept in localStorage.
+  const snd = <K extends "ui" | "volume" | "evenInQuiet">(k: K): [() => ReturnType<typeof soundPrefs>[K], (v: ReturnType<typeof soundPrefs>[K]) => void] => [
+    () => soundPrefs()[k],
+    (v) => setSoundPref(k, v),
+  ];
+  const hearSound = btn("Hear it", () => {
+    const none = soundPrefs().needs === "none";
+    if (!none) needsSound(true);
+    flash(hearSound, none ? "No sound" : "Playing…", 900);
+  });
+  setTip(hearSound, "Play the sound an agent makes when it needs you");
   section("notify", "Notifications", "bell", "Notifications and Quiet", "When Peika speaks up, and when it keeps to a dot.", () => [
     card(
       "Quiet",
@@ -643,10 +651,25 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       row("Quiet hours", "", dd("Quiet hours", [["off", "Off"], ["22", "10 PM – 7 AM"], ["23", "11 PM – 8 AM"], ["we", "Weekends"]], str("hours"), 180)),
     ),
     card(
+      "Sounds",
+      keys(row("Interface sounds", "Soft sounds as Peika starts, opens, listens and finishes", sw("Interface sounds", snd("ui"))), "audio sfx mute"),
+      keys(row("Volume", "Every sound Peika makes", slider("Volume", 0, 100, 5, snd("volume"), (v) => `${v} %`, () => soundSample())), "loud quiet audio"),
+    ),
+    card(
       "When an agent needs you",
-      row("Sound", "", dd("Sound", [["chime", "Soft chime"], ["knock", "Knock"], ["two", "Two notes"], ["none", "None"]], str("sound"), 180), hearSound),
-      row("Volume", "", slider("Volume", 0, 100, 5, num("volume"), (v) => `${v} %`)),
-      row("Even in Quiet", "A request still shows as an amber dot", sw("Requests show even in Quiet", bool("quietReq"))),
+      row(
+        "Sound",
+        "Two soft notes, never an alarm",
+        dd("Sound", NEEDS_SOUNDS, [
+          () => soundPrefs().needs,
+          (v) => {
+            setSoundPref("needs", v as NeedsSound);
+            needsSound(true);
+          },
+        ], 180),
+        hearSound,
+      ),
+      row("Even in Quiet", "A request still shows as an amber dot, with its sound", sw("Requests show even in Quiet", snd("evenInQuiet"))),
     ),
     card(
       "Windows",

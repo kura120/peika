@@ -858,6 +858,22 @@ button {
     var(--rim, linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.07) 45%, rgba(255, 255, 255, 0.05) 100%));
 }
 
+/* The start-up (startup.ts). The bar keeps its resting box; the glass inside
+   it grows from a bubble round the orb (--bl: how far in from each side),
+   fades in (--ba), and the bar's words come last (--bp). The glass blurs from
+   its fill while it grows (the bar's own backdrop would blur the whole box).
+   The clip (--bk) lets the waking orb's glow spill out, then closes to the
+   bar's own. One tween sets the variables; no transition runs meanwhile. */
+#bar.boot, #barSh.boot, #bar.boot *, #barSh.boot *, #bar.boot::before { transition: none !important; }
+#bar.boot { backdrop-filter: none !important; overflow: clip; overflow-clip-margin: var(--bk, 0px); }
+#bar.boot > .g-fill { inset: 0 var(--bl, 0px); opacity: var(--ba, 1); backdrop-filter: blur(18px); }
+.frosted #bar.boot > .g-fill { backdrop-filter: blur(30px) saturate(1.7) brightness(1.04); }
+#bar.boot::before { inset: 0 var(--bl, 0px); opacity: var(--ba, 1); }
+#barSh.boot > .g-sh, #barSh.boot > .g-gl { inset: 0 var(--bl, 0px); opacity: var(--ba, 1); }
+#bar.boot > .pane, #bar.boot > .ask { opacity: var(--bp, 0) !important; }
+#bar .boot-greet { left: 83px; top: 14px; line-height: 24px; z-index: 2; opacity: 0; pointer-events: none; will-change: opacity, transform, filter; }
+#bar:not(.boot) .boot-greet { display: none; }
+
 /* The status chip and the "more waiting" pill: as wide as their words, centred. */
 .pill.status { left: 720px; translate: -50% 0; top: 80px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 28px; line-height: normal; white-space: nowrap; cursor: pointer; }
 .pill.status > span { position: relative; z-index: 1; }
