@@ -123,6 +123,9 @@ function devGroup(title: string, buttons: readonly DevButton[]): void {
     button.type = "button";
     button.textContent = label;
     if (pressed) sync.push(() => button.classList.toggle("sel", pressed()));
+    // A click must not take the focus: what a button opens in the bar (its
+    // suggestions, its menu) closes when the bar's box loses it.
+    button.addEventListener("mousedown", (e) => e.preventDefault());
     button.addEventListener("click", () => {
       let said: void | string;
       try {
