@@ -1,0 +1,25 @@
+[package]
+name = "peika-proto-shell"
+description = "Peika's design prototype (dev/proto.html) in a desktop window over the real desktop. Design only: none of the app runs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "peika-proto"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+# Only what the app already uses: nothing new is downloaded or compiled.
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde_json = "1"
