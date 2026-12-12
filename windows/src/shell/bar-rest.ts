@@ -41,8 +41,10 @@ export interface RestDeps {
   readonly now: () => number;
   /** Ids unique to this mount. */
   readonly uid: number;
-  /** The bar is at rest: not the toolbar, not Home, no voice in its place. */
+  /** The bar is the resting bar: at rest, or under Home; not the toolbar, no voice in its place. */
   atRest(): boolean;
+  /** Home is open: the bar stays full, its "···" shows, and it does not shrink. */
+  inHome(): boolean;
   /** The orb was pressed in the full bar. */
   openBar(): void;
   openHome(): void;
@@ -236,7 +238,7 @@ export function buildRest(deps: RestDeps): RestView {
   };
   const waitIdle = (ms: number): void => {
     const s = snap();
-    if (prefs(s).shrinkAfter <= 0 || shrunk || isHidden(s) || isQuiet(s) || !deps.atRest()) return;
+    if (prefs(s).shrinkAfter <= 0 || shrunk || isHidden(s) || isQuiet(s) || !deps.atRest() || deps.inHome()) return;
     idleStop = own.timeout(() => {
       idleStop = null;
       // A pointer resting near the bar sends no moves: it is still in use.
@@ -260,7 +262,7 @@ export function buildRest(deps: RestDeps): RestView {
   };
   const shrinkInput = (s: Snapshot) => ({
     shrinkAfter: prefs(s).shrinkAfter,
-    atRest: deps.atRest(),
+    atRest: deps.atRest() && !deps.inHome(),
     form: formNow,
     hidden: isHidden(s),
     quiet: isQuiet(s),
@@ -374,6 +376,8 @@ export function buildRest(deps: RestDeps): RestView {
       shrunk = false;
       peek = false;
     }
+    // Home is the bar's company: it never wears the small form while Home is open.
+    if (deps.inHome()) shrunk = false;
     const next = restForm({ quiet, hidden, shrunk, peek });
     const was = formNow;
     formNow = next;
@@ -423,7 +427,7 @@ export function buildRest(deps: RestDeps): RestView {
         : fill(words.status.running, { n: running });
     const pref = prefs(s).chip;
     const wanted = pref === "always" || (pref === "busy" && (running > 0 || waiting !== null));
-    const chipOn = atRest && formNow === "full" && morphing === null && !chipHeld && wanted && !menuOpen && !suggest.isOpen();
+    const chipOn = atRest && !deps.inHome() && formNow === "full" && morphing === null && !chipHeld && wanted && !menuOpen && !suggest.isOpen();
     if (chipOn) chip.dataset["on"] = "true";
     else delete chip.dataset["on"];
     chip.tabIndex = chipOn ? 0 : -1;

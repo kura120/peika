@@ -430,6 +430,9 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "open-session":
         return hasSession(request.id) ? { ok: true } : refuse("Peika has no such session.");
+      case "show-request":
+        // The window is Peika's own: nothing here is answered, only shown.
+        return state.requests.some((one) => one.id === request.id) || state.questions.questions.some((one) => one.id === request.id) ? { ok: true } : refuse("Nothing waits under that id.");
       case "set-permission":
       case "set-driver":
         // Either needs the user's own click in Peika's window, so nothing changes here.

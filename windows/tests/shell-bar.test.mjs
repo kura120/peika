@@ -326,7 +326,7 @@ test("sends nothing by itself: only press areas and dot places, and only when th
   assert.ok(withPanel.areas.length <= MAX_AREAS);
   const dots = s.calls.filter((c) => c.type === "set-dot-places");
   assert.equal(dots.length, 1, "the dots did not move, so they were told once");
-  assert.deepEqual(dots[0].places, { rest: { x: 683, y: 18 }, bar: { x: 366, y: 24 }, home: { x: 366, y: 24 } });
+  assert.deepEqual(dots[0].places, { rest: { x: 683, y: 18 }, bar: { x: 366, y: 24 }, home: { x: 683, y: 18 } });
   s.bar.dispose();
 });
 

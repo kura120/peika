@@ -1,346 +1,301 @@
-// Home: the large view of the new island. A centre plate hanging from the top
-// edge (the big dot, one sentence, the ask field, who can see, hear and act,
-// and a foot) and two wings that hold the day (bar-home-wings.ts). Every part
-// is the bar's own: the ask field is the ask panel's view, the sections are the
-// panels' views. Home never answers a question, never approves a request and
-// sends nothing by itself: a press is one ask, and what needs a click in
-// Peika's window only says "Confirm in Peika's window".
+// Home, in the Peika glass look: the greeting, three icon buttons at its end
+// (Quiet, Chats, Settings) and three columns of glass cards under the resting
+// bar, which stays on top as the ask line. The cards surface one after the
+// other from the top left and leave in the same order backwards; the screen
+// dims under them. Every card is built from the snapshot (home-cards.ts and
+// home-cards-day.ts), a press is one ask, and nothing here answers a request
+// or a question: those open Peika's own window.
+//
+// Motion is CSS (bar-home.css) with delays set here as custom properties; the
+// only frames are the cards' rim light, which draws while a light moves; the
+// only clock is the bar's one ticker, held by a card that shows a countdown or
+// a playing position.
 
-import type { LightId, Point, Rect, Snapshot } from "../contract/index";
-import { actionWith, fillNodes, h, keyedRender, labelNode, send, type BarWords, type Memory, type PanelContext } from "./bar-dom";
-import { snapshotSwitch } from "./bar-controls";
-import { homeDot, homeLayout, homeSentence, type HomeLayout, type Screen } from "./bar-home-model";
-import { createWings } from "./bar-home-wings";
-import { addLayers, type Pass } from "./bar-moments-play";
-import { needsYou } from "./bar-model";
-import { buildAsk } from "./bar-panel-ask";
-import { buildLights } from "./bar-panel-lights";
-import { questionChoices } from "./bar-panel-running";
+import type { Rect, Snapshot, ThemeHost } from "../contract/index";
+import { fillNodes, h, send, type BarWords, type Memory } from "./bar-dom";
+import { greetingOf, greetingParts, homeLayout, homeTiming, homeTop, hourOf, surfaceOrder, type HomeLayout } from "./bar-home-model";
 import type { Disposer } from "./dispose";
-import { key as keyCap, light as lightBlock } from "./glass-parts";
-import type { OrbSet } from "./orb";
+import { buildCapabilities, buildQuestions, buildRunning, buildTalk, iconButton, type Card, type CardDeps } from "./home-cards";
+import { buildLinks, buildMusic, buildPlan, buildTimers, buildToday } from "./home-cards-day";
 import { fill, type Locale } from "./locale";
-
-export const HOME_CHOICES = 4;
-const LIGHTS = ["see", "hear", "act"] as const;
+import { createLoop, type Loop } from "./loop";
+import type { OrbSet } from "./orb";
+import { RIM_REACH, createRim, type Rim } from "./rim";
+import { setTip } from "./tip";
 
 export interface HomeDeps {
   /** Home's disposer, a child of the bar's: everything Home starts is released with it. */
   readonly own: Disposer;
+  readonly host: ThemeHost;
   readonly snapshot: () => Snapshot;
   readonly words: BarWords;
   readonly locale: Locale;
   readonly rtl: boolean;
   readonly memory: Memory;
-  readonly uid: number;
-  /** The size of the theme's window. */
-  readonly screen: () => Screen;
-  /** The theme's window, for coordinates. */
-  readonly origin: () => { readonly left: number; readonly top: number };
-  readonly makeCtx: (own: Disposer, arg: LightId | null) => PanelContext;
-  /** The optional Talk button. Without it there is no button. */
-  readonly onTalk?: (() => void) | undefined;
-  /** The theme's orbs: the big dot and the Talk button each show one. */
+  readonly now: () => number;
+  /** The theme's root: `data-motion` is on it, and the window's size is its own. */
+  readonly theme: HTMLElement;
   readonly orbs: OrbSet;
-  /** The big dot: back to the bar. */
-  readonly close: () => void;
-  /** A section or the sill opened or closed: the press areas may have changed. */
+  /** The bar's one ticker. */
+  readonly retain: (update: (now: number) => void) => () => void;
+  /** A card's "+" and the Talk card listen. Without it they are not there. */
+  readonly onTalk?: (() => void) | undefined;
+  /** The Chats button. Without it there is no button. */
+  readonly onChats?: (() => void) | undefined;
+  /** Something that changes the geometry happened (a list opened). */
   readonly changed: () => void;
+  /** Tests: a clock for the rim light's loop. */
+  readonly clock?: () => number;
 }
 
 export interface HomeView {
   readonly node: HTMLElement;
-  readonly dot: HTMLButtonElement;
-  readonly voiceSlot: HTMLElement;
-  /** The glow layer of the centre plate, for a request's edge light. */
-  readonly glow: HTMLElement;
-  /** The light that passes over the centre and then each wing. */
-  passes(): Pass[];
-  /** The voice fills the slot (the sentence makes room), and is open (the wings step back). */
-  setVoice(shown: boolean, open: boolean): void;
+  /** The cards surface. */
+  open(): void;
+  /** The cards leave in the same order backwards; the milliseconds it takes. */
+  leave(): number;
   /** The snapshot changed. */
   refresh(): void;
-  /** The screen or the request window changed. */
+  /** The window's size changed. */
   layout(): void;
-  /** The plates that are there, in the theme's coordinates. */
-  rects(): Rect[];
-  dotPoint(): Point;
-  formOpen(): boolean;
-  closeForm(): void;
-  focusField(): void;
-  layoutNow(): HomeLayout;
+  /** The greeting's line and the columns, in the theme's coordinates: what the user can press, and what a slip is measured from. */
+  content(): Rect[];
+  /** Whether it is on show (not leaving). */
+  readonly shown: boolean;
+  readonly layoutNow: () => HomeLayout;
+  readonly dev: { frames(): number; pending(): boolean; cards(): number; timing(): { enter: readonly number[]; leave: readonly number[]; openMs: number; closeMs: number } };
 }
 
 export function buildHome(deps: HomeDeps): HomeView {
-  const { words, memory, own } = deps;
+  const { own, words } = deps;
   const snap = (): Snapshot => deps.snapshot();
+  const reduced = (): boolean => deps.theme.dataset["motion"] === "reduced";
 
   const stage = h("div", "pk-home-stage");
   const dim = h("div", "pk-home-dim");
   dim.setAttribute("aria-hidden", "true");
-  const frame = h("div", "pk-home");
-  stage.append(dim, frame);
+  const body = h("div", "pk-home-body");
+  body.setAttribute("role", "region");
+  body.setAttribute("aria-label", words.home.home);
+  stage.append(dim, body);
+  let on = false;
 
-  const centre = h("section", "pk-plate pk-home-centre");
-  centre.setAttribute("role", "region");
-  centre.setAttribute("aria-label", words.home.home);
-  const dot = h("button", "pk-home-dot");
-  dot.type = "button";
-  dot.setAttribute("aria-label", words.home.closeHome);
-  const dotOrb = deps.orbs.orb(48, () => true);
-  dot.append(dotOrb.node);
-  own.add(() => dotOrb.remove());
-  const sayBox = h("div", "pk-home-say");
-  const voice = h("div", "pk-home-voice");
-  const askRow = h("div", "pk-home-ask");
-  const sill = h("div", "pk-home-sill");
-  const sillView = h("div", "pk-home-sill-view");
-  const foot = h("div", "pk-home-foot");
-  centre.append(dot, sayBox, voice, askRow, sill, sillView, foot);
-  const layers = addLayers(centre, true);
-
-  const ctx = deps.makeCtx(own.child(), null);
-
-  // ---------------------------------------------------------- the big dot
-  const setLamp = (): void => {
-    const s = snap();
-    const need = (s.requestRoom.feed.state === "live" && s.requestRoom.count > 0) || needsYou(s);
-    dot.dataset["need"] = String(need);
+  // --------------------------------------------------------- the header
+  const greet = h("div", "pk-home-greet");
+  const quiet = h("button", "pk-home-quiet pk-hc-reveal", h("i", "pk-switch", h("i")), h("span", "pk-home-quiet-name", words.quick.quiet));
+  quiet.type = "button";
+  own.listen(quiet, "click", () => {
+    const q = snap().quick;
+    if (q.feed.state === "unavailable" || deps.memory.pending.has("home:quiet")) return;
+    send({ memory: deps.memory, ask: (r) => deps.host.ask(r), own }, "home:quiet", { type: "set-quiet", on: !q.quiet }, refresh);
+  });
+  const acts = h("div", "pk-home-acts", quiet);
+  const cardDeps: CardDeps = {
+    own,
+    snapshot: snap,
+    words,
+    locale: deps.locale,
+    memory: deps.memory,
+    now: deps.now,
+    ask: (request) => deps.host.ask(request),
+    retain: deps.retain,
+    orbs: deps.orbs,
+    onTalk: deps.onTalk,
+    shown: () => on,
+    changed: deps.changed,
   };
-  own.listen(dot, "click", () => deps.close());
+  if (deps.onChats) {
+    const chats = deps.onChats;
+    const button = iconButton({ own }, "chat", words.home.chats, "pk-home-ib pk-hc-reveal", () => chats());
+    acts.append(button);
+  }
+  const settings = iconButton({ own }, "settings", words.settings, "pk-home-ib pk-hc-reveal", () => send({ memory: deps.memory, ask: (r) => deps.host.ask(r), own }, "home:settings", { type: "open-settings" }, () => undefined));
+  acts.append(settings);
+  const header = h("div", "pk-home-hd", greet, acts);
 
-  // ------------------------------------------------------- the sentence
-  const renderSay = keyedRender(
-    sayBox,
-    (reg) => {
-      const s = homeSentence(snap());
-      const line = h("p", "pk-home-sentence");
-      const out: (Node | string)[] = [line];
-      switch (s.kind) {
-        case "request":
-          line.append(words.home.request);
-          break;
-        case "question": {
-          line.append(...fillNodes(words.home.question, { name: labelNode(s.question.from.name) }));
-          out.push(labelNode(s.question.text, "pk-bar-strong pk-home-qtext"));
-          if (s.question.choices.length > 0 && !s.question.multi) out.push(questionChoices(ctx, s.question, reg, () => renderSay(), HOME_CHOICES));
-          break;
-        }
-        case "needs":
-          line.append(...fillNodes(words.home.needs, { name: labelNode(s.job.title) }));
-          break;
-        case "running":
-          line.append(fill(words.home.running, { count: s.count }));
-          break;
-        case "quiet":
-          line.append(words.home.quiet);
-          break;
-        case "unknown":
-          line.classList.add("pk-home-unknown");
-          line.append(labelNode(s.words, "pk-bar-muted"));
-          break;
-      }
-      return out;
-    },
-    () => dot.focus(),
-  );
+  // --------------------------------------------------------- the columns
+  const running = buildRunning(cardDeps);
+  const questions = buildQuestions(cardDeps);
+  const caps = buildCapabilities(cardDeps);
+  const talk = buildTalk(cardDeps);
+  const today = buildToday(cardDeps);
+  const plan = buildPlan(cardDeps);
+  const timers = buildTimers(cardDeps);
+  const music = buildMusic(cardDeps);
+  const links = buildLinks(cardDeps);
+  const cards: Card[] = [running, questions, caps, talk, today, plan, timers, music, links];
+  const colL = h("div", "pk-home-col pk-home-col-l", running.el, questions.el);
+  const colC = h("div", "pk-home-col pk-home-col-c", caps.el, talk.el);
+  const colR = h("div", "pk-home-col pk-home-col-r", today.el, plan.el, timers.el, music.el, links.el);
+  const grid = h("div", "pk-home-grid", colL, colC, colR);
+  body.append(header, grid);
 
-  // -------------------------------------------------------- the ask field
-  const askView = buildAsk(deps.makeCtx(own.child(), null));
-  askRow.append(askView.node);
-  const askInput = askView.node.querySelectorAll<HTMLInputElement>(".pk-bar-ask-input")[0];
-  askInput?.setAttribute("placeholder", words.ask);
-  if (deps.onTalk) {
-    const talkOrb = deps.orbs.orb(48, () => true);
-    own.add(() => talkOrb.remove());
-    const talk = actionWith([talkOrb.node, words.home.talk], { onClick: () => deps.onTalk?.() });
-    talk.classList.add("pk-home-talk");
-    askRow.append(talk);
+  // ------------------------------------------------------ the rim light
+  const loop: Loop = createLoop({ own, reduced, ...(deps.clock ? { clock: deps.clock } : {}) });
+  const lit = (): HTMLElement[] => [...stage.querySelectorAll(".pk-hc")] as HTMLElement[];
+  const rims = new Map<HTMLElement, Rim>();
+  const rimOf = (el: HTMLElement): Rim => {
+    let rim = rims.get(el);
+    if (rim === undefined) {
+      rim = createRim(loop, el, () => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+      }, RIM_REACH);
+      rims.set(el, rim);
+    }
+    return rim;
+  };
+  const aim = (x: number, y: number): void => {
+    if (!on || loop.reduced()) return;
+    for (const el of lit()) rimOf(el).aim({ x, y });
+  };
+  const release = (): void => {
+    for (const rim of rims.values()) rim.release();
+  };
+  own.listen(stage, "pointermove", (event) => {
+    const e = event as PointerEvent;
+    if (e.pointerType === "mouse") aim(e.clientX, e.clientY);
+  });
+  own.listen(stage, "pointerleave", release);
+  // Away from the cards the window lets clicks through, so the page sees no pointer: Peika sends it.
+  if (typeof deps.host.streams.cursor === "function") {
+    own.add(
+      deps.host.streams.cursor((p) => {
+        if (p === null) return release();
+        const r = deps.theme.getBoundingClientRect();
+        aim(r.left + p.x, r.top + p.y);
+      }),
+    );
   }
 
-  // ------------------------------------------------------------ the sill
-  let openLight: LightId | null = null;
-  let lightHeld: { readonly own: Disposer; readonly view: ReturnType<typeof buildLights> } | null = null;
-  const sillId = `pk-home-${deps.uid}-light`;
-  const closeLight = (): void => {
-    lightHeld?.own.dispose();
-    lightHeld = null;
-    sillView.replaceChildren();
-    sillView.removeAttribute("id");
-  };
-  const showLight = (): void => {
-    closeLight();
-    if (openLight === null) return;
-    const child = own.child();
-    const view = buildLights(deps.makeCtx(child, openLight));
-    lightHeld = { own: child, view };
-    sillView.id = sillId;
-    sillView.replaceChildren(view.node);
-  };
-  const renderSill = keyedRender(
-    sill,
-    () => {
-      const lights = snap().lights;
-      if (lights.feed.state === "unavailable") return [labelNode(lights.feed.words, "pk-bar-muted")];
-      const out: HTMLElement[] = [];
-      for (const id of LIGHTS) {
-        const one = lights.lights.find((it) => it.id === id);
-        const on = one?.state === "in-use";
-        const name = words.lights.names[id];
-        const cell = h("button", "pk-home-cell");
-        cell.type = "button";
-        const who = one?.feed.state === "unavailable" ? labelNode(one.feed.words, "pk-bar-muted") : on && one?.uses[0] ? labelNode(one.uses[0].who.name, "pk-bar-muted") : h("span", "pk-bar-muted", one?.state === "unknown" ? words.lights.states.unknown : words.home.nobody);
-        cell.append(lightBlock(id, on, name), h("span", "pk-home-cell-text", h("span", "pk-bar-strong", name), who));
-        cell.setAttribute("aria-expanded", String(openLight === id));
-        if (openLight === id) cell.setAttribute("aria-controls", sillId);
-        cell.addEventListener("click", () => {
-          openLight = openLight === id ? null : id;
-          showLight();
-          renderSill();
-          deps.changed();
-        });
-        out.push(cell);
+  // -------------------------------------------------------- the greeting
+  let greetKey = "";
+  const drawGreeting = (): void => {
+    const s = snap();
+    const parts = greetingParts(greetingOf(s, hourOf(deps.now())));
+    // The words are drawn again only when they change, so what reads them aloud is not told twice.
+    const key = JSON.stringify(parts);
+    if (key === greetKey) return;
+    greetKey = key;
+    const out: (Node | string)[] = [];
+    for (const part of parts) {
+      // The salutation is in the ink; what is true today follows in the muted one.
+      const mark = (nodes: (Node | string)[]): void => {
+        out.push(" ", h("span", "pk-home-sub", ...nodes));
+      };
+      const name = (text: string): HTMLElement => {
+        const node = h("bdi");
+        node.textContent = text;
+        return node;
+      };
+      if (part.kind === "part") out.push(words.home[part.part]);
+      else if (part.kind === "running") mark([fill(words.home.running, { count: part.count })]);
+      else if (part.kind === "quiet") mark([words.home.quiet]);
+      else if (part.kind === "needs") mark(fillNodes(words.home.needs, { name: name(part.name) }));
+      else {
+        const list = h("span");
+        part.names.forEach((one, i) => list.append(...(i === 0 ? [name(one)] : [", ", name(one)])));
+        mark(fillNodes(words.home.waiting, { names: list }));
       }
-      return out;
-    },
-    () => dot.focus(),
-  );
-
-  // ------------------------------------------------------------ the foot
-  let seen: { quiet: boolean; mode: string } | null = null;
-  const renderFoot = keyedRender(
-    foot,
-    (reg) => {
-      const quick = snap().quick;
-      const out: (Node | string)[] = [];
-      const [cap, ...rest] = words.home.escCloses.split(" ");
-      out.push(h("span", "pk-home-esc", keyCap(cap ?? "Esc"), h("span", "pk-bar-muted", rest.join(" "))));
-      if (quick.feed.state === "unavailable") {
-        out.push(labelNode(quick.feed.words, "pk-bar-muted"));
-      } else {
-        if (seen !== null && seen.quiet !== quick.quiet) memory.proposed.delete("quick:quiet");
-        if (seen !== null && seen.mode !== quick.mode) memory.proposed.delete("quick:mode");
-        seen = { quiet: quick.quiet, mode: quick.mode };
-        const waits = (key: string, result: { readonly waitingForClick?: boolean }): void => {
-          if (result.waitingForClick === true) memory.proposed.set(key, []);
-        };
-        out.push(
-          h(
-            "span",
-            "pk-home-quiet",
-            h("span", "pk-bar-strong", words.quick.quiet),
-            reg("quiet", snapshotSwitch(words.quick.quiet, { on: quick.quiet, busy: memory.pending.has("quick:quiet"), onPress: () => send(ctx, "quick:quiet", { type: "set-quiet", on: !quick.quiet }, renderFoot, (r) => waits("quick:quiet", r)) })),
-          ),
-        );
-        // The glass look is dark only: the button says Dark whatever the mode is, and has nothing to switch.
-        const darkWord = words.quick.dark;
-        const look = reg(
-          "look",
-          actionWith([h("span", "pk-bar-muted", words.quick.look), h("span", "pk-bar-strong", darkWord)], { disabled: true, onClick: () => {} }),
-        );
-        look.setAttribute("aria-label", `${words.quick.look}: ${darkWord}`);
-        out.push(look);
-      }
-      out.push(reg("settings", actionWith([ctx.words.settings], { disabled: memory.pending.has("quick:settings"), onClick: () => send(ctx, "quick:settings", { type: "open-settings" }, renderFoot) })));
-      const waiting = memory.proposed.has("quick:quiet") || memory.proposed.has("quick:mode");
-      const failed = ["quick:quiet", "quick:mode", "quick:settings"].some((key) => memory.failed.has(key));
-      if (waiting || failed) {
-        const status = h("p", "pk-bar-status pk-home-status", waiting ? ctx.words.running.confirm : ctx.words.failed);
-        status.setAttribute("role", "status");
-        out.push(status);
-      }
-      return out;
-    },
-    () => dot.focus(),
-  );
-
-  // ------------------------------------------------ the wings and the place
-  const wings = createWings({ own, snapshot: snap, words, uid: deps.uid, makeCtx: deps.makeCtx, changed: deps.changed });
-  let current: HomeLayout = homeLayout(deps.screen(), snap().requestRoom, deps.rtl);
-  let shownWings = "";
-
-  const px = (value: number): string => `${Math.round(value)}px`;
-  const put = (node: HTMLElement, rect: Rect, wide: boolean): void => {
-    node.style.left = wide ? px(rect.x) : "";
-    node.style.top = wide ? px(rect.y) : "";
-    node.style.width = wide ? px(rect.width) : "";
-    node.style.maxHeight = wide ? px(rect.height) : "";
-  };
-  const layout = (): void => {
-    current = homeLayout(deps.screen(), snap().requestRoom, deps.rtl);
-    const wide = current.mode === "wide";
-    stage.dataset["mode"] = current.mode;
-    stage.dataset["shifted"] = String(current.shifted);
-    frame.style.left = wide ? "" : px(current.centre.x);
-    frame.style.top = wide ? "" : px(current.top);
-    frame.style.width = wide ? "" : px(current.centre.width);
-    frame.style.maxHeight = wide ? "" : px(current.scrollHeight);
-    put(centre, current.centre, wide);
-    const nodes = wings.nodes;
-    const present = [nodes.first, nodes.second].filter((one): one is HTMLElement => one !== null);
-    const signature = [nodes.first !== null, nodes.second !== null].join();
-    if (signature !== shownWings) {
-      shownWings = signature;
-      frame.replaceChildren(centre, ...present);
     }
-    if (nodes.first) put(nodes.first, current.wings[0], wide);
-    if (nodes.second) put(nodes.second, current.wings[1], wide);
+    greet.replaceChildren(...out);
+  };
+
+  const drawQuiet = (): void => {
+    const q = snap().quick;
+    const away = q.feed.state === "unavailable";
+    quiet.dataset["on"] = String(!away && q.quiet);
+    quiet.setAttribute("aria-pressed", String(!away && q.quiet));
+    quiet.setAttribute("aria-disabled", String(away || deps.memory.pending.has("home:quiet")));
+    setTip(quiet, away ? q.feed.words.text : q.quiet ? words.home.quietOn : words.home.quietOff, false);
+    quiet.setAttribute("aria-label", words.quick.quiet);
+  };
+
+  // ------------------------------------------------------------- layout
+  let current: HomeLayout = homeLayout(1366);
+  const layout = (): void => {
+    const box = deps.theme.getBoundingClientRect();
+    current = homeLayout(box.width);
+    stage.dataset["mode"] = current.mode;
+    stage.style.setProperty("--pk-home-w", `${current.width}px`);
+    stage.style.setProperty("--pk-side", `${current.side}px`);
+    stage.style.setProperty("--pk-centre", `${current.centre}px`);
+    stage.style.setProperty("--pk-home-top", `${homeTop(snap().requestRoom, box.width)}px`);
   };
 
   const refresh = (): void => {
-    setLamp();
-    renderSay();
-    askView.refresh();
-    renderSill();
-    lightHeld?.view.refresh();
-    renderFoot();
-    wings.refresh();
-    layout();
+    drawGreeting();
+    drawQuiet();
+    for (const one of cards) one.refresh();
   };
 
-  setLamp();
-  renderSay();
-  renderSill();
-  renderFoot();
+  // --------------------------------------------- surfacing and leaving
+  /** What surfaces: the three buttons of the greeting's line and every card that is not folded away. */
+  const revealed = (): HTMLElement[] => ([...stage.querySelectorAll(".pk-hc-reveal")] as HTMLElement[]).filter((el) => el.closest?.('[data-shut="true"]') == null);
+  const timeFor = (): ReturnType<typeof homeTiming> & { items: HTMLElement[] } => {
+    const items = revealed();
+    const boxes = items.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top };
+    });
+    return { ...homeTiming(surfaceOrder(boxes), reduced()), items };
+  };
+  let timing = timeFor();
+  const setDelays = (t: ReturnType<typeof timeFor>): void => {
+    t.items.forEach((el, i) => {
+      el.style.setProperty("--d", `${t.enter[i] ?? 0}ms`);
+      el.style.setProperty("--dc", `${t.leave[i] ?? 0}ms`);
+    });
+    stage.style.setProperty("--greet-out", `${t.greetOut}ms`);
+  };
+
   layout();
+  refresh();
 
   return {
     node: stage,
-    dot,
-    voiceSlot: voice,
-    glow: layers.glow,
-    passes() {
-      const out: Pass[] = [];
-      if (layers.shine && layers.band) out.push({ shine: layers.shine, band: layers.band, delay: 60, duration: 1100 });
-      return [...out, ...wings.passes()];
+    open() {
+      layout();
+      refresh();
+      timing = timeFor();
+      setDelays(timing);
+      // The cards are in the page, unseen, before they surface: one read flushes that picture.
+      void stage.getBoundingClientRect();
+      on = true;
+      stage.dataset["on"] = "true";
+      delete stage.dataset["leaving"];
     },
-    setVoice(shown, open) {
-      frame.classList.toggle("has-voice", shown);
-      frame.classList.toggle("is-voice-open", open);
+    leave() {
+      timing = timeFor();
+      setDelays(timing);
+      on = false;
+      release();
+      for (const rim of rims.values()) rim.reset();
+      stage.dataset["on"] = "false";
+      stage.dataset["leaving"] = "true";
+      return timing.closeMs;
     },
-    refresh,
+    refresh() {
+      refresh();
+      layout();
+    },
     layout,
-    rects() {
-      const origin = deps.origin();
-      const out: Rect[] = [];
-      for (const node of [centre, wings.nodes.first, wings.nodes.second]) {
-        if (!node) continue;
-        const r = node.getBoundingClientRect();
-        out.push({ x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height });
-      }
-      return out;
+    content() {
+      const origin = deps.theme.getBoundingClientRect();
+      return [header, grid].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height };
+      });
     },
-    dotPoint: () => homeDot(current),
-    // A draft in the ask field is a form: Esc clears it (and its results) before Home goes back.
-    formOpen: () => (askInput?.value ?? "") !== "" || wings.formOpen(),
-    closeForm() {
-      if (askInput && askInput.value !== "") {
-        askInput.value = "";
-        askInput.dispatchEvent(new Event("input", { bubbles: true }));
-        askInput.focus();
-      } else wings.closeForm();
+    get shown() {
+      return on;
     },
-    focusField: () => askView.focus?.(),
     layoutNow: () => current,
+    dev: {
+      frames: () => loop.frames(),
+      pending: () => loop.running(),
+      cards: () => lit().length,
+      timing: () => ({ enter: timing.enter, leave: timing.leave, openMs: timing.openMs, closeMs: timing.closeMs }),
+    },
   };
 }

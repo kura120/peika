@@ -2267,17 +2267,6 @@
    "ru": "Всё",
    "id": "Semua"
   },
-  "Close Home": {
-   "zh-Hans": "关闭主页",
-   "hi": "होम बंद करें",
-   "es": "Cerrar Inicio",
-   "ar": "إغلاق الرئيسية",
-   "fr": "Ferme l'accueil",
-   "bn": "হোম বন্ধ করুন",
-   "pt-BR": "Fechar Início",
-   "ru": "Закрыть главную",
-   "id": "Tutup Beranda"
-  },
   "Home": {
    "zh-Hans": "主页",
    "hi": "होम",
@@ -2288,39 +2277,6 @@
    "pt-BR": "Início",
    "ru": "Главная",
    "id": "Beranda"
-  },
-  "Now": {
-   "zh-Hans": "现在",
-   "hi": "अभी",
-   "es": "Ahora",
-   "ar": "الآن",
-   "fr": "Maintenant",
-   "bn": "এখন",
-   "pt-BR": "Agora",
-   "ru": "Сейчас",
-   "id": "Sekarang"
-  },
-  "A request is waiting in Peika's window.": {
-   "zh-Hans": "Peika 窗口里有一个请求在等待。",
-   "hi": "Peika की विंडो में एक अनुरोध प्रतीक्षा में है।",
-   "es": "Hay una solicitud esperando en la ventana de Peika.",
-   "ar": "هناك طلب ينتظر في نافذة Peika.",
-   "fr": "Une demande t'attend dans la fenêtre de Peika.",
-   "bn": "Peika-র উইন্ডোতে একটি অনুরোধ অপেক্ষা করছে।",
-   "pt-BR": "Há um pedido esperando na janela do Peika.",
-   "ru": "В окне Peika ждёт запрос.",
-   "id": "Ada permintaan yang menunggu di jendela Peika."
-  },
-  "{name} has a question.": {
-   "zh-Hans": "{name} 有一个问题。",
-   "hi": "{name} का एक सवाल है।",
-   "es": "{name} tiene una pregunta.",
-   "ar": "لدى {name} سؤال.",
-   "fr": "{name} a une question.",
-   "bn": "{name}-এর একটি প্রশ্ন আছে।",
-   "pt-BR": "{name} tem uma pergunta.",
-   "ru": "У {name} есть вопрос.",
-   "id": "{name} punya pertanyaan."
   },
   "{name} needs you.": {
    "zh-Hans": "{name} 需要你。",
@@ -2354,28 +2310,6 @@
    "pt-BR": "Tudo tranquilo.",
    "ru": "Всё спокойно.",
    "id": "Semua tenang."
-  },
-  "Esc closes": {
-   "zh-Hans": "Esc 关闭",
-   "hi": "Esc से बंद करें",
-   "es": "Esc cierra",
-   "ar": "Esc للإغلاق",
-   "fr": "Échap ferme",
-   "bn": "Esc বন্ধ করে",
-   "pt-BR": "Esc fecha",
-   "ru": "Esc закрывает",
-   "id": "Esc menutup"
-  },
-  "Nobody": {
-   "zh-Hans": "无人",
-   "hi": "कोई नहीं",
-   "es": "Nadie",
-   "ar": "لا أحد",
-   "fr": "Personne",
-   "bn": "কেউ নয়",
-   "pt-BR": "Ninguém",
-   "ru": "Никто",
-   "id": "Tidak ada"
   },
   "Conversations": {
    "zh-Hans": "对话",
@@ -3080,6 +3014,292 @@
    "pt-BR": "Perguntar mais sobre “{text}”",
    "ru": "Уточнить «{text}»",
    "id": "Tanya lanjutan tentang “{text}”"
+  },
+  "Good morning.": {
+   "zh-Hans": "早上好。",
+   "hi": "सुप्रभात।",
+   "es": "Buenos días.",
+   "ar": "صباح الخير.",
+   "fr": "Bonjour.",
+   "bn": "সুপ্রভাত।",
+   "pt-BR": "Bom dia.",
+   "ru": "Доброе утро.",
+   "id": "Selamat pagi."
+  },
+  "Good afternoon.": {
+   "zh-Hans": "下午好。",
+   "hi": "शुभ दोपहर।",
+   "es": "Buenas tardes.",
+   "ar": "طاب يومك.",
+   "fr": "Bon après-midi.",
+   "bn": "শুভ অপরাহ্ন।",
+   "pt-BR": "Boa tarde.",
+   "ru": "Добрый день.",
+   "id": "Selamat siang."
+  },
+  "Good evening.": {
+   "zh-Hans": "晚上好。",
+   "hi": "शुभ संध्या।",
+   "es": "Buenas noches.",
+   "ar": "مساء الخير.",
+   "fr": "Bonsoir.",
+   "bn": "শুভ সন্ধ্যা।",
+   "pt-BR": "Boa noite.",
+   "ru": "Добрый вечер.",
+   "id": "Selamat malam."
+  },
+  "Waiting for you: {names}.": {
+   "zh-Hans": "在等你：{names}。",
+   "hi": "आपका इंतज़ार कर रहे हैं: {names}।",
+   "es": "Esperan por ti: {names}.",
+   "ar": "بانتظارك: {names}.",
+   "fr": "Ils t'attendent : {names}.",
+   "bn": "আপনার অপেক্ষায়: {names}।",
+   "pt-BR": "Esperando por você: {names}.",
+   "ru": "Ждут вас: {names}.",
+   "id": "Menunggumu: {names}."
+  },
+  "Quiet is on: only a dot shows. Turn it off": {
+   "zh-Hans": "安静已开启：只显示一个小点。点此关闭",
+   "hi": "शांत चालू है: केवल एक बिंदु दिखता है। इसे बंद करें",
+   "es": "Silencio activado: solo se ve un punto. Desactívalo",
+   "ar": "وضع هادئ مفعّل: تظهر نقطة فقط. أوقفه",
+   "fr": "Silencieux est activé : seul un point s'affiche. Désactive-le",
+   "bn": "নীরব চালু: শুধু একটি বিন্দু দেখা যায়। বন্ধ করুন",
+   "pt-BR": "Silencioso ativado: só um ponto aparece. Desative",
+   "ru": "Режим «Тихо» включён: виден только значок. Выключить",
+   "id": "Senyap aktif: hanya satu titik yang tampak. Matikan"
+  },
+  "Quiet: only a small dot shows, nothing speaks or pops up": {
+   "zh-Hans": "安静：只显示一个小点，不会发声，也不会弹出",
+   "hi": "शांत: केवल एक छोटा बिंदु दिखता है, कुछ बोलता या खुलता नहीं",
+   "es": "Silencio: solo se ve un punto pequeño, nada habla ni aparece",
+   "ar": "هادئ: تظهر نقطة صغيرة فقط ولا شيء يتحدث أو ينبثق",
+   "fr": "Silencieux : seul un petit point s'affiche, rien ne parle ni n'apparaît",
+   "bn": "নীরব: শুধু একটি ছোট বিন্দু দেখা যায়, কিছু বলে না বা পপ-আপ হয় না",
+   "pt-BR": "Silencioso: só um ponto pequeno aparece, nada fala nem surge",
+   "ru": "«Тихо»: виден только маленький значок, ничто не говорит и не всплывает",
+   "id": "Senyap: hanya titik kecil yang tampak, tidak ada suara atau pop-up"
+  },
+  "Open Chats": {
+   "zh-Hans": "打开聊天",
+   "hi": "चैट खोलें",
+   "es": "Abrir chats",
+   "ar": "فتح المحادثات",
+   "fr": "Ouvrir les discussions",
+   "bn": "চ্যাট খুলুন",
+   "pt-BR": "Abrir conversas",
+   "ru": "Открыть чаты",
+   "id": "Buka obrolan"
+  },
+  "Start a task: say “Hey Peika” and ask for it": {
+   "zh-Hans": "开始任务：说“Hey Peika”并提出要求",
+   "hi": "काम शुरू करें: “Hey Peika” कहें और बताएँ",
+   "es": "Empieza una tarea: di «Hey Peika» y pídelo",
+   "ar": "ابدأ مهمة: قل «Hey Peika» واطلبها",
+   "fr": "Lance une tâche : dis « Hey Peika » et demande-la",
+   "bn": "কাজ শুরু করুন: “Hey Peika” বলে চান",
+   "pt-BR": "Inicie uma tarefa: diga “Hey Peika” e peça",
+   "ru": "Начните задачу: скажите «Hey Peika» и попросите",
+   "id": "Mulai tugas: ucapkan “Hey Peika” dan mintalah"
+  },
+  "Waiting for your word": {
+   "zh-Hans": "等你发话",
+   "hi": "आपके जवाब का इंतज़ार",
+   "es": "Esperando tu palabra",
+   "ar": "بانتظار كلمتك",
+   "fr": "J'attends ton feu vert",
+   "bn": "আপনার কথার অপেক্ষায়",
+   "pt-BR": "Esperando sua palavra",
+   "ru": "Ждёт вашего слова",
+   "id": "Menunggu jawabanmu"
+  },
+  "Review: {name} needs you": {
+   "zh-Hans": "查看：{name} 需要你",
+   "hi": "देखें: {name} को आपकी ज़रूरत है",
+   "es": "Revisar: {name} te necesita",
+   "ar": "راجِع: {name} يحتاج إليك",
+   "fr": "Voir : {name} a besoin de toi",
+   "bn": "দেখুন: {name}-এর আপনাকে দরকার",
+   "pt-BR": "Revisar: {name} precisa de você",
+   "ru": "Проверить: {name} ждёт вас",
+   "id": "Tinjau: {name} membutuhkanmu"
+  },
+  "Answer this one in Peika's own window.": {
+   "zh-Hans": "请在 Peika 自己的窗口中回答这个问题。",
+   "hi": "इसका जवाब Peika की अपनी विंडो में दें।",
+   "es": "Responde esta en la propia ventana de Peika.",
+   "ar": "أجب عن هذا في نافذة Peika نفسها.",
+   "fr": "Réponds à celle-ci dans la fenêtre de Peika.",
+   "bn": "এটির উত্তর Peika-র নিজের উইন্ডোতে দিন।",
+   "pt-BR": "Responda esta na janela do próprio Peika.",
+   "ru": "Ответьте на этот вопрос в собственном окне Peika.",
+   "id": "Jawab yang ini di jendela Peika sendiri."
+  },
+  "Answer {name}: {text}": {
+   "zh-Hans": "回答 {name}：{text}",
+   "hi": "{name} को जवाब दें: {text}",
+   "es": "Responder a {name}: {text}",
+   "ar": "أجب {name}: {text}",
+   "fr": "Réponds à {name} : {text}",
+   "bn": "{name}-কে উত্তর দিন: {text}",
+   "pt-BR": "Responder a {name}: {text}",
+   "ru": "Ответить {name}: {text}",
+   "id": "Jawab {name}: {text}"
+  },
+  "{on} of {total} on": {
+   "zh-Hans": "{on}/{total} 已开启",
+   "hi": "{total} में से {on} चालू",
+   "es": "{on} de {total} activas",
+   "ar": "{on} من {total} مفعّلة",
+   "fr": "{on} sur {total} activées",
+   "bn": "{total}-এর মধ্যে {on}টি চালু",
+   "pt-BR": "{on} de {total} ativas",
+   "ru": "Включено {on} из {total}",
+   "id": "{on} dari {total} aktif"
+  },
+  "All permissions, in Settings": {
+   "zh-Hans": "所有权限（在设置中）",
+   "hi": "सभी अनुमतियाँ, सेटिंग्स में",
+   "es": "Todos los permisos, en Ajustes",
+   "ar": "كل الأذونات، في الإعدادات",
+   "fr": "Toutes les autorisations, dans les réglages",
+   "bn": "সব অনুমতি, সেটিংসে",
+   "pt-BR": "Todas as permissões, em Ajustes",
+   "ru": "Все разрешения, в настройках",
+   "id": "Semua izin, di Pengaturan"
+  },
+  "Say “Hey Peika”": {
+   "zh-Hans": "说“Hey Peika”",
+   "hi": "“Hey Peika” कहें",
+   "es": "Di «Hey Peika»",
+   "ar": "قل «Hey Peika»",
+   "fr": "Dis « Hey Peika »",
+   "bn": "“Hey Peika” বলুন",
+   "pt-BR": "Diga “Hey Peika”",
+   "ru": "Скажите «Hey Peika»",
+   "id": "Ucapkan “Hey Peika”"
+  },
+  "I'm all ears. Or press Ctrl K and type.": {
+   "zh-Hans": "我在听。或者按 Ctrl K 打字。",
+   "hi": "मैं सुन रहा हूँ। या Ctrl K दबाकर टाइप करें।",
+   "es": "Soy todo oídos. O pulsa Ctrl K y escribe.",
+   "ar": "أنا أصغي. أو اضغط Ctrl K واكتب.",
+   "fr": "Je suis tout ouïe. Ou appuie sur Ctrl K et écris.",
+   "bn": "আমি শুনছি। অথবা Ctrl K চেপে লিখুন।",
+   "pt-BR": "Sou todo ouvidos. Ou pressione Ctrl K e digite.",
+   "ru": "Я слушаю. Или нажмите Ctrl K и напишите.",
+   "id": "Aku siap mendengar. Atau tekan Ctrl K lalu ketik."
+  },
+  "Nothing else today": {
+   "zh-Hans": "今天没有别的了",
+   "hi": "आज और कुछ नहीं",
+   "es": "Nada más por hoy",
+   "ar": "لا شيء آخر اليوم",
+   "fr": "Rien d'autre aujourd'hui",
+   "bn": "আজ আর কিছু নেই",
+   "pt-BR": "Nada mais hoje",
+   "ru": "Больше ничего на сегодня",
+   "id": "Tidak ada lagi hari ini"
+  },
+  "Add a reminder: say “Hey Peika, remind me…”": {
+   "zh-Hans": "添加提醒：说“Hey Peika，提醒我……”",
+   "hi": "रिमाइंडर जोड़ें: “Hey Peika, मुझे याद दिलाओ…” कहें",
+   "es": "Añade un recordatorio: di «Hey Peika, recuérdame…»",
+   "ar": "أضف تذكيرًا: قل «Hey Peika، ذكّرني…»",
+   "fr": "Ajoute un rappel : dis « Hey Peika, rappelle-moi… »",
+   "bn": "অনুস্মারক যোগ করুন: “Hey Peika, আমাকে মনে করিয়ে দাও…” বলুন",
+   "pt-BR": "Adicione um lembrete: diga “Hey Peika, me lembre…”",
+   "ru": "Добавьте напоминание: скажите «Hey Peika, напомни мне…»",
+   "id": "Tambah pengingat: ucapkan “Hey Peika, ingatkan aku…”"
+  },
+  "Resets {when}": {
+   "zh-Hans": "{when}重置",
+   "hi": "{when} को रीसेट होगा",
+   "es": "Se restablece {when}",
+   "ar": "يُعاد الضبط {when}",
+   "fr": "Se réinitialise {when}",
+   "bn": "{when} রিসেট হবে",
+   "pt-BR": "Redefine {when}",
+   "ru": "Сброс: {when}",
+   "id": "Direset {when}"
+  },
+  "No plan limit to show": {
+   "zh-Hans": "没有可显示的套餐额度",
+   "hi": "दिखाने के लिए कोई प्लान सीमा नहीं",
+   "es": "Sin límite de plan que mostrar",
+   "ar": "لا يوجد حد خطة لعرضه",
+   "fr": "Aucune limite de forfait à afficher",
+   "bn": "দেখানোর মতো প্ল্যান সীমা নেই",
+   "pt-BR": "Nenhum limite de plano para mostrar",
+   "ru": "Нет лимитов тарифа для показа",
+   "id": "Tidak ada batas paket untuk ditampilkan"
+  },
+  "No timers running": {
+   "zh-Hans": "没有运行中的计时器",
+   "hi": "कोई टाइमर नहीं चल रहा",
+   "es": "Ningún temporizador en marcha",
+   "ar": "لا توجد مؤقتات قيد التشغيل",
+   "fr": "Aucun minuteur en cours",
+   "bn": "কোনো টাইমার চলছে না",
+   "pt-BR": "Nenhum temporizador em execução",
+   "ru": "Нет запущенных таймеров",
+   "id": "Tidak ada pengatur waktu yang berjalan"
+  },
+  "Set a timer: say “Hey Peika, set a timer”": {
+   "zh-Hans": "设置计时器：说“Hey Peika，设一个计时器”",
+   "hi": "टाइमर लगाएँ: “Hey Peika, टाइमर लगाओ” कहें",
+   "es": "Pon un temporizador: di «Hey Peika, pon un temporizador»",
+   "ar": "اضبط مؤقتًا: قل «Hey Peika، اضبط مؤقتًا»",
+   "fr": "Lance un minuteur : dis « Hey Peika, lance un minuteur »",
+   "bn": "টাইমার সেট করুন: “Hey Peika, একটি টাইমার সেট করো” বলুন",
+   "pt-BR": "Defina um temporizador: diga “Hey Peika, defina um temporizador”",
+   "ru": "Поставьте таймер: скажите «Hey Peika, поставь таймер»",
+   "id": "Atur pengatur waktu: ucapkan “Hey Peika, atur pengatur waktu”"
+  },
+  "Nothing is playing": {
+   "zh-Hans": "没有在播放",
+   "hi": "कुछ नहीं चल रहा",
+   "es": "No suena nada",
+   "ar": "لا شيء يُشغَّل الآن",
+   "fr": "Rien n'est en lecture",
+   "bn": "কিছু বাজছে না",
+   "pt-BR": "Nada tocando",
+   "ru": "Ничего не играет",
+   "id": "Tidak ada yang diputar"
+  },
+  "Drop to put it on the shelf": {
+   "zh-Hans": "松手放到暂存架",
+   "hi": "शेल्फ पर रखने के लिए छोड़ें",
+   "es": "Suelta para ponerlo en el estante",
+   "ar": "أفلت لوضعه على الرف",
+   "fr": "Dépose-le pour le mettre sur l'étagère",
+   "bn": "তাকে রাখতে ছেড়ে দিন",
+   "pt-BR": "Solte para pôr na prateleira",
+   "ru": "Отпустите, чтобы положить на полку",
+   "id": "Lepas untuk menaruhnya di rak"
+  },
+  "Position in {title}": {
+   "zh-Hans": "{title} 的播放位置",
+   "hi": "{title} में स्थिति",
+   "es": "Posición en {title}",
+   "ar": "الموضع في {title}",
+   "fr": "Position dans {title}",
+   "bn": "{title}-এ অবস্থান",
+   "pt-BR": "Posição em {title}",
+   "ru": "Позиция в {title}",
+   "id": "Posisi di {title}"
+  },
+  "Put on the shelf.": {
+   "zh-Hans": "已放到暂存架。",
+   "hi": "शेल्फ पर रखा गया.",
+   "es": "En el estante.",
+   "ar": "وُضع على الرف.",
+   "fr": "Mis sur l'étagère.",
+   "bn": "তাকে রাখা হয়েছে.",
+   "pt-BR": "Na prateleira.",
+   "ru": "Положено на полку.",
+   "id": "Ditaruh di rak."
   }
  }
 }

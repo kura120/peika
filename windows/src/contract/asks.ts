@@ -30,6 +30,8 @@ export type Ask =
   // Also how a reply to an agent is sent.
   | { readonly type: "send-words"; readonly text: string; readonly to: { readonly kind: "peika" } | { readonly kind: "session"; readonly id: string } }
   | { readonly type: "open-session"; readonly id: string }
+  // Brings Peika's own request window forward on the request or question with this id. It answers nothing, and the user's click in that window is the only answer.
+  | { readonly type: "show-request"; readonly id: string }
   | { readonly type: "open-settings" }
   | { readonly type: "set-permission"; readonly modelId: string; readonly group: PermissionGroup; readonly level: PermissionLevel }
   | { readonly type: "set-driver"; readonly id: string; readonly on: boolean }

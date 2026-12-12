@@ -201,7 +201,7 @@ test("no file named enamel is left, and no word of it in src or dev", () => {
 const AURORA_LISTED = [
   { file: "glass-tokens.css", what: "the definitions" },
   { file: "bar.css", selector: ".pk-bar-meter-fill" },
-  { file: "bar-home.css", selector: ".pk-home-minibar-fill" },
+  { file: "bar-home.css", selector: ".pk-hc-plan-fill::before" },
   { file: "orb-draw.ts", what: "the orb: sphere, glow, rings and arc" },
   { file: "bar-rest.css", selector: ".pk-rest-ring", what: "the resting bar's focus ring, violet to teal, as the prototype draws it (UI-23 c)" },
   { file: "bar-voice.css", selector: ".pk-ask", what: "the ask's violet and peach: the words' glow, the step that works, the fold track and the timer ring" },

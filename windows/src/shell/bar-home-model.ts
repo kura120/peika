@@ -1,240 +1,278 @@
-// What Home decides, as pure functions: no DOM, no clock, no ask. The one
-// sentence it says first, where its plates go on a screen, which rows Today
-// combines, which section is open in a wing, which sections a wing has, and
-// the geometry Home tells Peika. bar-home.ts only draws what these say.
+// What Home decides, as pure functions: no DOM, no clock of its own, no ask.
+// How wide it is and in which form, the greeting's counts, what each card
+// shows (full, empty or not available), which click is a slip and which is
+// away, and the order and the delays in which the cards surface and leave.
+// bar-home.ts and the cards only draw what these say.
 
-import type { AgentQuestion, BarMode, Feed, Job, Label, Point, Rect, RequestRoom, Snapshot, TimerItem, TodayCard } from "../contract/index";
-import { feedWords, modeOf, pressAreas, requestRect } from "./bar-model";
-
-// ------------------------------------------------------------ the sentence
-
-export type HomeSentence =
-  | { readonly kind: "request" }
-  | { readonly kind: "question"; readonly question: AgentQuestion }
-  | { readonly kind: "needs"; readonly job: Job }
-  | { readonly kind: "running"; readonly count: number }
-  | { readonly kind: "quiet" }
-  | { readonly kind: "unknown"; readonly words: Label };
-
-/**
- * The first thing Home says: the first of these that holds. A request held in
- * Peika's window; a question; a job that needs the user; jobs running; all
- * quiet, but only when every area read is live; else the first feed that is
- * down says its own words. Never claims quiet when it is not known.
- */
-export function homeSentence(snap: Pick<Snapshot, "requestRoom" | "questions" | "jobs">): HomeSentence {
-  const room = snap.requestRoom;
-  if (room.feed.state === "live" && room.count > 0) return { kind: "request" };
-  const asked = snap.questions.feed.state === "live" ? snap.questions.questions[0] : undefined;
-  if (asked) return { kind: "question", question: asked };
-  const jobs = snap.jobs.feed.state === "live" ? snap.jobs.jobs : [];
-  const needing = jobs.find((one) => one.needsYou);
-  if (needing) return { kind: "needs", job: needing };
-  const running = jobs.filter((one) => one.state === "running").length;
-  if (running > 0) return { kind: "running", count: running };
-  for (const feed of [room.feed, snap.questions.feed, snap.jobs.feed] as const) {
-    const words = feedWords(feed);
-    if (words) return { kind: "unknown", words };
-  }
-  return { kind: "quiet" };
-}
+import type { Feed, Label, Point, Rect, RequestRoom, Snapshot, Support } from "../contract/index";
+import { clockTime, requestRect, rosetteFor, type RosetteKind } from "./bar-model";
 
 // ------------------------------------------------------------------ layout
 
-export interface Screen {
-  readonly width: number;
-  readonly height: number;
-}
-
-export const HOME_CENTRE = 480;
-export const HOME_WING = 290;
-export const HOME_WING_FLOOR = 190;
-export const HOME_GAP = 12;
-export const HOME_WING_TOP = 34;
+export const HOME_WIDTH = 1120;
+export const HOME_SIDE = 290;
+export const HOME_CENTRE = 500;
+export const HOME_CENTRE_MIN = 340;
+export const HOME_GAP = 20;
+export const HOME_CARD_GAP = 14;
 export const HOME_NARROW_BELOW = 900;
+export const HOME_NARROW_WIDTH = 500;
 export const HOME_EDGE = 16;
-/** Where the big dot's centre is below the top of the centre plate. */
-export const HOME_DOT_Y = 46;
+/** A click this far from the greeting and the columns is away; nearer, and not on a control, it is a slip. */
+export const HOME_MARGIN = 56;
+/** The greeting's line, from the top of the window, as the prototype puts it (the bar is 14 + 52 above it). */
+export const HOME_TOP = 113;
 
 export interface HomeLayout {
   readonly mode: "wide" | "narrow";
-  /** Where Home starts: 0, or below Peika's request window. */
-  readonly top: number;
-  /** Below the request window: the plates no longer hang from the edge. */
-  readonly shifted: boolean;
-  /** x, y, width of the plate, and the most height it may take; its real height is its content's. */
-  readonly centre: Rect;
-  /** The first wing (on the inline-start side), then the second. */
-  readonly wings: readonly [Rect, Rect];
-  /** The tallest the whole of Home may be in the narrow mode, else 0. */
-  readonly scrollHeight: number;
+  /** The greeting's and the columns' width. */
+  readonly width: number;
+  /** The left and right columns' width (the one column's, in the narrow form). */
+  readonly side: number;
+  /** The middle column's width (the one column's, in the narrow form). */
+  readonly centre: number;
 }
 
 /**
- * Where the plates of Home go. Wide from 900 px: a 480 px centre hanging from
- * the top edge and two 290 px wings 12 px away and 34 px down; the wings shrink
- * together to 190 before Home goes narrow. Narrow: one column of at most
- * 480 px, never wider than the screen minus 16. With a request shown Home starts
- * 8 below it. The first wing is on the inline-start side, so in a right-to-left
- * language the two mirror.
+ * Wide from 900 px: three columns of 290, 500 and 290, 20 apart, 1120 in all.
+ * Below 1136 the middle column gives way first (to 340) and then the sides
+ * share what is left. Narrow: one column of at most 500, never wider than the
+ * screen minus 16.
  */
-export function homeLayout(screen: Screen, room: RequestRoom | null, rtl: boolean): HomeLayout {
-  const request = requestRect(room, screen.width);
-  const shifted = request !== null;
-  const top = request ? request.y + request.height + 8 : 0;
-  const heightBelow = (y: number): number => Math.max(0, screen.height - y - 8);
-  const wingWidth = Math.min(HOME_WING, Math.floor((screen.width - HOME_EDGE - HOME_CENTRE - 2 * HOME_GAP) / 2));
-  if (screen.width >= HOME_NARROW_BELOW && wingWidth >= HOME_WING_FLOOR) {
-    const x = Math.round((screen.width - HOME_CENTRE) / 2);
-    const y = top;
-    const wy = top + HOME_WING_TOP;
-    const startX = x - HOME_GAP - wingWidth;
-    const endX = x + HOME_CENTRE + HOME_GAP;
-    const first: Rect = { x: rtl ? endX : startX, y: wy, width: wingWidth, height: heightBelow(wy) };
-    const second: Rect = { x: rtl ? startX : endX, y: wy, width: wingWidth, height: heightBelow(wy) };
-    return { mode: "wide", top, shifted, centre: { x, y, width: HOME_CENTRE, height: heightBelow(y) }, wings: [first, second], scrollHeight: 0 };
+export function homeLayout(screenWidth: number): HomeLayout {
+  if (screenWidth < HOME_NARROW_BELOW) {
+    const width = Math.max(0, Math.min(HOME_NARROW_WIDTH, screenWidth - 2 * HOME_EDGE));
+    return { mode: "narrow", width, side: width, centre: width };
   }
-  const width = Math.max(0, Math.min(HOME_CENTRE, screen.width - HOME_EDGE));
-  const x = Math.round((screen.width - width) / 2);
-  const column = (): Rect => ({ x, y: top, width, height: heightBelow(top) });
-  return { mode: "narrow", top, shifted, centre: column(), wings: [column(), column()], scrollHeight: heightBelow(top) };
+  const width = Math.min(HOME_WIDTH, screenWidth - 2 * HOME_EDGE);
+  const free = width - 2 * HOME_GAP;
+  const centre = Math.max(HOME_CENTRE_MIN, Math.min(HOME_CENTRE, free - 2 * HOME_SIDE));
+  const side = Math.floor((free - centre) / 2);
+  return { mode: "wide", width: 2 * side + centre + 2 * HOME_GAP, side, centre };
 }
 
-/** The centre of the big dot. */
-export const homeDot = (layout: HomeLayout): Point => ({ x: layout.centre.x + layout.centre.width / 2, y: layout.centre.y + HOME_DOT_Y });
-
-/** The press areas of Home: the plates that are there, never the request window, never the dim. */
-export const homeAreas = (plates: readonly Rect[], room: RequestRoom | null, screenWidth: number): Rect[] => pressAreas(plates, room, screenWidth);
-
-// ------------------------------------------------------------------- folds
-
-export type Wing = "first" | "second";
-export type SectionId = "running" | "who" | "usage" | "today" | "happened" | "shelf" | "conversations";
-
-export const WING_OF: Readonly<Record<SectionId, Wing>> = { running: "first", who: "first", usage: "first", today: "second", happened: "second", shelf: "second", conversations: "second" };
-
-export interface FoldState {
-  readonly first: SectionId | null;
-  readonly second: SectionId | null;
+/** Where the greeting's line is: the prototype's place, or just under Peika's request window when one is shown. */
+export function homeTop(room: RequestRoom | null, screenWidth: number): number {
+  const request = requestRect(room, screenWidth);
+  return request === null ? HOME_TOP : Math.max(HOME_TOP, Math.round(request.y + request.height + 24));
 }
 
-/** One section is open per wing: opening one closes the other, a press on the open one closes it. */
-export function openFold(state: FoldState, wing: Wing, id: SectionId): FoldState {
-  return { ...state, [wing]: state[wing] === id ? null : id };
+// ---------------------------------------------------------------- greeting
+
+export type DayPart = "morning" | "afternoon" | "evening";
+
+export const dayPart = (hour: number): DayPart => (hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening");
+
+/** The hour of `ms` on the clock of `timeZone` (this computer's without one). */
+export function hourOf(ms: number, timeZone?: string): number {
+  if (timeZone === undefined) return new Date(ms).getHours();
+  const part = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }).formatToParts(ms).find((one) => one.type === "hour");
+  return Number(part?.value ?? 0);
 }
 
-// ------------------------------------------------------------------- today
+export interface RunningRow {
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly agentName: string;
+  readonly kind: RosetteKind;
+  /** A colour the host gave for an agent the theme has no colour of its own for, or null. */
+  readonly color: string | null;
+  /** Its request waits: the row says so and its mark opens it. */
+  readonly needs: boolean;
+  readonly requestId: string | null;
+  /** The job a Stop would stop: the host's own, and only one it says it can stop. */
+  readonly jobId: string | null;
+}
 
-export type TodayRow =
-  | { readonly kind: "card"; readonly card: TodayCard }
-  | { readonly kind: "timer"; readonly item: TimerItem }
-  | { readonly kind: "music" };
-
-export const TODAY_ROWS = 4;
+const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /**
- * One list for the day: cards that need you, then timers soonest first, then
- * the track that plays, then the other cards. At most four; `more` counts the
- * rest. An area that is not live contributes nothing.
+ * The sessions that run now, in the host's order: working, or waiting for the
+ * user. A row needs you only while its request waits. Stop is there only for
+ * a row with a job that the host says it can stop.
  */
-export function todayRows(snap: Pick<Snapshot, "today" | "timers" | "music">): { rows: TodayRow[]; more: number } {
-  const cards = snap.today.feed.state === "live" ? snap.today.cards : [];
-  const timers = snap.timers.feed.state === "live" ? snap.timers.items.filter((one) => one.state === "running" || one.state === "done") : [];
-  const playing = snap.music.feed.state === "live" && snap.music.track !== null && snap.music.playing;
-  const all: TodayRow[] = [
-    ...cards.filter((one) => one.attention).map((card): TodayRow => ({ kind: "card", card })),
-    ...[...timers].sort((a, b) => a.endsAt - b.endsAt).map((item): TodayRow => ({ kind: "timer", item })),
-    ...(playing ? [{ kind: "music" } as const] : []),
-    ...cards.filter((one) => !one.attention).map((card): TodayRow => ({ kind: "card", card })),
-  ];
-  return { rows: all.slice(0, TODAY_ROWS), more: Math.max(0, all.length - TODAY_ROWS) };
+export function runningRows(snap: Pick<Snapshot, "sessions" | "requests" | "jobs">): RunningRow[] {
+  const jobs = snap.jobs.feed.state === "live" ? snap.jobs.jobs : [];
+  return snap.sessions
+    .filter((one) => one.state === "working" || one.state === "needs-you")
+    .map((one) => {
+      const request = snap.requests.find((r) => r.sessionId === one.id) ?? null;
+      const job = request === null ? (jobs.find((j) => j.sessionId === one.id && j.stop.ok) ?? null) : null;
+      const kind = rosetteFor(one.agent.id);
+      return {
+        id: one.id,
+        title: one.title,
+        detail: one.detail ?? "",
+        agentName: one.agent.name,
+        kind,
+        color: kind === "other" && HEX.test(one.agent.color) ? one.agent.color : null,
+        needs: request !== null,
+        requestId: request?.id ?? null,
+        jobId: job?.id ?? null,
+      };
+    });
 }
 
-/** A running timer is on show: the only reason the ticker runs for Today. */
-export const todayTicks = (rows: readonly TodayRow[]): boolean => rows.some((one) => one.kind === "timer" && one.item.state === "running");
-
-// ------------------------------------------------------------------- wings
-
-export type Summary =
-  | { readonly kind: "none" }
-  | { readonly kind: "count"; readonly count: number }
-  | { readonly kind: "percent"; readonly percent: number }
-  | { readonly kind: "rosettes"; readonly ids: readonly string[] }
-  | { readonly kind: "label"; readonly label: Label };
-
-export interface Section {
-  readonly id: SectionId;
-  readonly wing: Wing;
-  /** "live": a heading you can press; "feed": one muted line with the feed's words, not pressable. */
-  readonly how: "live" | "feed";
-  readonly words: Label | null;
-  readonly summary: Summary;
+/** Stop everything: it can be pressed when the host feeds jobs, says it can, and some run. */
+export function stopAllSupport(snap: Pick<Snapshot, "jobs">): Support {
+  const jobs = snap.jobs;
+  if (jobs.feed.state === "unavailable") return { ok: false, reason: jobs.feed.words };
+  if (!jobs.stopEverything.ok) return jobs.stopEverything;
+  return jobs.jobs.some((one) => one.stop.ok) ? { ok: true } : { ok: false, reason: { text: "", source: "peika" } };
 }
 
-export const FIRST_WING: readonly SectionId[] = ["running", "who", "usage"];
-export const SECOND_WING: readonly SectionId[] = ["today", "happened", "shelf", "conversations"];
+/** The agents that wait for the user, once each, in the order they asked: a request's, then a question's. */
+export function whoWaits(snap: Pick<Snapshot, "requests" | "questions">): string[] {
+  const names = snap.requests.map((one) => one.from);
+  if (snap.questions.feed.state === "live") names.push(...snap.questions.questions.map((one) => one.from.name.text));
+  return [...new Set(names.filter((one) => one !== ""))];
+}
 
-/** The bar's part for a section, for the owner's choice (conversations has none). */
-const PART_OF: Readonly<Record<SectionId, "running" | "who" | "usage" | "today" | "happened" | "shelf" | null>> = {
-  running: "running",
-  who: "who",
-  usage: "usage",
-  today: "today",
-  happened: "happened",
-  shelf: "shelf",
-  conversations: null,
-};
+export interface Greeting {
+  readonly part: DayPart;
+  /** How many run (the running card's rows). */
+  readonly running: number;
+  readonly waiting: readonly string[];
+}
 
-const modeFor = (snap: Snapshot, id: SectionId): BarMode => {
-  const part = PART_OF[id];
-  return part === null ? "never" : modeOf(snap.bar.choices, part);
-};
+/** From real counts only: what runs and who waits. With neither it says all is quiet. */
+export const greetingOf = (snap: Pick<Snapshot, "sessions" | "requests" | "jobs" | "questions">, hour: number): Greeting => ({
+  part: dayPart(hour),
+  running: runningRows(snap).length,
+  waiting: whoWaits(snap),
+});
+
+export type GreetingPart =
+  | { readonly kind: "part"; readonly part: DayPart }
+  | { readonly kind: "running"; readonly count: number }
+  | { readonly kind: "quiet" }
+  | { readonly kind: "needs"; readonly name: string }
+  | { readonly kind: "waiting"; readonly names: readonly string[] };
+
+/** The sentences of the greeting, in order. No sentence for zero things; one agent is named, more are listed. */
+export function greetingParts(greeting: Greeting): GreetingPart[] {
+  const out: GreetingPart[] = [{ kind: "part", part: greeting.part }];
+  const first = greeting.waiting[0];
+  if (greeting.running > 0) out.push({ kind: "running", count: greeting.running });
+  else if (first === undefined) out.push({ kind: "quiet" });
+  if (greeting.waiting.length === 1 && first !== undefined) out.push({ kind: "needs", name: first });
+  else if (greeting.waiting.length > 1) out.push({ kind: "waiting", names: greeting.waiting });
+  return out;
+}
+
+// ------------------------------------------------------------------- cards
+
+export type CardState =
+  | { readonly kind: "full" }
+  | { readonly kind: "empty" }
+  | { readonly kind: "down"; readonly words: Label };
+
+/** A card with something to show is full; one with nothing folds to a line; one the host cannot feed says so in its own words. */
+export const cardState = (feed: Feed, has: boolean): CardState => (feed.state === "unavailable" ? { kind: "down", words: feed.words } : has ? { kind: "full" } : { kind: "empty" });
+
+/** The rows a capabilities card shows and how many it leaves behind "+N more". */
+export const capsShown = (total: number, max: number): { shown: number; more: number } => ({ shown: Math.min(total, max), more: Math.max(0, total - max) });
+
+export const CAPS_MAX = 4;
+export const LIST_MAX = 4;
+
+export interface PlanView {
+  readonly percent: number;
+  readonly resetsAt: number | null;
+}
+
+/** The meter nearest its limit: the card says one number. */
+export function planOf(snap: Pick<Snapshot, "usage">): PlanView | null {
+  if (snap.usage.feed.state !== "live") return null;
+  let best: PlanView | null = null;
+  for (const meter of snap.usage.meters) {
+    const percent = Math.max(0, Math.min(100, Math.round(meter.usedPercent)));
+    if (best === null || percent > best.percent) best = { percent, resetsAt: meter.resetsAt };
+  }
+  return best;
+}
+
+const dayKey = (ms: number, timeZone?: string): string => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...(timeZone ? { timeZone } : {}) }).format(ms);
+
+/** When the plan resets: the time today ("14:30"), else the day's name ("Friday"). */
+export function resetWhen(resetsAt: number, now: number, locale: string, timeZone?: string): string {
+  if (dayKey(resetsAt, timeZone) === dayKey(now, timeZone)) return clockTime(resetsAt, locale, timeZone);
+  return new Intl.DateTimeFormat(locale, { weekday: "long", ...(timeZone ? { timeZone } : {}) }).format(resetsAt);
+}
+
+
+/** One of the three covers a song gets, from its title: drawn, never an image. */
+export const COVERS = 3;
+export function coverOf(title: string): number {
+  let sum = 0;
+  for (const ch of title) sum = (sum * 31 + ch.codePointAt(0)!) % 9973;
+  return sum % COVERS;
+}
+
+// ------------------------------------------------------------- a slip, away
 
 /**
- * The sections each wing has: one with something to show (live), or one muted
- * line with the feed's words when the area is down and the owner's choice for
- * its bar part is Always. A section with nothing is absent, and a wing with no
- * section is empty.
+ * A click counts as away only when it is clearly away: more than `margin` px
+ * from the greeting and the columns, and not on something that stays when
+ * Home goes (the bar and its menu, `keep`). A slip between cards, or in the
+ * margin around them, keeps Home open.
  */
-export function homeWings(snap: Snapshot): { first: Section[]; second: Section[] } {
-  const section = (id: SectionId, feed: Feed, has: boolean, summary: Summary): Section | null => {
-    if (feed.state === "unavailable") return modeFor(snap, id) === "always" ? { id, wing: WING_OF[id], how: "feed", words: feed.words, summary: { kind: "none" } } : null;
-    return has ? { id, wing: WING_OF[id], how: "live", words: null, summary } : null;
-  };
-  const count = (n: number): Summary => ({ kind: "count", count: n });
-  const jobsAsked = snap.jobs.feed.state === "live" ? snap.jobs.jobs.length : 0;
-  const questions = snap.questions.feed.state === "live" ? snap.questions.questions.length : 0;
-  const meters = snap.usage.meters.map((one) => Math.max(0, Math.min(100, Math.round(one.usedPercent))));
-  const people = snap.people.people;
-  const last = [...snap.conversations.items].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-  const today = todayRows(snap);
-  const keep = (list: (Section | null)[]): Section[] => list.filter((one): one is Section => one !== null);
-  return {
-    first: keep([
-      section("running", snap.jobs.feed, jobsAsked + questions > 0, count(jobsAsked)),
-      section("who", snap.people.feed, people.length > 0, { kind: "rosettes", ids: people.map((one) => one.modelId ?? one.id) }),
-      section("usage", snap.usage.feed, meters.length > 0, { kind: "percent", percent: Math.max(0, ...meters) }),
-    ]),
-    second: keep([
-      section("today", snap.today.feed, today.rows.length > 0, count(today.rows.length + today.more)),
-      section("happened", snap.happened.feed, snap.happened.items.length > 0, count(snap.happened.items.length)),
-      section("shelf", snap.shelf.feed, snap.shelf.items.length > 0, count(snap.shelf.items.length)),
-      section("conversations", snap.conversations.feed, snap.conversations.items.length > 0, last ? { kind: "label", label: last.title } : { kind: "none" }),
-    ]),
-  };
+export function awayFromHome(point: Point, content: readonly Rect[], keep: readonly Rect[], margin: number = HOME_MARGIN): boolean {
+  const within = (r: Rect, m: number): boolean => point.x >= r.x - m && point.x <= r.x + r.width + m && point.y >= r.y - m && point.y <= r.y + r.height + m;
+  return !content.some((one) => within(one, margin)) && !keep.some((one) => within(one, 0));
 }
 
-/** What is open to begin with: Running in the first wing, Today in the second, when they are there. */
-export function defaultFolds(wings: { first: readonly Section[]; second: readonly Section[] }): FoldState {
-  const live = (list: readonly Section[], id: SectionId): SectionId | null => (list.some((one) => one.id === id && one.how === "live") ? id : null);
-  return { first: live(wings.first, "running"), second: live(wings.second, "today") };
+// -------------------------------------------------------- surfacing, leaving
+
+/** The cards surface this far apart, in the order of x + y. */
+export const STAGGER_MS = 30;
+/** The greeting goes first; the first card follows after this. */
+export const FIRST_MS = 60;
+export const CARD_IN_MS = 220;
+export const GREET_IN_MS = 280;
+export const SCRIM_MS = 220;
+/** The way out: the same order backwards, each card 20 ms after the one before it. */
+export const LEAVE_STAGGER_MS = 20;
+export const LEAVE_CARD_MS = 160;
+export const LEAVE_GREET_MS = 180;
+/** The greeting starts fading this long before the last card is gone. */
+export const LEAVE_OVERLAP_MS = 120;
+/** The most a fade is in the reduced form. */
+export const REDUCED_MS = 160;
+
+/** The indices of `boxes`, top left first (by left + top; a tie keeps its order). */
+export function surfaceOrder(boxes: readonly { readonly left: number; readonly top: number }[]): number[] {
+  return boxes
+    .map((box, index) => ({ index, at: box.left + box.top }))
+    .sort((a, b) => a.at - b.at || a.index - b.index)
+    .map((one) => one.index);
 }
 
-/** Keeps the open sections that are still there and live; a section that lost its data closes. */
-export function keepFolds(state: FoldState, wings: { first: readonly Section[]; second: readonly Section[] }): FoldState {
-  const still = (list: readonly Section[], id: SectionId | null): SectionId | null => (id !== null && list.some((one) => one.id === id && one.how === "live") ? id : null);
-  return { first: still(wings.first, state.first), second: still(wings.second, state.second) };
+export interface Timing {
+  /** Per card, in the given order: the delay before it surfaces. */
+  readonly enter: readonly number[];
+  /** Per card: the delay before it leaves (bottom right first). */
+  readonly leave: readonly number[];
+  /** The greeting leaves after this. */
+  readonly greetOut: number;
+  /** About 700 ms with fifteen cards. */
+  readonly openMs: number;
+  /** About 500 ms with fifteen cards. */
+  readonly closeMs: number;
 }
 
-/** The mode that follows `mode` in Look: follow, light, dark, follow. */
-export const nextMode = (mode: "follow" | "light" | "dark"): "follow" | "light" | "dark" => (mode === "follow" ? "light" : mode === "light" ? "dark" : "follow");
+/** `order` is `surfaceOrder`'s answer: `enter[i]` and `leave[i]` are for the card at index i of the boxes. */
+export function homeTiming(order: readonly number[], reduced: boolean): Timing {
+  const n = order.length;
+  const enter = new Array<number>(n).fill(0);
+  const leave = new Array<number>(n).fill(0);
+  order.forEach((index, rank) => {
+    enter[index] = reduced ? 0 : FIRST_MS + rank * STAGGER_MS;
+    leave[index] = reduced ? 0 : (n - 1 - rank) * LEAVE_STAGGER_MS;
+  });
+  if (reduced) return { enter, leave, greetOut: 0, openMs: REDUCED_MS, closeMs: REDUCED_MS };
+  const cardsOut = Math.max(0, n - 1) * LEAVE_STAGGER_MS + LEAVE_CARD_MS;
+  const closeMs = Math.max(LEAVE_GREET_MS, cardsOut - LEAVE_OVERLAP_MS + LEAVE_GREET_MS);
+  return { enter, leave, greetOut: closeMs - LEAVE_GREET_MS, openMs: FIRST_MS + Math.max(0, n - 1) * STAGGER_MS + CARD_IN_MS, closeMs };
+}
