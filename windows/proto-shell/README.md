@@ -26,11 +26,14 @@ prototype** in the tray icon's menu, or **Ctrl+C** in the terminal.
 - One transparent, borderless, always-on-top window covers the primary
   monitor's work area; the taskbar stays usable.
 - `dev/proto/desktop.ts`, inert in a browser, hides the fake wallpaper, shows
-  the 1440 × 900 stage at 1:1 with its top edge on the screen's, centred, and
+  the 1440 × 900 stage fitted to the screen (times Settings → General → Size,
+  kept in localStorage) with its top edge on the screen's, centred, and
   reports what takes the mouse (the bar, its pills, menus, the request, the dev
   panel) whenever the DOM changes or a transition ends. Nothing runs per frame.
 - A cursor poll in Rust (as `src-tauri/src/island.rs`) makes the window
-  click-through everywhere else. While Home, a request or the Quiet video is up,
+  click-through everywhere else. Near the bar, where the page then hears no
+  pointer events, the poll sends it the cursor (a `cursor` event, only when it
+  moves) for the bar's rim light. While Home, a request or the Quiet video is up,
   the whole window takes the mouse, as their scrims do.
 - Clicking the bar gives the window the keyboard: typing and Ctrl K work there.
   Ctrl K is not a global shortcut; it only reaches the prototype once it has

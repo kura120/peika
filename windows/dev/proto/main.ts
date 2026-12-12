@@ -14,7 +14,7 @@ import { tips, iconButton, setTip } from "./tip";
 import { buildSuggest, type Row } from "./ask";
 import { buildMenu } from "./menu";
 import { openMic, type Mic } from "./mic";
-import { buildSettings, type SectionId } from "./settings";
+import { buildSettings, loadSize, type SectionId } from "./settings";
 import { say, type HotkeyId } from "./hotkeys";
 
 type State = "rest" | "home" | "settings" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
@@ -95,6 +95,8 @@ const bar = glass(h("div", { id: "bar", class: "glass" }), ["fill"]);
 const barSh = glass(h("div", { id: "barSh" }), ["sh", "gl"]);
 const orb = new Orb({ max: 112, margin: 48 });
 bar.append(orb.el);
+// Focus (round 6): the accent rim of the bar you are typing in (proto.css, .g-ring).
+bar.append(h("i", { class: "g-ring" }));
 
 // The "···" buttons (Home's, and the resting bar's, shown on hover) open the quick menu.
 const MORE_TIP = "More: quiet, voice, look and more";
@@ -352,6 +354,10 @@ const settings = buildSettings({
   setQuietOn: (v) => home.setQuietOn(v),
   frosted: () => stage.classList.contains("frosted"),
   setFrosted: (f) => setFrosted(f),
+  setSize: (pct) => {
+    sizePct = pct;
+    fit();
+  },
   shelf: () => home.shelfCount(),
   clearShelf: () => void home.shelf(-home.shelfCount()),
   running: (agent) => home.tasks().filter((t) => t.agent === agent).length,
@@ -368,10 +374,9 @@ function openSettings(want: { section?: SectionId; focus?: boolean } = {}): void
   if (state === "settings" && want.section) settings.show(want.section);
   go("settings");
 }
-// A click on the dimmed screen around the cards closes it, as Home's does.
+// A click clearly away from the cards closes it, as Home's does (farFrom).
 settings.el.addEventListener("click", (e) => {
-  const t = e.target as HTMLElement;
-  if (t === settings.el || t.matches(".s-head, .s-grid, .s-grid > .col, .s-scroll, .ssec")) go("rest");
+  if (farFrom(e, settings.el.querySelectorAll(".s-head, .s-grid"))) go("rest");
 });
 stage.append(home.el, settings.el, subRest, subNeeds, hidePill, barSh, bar, dimReq);
 
@@ -1024,13 +1029,29 @@ bar.addEventListener("click", (e) => {
   if (state === "rest" || overlay(state)) askInput.focus();
 });
 // The rim light, by the cards' rule: one listener, nothing while still.
-stage.addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse" || motion.reduced) return;
+// In the desktop shell the window is click-through away from the bar, so the
+// page gets no pointer events as the cursor comes near: the shell sends the
+// cursor itself while it is within reach (desktop.ts, "proto:cursor"), and
+// once more as it leaves, so the light fades as it does here.
+const desk = document.documentElement.classList.contains("desk");
+function barRim(p: { clientX: number; clientY: number }): void {
+  if (motion.reduced) return;
   const on = (state === "rest" || overlay(state)) && !bar.classList.contains("gone");
   bar.classList.toggle("lit", on);
-  if (on) rimLight(bar, e, 160);
+  if (on) rimLight(bar, p, 160);
+}
+stage.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") barRim(e);
 });
-stage.addEventListener("pointerleave", () => bar.classList.remove("lit"));
+window.addEventListener("proto:cursor", (e) => {
+  const { x, y } = (e as CustomEvent<{ x: number; y: number }>).detail;
+  barRim({ clientX: x, clientY: y });
+});
+// In the shell, leaving the bar makes the window click-through, which the page
+// sees as a leave: the shell's cursor takes over there, so the light stays.
+stage.addEventListener("pointerleave", () => {
+  if (!desk) bar.classList.remove("lit");
+});
 
 // ── Ask: the input and its suggestions ───────────────────────────────────
 
@@ -1112,6 +1133,7 @@ function refreshAsk(): void {
   const n = suggest.update(askInput.value, rows(askInput.value));
   suggest.open(focused && n > 0);
   bar.classList.toggle("asking", focused);
+  barSh.classList.toggle("asking", focused);
   syncSubs();
 }
 askInput.addEventListener("focus", () => {
@@ -1124,6 +1146,7 @@ askInput.addEventListener("blur", () => {
   if (follow && !askInput.value.trim() && state !== "thinking") dropFollow();
   suggest.open(false);
   bar.classList.remove("asking");
+  barSh.classList.remove("asking");
   syncSubs();
 });
 askInput.addEventListener("input", refreshAsk);
@@ -1252,6 +1275,32 @@ window.addEventListener("drop", (e) => {
   if (state !== "drop") return;
   dropped(e.dataTransfer?.files.length ?? 1);
 });
+/** Stage px around Home's and Settings' content where a click still counts as on it. */
+const NEAR_CONTENT = 56;
+/**
+ * Whether a click is clearly outside the box around `parts` (with
+ * NEAR_CONTENT to spare), and not on anything that takes it.
+ */
+function farFrom(e: MouseEvent, parts: Iterable<Element>): boolean {
+  const target = e.target as HTMLElement;
+  if (target.closest(".card, button, input, a, [role=button], .pill")) return false;
+  let l = Infinity;
+  let tp = Infinity;
+  let r = -Infinity;
+  let b = -Infinity;
+  for (const p of parts) {
+    const x = p.getBoundingClientRect();
+    if (!x.width && !x.height) continue;
+    l = Math.min(l, x.left);
+    tp = Math.min(tp, x.top);
+    r = Math.max(r, x.right);
+    b = Math.max(b, x.bottom);
+  }
+  if (l === Infinity) return true;
+  const m = NEAR_CONTENT * (stage.getBoundingClientRect().width / 1440);
+  return e.clientX < l - m || e.clientX > r + m || e.clientY < tp - m || e.clientY > b + m;
+}
+
 function dropped(n: number): void {
   lastDrop = n;
   home.shelf(n);
@@ -1259,8 +1308,11 @@ function dropped(n: number): void {
   go("dropped");
 }
 dimHome.addEventListener("click", () => go("rest"));
+// Only a click clearly away from the cards closes Home: anywhere in the box
+// of the greeting and the columns, and a margin around it, a slip of the
+// mouse between or beside the cards and pills keeps it open.
 home.el.addEventListener("click", (e) => {
-  if (e.target === home.el || (e.target as HTMLElement).classList.contains("grid") || (e.target as HTMLElement).classList.contains("col")) go("rest");
+  if (farFrom(e, home.el.querySelectorAll(".greet, .grid"))) go("rest");
 });
 
 // ── Keys ─────────────────────────────────────────────────────────────────
@@ -1347,6 +1399,8 @@ function runHotkey(id: HotkeyId, byKey = false): void {
 // ── Scale ────────────────────────────────────────────────────────────────
 
 let currentScale = 1;
+/** Settings → General → Size, on top of the fit to the window (in the desktop shell: to the screen). */
+let sizePct = loadSize();
 let side = false;
 /** A region of the stage to magnify (dev only), or null for the whole stage. */
 let region: readonly [number, number, number, number] | null = null;
@@ -1359,6 +1413,7 @@ function fit(): void {
     holder.style.width = `${window.innerWidth}px`;
     holder.style.height = `${window.innerHeight}px`;
     holder.style.overflow = "hidden";
+    holder.parentElement?.classList.remove("over");
     const k = s * window.devicePixelRatio;
     orb.scale(k);
     home.orb.scale(k);
@@ -1368,11 +1423,13 @@ function fit(): void {
   }
   holder.style.overflow = "";
   const W = side ? 2900 : 1440;
-  const s = Math.min(window.innerWidth / W, window.innerHeight / 900);
+  const s = Math.min(window.innerWidth / W, window.innerHeight / 900) * (sizePct / 100);
   currentScale = s;
   plane.style.transform = `scale(${s})`;
   holder.style.width = `${W * s}px`;
   holder.style.height = `${900 * s}px`;
+  // Larger than the window (Size over 100 %): the top stays in view, where the bar is.
+  holder.parentElement?.classList.toggle("over", 900 * s > window.innerHeight + 0.5);
   const k = s * window.devicePixelRatio;
   orb.scale(k);
   home.orb.scale(k);
@@ -1399,7 +1456,7 @@ const stateBtns = (
   ] as const
 ).map(([n, label]) => h("button", { onclick: () => jump(n) }, label));
 const playBtns = [
-  h("button", { onclick: () => go("listening") }, "OK Peika (V)"),
+  h("button", { onclick: () => go("listening") }, "Hey Peika (V)"),
   h("button", { onclick: () => (enqueue(), go("needs")) }, "Agent asks (R)"),
   h("button", { onclick: () => setQuiet(!quiet) }, "Video (Q)"),
   h("button", { onclick: () => go(state === "home" ? "rest" : "home") }, "Home"),

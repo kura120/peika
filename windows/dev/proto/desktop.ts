@@ -1,12 +1,18 @@
 // The prototype over the real desktop (proto-shell/, `npm run proto:desktop`).
 // Does nothing in a browser tab. In the shell's window it:
 //   * drops the fake wallpaper, so the owner's own desktop shows through;
-//   * shows the stage at 1:1, its top edge on the screen's, centred;
+//   * shows the stage its top edge on the screen's, centred, fitted to the
+//     screen (main.ts, fit: the window is the work area) times Settings → Size;
 //   * tells the shell where the page takes the mouse — the rest of the
 //     window is click-through — each time that may have changed: a DOM
 //     change, the end of a transition, a resize. Never per frame: at rest
-//     nothing runs here.
-// Loaded before main.ts (proto.html), so its scale is right from the first frame.
+//     nothing runs here. Rects are the page's CSS pixels, scale included;
+//   * hears the cursor from the shell while it is near the bar (the window is
+//     click-through there, so the page gets no pointer events) and passes it
+//     on as "proto:cursor", for the bar's rim light (main.ts).
+// Loaded before main.ts (proto.html), so the class is set before main.ts reads it.
+
+import { listen } from "@tauri-apps/api/event";
 
 interface TauriInternals {
   invoke(cmd: string, args?: Record<string, unknown>): Promise<unknown>;
@@ -22,20 +28,15 @@ type Rect = [number, number, number, number];
 
 if (tauri) {
   document.documentElement.classList.add("desk");
-  // main.ts fits the 1440 × 900 stage to the window; here it must stay 1:1.
-  // innerWidth / innerHeight are replaceable on window, and only fit() reads them.
-  Object.defineProperty(window, "innerWidth", { configurable: true, get: () => 1440 });
-  Object.defineProperty(window, "innerHeight", { configurable: true, get: () => 900 });
-
   const style = document.createElement("style");
   style.textContent = `
-    html.desk, html.desk body { background: transparent; }
+    html.desk, html.desk body { background: transparent; overflow: hidden; }
     html.desk #wall { display: none; }
     html.desk #viewport { place-items: start center; }
-    html.desk #plane { transform: none !important; }
-    html.desk #stage { border-radius: 0; }
-    /* The scrims cover the real screen, not only the 1440 × 900 stage. */
-    html.desk .dim { position: fixed; }
+    /* The stage is scaled, so position: fixed would only reach its edges: the
+       scrims overflow it instead, far enough to cover the real screen around it. */
+    html.desk #stage { border-radius: 0; overflow: visible; }
+    html.desk .dim { inset: var(--desk-dim, 0); }
   `;
   document.head.append(style);
 
@@ -48,6 +49,21 @@ if (tauri) {
     return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
   };
 
+  // The scrims cover the real screen around the scaled stage: exactly the
+  // window (not a huge layer), in the stage's own pixels.
+  let dimSides = "";
+  const syncDim = (): void => {
+    const st = document.getElementById("stage");
+    if (!st) return;
+    const r = st.getBoundingClientRect();
+    const k = r.width / 1440 || 1;
+    const px = (v: number): string => `${Math.min(0, Math.floor(v / k))}px`;
+    const sides = `${px(-r.top)} ${px(r.right - window.innerWidth)} ${px(r.bottom - window.innerHeight)} ${px(-r.left)}`;
+    if (sides === dimSides) return;
+    dimSides = sides;
+    document.documentElement.style.setProperty("--desk-dim", sides);
+  };
+
   let last = "";
   let queued = false;
   const report = (): void => {
@@ -56,7 +72,10 @@ if (tauri) {
     for (const el of document.querySelectorAll(INTERACTIVE)) if (visible(el)) rects.push(box(el));
     const full = document.querySelector(FULL) !== null;
     const bar = document.getElementById("bar");
-    const shape = { rects, full, drop: bar && !bar.classList.contains("gone") ? box(bar) : null };
+    const stage = document.getElementById("stage");
+    // The page's scale (fit × Size), for the shell's distances (the rim's reach).
+    const scale = stage ? Math.round((stage.getBoundingClientRect().width / 1440) * 1000) / 1000 : 1;
+    const shape = { rects, full, drop: bar && !bar.classList.contains("gone") ? box(bar) : null, scale };
     const json = JSON.stringify(shape);
     if (json === last) return;
     last = json;
@@ -66,10 +85,20 @@ if (tauri) {
   const soon = (): void => {
     if (queued) return;
     queued = true;
-    setTimeout(report, 0);
+    setTimeout(() => {
+      syncDim();
+      report();
+    }, 0);
   };
 
-  new MutationObserver(soon).observe(document.documentElement, {
+  // A DOM change reports at once: the observer runs once the change's task is
+  // done, before the next frame. An opening Home or Settings (a scrim) so
+  // reaches the shell before its first frame, and the window takes the mouse
+  // before the scrim starts to fade in (proto-shell, set_shape).
+  new MutationObserver(() => {
+    syncDim();
+    report();
+  }).observe(document.documentElement, {
     subtree: true,
     childList: true,
     attributes: true,
@@ -80,6 +109,11 @@ if (tauri) {
   window.addEventListener("transitionrun", soon, true);
   addEventListener("DOMContentLoaded", soon);
   soon();
+
+  // The cursor near the bar, while the window is click-through (window px = CSS px).
+  void listen<{ x: number; y: number }>("cursor", ({ payload }) => {
+    window.dispatchEvent(new CustomEvent("proto:cursor", { detail: payload }));
+  }).catch((err: unknown) => console.warn("proto: no cursor from the shell", err));
 
   // Quit from the window: Ctrl+Alt+Q (also: the tray icon, Ctrl+C in the terminal).
   window.addEventListener(

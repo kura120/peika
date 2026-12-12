@@ -28,6 +28,8 @@ export interface SettingsHooks {
   setQuietOn(on: boolean): void;
   frosted(): boolean;
   setFrosted(on: boolean): void;
+  /** Size, in %: the whole stage scales with it (main.ts, fit). */
+  setSize(pct: number): void;
   shelf(): number;
   clearShelf(): void;
   /** How many sessions an agent has running. */
@@ -68,6 +70,13 @@ const C_CARD = 160;
 const REACH = 160;
 
 type Val = string | number | boolean;
+
+const SIZE_KEY = "peika-proto.size";
+/** Settings → General → Size, in % (90 to 130), as last set; kept in localStorage. */
+export function loadSize(): number {
+  const n = Number(localStorage.getItem(SIZE_KEY));
+  return Number.isFinite(n) && n >= 90 && n <= 130 ? n : 100;
+}
 
 export function buildSettings(hooks: SettingsHooks): Settings {
   const hotkeys = loadHotkeys();
@@ -121,7 +130,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     mailFrom: "known",
     mailProvider: "outlook",
   };
-  const st: Record<string, Val> = { ...DEFAULTS };
+  const st: Record<string, Val> = { ...DEFAULTS, size: loadSize() };
   const bool = (k: string): [() => boolean, (v: boolean) => void] => [() => st[k] as boolean, (v) => (st[k] = v)];
   const str = (k: string): [() => string, (v: string) => void] => [() => String(st[k]), (v) => (st[k] = v)];
   const num = (k: string): [() => number, (v: number) => void] => [() => st[k] as number, (v) => (st[k] = v)];
@@ -288,7 +297,8 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     return b;
   }
 
-  function slider(label: string, min: number, max: number, step: number, [get, set]: [() => number, (v: number) => void], fmt: (v: number) => string): HTMLElement {
+  /** `commit`: called once the value is chosen (the drag ends, or a key), not on every move. */
+  function slider(label: string, min: number, max: number, step: number, [get, set]: [() => number, (v: number) => void], fmt: (v: number) => string, commit?: (v: number) => void): HTMLElement {
     const fill = h("i", { class: "fi" });
     const knob = h("i", { class: "kn" });
     const s = h("div", { class: "sl", role: "slider", tabindex: "0", "aria-label": label, "aria-valuemin": String(min), "aria-valuemax": String(max) }, h("i", { class: "tr" }), fill, knob);
@@ -308,7 +318,10 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       at(e.clientX);
     });
     s.addEventListener("pointermove", (e) => s.hasPointerCapture(e.pointerId) && at(e.clientX));
-    const end = (): void => s.classList.remove("drag");
+    const end = (): void => {
+      if (s.classList.contains("drag")) commit?.(get());
+      s.classList.remove("drag");
+    };
     s.addEventListener("pointerup", end);
     s.addEventListener("pointercancel", end);
     s.addEventListener("keydown", (e) => {
@@ -318,6 +331,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       else if (e.key === "Home") put(min);
       else if (e.key === "End") put(max);
       else return;
+      commit?.(get());
       e.preventDefault();
       e.stopPropagation();
     });
@@ -394,6 +408,12 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     if (building) cur.rows.push({ el: r, text: `${label} ${sub}`.toLowerCase() });
     return r;
   }
+  /** More words search finds `r` by, beyond its title and line. */
+  function keys(r: HTMLElement, words: string): HTMLElement {
+    const rec = cur.rows.find((x) => x.el === r);
+    if (rec) rec.text += ` ${words.toLowerCase()}`;
+    return r;
+  }
   function card(title: string | null, ...kids: Array<Node | null>): HTMLElement {
     const c = glass(h("div", { class: "card glass h reveal scard" }, title ? h("div", { class: "hd s-hd" }, h("span", { class: "b13 c1" }, title)) : null, ...kids));
     cur.cards.push(c);
@@ -439,7 +459,10 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     card(
       "Look",
       row("Look", "Peika glass is sharp; Frosted is Windows’ own acrylic", seg("Look", [["glass", "Peika glass"], ["frosted", "Frosted"]], [() => (hooks.frosted() ? "frosted" : "glass"), (v) => hooks.setFrosted(v === "frosted")])),
-      row("Size", "The bar and Home together", slider("Size", 90, 130, 5, num("size"), (v) => `${v} %`)),
+      row("Size", "The bar and Home together", slider("Size", 90, 130, 5, num("size"), (v) => `${v} %`, (v) => {
+          localStorage.setItem(SIZE_KEY, String(v));
+          hooks.setSize(v);
+        })),
       row("Status under the bar", "What runs, in a small chip while Peika rests", seg("Status under the bar", [["always", "Always"], ["busy", "When busy"], ["never", "Never"]], str("chip"))),
     ),
     card(
@@ -541,7 +564,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
 
   // ── Voice ──
   const tryBtn = btn("Try it", () => {
-    flash(tryBtn, "Say “OK Peika”…", 1800, "Heard you");
+    flash(tryBtn, "Say “Hey Peika”…", 1800, "Hi, I heard you");
   });
   const talkKeys = h("span", { class: "hk-ro" });
   syncs.push(() => {
@@ -549,12 +572,12 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     talkKeys.replaceChildren(...(c ? keycaps(c) : [h("span", { class: "m12 c2" }, "Not set")]));
   });
   const hearIt = btn("Hear it", () => flash(hearIt, "Playing…", 1400));
-  section("voice", "Voice", "voice", "Voice", "Hearing “OK Peika”, the microphone, and how Peika answers out loud.", () => [
+  section("voice", "Voice", "voice", "Voice", "Greeting Peika with “Hey Peika”, the microphone, and how Peika answers out loud.", () => [
     card(
-      "Wake word",
-      row("Listen for “OK Peika”", "Heard on this computer; nothing is recorded or sent", sw("Listen for “OK Peika”", [() => hooks.caps().voice, (v) => hooks.setCap("voice", v)])),
+      "Hey Peika",
+      keys(row("Greet Peika", "Say “Hey Peika” and Peika listens. Heard on this computer; nothing is recorded or sent", sw("Greet Peika", [() => hooks.caps().voice, (v) => hooks.setCap("voice", v)])), "hey wake word listen voice ok"),
       row("Sensitivity", "Higher hears you from further, with more false starts", slider("Sensitivity", 1, 10, 1, num("sens"), (v) => (v <= 3 ? "Low" : v <= 7 ? "Balanced" : "High"))),
-      row("Try it", "Press, then say “OK Peika”", tryBtn),
+      row("Try it", "Press, then say “Hey Peika”", tryBtn),
     ),
     card(
       "Microphone",
@@ -597,8 +620,8 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     ),
     card(
       null,
-      wellRow("voice", "Voice", capSub("voice", "On · hears “OK Peika”", "Off · not listening"), capToggle("voice")),
-      row("Wake word, microphone, voice", "", btn("Voice settings", () => show("voice", true))),
+      wellRow("voice", "Voice", capSub("voice", "On · say “Hey Peika”", "Off · not listening"), capToggle("voice")),
+      keys(row("Hey Peika, microphone, voice", "", btn("Voice settings", () => show("voice", true))), "wake word greet listen"),
     ),
     card(
       null,
@@ -690,7 +713,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     card(null, wellRow("music", "Music", () => (st.music ? "Controls what plays in Windows" : "Off"), bool("music")), row("Show the player in Home", "", sw("Show the player in Home", bool("musicHome")))),
     card(
       null,
-      wellRow("timer", "Timers", () => (st.timers ? "Built in · “OK Peika, set a timer”" : "Off"), bool("timers")),
+      wellRow("timer", "Timers", () => (st.timers ? "Built in · “Hey Peika, set a timer”" : "Off"), bool("timers")),
       row("Sound when a timer ends", "", dd("Sound when a timer ends", [["bell", "Bell"], ["chime", "Soft chime"], ["knock", "Knock"]], str("timerSound"), 180)),
       row("Say it aloud", "“Your oven timer is done”", sw("Say it aloud", bool("timerSay"))),
     ),

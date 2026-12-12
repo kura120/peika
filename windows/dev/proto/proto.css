@@ -60,6 +60,7 @@ button {
   place-items: center;
 }
 
+#viewport.over { place-items: start center; overflow: hidden; }
 #holder { position: relative; }
 
 #stage {
@@ -438,7 +439,9 @@ button {
 
 /* ── Dimming (10:771, 10:603) ─────────────────────────────────────────── */
 
-.dim { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity var(--open) var(--out); }
+/* will-change: the scrim keeps its own layer while hidden, so an opening never
+   waits for one to be made: its fade starts with the first frame, as the cards'. */
+.dim { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity var(--open) var(--out); will-change: opacity; }
 .dim.on { opacity: 1; pointer-events: auto; }
 .dim.fold { transition-duration: var(--fold); }
 #dimHome { background: rgba(5, 6, 13, 0.6); z-index: 10; transition: opacity 220ms var(--out); }
@@ -801,25 +804,58 @@ button {
 /* While typing, the bar's rim is the input's focus ring: a little brighter. */
 #bar.asking { --rim: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.1) 100%); }
 
+/* Focus (round 6): the bar you type in reads from across the screen, without a
+   browser ring. A crisp violet → teal rim over the glass, a faint teal light
+   inside it, a soft teal glow and a deeper shadow under it, and a small lift.
+   All CSS transitions: in 200 ms, out 280 ms, then nothing runs. */
+#bar > .g-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(90deg, rgba(139, 124, 255, 0.95) 0%, rgba(94, 234, 212, 0.95) 55%, rgba(139, 124, 255, 0.8) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 280ms var(--out);
+}
+#bar.asking:is(.s-rest, .s-home, .s-settings) > .g-ring { opacity: 1; transition-duration: 200ms; }
+#bar > .g-fill { box-shadow: inset 0 0 22px rgba(94, 234, 212, 0); }
+#bar.asking:is(.s-rest, .s-home, .s-settings) > .g-fill { background: rgba(28, 28, 54, 0.84); box-shadow: inset 0 0 22px rgba(94, 234, 212, 0.12); }
+#barSh.asking:is(.s-rest, .s-home, .s-settings) { --glow: rgba(94, 234, 212, 0.34); }
+#barSh.asking:is(.s-rest, .s-home, .s-settings) > .g-sh { background: rgba(0, 0, 0, 0.5); }
+#bar.asking:is(.s-rest, .s-home, .s-settings):not(.gone), #barSh.asking:is(.s-rest, .s-home, .s-settings):not(.gone) { transform: translateY(2px) scale(1.012); }
+#bar .ask::placeholder { transition: color 200ms var(--out); }
+#bar.asking .ask::placeholder { color: rgba(169, 174, 194, 0.5); }
+
 /* The orb is a button (a click listens, like V). */
 .orb-hit { position: absolute; z-index: 4; border-radius: 50%; background: transparent; cursor: pointer; }
 .orb-hit[hidden] { display: none; }
 .orb-hit:focus-visible { outline-offset: -2px; }
 
 /* At rest, hover brightens the pill and shows "···" (Ctrl K moves over). */
-#bar > .g-fill { transition: background-color 180ms var(--out), opacity var(--open) var(--out); }
-#bar.s-rest:hover > .g-fill, #bar.s-rest.hot > .g-fill, #bar.s-rest.asking > .g-fill { background: rgba(30, 30, 56, 0.8); }
+#bar > .g-fill { transition: background-color 180ms var(--out), opacity var(--open) var(--out), box-shadow 240ms var(--out); }
+#bar.s-rest:hover > .g-fill, #bar.s-rest.hot > .g-fill { background: rgba(30, 30, 56, 0.8); }
 #bar.s-home:hover > .g-fill, #bar.s-settings:hover > .g-fill { background: rgba(30, 30, 56, 0.78); }
 #bar .ck { transition: left 180ms var(--out); }
 #bar .more { transition: opacity 180ms var(--out), background-color 120ms var(--out), transform 120ms var(--out); }
 .pane .more.rest { opacity: 0; pointer-events: none; }
 #bar.s-rest:is(:hover, .hot, .asking, :focus-within) .ck { left: 406px !important; }
 #bar.s-rest:is(:hover, .hot, .asking, :focus-within) .more.rest { opacity: 1; pointer-events: auto; }
-/* The rim light, by the cards' rule (home.ts, rimLight). */
+/* The rim light, by the cards' rule (home.ts, rimLight). The bar is small and
+   its resting rim already bright, so its light has a crisp core over a wide
+   halo (a card's single 140 px light reads as a faint wash on a 52 px pill),
+   over the resting rim itself, so lighting up never dims the rest of it. */
 #bar.lit.s-rest::before, #bar.lit.s-home::before, #bar.lit.s-settings::before {
   background:
-    radial-gradient(140px circle at var(--mx, 50%) var(--my, 0px), rgba(255, 255, 255, calc(0.95 * var(--la, 0))), rgba(255, 255, 255, 0) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.05) 100%);
+    radial-gradient(70px circle at var(--mx, 50%) var(--my, 0px), rgba(255, 255, 255, var(--la, 0)), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(190px circle at var(--mx, 50%) var(--my, 0px), rgba(255, 255, 255, calc(0.55 * var(--la, 0))), rgba(255, 255, 255, 0) 100%),
+    var(--rim, linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.07) 45%, rgba(255, 255, 255, 0.05) 100%));
 }
 
 /* The status chip and the "more waiting" pill: as wide as their words, centred. */

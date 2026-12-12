@@ -54,7 +54,7 @@ export function glass<T extends HTMLElement>(el: T, parts: ReadonlyArray<"sh" | 
  * comes only from the distance to that edge, inside or out: full at the edge,
  * nothing from `reach` px away, so crossing the edge is seamless.
  */
-export function rimLight(c: HTMLElement, e: PointerEvent, reach: number): void {
+export function rimLight(c: HTMLElement, e: { clientX: number; clientY: number }, reach: number): void {
   const r = c.getBoundingClientRect();
   const k = r.width / (c.offsetWidth || 1);
   const w = r.width / k;

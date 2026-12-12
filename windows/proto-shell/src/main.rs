@@ -10,7 +10,9 @@
 // request) or the Quiet video covers the screen. The switch is the island's
 // (src-tauri/src/island.rs): a cursor poll flips set_ignore_cursor_events from
 // the cursor against those rects, with a small margin so a moving cursor finds
-// the flag already off when it reaches a button.
+// the flag already off when it reaches a button. Near the bar, where the window
+// is click-through and the page hears nothing, the poll sends the page the
+// cursor ("cursor", as island.rs does) for the bar's rim light.
 //
 // Quit: Ctrl+C in the terminal, Ctrl+Alt+Q in the window, or the tray icon.
 
@@ -18,10 +20,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "proto";
 /// Logical pixels around a rect that already take the mouse (island.rs uses the same idea).
@@ -29,12 +31,15 @@ const HIT_MARGIN: f64 = 6.0;
 /// Around the bar, the zone where a file dragged from elsewhere finds the window.
 const DROP_MARGIN: f64 = 60.0;
 const POLL: Duration = Duration::from_millis(16);
+/// Around the bar, in stage pixels (times the page's scale), where the page
+/// hears the cursor while the window is click-through. The rim light reaches 160.
+const NEAR: f64 = 200.0;
 
 /// A rect in the page's CSS pixels: x, y, width, height.
 type Rect = [f64; 4];
 
 /// What the page last reported (desktop.ts).
-#[derive(Default, Deserialize, Clone)]
+#[derive(Deserialize, Clone)]
 struct Shape {
     /// Everything that takes the mouse.
     rects: Vec<Rect>,
@@ -42,6 +47,26 @@ struct Shape {
     full: bool,
     /// The bar, where a dragged file may land.
     drop: Option<Rect>,
+    /// The page's scale (the stage fitted to the screen, times Settings → Size).
+    #[serde(default = "one")]
+    scale: f64,
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+impl Default for Shape {
+    fn default() -> Self {
+        Shape { rects: Vec::new(), full: false, drop: None, scale: 1.0 }
+    }
+}
+
+/// The cursor, in the window's logical pixels (the page's CSS pixels).
+#[derive(Serialize, Clone, Copy)]
+struct Cursor {
+    x: f64,
+    y: f64,
 }
 
 #[derive(Default)]
@@ -71,13 +96,32 @@ fn accepts(s: &Shape, x: f64, y: f64, button_down: bool) -> bool {
     button_down && s.drop.is_some_and(|r| inside(&r, x, y, DROP_MARGIN))
 }
 
+/// Whether the page should hear the cursor at (x, y): near the shown bar, with
+/// no scrim up (then the whole window takes the mouse and the page hears it).
+fn near_bar(s: &Shape, x: f64, y: f64) -> bool {
+    !s.full && s.drop.is_some_and(|r| inside(&r, x, y, NEAR * s.scale.max(0.1)))
+}
+
 #[tauri::command]
-fn set_shape(shape: Shape, hit: State<'_, Arc<Hit>>) {
+fn set_shape(app: AppHandle, shape: Shape, hit: State<'_, Arc<Hit>>) {
     if std::env::var_os("PEIKA_PROTO_DEBUG").is_some() {
-        eprintln!("peika-proto: full={} rects={:?}", shape.full, shape.rects);
+        eprintln!("peika-proto: full={} scale={} rects={:?}", shape.full, shape.scale, shape.rects);
     }
-    if let Ok(mut s) = hit.shape.lock() {
-        *s = shape;
+    let covers = shape.full;
+    let was = match hit.shape.lock() {
+        Ok(mut s) => std::mem::replace(&mut *s, shape).full,
+        Err(_) => covers,
+    };
+    // A scrim coming up (Home, Settings, a request) takes the mouse now, not at
+    // the poll's next tick: click-through on Windows is WS_EX_LAYERED |
+    // WS_EX_TRANSPARENT, and taking it off re-frames the window (tao,
+    // SWP_FRAMECHANGED). Landing a frame or two into the opening, that could
+    // hold the scrim's fade back while the cards were already growing in.
+    // desktop.ts reports before the opening's first frame, so it lands first.
+    if covers && !was {
+        if let Some(win) = app.get_webview_window(LABEL) {
+            let _ = win.set_ignore_cursor_events(false);
+        }
     }
     hit.dirty.store(true, Ordering::Relaxed);
 }
@@ -109,6 +153,9 @@ fn left_button_down() -> bool {
 fn poll(app: AppHandle, hit: Arc<Hit>) {
     let mut ignoring: Option<bool> = None;
     let mut last = (f64::MIN, f64::MIN, false);
+    // The last cursor sent to the page, and whether the page was hearing it.
+    let mut sent = (f64::MIN, f64::MIN);
+    let mut hearing = false;
     loop {
         std::thread::sleep(POLL);
         let Some(win) = app.get_webview_window(LABEL) else { return };
@@ -123,14 +170,23 @@ fn poll(app: AppHandle, hit: Arc<Hit>) {
         let scale = win.scale_factor().unwrap_or(1.0);
         let x = (cursor.x - origin.x as f64) / scale;
         let y = (cursor.y - origin.y as f64) / scale;
-        let accept = match hit.shape.lock() {
-            Ok(s) => accepts(&s, x, y, down),
-            Err(_) => false,
+        let (accept, near) = match hit.shape.lock() {
+            Ok(s) => (accepts(&s, x, y, down), near_bar(&s, x, y)),
+            Err(_) => (false, false),
         };
         if ignoring != Some(!accept) {
             ignoring = Some(!accept);
             let _ = win.set_ignore_cursor_events(!accept);
         }
+        // Click-through near the bar: the page hears the cursor from here, and
+        // once more as it leaves the zone, so the rim light fades out. Only
+        // when it moved; nothing at all while the cursor is still or far.
+        let hear = near && !accept;
+        if (hear || hearing) && (x, y) != sent {
+            sent = (x, y);
+            let _ = win.emit("cursor", Cursor { x, y });
+        }
+        hearing = hear;
     }
 }
 
@@ -215,7 +271,7 @@ mod tests {
     use super::*;
 
     fn bar() -> Shape {
-        Shape { rects: vec![[470.0, 8.0, 500.0, 52.0]], full: false, drop: Some([470.0, 8.0, 500.0, 52.0]) }
+        Shape { rects: vec![[470.0, 8.0, 500.0, 52.0]], full: false, drop: Some([470.0, 8.0, 500.0, 52.0]), scale: 1.0 }
     }
 
     #[test]
@@ -243,7 +299,23 @@ mod tests {
 
     #[test]
     fn an_empty_rect_takes_nothing() {
-        let s = Shape { rects: vec![[10.0, 10.0, 0.0, 0.0]], full: false, drop: None };
+        let s = Shape { rects: vec![[10.0, 10.0, 0.0, 0.0]], drop: None, ..bar() };
         assert!(!accepts(&s, 10.0, 10.0, true));
+    }
+
+    #[test]
+    fn the_page_hears_the_cursor_near_the_bar_only() {
+        let s = bar();
+        assert!(near_bar(&s, 600.0, 200.0), "under the bar, within reach");
+        assert!(!near_bar(&s, 600.0, 300.0), "too far");
+        assert!(!near_bar(&Shape { full: true, ..bar() }, 600.0, 100.0), "a scrim: the page hears it itself");
+        assert!(!near_bar(&Shape { drop: None, ..bar() }, 600.0, 100.0), "no bar shown");
+        assert!(near_bar(&Shape { scale: 1.5, ..bar() }, 600.0, 300.0), "the reach scales with the page");
+    }
+
+    #[test]
+    fn an_old_page_without_a_scale_reads_as_one() {
+        let s: Shape = serde_json::from_str(r#"{"rects":[],"full":false,"drop":null}"#).unwrap();
+        assert_eq!(s.scale, 1.0);
     }
 }

@@ -2738,6 +2738,7 @@ name = "peika-proto-shell"
 version = "0.4.0"
 dependencies = [
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
 ]

@@ -155,7 +155,7 @@ export function buildHome(hooks: HomeHooks): Home {
     rows.filter((r) => r.dataset.stop === "1").forEach((r, i) => window.setTimeout(() => removeRow(r), i * 60));
   }, "ib red");
   const runFold = div("fold", "", runBody);
-  const running = card("", div("hd", "", span("b13 c1", "Running"), div("full-only", "display:flex;align-items:center;gap:6px", runCount, stopAll), ...emptyLine("Nothing is running", "Start a task — say “OK Peika” and ask for it")), runFold);
+  const running = card("", div("hd", "", span("b13 c1", "Running"), div("full-only", "display:flex;align-items:center;gap:6px", runCount, stopAll), ...emptyLine("Nothing is running", "Start a task — say “Hey Peika” and ask for it")), runFold);
   running.style.gap = "4px";
 
   const rows: HTMLElement[] = [];
@@ -257,7 +257,7 @@ export function buildHome(hooks: HomeHooks): Home {
     ),
   );
 
-  // ── Say "OK Peika" ──
+  // ── Say "Hey Peika" ──
   const orb = new Orb({ max: 96, margin: 40, homeGlow: 28 });
   orb.el.style.cssText += ";position:absolute;left:0;top:0;pointer-events:none";
   const small = wave(false);
@@ -266,7 +266,7 @@ export function buildHome(hooks: HomeHooks): Home {
       "button",
       { class: "card glass h reveal", style: "flex-direction:row;align-items:center;gap:16px;padding:17px;height:82px;text-align:left;width:500px", onclick: () => hooks.listen() },
       h("i", { style: "width:48px;height:48px;flex:none" }),
-      div("", "position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:2px;line-height:normal", span("b16 c1", "Say “OK Peika”"), span("r12 c2", "I'm listening for it. Or press Ctrl K and type.")),
+      div("", "position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:2px;line-height:normal", span("b16 c1", "Say “Hey Peika”"), span("r12 c2", "I'm all ears. Or press Ctrl K and type.")),
       small.el,
     ),
   );
@@ -293,7 +293,7 @@ export function buildHome(hooks: HomeHooks): Home {
   }
   const CAPS: Cap[] = [
     { icon: "screen", label: "Screen", on: "Watching Claude", off: "Off — sees nothing", turnOff: "Stop looking at the Claude window", turnOn: "Let me see the Claude window", start: true },
-    { icon: "voice", label: "Voice", on: "Hears “OK Peika”", off: "Off — not listening", turnOff: "Stop listening for “OK Peika”", turnOn: "Listen for “OK Peika” again", start: true },
+    { icon: "voice", label: "Voice", on: "Say “Hey Peika”", off: "Off — not listening", turnOff: "Stop listening for “Hey Peika”", turnOn: "Listen for “Hey Peika” again", start: true },
     { icon: "control", label: "Control", on: "Clicks and types", off: "Off — can't click", turnOff: "Stop me from clicking and typing", turnOn: "Let me click and type for you", start: false },
   ];
   const chip = (c: Cap): HTMLButtonElement => {
@@ -343,7 +343,7 @@ export function buildHome(hooks: HomeHooks): Home {
 
   // ── Right column ──
   const todayFold = div("fold", "", div("", "display:flex;align-items:center;gap:8px;height:20px", span("sb14 c1", "One review is waiting"), h("i", { style: "flex:1" }), needsMark("Claude Code needs you: one review is waiting")));
-  const today = card("", div("hd", "", span("b13 c1", "Today"), ...emptyLine("Nothing else today", "Add a reminder — say “OK Peika, remind me…”")), todayFold);
+  const today = card("", div("hd", "", span("b13 c1", "Today"), ...emptyLine("Nothing else today", "Add a reminder — say “Hey Peika, remind me…”")), todayFold);
   today.style.gap = "10px";
 
   const plan = card(
@@ -360,7 +360,7 @@ export function buildHome(hooks: HomeHooks): Home {
 
   const timerBody = div("", "display:flex;flex-direction:column;gap:6px");
   const timerFold = div("fold", "", timerBody);
-  const timers = card("", div("hd", "", span("b13 c1", "Timers"), ...emptyLine("No timers running", "Set a timer — say “OK Peika, set a timer”")), timerFold);
+  const timers = card("", div("hd", "", span("b13 c1", "Timers"), ...emptyLine("No timers running", "Set a timer — say “Hey Peika, set a timer”")), timerFold);
   timers.style.gap = "6px";
   interface Tm {
     name: string;
