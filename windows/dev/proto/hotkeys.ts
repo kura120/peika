@@ -4,7 +4,7 @@
 // is pressed, so the two always compare. Ctrl K is fixed: it always puts the
 // caret in the bar. In the prototype they work while its window has focus.
 
-export type HotkeyId = "talk" | "home" | "settings" | "quiet" | "shelf" | "hide";
+export type HotkeyId = "talk" | "home" | "settings" | "chats" | "quiet" | "shelf" | "hide";
 
 export interface HotkeyDef {
   id: HotkeyId;
@@ -17,6 +17,8 @@ export const HOTKEYS: readonly HotkeyDef[] = [
   { id: "talk", label: "Talk to Peika", hint: "Listens, as a click on the orb does", def: "V" },
   { id: "home", label: "Open Home", hint: "Press it again to close Home", def: "Ctrl+Shift+Space" },
   { id: "settings", label: "Open Settings", hint: "Press it again to close Settings", def: "Ctrl+," },
+  // Round 11: no default; set one in Settings → Hotkeys.
+  { id: "chats", label: "Open Chats", hint: "Press it again to close Chats", def: "" },
   { id: "quiet", label: "Quiet on or off", hint: "Only a dot shows while it’s on", def: "Ctrl+Shift+Q" },
   { id: "shelf", label: "Open the shelf", hint: "Home, with the shelf pointed at", def: "" },
   { id: "hide", label: "Hide Peika for 1 hour", hint: "Ctrl K brings it back sooner", def: "" },

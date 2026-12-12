@@ -25,9 +25,22 @@ export const AGENTS: Record<AgentName, AgentLook> = {
   Antigravity: { mark: "A", color: "#f472b6", ink: "#fff" },
 };
 
-/** The look of an agent by name; anything else (Peika) gets Peika's violet. */
+/**
+ * The chat providers (round 11, Chats' model picker), as the real app's
+ * providers (src/core/providers.ts) colour them. Peika is a model on this
+ * computer. Claude Code is both an agent and a provider: one look.
+ */
+export type ProviderName = "Peika" | "Claude Code" | "Anthropic" | "OpenAI" | "Google";
+const PROVIDERS: Record<Exclude<ProviderName, "Claude Code">, AgentLook> = {
+  Peika: { mark: "P", color: "#8b7cff", ink: "#fff" },
+  Anthropic: { mark: "A", color: "#e07950", ink: "#fff" },
+  OpenAI: { mark: "O", color: "#10a37f", ink: "#fff" },
+  Google: { mark: "G", color: "#4285f4", ink: "#fff" },
+};
+
+/** The look of an agent or a provider by name; anything else (Peika) gets Peika's violet. */
 export function agentLook(name: string): AgentLook {
-  return (AGENTS as Record<string, AgentLook>)[name] ?? { mark: "P", color: "#8b7cff", ink: "#fff" };
+  return (AGENTS as Record<string, AgentLook>)[name] ?? (PROVIDERS as Record<string, AgentLook>)[name] ?? PROVIDERS.Peika;
 }
 
 /** An agent's mark: a rounded square with its letter. `size` in px; the corner and type scale with it. */

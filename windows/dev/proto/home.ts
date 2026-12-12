@@ -25,6 +25,10 @@ export interface HomeHooks {
   settings(): void;
   /** "What happened" was opened: its notes are seen (round 10). */
   seen(): void;
+  /** A running task's detail (round 11). */
+  session(name: string): void;
+  /** Chats (round 11). */
+  chats(): void;
 }
 
 /** A row of "What happened" (round 10): a note, as Home lists it. */
@@ -136,6 +140,10 @@ function needsMark(tip: string): HTMLElement {
   setTip(m, tip);
   return m;
 }
+/** The same mark as a button (round 11: a running row's, straight to its request). */
+function needsButton(onclick: (e: Event) => void): HTMLButtonElement {
+  return h("button", { class: "mark mark-b", type: "button", onclick }, icon("needs"));
+}
 
 const fmt = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -217,13 +225,17 @@ export function buildHome(hooks: HomeHooks): Home {
     { name: "Summer page checks", what: "Watching for changes", stop: true, agent: "Codex" },
   ];
   /** Each row's parts that follow the queue. */
-  const parts = new Map<HTMLElement, { what: HTMLElement; stop: HTMLElement; mark: HTMLElement }>();
+  const parts = new Map<HTMLElement, { what: HTMLElement; stop: HTMLElement; mark: HTMLButtonElement }>();
   /** The request this session waits on (a permission; questions go to Questions). */
   const askOf = (session: string): WaitingAsk | undefined => asks.find((a) => a.kind === "permission" && a.session === session);
   const reviewRow = (row: HTMLElement): void => {
     if (row.dataset.ask) hooks.review(row.dataset.ask);
   };
-  /** A row needs you only while its session's request waits; otherwise it can be stopped. */
+  /**
+   * A row needs you only while its session's request waits; otherwise it can
+   * be stopped. Round 11: a click on the row opens the session's detail (its
+   * request shows at the top there); the amber mark opens the request itself.
+   */
   const syncRow = (row: HTMLElement): void => {
     const r = RUN.find((x) => x.name === row.dataset.name)!;
     const p = parts.get(row)!;
@@ -234,18 +246,8 @@ export function buildHome(hooks: HomeHooks): Home {
     p.what.textContent = a ? "Waiting for your word" : r.what;
     p.stop.style.display = a ? "none" : "";
     p.mark.style.display = a ? "" : "none";
-    if (a) {
-      setTip(p.mark, `${a.agent} needs you: ${r.name} is waiting for your word`);
-      row.style.cursor = "pointer";
-      row.tabIndex = 0;
-      row.setAttribute("role", "button");
-      row.setAttribute("aria-label", `Review ${r.name}: ${a.agent} needs you`);
-    } else {
-      row.style.cursor = "";
-      row.removeAttribute("tabindex");
-      row.removeAttribute("role");
-      row.removeAttribute("aria-label");
-    }
+    if (a) setTip(p.mark, `Review: ${a.agent} needs you (${a.title})`);
+    row.setAttribute("aria-label", a ? `${r.name}: ${a.agent} needs you. Open its details` : `${r.name}: ${r.what}. Open its details`);
   };
   const syncRows = (): void => {
     for (const row of rows) syncRow(row);
@@ -259,15 +261,25 @@ export function buildHome(hooks: HomeHooks): Home {
       const what = span("r12 c2", r.what);
       const row = div("row", "", h("i", { class: "dot", style: `background:${agentLook(r.agent).color}` }), div("txt", "", span("sb14 c1", r.name), what));
       row.dataset.name = r.name;
-      const stop = iconButton("stop", `Stop ${r.name}`, () => removeRow(row), "ib sq");
-      const mark = needsMark("");
+      const stop = iconButton("stop", `Stop ${r.name}`, (e) => {
+        e.stopPropagation();
+        removeRow(row);
+      }, "ib sq");
+      const mark = needsButton((e) => {
+        e.stopPropagation();
+        reviewRow(row);
+      });
       row.append(stop, mark);
       parts.set(row, { what, stop, mark });
-      row.addEventListener("click", () => reviewRow(row));
+      row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.style.cursor = "pointer";
+      row.addEventListener("click", () => hooks.session(r.name));
       row.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && e.target === row && row.dataset.ask) {
+        if ((e.key === "Enter" || e.key === " ") && e.target === row) {
+          e.preventDefault();
           e.stopPropagation();
-          reviewRow(row);
+          hooks.session(r.name);
         }
       });
       rows.push(row);
@@ -427,6 +439,8 @@ export function buildHome(hooks: HomeHooks): Home {
   look.classList.add("reveal");
   const settings = iconButton("settings", "Open Peika's settings", () => hooks.settings(), "ib sq reveal");
   settings.style.cssText = "width:30px;height:30px";
+  const chatsBtn = iconButton("chat", "Open Chats", () => hooks.chats(), "ib sq reveal");
+  chatsBtn.style.cssText = "width:30px;height:30px";
 
   // ── Right column ──
   // Round 10: the reviews (permission requests) that wait in the bar's queue; a click opens the first.
@@ -631,7 +645,10 @@ export function buildHome(hooks: HomeHooks): Home {
     if (open) hooks.seen();
   };
   happened.addEventListener("click", () => openRecent(!happened.classList.contains("open")));
-  const links = card("", happened, recentBox, shelfRow, lrow("Conversations", "Timetable planning"));
+  // Round 11: Chats, with the newest conversation's name.
+  const chatsRow = lrow("Chats", "Summer pages");
+  chatsRow.addEventListener("click", () => hooks.chats());
+  const links = card("", happened, recentBox, shelfRow, chatsRow);
   links.style.cssText += ";gap:2px;padding:9px 17px";
 
   const el = h(
@@ -642,7 +659,7 @@ export function buildHome(hooks: HomeHooks): Home {
       "grid",
       "",
       div("col", "width:290px", running, questions),
-      div("col", "width:500px", focus, say, div("", "display:flex;gap:10px", ...chips), div("", "display:flex;align-items:center;gap:8px;height:30px", quiet, look, h("i", { style: "flex:1" }), settings)),
+      div("col", "width:500px", focus, say, div("", "display:flex;gap:10px", ...chips), div("", "display:flex;align-items:center;gap:8px;height:30px", quiet, look, h("i", { style: "flex:1" }), chatsBtn, settings)),
       div("col", "width:290px", today, plan, timers, music, links),
     ),
   );

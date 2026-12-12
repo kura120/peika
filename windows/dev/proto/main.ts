@@ -24,16 +24,23 @@ import { agentLook, agentMark as markOf } from "./agents";
 import { buildNotes, notePref, type Note, type NoteKind } from "./notify";
 import type { RecentRow } from "./home";
 import { tween, easeOut, easeInOut } from "./loop";
+import { buildDetail } from "./detail";
+import { buildChats, type ChatsOpts } from "./chats";
+import { sessionOf, afterAnswer, finishSession, failSession } from "./talk";
+import { play } from "./convo";
 
-type State = "rest" | "home" | "settings" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
-/** Home and Settings (round 5): a window over the dimmed screen, the bar as Home has it. */
-const overlay = (s: State): boolean => s === "home" || s === "settings";
+type State = "rest" | "home" | "settings" | "session" | "chats" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
+/** Home, Settings, a session's detail and Chats (rounds 5, 11): a window over the dimmed screen, the bar as Home has it. */
+type Overlay = "home" | "settings" | "session" | "chats";
+const overlay = (s: State): s is Overlay => s === "home" || s === "settings" || s === "session" || s === "chats";
 
 /** The bar's box per state: width, height, radius (8:198, 8:307, 9:296, 9:430, 10:489, 10:604, 10:775). */
 const BOX: Record<State, readonly [number, number, number]> = {
   rest: [500, 52, 28],
   home: [500, 52, 28],
   settings: [500, 52, 28],
+  session: [500, 52, 28],
+  chats: [500, 52, 28],
   listening: [640, 311, 30],
   thinking: [640, 266, 30],
   done: [600, 212, 30],
@@ -49,6 +56,8 @@ const ORB: Record<State, readonly [number, number, number, OrbState]> = {
   rest: [41, 26, 60, "resting"],
   home: [26, 26, 60, "home"],
   settings: [26, 26, 60, "home"],
+  session: [26, 26, 60, "home"],
+  chats: [26, 26, 60, "home"],
   listening: [320, 79, 112, "listening"],
   thinking: [47, 43, 44, "thinking"],
   done: [39, 35, 32, "resting"],
@@ -123,8 +132,8 @@ const MORE_TIP = "More: quiet, voice, look and more";
 const moreRest = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more rest");
 const moreHome = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more");
 // Settings shows Home's pane: the bar does not change between the two.
-type PaneName = Exclude<State, "settings">;
-const paneOf = (s: State): PaneName => (s === "settings" ? "home" : s);
+type PaneName = Exclude<State, "settings" | "session" | "chats">;
+const paneOf = (s: State): PaneName => (overlay(s) ? "home" : s);
 const panes: Record<PaneName, HTMLElement> = {
   rest: pane("rest", kbd("Ctrl K", 447, 16.5, 44), moreRest),
   home: pane("home", kbd("Ctrl K", 406, 16.5, 44, "background:rgba(255,255,255,0.09)"), moreHome),
@@ -306,7 +315,7 @@ const doneAnswer = h(
   "div",
   { class: "abs", style: "inset:0" },
   h("div", { class: "timer stroke rv rv2" }, answerIco, answerTitle, answerSub),
-  actions(pill("Ask a follow-up", () => followUp()), copyBtn, pill("Open in Home", () => go("home"))),
+  actions(pill("Ask a follow-up", () => followUp()), copyBtn, pill("Continue in Chats", () => continueInChats())),
 );
 foldText.classList.add("rv", "rv3");
 panes.done.append(doneHead, doneTimer, doneAnswer, foldText, h("div", { class: "track rv rv3" }, foldBar));
@@ -376,6 +385,8 @@ const home = buildHome({
   isFrosted: () => stage.classList.contains("frosted"),
   settings: () => openSettings(),
   seen: () => notes.markRead(),
+  session: (name) => openSession(name),
+  chats: () => openChats(),
 });
 
 // Settings (round 5): opened like Home, over the same scrim.
@@ -417,7 +428,50 @@ function openSettings(want: { section?: SectionId; focus?: boolean } = {}): void
 settings.el.addEventListener("click", (e) => {
   if (farFrom(e, settings.el.querySelectorAll(".s-head, .s-grid"))) go("rest");
 });
-stage.append(home.el, settings.el, subRest, subNeeds, hidePill, barSh, bar, dimReq);
+// A session's detail (round 11): opened like Home, over the same scrim.
+const detail = buildDetail({
+  home: () => go("home"),
+  close: () => go("rest"),
+  review: (id) => reviewAsk(id),
+  waitingFor: (name) => waiting.find((w) => w.session === name),
+  raise: (id) => {
+    const a = ASKS.find((x) => x.id === id);
+    if (a) enqueue([a]);
+  },
+  stop: (name) => home.stopTask(name),
+  chats: (id) => openChats({ convo: id }),
+  hideTip: () => tip.hide(),
+});
+let sessionName = "Summer pages";
+/** Where Esc goes back to from a session: Home, or Chats if it was opened from there. */
+let sessionBack: "home" | "chats" = "home";
+function openSession(name: string): void {
+  if (!sessionOf(name)) return go("home");
+  sessionName = name;
+  if (state !== "session") sessionBack = state === "chats" ? "chats" : "home";
+  if (state === "session") detail.open(true, name);
+  else go("session");
+}
+// Chats (round 11).
+const chats = buildChats({
+  home: () => go("home"),
+  close: () => go("rest"),
+  session: (name) => openSession(name),
+  hideTip: () => tip.hide(),
+});
+let chatsWant: ChatsOpts = {};
+let chatsBack: "home" | "session" | "rest" = "rest";
+function openChats(want: ChatsOpts = {}): void {
+  if (state === "chats") return chats.open(true, want);
+  chatsWant = want;
+  go("chats");
+}
+for (const v of [detail.el, chats.el]) {
+  v.addEventListener("click", (e) => {
+    if (farFrom(e, v.querySelectorAll(".s-head, .s-grid"))) go("rest");
+  });
+}
+stage.append(home.el, settings.el, detail.el, chats.el, subRest, subNeeds, hidePill, barSh, bar, dimReq);
 
 // The request window (10:609; round 10: request.ts).
 const reqWin = buildRequest({
@@ -628,7 +682,7 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   // Never Needs you or the request window with nothing to show: whatever led
   // here (a row, a key, a pill), with nothing waiting it goes back instead.
   if (next === "needs" || next === "request") {
-    if (!waiting.length) next = prev === "home" || prev === "settings" ? prev : "rest";
+    if (!waiting.length) next = overlay(prev) ? prev : "rest";
     else if (!waiting[cur]) cur = 0;
   }
   state = next;
@@ -738,21 +792,27 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   // rim for about 7 s, in step with the orb, then still. A tween that ends.
   if (next === "needs" && prev !== "needs" && !opts.still) breathe();
   let leaving = 0;
-  if (prev === "home" && next !== "home") {
-    home.close(next === "settings");
-    leaving = home.closeMs();
-  }
-  if (prev === "settings" && next !== "settings") {
-    settings.close(next === "home");
-    leaving = settings.closeMs();
+  // One window leaves as the next arrives (round 11: any two of Home,
+  // Settings, a session's detail and Chats).
+  const swap = overlay(prev) && overlay(next) && prev !== next;
+  if (overlay(prev) && prev !== next) {
+    const v = { home, settings, session: detail, chats }[prev];
+    v.close(swap);
+    leaving = v.closeMs();
   }
   /** The other window's first card comes once the leaving one is half gone. */
-  const handoff = Math.round(leaving * HANDOFF);
-  if (next === "home") home.open(!opts.still, prev === "settings" ? handoff : 0);
+  const handoff = swap ? Math.round(leaving * HANDOFF) : 0;
+  if (next === "home") home.open(!opts.still, handoff);
   if (next === "settings") {
     if (prev !== "settings") settingsBack = prev === "home" ? "home" : "rest";
-    settings.open(!opts.still, { delay: prev === "home" ? handoff : 0, from: settingsBack, ...settingsWant });
+    settings.open(!opts.still, { delay: handoff, from: settingsBack, ...settingsWant });
     settingsWant = {};
+  }
+  if (next === "session") detail.open(!opts.still, sessionName, { delay: handoff, from: sessionBack });
+  if (next === "chats") {
+    if (prev !== "chats") chatsBack = prev === "home" ? "home" : prev === "session" ? "session" : "rest";
+    chats.open(!opts.still, { delay: handoff, from: chatsBack, ...chatsWant });
+    chatsWant = {};
   }
   // The scrim goes last, with the greeting, in the close's final 180 ms.
   if (overlay(prev) && !overlay(next)) dimHome.style.setProperty("--scrim-out", `${Math.max(0, leaving - 180)}ms`);
@@ -1033,6 +1093,7 @@ function syncStatus(): void {
   setTip(subRest, w ? "Review what waits" : "Open Home");
   syncQuietDot();
   home.setWaiting(waiting);
+  detail.sync();
 }
 
 /** Needs you: shows the waiting one at `cur`, and the next in the pill. */
@@ -1079,11 +1140,13 @@ function reviewAsk(id: string): void {
   if (!a) return;
   if (!waiting.some((w) => w.id === id)) enqueue([a]);
   cur = Math.max(0, waiting.findIndex((w) => w.id === id));
+  // Answered, it goes back to the window it was opened from (Home, a session's detail…).
+  if (overlay(state)) afterAsk = state;
   go("request");
 }
 function enqueue(asks: Ask[] = ASKS): void {
   if (!waiting.length) {
-    afterAsk = state === "home" || state === "settings" ? state : "rest";
+    afterAsk = overlay(state) ? state : "rest";
     cur = 0;
   }
   for (const a of asks) if (!waiting.some((w) => w.id === a.id)) waiting.push({ ...a });
@@ -1102,6 +1165,9 @@ function later2Needs(): void {
 function decided(o: Outcome): void {
   const a = o.ask;
   waiting = waiting.filter((w) => w.id !== a.id);
+  // The session goes on from the answer (round 11): what it does next shows in its detail and its chat.
+  const sess = sessionOf(a.session);
+  if (sess) play(sess.convo, afterAnswer(a.id, o.kind, o.kind === "answer" ? o.answer : undefined));
   cur = Math.min(cur, Math.max(0, waiting.length - 1));
   syncStatus();
   const name = a.agent;
@@ -1396,7 +1462,7 @@ function done(still: boolean): void {
     const peika = job.agent === "Peika";
     doneHead.textContent = peika ? "Here’s what I found." : `Sent to ${job.agent}.`;
     answerTitle.textContent = `“${job.text}”`;
-    answerSub.textContent = peika ? "My answer is in Conversations · just now" : `${job.agent} has it in summer-site · I’ll tell you when it answers`;
+    answerSub.textContent = peika ? "My answer is in Chats · just now" : `${job.agent} has it in summer-site · I’ll tell you when it answers`;
     answerIco.replaceChildren(I.icon(peika ? "sparkle" : "chat", 20));
   }
   ovenLeftS = timerSecs();
@@ -1490,6 +1556,11 @@ function copyAnswer(): void {
     window.setTimeout(() => (copyBtn.textContent = "Copy"), 1400);
   };
   navigator.clipboard?.writeText(text).then(ok, ok) ?? ok();
+}
+/** Continue in Chats (round 11): the ask, as a new chat with whom it went to, its answer streaming there. */
+function continueInChats(): void {
+  if (job.kind !== "ask") return;
+  openChats({ fresh: { who: job.agent === "Peika" ? "Peika" : "Claude Code", ask: job.text } });
 }
 /** Ask a follow-up: back to the bar, the caret in the box, the question kept as context. */
 let follow: string | null = null;
@@ -1657,12 +1728,15 @@ function rows(q: string): Row[] {
   out.push({ group: "Actions", label: "Open the shelf", icon: "shelf", complete: "Open the shelf", run: () => openHomeAt("Shelf") });
   // Round 5: Settings, and each of its sections.
   out.push({ group: "Actions", label: "Open Home", icon: "home", complete: "Open Home", run: () => go("home") });
+  // Round 11: Chats, from the bar ("chats").
+  out.push({ group: "Actions", label: "Open Chats", hint: "Your conversations", icon: "chat", complete: "Open Chats", run: () => openChats() });
+  out.push({ group: "Actions", label: "New chat", icon: "plus", complete: "New chat", run: () => openChats({ fresh: {} }) });
   out.push({ group: "Actions", label: "Settings", icon: "settings", complete: "Settings", run: () => openSettings({ focus: true }) });
   for (const sec of settings.sections) {
     const label = `${sec.label} settings`;
     out.push({ group: "Actions", label, icon: "settings", complete: label, run: () => openSettings({ section: sec.id }) });
   }
-  for (const t of tasks) out.push({ group: "Sessions", label: t.name, hint: `${t.agent} · ${t.what}`, dot: t.dot, complete: t.name, run: () => openHomeAt(t.name) });
+  for (const t of tasks) out.push({ group: "Sessions", label: t.name, hint: `${t.agent} · ${t.what}`, dot: t.dot, complete: t.name, run: () => openSession(t.name) });
   const text = q.trim();
   out.push({ group: "Ask", label: `Ask Claude Code: ${text}`, icon: "chat", always: true, complete: text, run: () => askAgent("Claude Code", text) });
   out.push({ group: "Ask", label: `Ask Peika: ${text}`, icon: "sparkle", always: true, complete: text, run: () => askAgent("Peika", text) });
@@ -1891,13 +1965,27 @@ home.el.addEventListener("click", (e) => {
 
 // ── Keys ─────────────────────────────────────────────────────────────────
 
-window.addEventListener("keydown", (e) => {
-  const k = e.key;
-  if (k === "`") {
+// The dev panel: ` or Ctrl+` (round 11: both), wherever the focus is — in
+// the bar's box too, where the ` is not typed. Caught before anything else
+// (capture), as the bar's box keeps its keys to itself. A bare ` in a chat's
+// box types (Markdown's code); Ctrl+` works there too. In the desktop shell
+// the window takes the keyboard once the bar is clicked.
+window.addEventListener(
+  "keydown",
+  (e) => {
+    const tick = e.key === "`" || e.code === "Backquote";
+    if (!tick || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
+    if (!e.ctrlKey && (e.target as Element | null)?.matches?.("textarea")) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
     dev.classList.toggle("on");
     syncDev();
-    return;
-  }
+  },
+  true,
+);
+
+window.addEventListener("keydown", (e) => {
+  const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "k") {
     // Ctrl K: the caret in the bar, wherever Peika was (not over a request).
     e.preventDefault();
@@ -1928,7 +2016,11 @@ window.addEventListener("keydown", (e) => {
     else if (state === "listening" && footSend.classList.contains("on")) cancelSend();
     else if (state === "thinking") stopThinking();
     else if (state === "settings") go(settingsBack);
-    else if (state !== "rest") go("rest");
+    else if (state === "session") {
+      if (!detail.back()) go(sessionBack);
+    } else if (state === "chats") {
+      if (!chats.back()) go(chatsBack);
+    } else if (state !== "rest") go("rest");
     return;
   }
   const typing = (e.target as Element | null)?.matches?.("input, textarea, select, [contenteditable]") ?? false;
@@ -1967,6 +2059,9 @@ function runHotkey(id: HotkeyId, byKey = false): void {
   else if (id === "settings") {
     if (state === "settings") go(settingsBack);
     else openSettings({ focus: byKey });
+  } else if (id === "chats") {
+    if (state === "chats") go(chatsBack);
+    else openChats();
   } else if (id === "quiet") {
     const on = !home.quietOn();
     home.setQuietOn(on);
@@ -2057,6 +2152,11 @@ const playBtns = [
   h("button", { onclick: () => go(state === "home" ? "rest" : "home") }, "Home"),
   h("button", { onclick: () => (state === "settings" ? go("rest") : openSettings()) }, "Settings"),
   h("button", { onclick: () => openSettings({ section: "hotkeys" }) }, "Hotkeys"),
+  // Round 11.
+  h("button", { onclick: () => openSession("Summer pages") }, "Session"),
+  h("button", { onclick: () => openSession("Timetable") }, "Session, waiting"),
+  h("button", { onclick: () => openChats() }, "Chats"),
+  h("button", { onclick: () => openChats({ picker: true }) }, "Chats picker"),
 ];
 // The bar's states (round 4), each from a clean resting bar.
 const fresh = (): void => {
@@ -2134,7 +2234,7 @@ const cmpOp = h("input", { type: "range", min: "0", max: "100", value: "50" });
 const dev = h(
   "div",
   { id: "dev" },
-  h("h4", {}, "Peika glass · prototype"),
+  h("h4", { class: "dev-hd" }, h("span", {}, "Peika glass · prototype"), h("span", { class: "dev-key", title: "` or Ctrl+` opens and closes this panel (click the bar first in the desktop shell)" }, h("kbd", {}, "`"), " or ", h("kbd", {}, "Ctrl"), h("kbd", {}, "`"))),
   h("div", { class: "grp" }, ...stateBtns),
   h("div", { class: "grp" }, ...playBtns),
   h("h4", {}, "Start-up and sounds"),
@@ -2310,6 +2410,9 @@ const magnify = (...r: number[]): void => {
   ask: (i?: number) => (fresh(), enqueue(i === undefined ? ASKS : [ASKS[i]]), go("request")),
   // Round 5: Settings.
   settings: { open: (section?: SectionId) => openSettings({ section }), el: settings.el, hotkeys: settings.hotkeys },
+  // Round 11: a session's detail, Chats.
+  session: (name = "Summer pages") => openSession(name),
+  chats: (o: ChatsOpts = {}) => openChats(o),
   // The start-up: play it, or hold it at a moment (ms) for a still.
   startup: (hellos = false) => startUp(hellos),
   startupAt: (ms: number, hellos = false) => (startUp(hellos), boot?.hold(ms)),
@@ -2337,12 +2440,15 @@ void document.fonts.ready.then(() => {
   else go("rest", { still: true });
   // ?settings or ?settings=hotkeys opens Settings (at a section).
   if (q.has("settings")) openSettings({ section: (q.get("settings") || undefined) as SectionId | undefined });
+  // ?session=Timetable opens a session's detail; ?chats (=picker) opens Chats.
+  if (q.has("session")) openSession(q.get("session") || "Summer pages");
+  if (q.has("chats")) openChats({ picker: q.get("chats") === "picker" });
   syncStatus();
   syncDev();
   // The start-up plays as Peika launches: ?nostartup skips it, a still screen
   // (?s) or Settings (?settings) too unless ?startup asks (?startup=hellos:
   // a few languages first).
-  const still = (s0 >= 1 && s0 <= 8) || q.has("settings");
+  const still = (s0 >= 1 && s0 <= 8) || q.has("settings") || q.has("session") || q.has("chats");
   if (q.has("startup") || (!still && !q.has("nostartup"))) startUp(q.get("startup") === "hellos");
   window.setTimeout(() => (stats.frames = 0), 2600);
 });
@@ -2401,10 +2507,10 @@ const NOTES: Record<NoteKind, (v?: number) => Note> = {
           body: "Built the 6 summer pages; the tests pass. 3 files changed.",
           short: "Claude Code finished Summer pages",
           actions: [
-            { label: "Review", primary: true, run: () => openHomeAt("Summer pages") },
+            { label: "Review", primary: true, run: () => openFinished("Summer pages") },
             { label: "Open", run: () => toast("Opening summer-site in Claude Code.") },
           ],
-          open: () => openHomeAt("Summer pages"),
+          open: () => openFinished("Summer pages"),
         }
       : {
           kind: "finished",
@@ -2415,10 +2521,10 @@ const NOTES: Record<NoteKind, (v?: number) => Note> = {
           body: "Filled 48 fares from the Fares table; 2 were left blank.",
           short: "Gemini CLI filled column D",
           actions: [
-            { label: "Review", primary: true, run: () => openHomeAt("Filling column D") },
+            { label: "Review", primary: true, run: () => openFinished("Filling column D") },
             { label: "Open", run: () => toast("Opening fares-sheet in Gemini CLI.") },
           ],
-          open: () => openHomeAt("Filling column D"),
+          open: () => openFinished("Filling column D"),
         },
   failed: () => ({
     kind: "failed",
@@ -2429,10 +2535,10 @@ const NOTES: Record<NoteKind, (v?: number) => Note> = {
     body: "npm run lint failed: 2 errors in timetable.html (a missing alt, an unclosed tag).",
     short: "Codex stopped: lint failed",
     actions: [
-      { label: "See what happened", primary: true, run: () => openHomeAt("Summer page checks") },
+      { label: "See what happened", primary: true, run: () => openFailed("Summer page checks") },
       { label: "Try again", run: () => toast("Asked Codex to try again.") },
     ],
-    open: () => openHomeAt("Summer page checks"),
+    open: () => openFailed("Summer page checks"),
   }),
   timer: () => ({
     kind: "timer",
@@ -2488,6 +2594,17 @@ const NOTES: Record<NoteKind, (v?: number) => Note> = {
     open: () => openSettings({ section: "about" }),
   }),
 };
+/** A note's session (round 11): its detail, in the state the note told of. */
+function openFinished(name: string): void {
+  const s = sessionOf(name);
+  if (s) finishSession(s);
+  openSession(name);
+}
+function openFailed(name: string): void {
+  const s = sessionOf(name);
+  if (s) failSession(s);
+  openSession(name);
+}
 const KINDS = Object.keys(NOTES) as NoteKind[];
 /** N (with the dev panel open): the next kind of note. */
 function fireNote(): void {
@@ -2499,7 +2616,7 @@ function fireNote(): void {
 function burst(): void {
   const plan: Array<[NoteKind, number]> = [["finished", 0], ["failed", 0], ["timer", 0], ["finished", 1], ["mail", 0], ["shelf", 0]];
   // (Mail counts as connected here, so the burst shows every kind but Peika.)
-  plan.forEach(([k, v], i) => window.setTimeout(() => notify(k === "finished" && i === 3 ? { ...NOTES.finished(0), title: "Finished “Timetable”", body: "The timetable page is in; it links from the menu.", short: "Claude Code finished Timetable", open: () => openHomeAt("Timetable") } : NOTES[k](v), true), i * 170));
+  plan.forEach(([k, v], i) => window.setTimeout(() => notify(k === "finished" && i === 3 ? { ...NOTES.finished(0), title: "Finished “Timetable”", body: "The timetable page is in; it links from the menu.", short: "Claude Code finished Timetable", open: () => openSession("Timetable") } : NOTES[k](v), true), i * 170));
 }
 // What happened before the prototype opened (Home's "What happened", 10:674: 3).
 for (const [n, ago] of [

@@ -22,8 +22,8 @@ const tauri = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals }).__
 
 /** What takes the mouse when it is shown (pointer-events, as the prototype already sets them). */
 const INTERACTIVE = "#bar, #stage .pill, #sugg, #qmenu, #req, #qpill, #notes .ncard:not(.folded), #notes .n-more, #dev";
-/** Covers that take the whole screen while on. */
-const FULL = "#dimHome.on, #dimReq.on, #video.on, #home.on";
+/** Covers that take the whole screen while on (a session's detail and Chats, round 11, as Home: their scrim is #dimHome). */
+const FULL = "#dimHome.on, #dimReq.on, #video.on, #home.on, #session.on, #chats.on";
 
 type Rect = [number, number, number, number];
 
