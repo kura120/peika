@@ -837,10 +837,11 @@ mod tests {
         assert!(alert.1.is_ok());
         assert_eq!(term.1.as_ref().unwrap_err().status, Status::Duplicate);
 
-        // Same key, other modifiers: not a duplicate.
+        // Same key, other modifiers: not a duplicate. (What this system
+        // cannot do, as attaching the front window on Linux, is never planned.)
         stored.insert("jumpToTerminal".into(), Binding { keys: "Ctrl+Shift+A".into(), enabled: true });
         let plan = super::plan(&stored, never);
-        assert!(plan.iter().all(|(d, o)| o.is_ok() || !d.ported || OFF_BY_DEFAULT.contains(&d.id)));
+        assert!(plan.iter().all(|(d, o)| o.is_ok() || !available_here(d) || OFF_BY_DEFAULT.contains(&d.id)));
 
         // A disabled action doesn't hold its keys.
         stored.insert("goToAlert".into(), Binding { keys: "Ctrl+Alt+A".into(), enabled: false });
