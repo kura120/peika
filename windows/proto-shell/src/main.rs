@@ -14,6 +14,10 @@
 // is click-through and the page hears nothing, the poll sends the page the
 // cursor ("cursor", as island.rs does) for the bar's rim light.
 //
+// With PEIKA_PROTO_PAGE=glass (`npm run glass:desktop`) the window loads the
+// Peika glass test page (dev/glass.html, its desktop side dev/glass-desktop.ts)
+// instead: the theme shell on its stand-in host, with the same shape and cursor.
+//
 // Quit: Ctrl+C in the terminal, Ctrl+Alt+Q in the window, or the tray icon.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,6 +38,16 @@ const POLL: Duration = Duration::from_millis(16);
 /// Around the bar, in stage pixels (times the page's scale), where the page
 /// hears the cursor while the window is click-through. The rim light reaches 160.
 const NEAR: f64 = 200.0;
+
+/// The page the window loads, from PEIKA_PROTO_PAGE: "glass" is the glass test
+/// page, anything else (or nothing) the prototype. Only these two: the window
+/// never loads a path it is handed.
+fn page(choice: Option<&str>) -> (&'static str, &'static str) {
+    match choice.map(str::trim) {
+        Some("glass") => ("dev/glass.html", "Peika glass"),
+        _ => ("dev/proto.html", "Peika prototype"),
+    }
+}
 
 /// A rect in the page's CSS pixels: x, y, width, height.
 type Rect = [f64; 4];
@@ -200,8 +214,10 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
         }
         None => (PhysicalPosition::new(0, 0), PhysicalSize::new(1440, 900), 1.0),
     };
-    let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("dev/proto.html".into()))
-        .title("Peika prototype")
+    let choice = std::env::var("PEIKA_PROTO_PAGE").ok();
+    let (path, title) = page(choice.as_deref());
+    let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(path.into()))
+        .title(title)
         .position(pos.x as f64 / scale, pos.y as f64 / scale)
         .inner_size(size.width as f64 / scale, size.height as f64 / scale)
         .resizable(false)
@@ -313,6 +329,15 @@ mod tests {
         assert!(!near_bar(&Shape { full: true, ..bar() }, 600.0, 100.0), "a scrim: the page hears it itself");
         assert!(!near_bar(&Shape { drop: None, ..bar() }, 600.0, 100.0), "no bar shown");
         assert!(near_bar(&Shape { scale: 1.5, ..bar() }, 600.0, 300.0), "the reach scales with the page");
+    }
+
+    #[test]
+    fn the_page_is_the_prototype_unless_glass_is_asked_for() {
+        assert_eq!(page(None).0, "dev/proto.html");
+        assert_eq!(page(Some("glass")).0, "dev/glass.html");
+        assert_eq!(page(Some(" glass\n")).0, "dev/glass.html");
+        assert_eq!(page(Some("../../secret.html")).0, "dev/proto.html", "never a path it is handed");
+        assert_eq!(page(Some("")).0, "dev/proto.html");
     }
 
     #[test]

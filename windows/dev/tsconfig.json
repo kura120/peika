@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["./glass.ts", "./glass-desktop.ts", "./stand-kit.ts", "./lang.ts", "./bar-preview.ts"]
+}

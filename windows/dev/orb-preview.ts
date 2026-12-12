@@ -70,6 +70,8 @@ export function showOrbs(app: HTMLElement, params: URLSearchParams, stats: PageS
         const timer = window.setInterval(() => listener({ level: madeUpLevel((performance.now() - began) / 1000), who: "you" }), 1000 / 60);
         return () => window.clearInterval(timer);
       },
+      // No pointer here: the orbs do not follow it.
+      cursor: () => () => {},
     },
   });
 

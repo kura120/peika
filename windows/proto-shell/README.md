@@ -21,6 +21,24 @@ window. Edits to the prototype reload in it as in the browser. With
 Quit with **Ctrl+Alt+Q** in the window (click the bar first), **Quit
 prototype** in the tray icon's menu, or **Ctrl+C** in the terminal.
 
+## The glass test page
+
+```
+cd windows
+npm run glass:desktop
+```
+
+The same window, on `dev/glass.html` instead of the prototype: the Peika glass
+theme as ported so far (`src/shell/`), on its stand-in host, with its dev panel
+(`` ` `` or Ctrl+`` ` ``; click the bar first so the window has the keyboard; the
+panel starts closed here). `run.mjs --page glass` passes `PEIKA_PROTO_PAGE=glass`
+to the shell, which loads only `dev/proto.html` or `dev/glass.html`, never a
+path it is handed. The page side is `dev/glass-desktop.ts`: it reports the
+shell's own press areas (the ones it sends its host), what of the bar at rest
+is on show and the dev panel as the places that take the mouse, and hands the
+cursor near the bar to the theme's `cursor` stream, so the rim light and "the
+pointer near the bar keeps it open" work while the window is click-through.
+
 ## How it works
 
 - One transparent, borderless, always-on-top window covers the primary
