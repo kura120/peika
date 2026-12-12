@@ -295,12 +295,15 @@ test("the small form: shrinking keeps the orb as a button that wakes it; Quiet's
   });
 });
 
-test("something waiting at rest: the chip says so; the bar has no warm edge and its orb is not warm", () => {
-  const s = setup();
-  const snap = createStandIn().snapshot();
-  assert.ok(snap.questions.questions.length > 0 || snap.requests.length > 0, "the sample has something waiting");
+test("an agent's question at rest: the chip says who waits; the bar has no warm edge and its orb is not warm", () => {
+  // No request: only the sample's two questions (Claude Code's and Codex's) wait.
+  const s = setup({ patch: { requests: [] } });
+  assert.ok(createStandIn().snapshot().questions.questions.length >= 2);
   const tab = byClass(s.theme, "pk-rest-bar")[0];
   assert.equal(byClass(tab, "pk-orb-edge").length, 0, "no warm edge on the bar at rest");
+  const chip = byClass(s.theme, "pk-rest-chip")[0];
+  assert.equal(chip.dataset.warn, "true", "the chip says something waits");
+  assert.match(chip.textContent, /Claude Code needs you/);
   assert.match(read("bar.ts"), /state === "needs" \? "resting" : state/, "the resting orb shows needs as resting");
   s.bar.dispose();
 });

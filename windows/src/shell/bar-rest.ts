@@ -205,8 +205,13 @@ export function buildRest(deps: RestDeps): RestView {
       : { shrinkAfter: DEFAULT_SHRINK_S, chip: "always" };
   const isHidden = (s: Snapshot): boolean => s.prefs.feed.state === "live" && s.prefs.hiddenUntil !== null && s.prefs.hiddenUntil > deps.now();
   const isQuiet = (s: Snapshot): boolean => s.quick.feed.state === "live" && s.quick.quiet;
+  // Who waits for the user: a request first, then an agent's question, then a
+  // session marked as needing you.
   const waitingOf = (s: Snapshot): { agent: string; n: number } | null => {
-    if (s.requests.length > 0) return { agent: s.requests[0]?.from ?? "", n: s.requests.length };
+    const asked = s.questions.feed.state === "live" ? s.questions.questions : [];
+    const n = s.requests.length + asked.length;
+    if (s.requests.length > 0) return { agent: s.requests[0]?.from ?? "", n };
+    if (asked.length > 0) return { agent: asked[0]?.from.name.text ?? "", n };
     const asking = s.sessions.filter((one) => one.state === "needs-you");
     return asking.length > 0 ? { agent: asking[0]?.agent.name ?? "", n: asking.length } : null;
   };
