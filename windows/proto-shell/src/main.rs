@@ -207,6 +207,8 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
         .resizable(false)
         .decorations(false)
         .transparent(true)
+        // As the real app: sounds may play before the first click (the start-up cue).
+        .additional_browser_args("--autoplay-policy=no-user-gesture-required")
         .shadow(false)
         .always_on_top(true)
         .skip_taskbar(true)
