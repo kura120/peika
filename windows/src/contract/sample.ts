@@ -369,4 +369,5 @@ export const sample = (now: number = NOW): Snapshot => ({
       { part: "quick", mode: "always", locked: true },
     ],
   },
+  prefs: { feed: live, shrinkAfter: 60, statusChip: "always", hiddenUntil: null },
 });

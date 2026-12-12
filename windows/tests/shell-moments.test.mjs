@@ -379,7 +379,7 @@ test("the bar: the start-up plays once on the first snapshot, the opening plays 
   // Opening the bar plays the pass; a request in the open bar blooms the bar's dot.
   restDot.fire("click");
   const barDot = withClass(theme, "pk-bar-dot").find((node) => node !== restDot);
-  assert.equal(restDot.className, "pk-bar-dot", "opening the bar stopped what was running at rest");
+  assert.equal(restDot.className, "pk-bar-dot pk-rest-dot", "opening the bar stopped what was running at rest");
   const room = standIn.snapshot().requestRoom;
   standIn.controls.setRequestRoom({ ...room, count: room.count + 1 });
   assert.ok(barDot.classList.contains("pk-moment-request"), "throttle is by kind and the kind is free again only after 2 s of the fake clock");
@@ -400,7 +400,7 @@ test("the bar: an agent leaving on its own pulses the dot, and the leaving is dr
   const root = dom.root();
   const bar = mountBar(root, hostFor(standIn, asked), { onHome() {}, now: () => (t += 3000) });
   const theme = root.children[0];
-  const restDot = withClass(theme, "pk-bar-dot")[0];
+  const restDot = withClass(theme, "pk-rest-dot")[0];
   restDot.fire("animationend", { animationName: "pk-moment-start-ring" });
   assert.ok(standIn.snapshot().jobs.jobs.some((job) => job.kind === "agent"));
   // Nobody pressed a stop in the bar: the jobs are simply gone from the snapshot.
@@ -415,7 +415,7 @@ test("the bar: ten mounts and unmounts leave no listener, timer or frame", () =>
     const standIn = createStandIn();
     const root = dom.root();
     const bar = mountBar(root, hostFor(standIn, []), { onHome() {} });
-    withClass(root.children[0], "pk-bar-dot")[0].fire("click");
+    withClass(root.children[0], "pk-rest-dot")[0].fire("click");
     bar.dispose();
   }
   leaks.assertNone("after ten mounts");

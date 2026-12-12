@@ -17,6 +17,7 @@ import {
   MAX_FOUND,
   MAX_GOES_WITH,
   MAX_HAPPENED,
+  MAX_HIDE_MINUTES,
   MAX_ID,
   MAX_JOBS,
   MAX_LINE,
@@ -34,6 +35,7 @@ import {
   MAX_TIMERS,
   MAX_USES,
   MAX_WORDS,
+  SHRINK_CHOICES,
 } from "./bounds";
 import type {
   BarChoice,
@@ -49,6 +51,7 @@ import type {
   LookChoice,
   MusicState,
   Point,
+  PrefsState,
   QuickState,
   Rect,
   TimerItem,
@@ -59,7 +62,7 @@ import type {
   UsageState,
   VoiceState,
 } from "./island-more";
-import type { LevelSample } from "./stream";
+import type { CursorSample, LevelSample } from "./stream";
 import type {
   AgentQuestion,
   Choice,
@@ -103,6 +106,7 @@ export type IslandAreas = Pick<
   | "voice"
   | "quick"
   | "bar"
+  | "prefs"
 >;
 
 /** A list is walked this far past its bound, so a bad item cannot make the walk long. */
@@ -716,6 +720,23 @@ export const readBar = (value: unknown): BarState => {
   return { feed, choices };
 };
 
+const STATUS_CHIP = ["always", "busy", "never"] as const;
+
+export const readPrefs = (value: unknown): PrefsState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  if (feed.state !== "live") return { feed, shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null };
+  const shrink = get(box, "shrinkAfter");
+  const until = get(box, "hiddenUntil");
+  return {
+    feed,
+    // A value Peika does not offer is "never": the bar does not shrink on a number it cannot show.
+    shrinkAfter: typeof shrink === "number" && SHRINK_CHOICES.includes(shrink) ? shrink : 0,
+    statusChip: oneOf(get(box, "statusChip"), STATUS_CHIP),
+    hiddenUntil: typeof until === "number" && Number.isFinite(until) && until > 0 ? until : null,
+  };
+};
+
 const readFound = (value: unknown): Found | null => {
   const box = rec(value);
   const id = get(box, "id");
@@ -753,7 +774,19 @@ export const readLevel = (value: unknown): LevelSample | null => {
   }
 };
 
-/** The sixteen new areas of a snapshot, read from anything. Never throws. */
+/** One cursor sample: a point in range, rounded to tenths, or null (gone). Anything else is gone too. Never throws. */
+export const readCursor = (value: unknown): CursorSample => {
+  try {
+    const box = rec(value);
+    const x = coord(get(box, "x"), -MAX_COORD);
+    const y = coord(get(box, "y"), -MAX_COORD);
+    return x !== null && y !== null ? { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : null;
+  } catch {
+    return null;
+  }
+};
+
+/** The seventeen new areas of a snapshot, read from anything. Never throws. */
 export const readIsland = (value: unknown): IslandAreas => {
   const box = rec(value);
   return {
@@ -773,6 +806,7 @@ export const readIsland = (value: unknown): IslandAreas => {
     voice: readVoice(get(box, "voice")),
     quick: readQuick(get(box, "quick")),
     bar: readBar(get(box, "bar")),
+    prefs: readPrefs(get(box, "prefs")),
   };
 };
 
@@ -924,6 +958,20 @@ export const readAsk = (value: unknown): Ask | null => {
         const part = only(get(box, "part"), BAR_PARTS);
         const mode = only(get(box, "mode"), BAR_MODES);
         return part !== null && mode !== null ? { type, part, mode } : null;
+      }
+      case "set-pref": {
+        const pref = get(box, "pref");
+        const v = get(box, "value");
+        if (pref === "shrinkAfter") return typeof v === "number" && SHRINK_CHOICES.includes(v) ? { type, pref, value: v } : null;
+        if (pref === "statusChip") {
+          const chip = only(v, STATUS_CHIP);
+          return chip === null ? null : { type, pref, value: chip };
+        }
+        return null;
+      }
+      case "hide-for": {
+        const minutes = get(box, "minutes");
+        return typeof minutes === "number" && Number.isInteger(minutes) && minutes >= 0 && minutes <= MAX_HIDE_MINUTES ? { type, minutes } : null;
       }
       case "set-press-areas": {
         const size = only(get(box, "size"), SIZES);

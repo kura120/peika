@@ -4,7 +4,7 @@
 // title, a field's text): that is never stored or passed on.
 
 import type { HappenedState, JobsState, LightsState, PeopleState, QuestionsState, RequestRoom, ShelfState } from "./island";
-import type { BarState, ConversationsState, LineState, MusicState, QuickState, TimersState, TodayState, UsageState, VoiceState } from "./island-more";
+import type { BarState, ConversationsState, LineState, MusicState, PrefsState, QuickState, TimersState, TodayState, UsageState, VoiceState } from "./island-more";
 
 /** One agent session, as one row of the island. */
 export interface SessionRow {
@@ -127,4 +127,5 @@ export interface Snapshot {
   readonly voice: VoiceState;
   readonly quick: QuickState;
   readonly bar: BarState;
+  readonly prefs: PrefsState;
 }

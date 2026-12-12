@@ -54,6 +54,8 @@ export interface Orb {
   readonly size: number;
   state(): OrbState;
   set(state: OrbState): void;
+  /** Waking from the small form: draws it once more with its colours turned by `turn` radians and its glow times `glow`; (0, 1) is the plain picture. */
+  wake(turn: number, glow: number): void;
   /** Takes it out of the set (its canvas stays where it is). */
   remove(): void;
 }
@@ -78,8 +80,8 @@ export interface OrbDeps {
 }
 
 export interface OrbSet {
-  /** A canvas of `size` px that shows the state it is given; `shown` says whether it is on screen now. */
-  orb(size: number, shown: () => boolean, state?: OrbState): Orb;
+  /** A canvas of `size` px that shows the state it is given; `shown` says whether it is on screen now. A `fixed` one keeps its state when the set changes. */
+  orb(size: number, shown: () => boolean, state?: OrbState, fixed?: boolean): Orb;
   /** The warm rim for a plate: it shows only while the set's state is `needs`. */
   edge(plate: HTMLElement, radius: number): Edge;
   /** Every orb and edge of the set takes this state. */
@@ -101,6 +103,10 @@ interface Entry {
   state: OrbState;
   /** `size|scale|state|reduced` of the picture on the canvas. */
   drawn: string;
+  readonly fixed: boolean;
+  /** The wake's turn and glow, while it plays. */
+  turn: number;
+  glow: number;
 }
 
 export function createOrbSet(deps: OrbDeps): OrbSet {
@@ -137,7 +143,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     return { node, ctx };
   };
 
-  const frameOf = (e: Entry, scale: number, calm: boolean) => ({ state: e.state, size: e.orb.size, scale, spin, level, level2, reduced: calm });
+  const frameOf = (e: Entry, scale: number, calm: boolean) => ({ state: e.state, size: e.orb.size, scale, spin, level, level2, reduced: calm, turn: e.turn, glowScale: e.glow });
 
   const sizeCanvas = (e: Entry, scale: number): void => {
     const px = Math.round(e.orb.size * ORB_SPREAD * scale);
@@ -155,7 +161,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     const calm = reduced();
     sizeCanvas(e, scale);
     // A moving picture is drawn by the loop; a still one is kept while nothing it shows has changed.
-    const key = `${e.orb.size}|${scale}|${e.state}|${calm}`;
+    const key = `${e.orb.size}|${scale}|${e.state}|${calm}|${e.turn}|${e.glow}`;
     if (!force && key === e.drawn) return;
     e.drawn = key;
     drawOrb(e.ctx, frameOf(e, scale, calm));
@@ -248,7 +254,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   });
 
   return {
-    orb(size, shown, state = theState) {
+    orb(size, shown, state = theState, fixed = false) {
       const { node: canvas, ctx } = canvasOf("pk-orb-canvas");
       const node = h("span", size >= 40 ? "pk-orb pk-orb-big" : "pk-orb", canvas);
       node.setAttribute("aria-hidden", "true");
@@ -264,6 +270,11 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
             paint(entry);
             run();
           },
+          wake(turn, glow) {
+            entry.turn = Number.isFinite(turn) ? turn : 0;
+            entry.glow = Number.isFinite(glow) ? glow : 1;
+            paint(entry);
+          },
           remove() {
             entries.delete(entry);
             run();
@@ -273,6 +284,9 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
         ctx,
         state,
         drawn: "",
+        fixed,
+        turn: 0,
+        glow: 1,
       };
       entries.add(entry);
       paint(entry);
@@ -301,7 +315,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     set(state) {
       theState = state;
       for (const e of entries) {
-        if (e.state === state) continue;
+        if (e.state === state || e.fixed) continue;
         e.state = state;
         paint(e);
       }

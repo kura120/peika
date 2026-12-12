@@ -203,6 +203,7 @@ const AURORA_LISTED = [
   { file: "bar.css", selector: ".pk-bar-meter-fill" },
   { file: "bar-home.css", selector: ".pk-home-minibar-fill" },
   { file: "orb-draw.ts", what: "the orb: sphere, glow, rings and arc" },
+  { file: "bar-rest.css", selector: ".pk-rest-ring", what: "the resting bar's focus ring, violet to teal, as the prototype draws it (UI-23 c)" },
 ];
 
 test("the aurora appears only where the issue lists it: the plan-used fill and the orb", () => {

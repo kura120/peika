@@ -77,3 +77,9 @@ export const MAX_TIMER_MINUTES = 1440;
 export const MAX_LEVEL_PER_SECOND = 60;
 /** `find` calls a second, at most. */
 export const MAX_FIND_PER_SECOND = 10;
+/** Cursor points a second, at most. They are not state. */
+export const MAX_CURSOR_PER_SECOND = 30;
+/** Auto-shrink after, in seconds: never (0), or one of these. */
+export const SHRINK_CHOICES: readonly number[] = [0, 30, 60, 300];
+/** The longest Peika may be hidden for, in minutes. */
+export const MAX_HIDE_MINUTES = 1440;

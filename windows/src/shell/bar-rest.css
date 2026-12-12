@@ -1,0 +1,1019 @@
+/* The bar at rest (bar-rest.ts) in the Peika glass look, as the prototype
+   draws it (dev/proto/proto.css: the bar, the small form, Quiet, the status
+   chip, the suggestions, the quick menu, the tooltip and the rim light). Every
+   number is the prototype's: the pill is 500 x 52 at 14 px from the top, its
+   input at 83, Ctrl K at 447, "···" at 463. Glass is a shadow layer, a glow
+   layer and a fill under the content, with a 1 px rim on top; the window is
+   transparent, so nothing blurs the desktop. Text sizes are in rem (14 px =
+   .875rem); boxes are in px, as the press areas are. Nothing moves at rest:
+   transitions are under [data-motion="full"] or the reduced-motion fallback,
+   and the wake and the rim light are drawn by custom properties (loop.ts). */
+
+/* Inter, as the prototype sets it (glass-tokens.css names it first). */
+@font-face {
+  font-family: "Peika Inter";
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+/* ------------------------------------------------------------ the stage */
+
+.pk-look .pk-rest {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--look-font-ui);
+  font-optical-sizing: none;
+  -webkit-font-smoothing: antialiased;
+  line-height: normal;
+}
+.pk-look .pk-rest > * {
+  pointer-events: auto;
+}
+
+/* ---------------------------------------------------------------- glass */
+
+/* The layers under a glass surface: its shadow (blurred, a little below),
+   its glow (blurred, its colour from --pk-glow) and its fill. The fill is
+   translucent, so the shadow and the glow tint the glass from inside, as in
+   the prototype. */
+.pk-look .pk-rest-glass,
+.pk-look .pk-rest-bar {
+  position: absolute;
+  box-sizing: border-box;
+  isolation: isolate;
+  color: var(--look-text);
+}
+.pk-look .pk-glass-fill,
+.pk-look .pk-rest-sh,
+.pk-look .pk-rest-gl {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+.pk-look .pk-glass-fill {
+  background: rgb(23 23 43 / .74);
+}
+.pk-look .pk-rest-sh {
+  background: rgb(0 0 0 / .35);
+  transform: translateY(16px);
+  filter: blur(20px);
+}
+.pk-look .pk-rest-gl {
+  background: var(--pk-glow, rgb(0 0 0 / 0));
+  filter: blur(22px);
+}
+/* The rim: a 1 px inside stroke, a gradient from top to bottom. */
+.pk-look .pk-rest-glass::before,
+.pk-look .pk-rest-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--pk-rim, linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .07) 45%, rgb(255 255 255 / .05) 100%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ------------------------------------------------------------- the pill */
+
+.pk-look .pk-rest-bar {
+  inset-block-start: 14px;
+  inset-inline-start: calc(50% - 250px);
+  width: 500px;
+  height: 52px;
+  border-radius: 28px;
+  cursor: pointer;
+}
+.pk-look .pk-rest-bar[data-form="small"] {
+  inset-block-start: 10px;
+  inset-inline-start: calc(50% - 25px);
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  opacity: .85;
+}
+.pk-look .pk-rest-bar[data-form="small"][data-count="false"] {
+  inset-inline-start: calc(50% - 15px);
+  width: 30px;
+}
+.pk-look .pk-rest-bar[data-form="small"]:hover {
+  opacity: 1;
+}
+.pk-look .pk-rest-bar[data-form="small"] > .pk-glass-fill {
+  background: rgb(13 13 26 / .45);
+}
+.pk-look .pk-rest-bar[data-form="small"] > .pk-rest-sh,
+.pk-look .pk-rest-bar[data-form="small"] > .pk-rest-gl {
+  opacity: 0;
+}
+.pk-look .pk-rest-bar[data-form="gone"] {
+  opacity: 0;
+  transform: translateY(-10px) scale(.96);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Hover brightens the pill and shows "···" (Ctrl K moves over). */
+.pk-look .pk-rest-bar[data-form="full"]:hover > .pk-glass-fill,
+.pk-look .pk-rest-bar[data-hot="true"] > .pk-glass-fill {
+  background: rgb(30 30 56 / .8);
+}
+
+/* The orb: a 40 px button round the 30 px sphere at (41, 26). */
+.pk-look .pk-rest-bar .pk-rest-dot {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 21px;
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 50%;
+  z-index: 4;
+}
+.pk-look .pk-rest-bar .pk-rest-dot .pk-orb {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 5px;
+}
+.pk-look .pk-rest-bar .pk-rest-grey {
+  opacity: 0;
+}
+/* In the small form the sphere is 9 px at (16, 15), grey. */
+.pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot {
+  inset-block-start: 0;
+  inset-inline-start: 1px;
+  width: 30px;
+  height: 30px;
+}
+.pk-look .pk-rest-bar[data-form="small"][data-count="false"] .pk-rest-dot {
+  inset-inline-start: 0;
+}
+.pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot .pk-orb {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform: scale(.3);
+}
+.pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot .pk-orb:not(.pk-rest-grey) {
+  opacity: 0;
+}
+.pk-look .pk-rest-bar[data-form="small"] .pk-rest-grey {
+  opacity: 1;
+}
+
+/* The input where the placeholder was (x 83). */
+.pk-look .pk-rest-ask {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: 83px;
+  width: 352px;
+  height: 24px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--look-text);
+  caret-color: var(--look-live);
+  font: 500 .875rem/24px var(--look-font-ui);
+  font-optical-sizing: none;
+  z-index: 2;
+  outline: none;
+}
+.pk-look .pk-rest-ask::placeholder {
+  color: var(--look-muted);
+  opacity: 1;
+}
+.pk-look .pk-rest-bar[data-asking="true"] .pk-rest-ask {
+  width: 312px;
+}
+.pk-look .pk-rest-bar[data-asking="true"] .pk-rest-ask::placeholder {
+  color: rgb(169 174 194 / .5);
+}
+
+/* Small keyboard hints. */
+.pk-look .pk-kbd {
+  box-sizing: border-box;
+  height: 19px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / .1);
+  padding: 3px 7px;
+  color: var(--look-muted);
+  font: 600 .6875rem/13px var(--look-font-ui);
+  white-space: nowrap;
+}
+.pk-look .pk-kbd-sm {
+  height: 14px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / .18);
+  padding: 1px 5px;
+  font: 600 .625rem/12px var(--look-font-ui);
+}
+.pk-look .pk-rest-ck {
+  position: absolute;
+  inset-block-start: 16.5px;
+  inset-inline-start: 447px;
+  width: 44px;
+  z-index: 2;
+}
+
+/* "···": a rounded square, shown on hover, focus or while typing. */
+.pk-look .pk-rest-more {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 463px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / .09);
+  color: var(--look-text);
+  cursor: pointer;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+}
+.pk-look .pk-rest-more:hover {
+  background: rgb(255 255 255 / .15);
+}
+.pk-look .pk-rest-more:active {
+  background: rgb(255 255 255 / .06);
+  transform: scale(.92);
+}
+.pk-look .pk-rest-bar:is(:hover, [data-hot="true"], [data-asking="true"], :focus-within) .pk-rest-ck {
+  inset-inline-start: 406px;
+}
+.pk-look .pk-rest-bar:is(:hover, [data-hot="true"], [data-asking="true"], :focus-within) .pk-rest-more {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The small form's count beside the orb (x 31, y 7.5). */
+.pk-look .pk-rest-count {
+  position: absolute;
+  inset-block-start: 7.5px;
+  inset-inline-start: 31px;
+  color: rgb(244 245 250 / .75);
+  font: 700 .75rem/normal var(--look-font-ui);
+  font-variant-numeric: tabular-nums;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+}
+.pk-look .pk-rest-bar[data-form="small"] .pk-rest-count {
+  opacity: 1;
+}
+.pk-look .pk-rest-bar[data-form="small"] :is(.pk-rest-ask, .pk-rest-ck, .pk-rest-more) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Focus: the bar you type in reads from across the screen. A crisp violet to
+   teal rim over the glass, a faint teal light inside it, a soft teal glow and
+   a deeper shadow under it, and a small lift. */
+.pk-look .pk-rest-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / .45) 0%, rgb(255 255 255 / 0) 60%),
+    linear-gradient(90deg, color-mix(in srgb, var(--look-aurora-violet) 95%, transparent) 0%, color-mix(in srgb, var(--look-aurora-teal) 95%, transparent) 55%, color-mix(in srgb, var(--look-aurora-violet) 80%, transparent) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+}
+.pk-look .pk-rest-bar[data-asking="true"] {
+  --pk-rim: linear-gradient(180deg, rgb(255 255 255 / .46) 0%, rgb(255 255 255 / .12) 45%, rgb(255 255 255 / .1) 100%);
+  --pk-glow: rgb(94 234 212 / .34);
+  transform: translateY(2px) scale(1.012);
+}
+.pk-look .pk-rest-bar[data-asking="true"] > .pk-rest-ring {
+  opacity: 1;
+}
+.pk-look .pk-rest-bar > .pk-glass-fill {
+  box-shadow: inset 0 0 22px rgb(94 234 212 / 0);
+}
+.pk-look .pk-rest-bar[data-asking="true"] > .pk-glass-fill {
+  background: rgb(28 28 54 / .84);
+  box-shadow: inset 0 0 22px rgb(94 234 212 / .12);
+}
+.pk-look .pk-rest-bar[data-asking="true"] > .pk-rest-sh {
+  background: rgb(0 0 0 / .5);
+}
+
+/* The rim light: a crisp core over a wide halo, over the resting rim itself,
+   so lighting up never dims the rest of it. --la is 0 when it is out. */
+.pk-look .pk-rest-bar[data-lit="true"]::before {
+  background:
+    radial-gradient(70px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / var(--la, 0)), rgb(255 255 255 / 0) 100%),
+    radial-gradient(190px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / calc(.55 * var(--la, 0))), rgb(255 255 255 / 0) 100%),
+    var(--pk-rim, linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .07) 45%, rgb(255 255 255 / .05) 100%));
+}
+
+/* The warm rim of something waiting (orb.ts's edge) sits over the rim. */
+.pk-look .pk-rest-bar > .pk-orb-edge {
+  z-index: 3;
+}
+
+/* Waking and shrinking (bar-small.ts): the pill keeps the full bar's box; the
+   glass inside it grows from the small form (--bl, --bt, --bb: how far in from
+   each side), colours up from the small form's grey (--bc), is a little
+   see-through as the dot is (--bo); the words come last (--bp); the count
+   fades (--bn); the orb rides the growing start (--ox, --oy, --os) and its
+   colour comes back (--oc). One tween sets them; no transition runs meanwhile. */
+.pk-look .pk-rest-bar[data-morph],
+.pk-look .pk-rest-bar[data-morph] * {
+  transition: none !important;
+}
+.pk-look .pk-rest-bar[data-morph] {
+  opacity: var(--bo, 1);
+}
+.pk-look .pk-rest-bar[data-morph] > :is(.pk-glass-fill, .pk-rest-sh, .pk-rest-gl, .pk-rest-ring),
+.pk-look .pk-rest-bar[data-morph]::before {
+  inset: var(--bt, 0px) var(--bl, 0px) var(--bb, 0px);
+  border-radius: var(--br, 28px);
+}
+.pk-look .pk-rest-bar[data-morph] > .pk-glass-fill {
+  background: color-mix(in srgb, rgb(23 23 43 / .74) calc(var(--bc, 1) * 100%), rgb(13 13 26 / .45));
+}
+.pk-look .pk-rest-bar[data-morph] > .pk-rest-sh {
+  opacity: var(--ba, 1);
+}
+.pk-look .pk-rest-bar[data-morph] > .pk-rest-gl {
+  opacity: 1;
+  --pk-glow: rgb(140 125 255 / var(--bg, 0));
+}
+.pk-look .pk-rest-bar[data-morph] :is(.pk-rest-ask, .pk-rest-ck, .pk-rest-more) {
+  opacity: var(--bp, 0);
+  visibility: visible;
+}
+.pk-look .pk-rest-bar[data-morph] .pk-rest-count {
+  opacity: var(--bn, 0);
+}
+.pk-look .pk-rest-bar[data-morph] .pk-rest-dot {
+  inset-block-start: calc(var(--oy, 26px) - 20px);
+  inset-inline-start: calc(var(--ox, 41px) - 20px);
+  width: 40px;
+  height: 40px;
+}
+.pk-look .pk-rest-bar[data-morph] .pk-rest-dot .pk-orb {
+  inset-block-start: 5px;
+  inset-inline-start: 5px;
+  transform: scale(var(--os, 1));
+}
+.pk-look .pk-rest-bar[data-morph] .pk-rest-dot .pk-orb:not(.pk-rest-grey) {
+  opacity: var(--oc, 1);
+}
+.pk-look .pk-rest-bar[data-morph] .pk-rest-grey {
+  opacity: calc(1 - var(--oc, 1));
+}
+
+/* ------------------------------------------------- the pills under it */
+
+.pk-look .pk-rest-chip,
+.pk-look .pk-rest-hint {
+  inset-block-start: 80px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  height: 33px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 28px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+  font: 600 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+  opacity: 0;
+  transform: translateY(-8px) scale(.97);
+  pointer-events: none;
+  visibility: hidden;
+}
+.pk-look[dir="rtl"] .pk-rest-chip,
+.pk-look[dir="rtl"] .pk-rest-hint {
+  translate: 50% 0;
+}
+.pk-look .pk-rest-chip[data-on="true"],
+.pk-look .pk-rest-hint[data-on="true"] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+}
+.pk-look .pk-rest-chip > .pk-chip-text {
+  position: relative;
+  z-index: 1;
+}
+.pk-look .pk-rest-chip .pk-chip-dot {
+  position: absolute;
+  inset-block-start: 13px;
+  inset-inline-start: 13px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--look-live);
+}
+.pk-look .pk-rest-chip[data-warn="true"] .pk-chip-dot {
+  background: var(--look-need);
+  box-shadow: 0 0 6px rgb(253 186 116 / .6);
+}
+.pk-look .pk-rest-chip[data-warn="true"] > .pk-chip-text {
+  color: var(--look-need);
+}
+.pk-look .pk-rest-chip:hover > .pk-glass-fill {
+  background: rgb(30 30 56 / .82);
+}
+
+/* Hidden for an hour: a word where the bar was, with Undo. */
+.pk-look .pk-rest-hint {
+  inset-block-start: 50px;
+  height: 36px;
+  padding: 0 5px 0 16px;
+  gap: 12px;
+  cursor: default;
+  font: 500 .75rem/normal var(--look-font-ui);
+}
+.pk-look .pk-rest-btn {
+  position: relative;
+  z-index: 1;
+  height: 27px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(255 255 255 / .1);
+  color: var(--look-text);
+  font: 600 .75rem/15px var(--look-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pk-look .pk-rest-btn:hover {
+  background: rgb(255 255 255 / .16);
+}
+
+/* Quiet's dot: 50 x 30 at 10 px from the top, the dimmed orb and who waits. */
+.pk-look .pk-rest-quiet {
+  inset-block-start: 10px;
+  inset-inline-start: calc(50% - 25px);
+  width: 50px;
+  height: 30px;
+  border-radius: 99px;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  visibility: hidden;
+  cursor: pointer;
+}
+.pk-look .pk-rest-quiet > .pk-glass-fill {
+  background: rgb(13 13 26 / .45);
+}
+.pk-look .pk-rest-quiet[data-on="true"] {
+  opacity: .85;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+}
+.pk-look .pk-rest-quiet[data-on="true"]:hover {
+  opacity: 1;
+}
+/* The 30 px orb at a third, its centre at (16, 15), as the small form draws it. */
+.pk-look .pk-rest-quiet .pk-orb {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 1px;
+  transform: scale(.3);
+}
+.pk-look .pk-quiet-count {
+  position: absolute;
+  inset-block-start: 7.5px;
+  inset-inline-start: 31px;
+  color: rgb(244 245 250 / .75);
+  font: 700 .75rem/normal var(--look-font-ui);
+}
+
+/* ----------------------------------------------------- the suggestions */
+
+.pk-look .pk-sugg {
+  inset-block-start: 74px;
+  inset-inline-start: calc(50% - 250px);
+  width: 500px;
+  border-radius: 20px;
+  padding: 6px;
+  z-index: 22;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px) scale(.985);
+  transform-origin: 50% 0;
+}
+.pk-look .pk-sugg[data-on="true"],
+.pk-look .pk-menu[data-on="true"],
+.pk-look .pk-fly[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+.pk-look .pk-sugg > .pk-glass-fill {
+  background: rgb(23 23 43 / .8);
+}
+.pk-look .pk-sugg-list {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+.pk-look .pk-sugg-group {
+  height: 24px;
+  box-sizing: border-box;
+  padding: 7px 10px 0;
+  color: var(--look-muted);
+  font: 500 .6875rem/normal var(--look-font-ui);
+  letter-spacing: .02em;
+}
+.pk-look .pk-sugg-group:not(:first-child) {
+  margin-block-start: 4px;
+}
+.pk-look .pk-sugg-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pk-look .pk-sugg-row[data-sel="true"] {
+  background: rgb(255 255 255 / .08);
+}
+.pk-look .pk-sugg-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgb(255 255 255 / .06);
+  color: var(--look-muted);
+}
+.pk-look .pk-sugg-row[data-sel="true"] .pk-sugg-ic {
+  color: var(--look-text);
+}
+.pk-look .pk-sugg-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pk-dot, var(--look-muted));
+}
+.pk-look .pk-sugg-ic > .pk-sugg-orb {
+  width: 16px;
+  height: 16px;
+}
+.pk-look .pk-sugg-label {
+  color: var(--look-muted);
+  font: 500 .875rem/normal var(--look-font-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.pk-look .pk-sugg-label b,
+.pk-look .pk-sugg-hint b {
+  color: var(--look-text);
+  font-weight: 650;
+}
+.pk-look .pk-sugg-row[data-sel="true"] .pk-sugg-label {
+  color: rgb(244 245 250 / .86);
+}
+.pk-look .pk-sugg-hint {
+  color: rgb(169 174 194 / .75);
+  font: 400 .75rem/normal var(--look-font-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pk-look .pk-sugg-enter {
+  margin-inline-start: auto;
+  flex: none;
+  opacity: 0;
+}
+.pk-look .pk-sugg-row[data-sel="true"] .pk-sugg-enter {
+  opacity: 1;
+}
+
+/* -------------------------------------------------------- the menu */
+
+.pk-look .pk-menu {
+  inset-block-start: 74px;
+  inset-inline-start: calc(50% - 11px);
+  width: 252px;
+  border-radius: 18px;
+  padding: 6px;
+  z-index: 23;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px) scale(.985);
+  transform-origin: 100% 0;
+}
+.pk-look .pk-menu > .pk-glass-fill {
+  background: rgb(23 23 43 / .82);
+}
+.pk-look .pk-menu-list,
+.pk-look .pk-fly-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+.pk-look .pk-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--look-text);
+  text-align: start;
+  font: 500 .8125rem/normal var(--look-font-ui);
+  cursor: pointer;
+}
+.pk-look .pk-menu-item:hover,
+.pk-look .pk-menu-item:focus-visible,
+.pk-look .pk-menu-caps[data-open="true"] {
+  background: rgb(255 255 255 / .08);
+}
+.pk-look .pk-menu-item:focus-visible,
+.pk-look .pk-caps-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px rgb(139 124 255 / .9);
+}
+.pk-look .pk-menu-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--look-muted);
+}
+.pk-look .pk-menu-item[data-on="true"] .pk-menu-ic {
+  color: var(--look-live);
+}
+.pk-look .pk-menu-label {
+  flex: 1;
+}
+.pk-look .pk-menu-caps {
+  height: 46px;
+}
+.pk-look .pk-menu-two {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.pk-look .pk-menu-sum {
+  color: var(--look-muted);
+  font: 500 .6875rem/normal var(--look-font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-menu-caps > svg:last-child {
+  color: var(--look-muted);
+  flex: none;
+}
+.pk-look .pk-menu-caps[data-open="true"] > svg:last-child {
+  transform: translateX(-2px) scaleX(-1);
+}
+.pk-look .pk-menu-kbd {
+  flex: none;
+}
+.pk-look .pk-menu-sep {
+  height: 1px;
+  margin: 5px 8px;
+  background: rgb(255 255 255 / .08);
+}
+
+/* A switch: 30 x 18, teal while on, a little smaller in a menu. */
+.pk-look .pk-switch {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: rgb(169 174 194 / .35);
+  flex: none;
+  transform: scale(.85);
+  transform-origin: 100% 50%;
+}
+.pk-look .pk-switch > i {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FFFFFF;
+}
+.pk-look [data-on="true"] > .pk-switch {
+  background: var(--look-live);
+}
+.pk-look [data-on="true"] > .pk-switch > i {
+  transform: translateX(12px);
+}
+.pk-look[dir="rtl"] [data-on="true"] > .pk-switch > i {
+  transform: translateX(-12px);
+}
+
+/* The capabilities' flyout, on the menu's inline-start side. */
+.pk-look .pk-fly {
+  inset-block-start: calc(74px + var(--fly-top, 0px));
+  inset-inline-start: calc(50% - 291px);
+  width: 272px;
+  border-radius: 16px;
+  padding: 8px 6px 6px;
+  z-index: 23;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(6px) scale(.985);
+  transform-origin: 100% 0;
+}
+.pk-look .pk-fly > .pk-glass-fill {
+  background: rgb(23 23 43 / .86);
+}
+.pk-look .pk-fly-body {
+  gap: 4px;
+}
+.pk-look .pk-fly-head {
+  padding: 0 8px 2px;
+  color: var(--look-muted);
+  font: 500 .6875rem/normal var(--look-font-ui);
+  letter-spacing: .02em;
+}
+.pk-look .pk-caps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pk-look .pk-caps-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  margin: 0;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--look-text);
+  text-align: start;
+  cursor: pointer;
+}
+.pk-look .pk-caps-row:hover {
+  background: rgb(255 255 255 / .05);
+}
+.pk-look .pk-caps-row[aria-disabled="true"] {
+  cursor: default;
+  opacity: .6;
+}
+.pk-look .pk-caps-well {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgb(255 255 255 / .06);
+  color: var(--look-muted);
+}
+.pk-look .pk-caps-row[data-on="true"] .pk-caps-well {
+  background: rgb(94 234 212 / .14);
+  color: var(--look-live);
+  box-shadow: inset 0 0 0 1px rgb(94 234 212 / .22);
+}
+.pk-look .pk-caps-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pk-look .pk-caps-text > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-caps-name {
+  font: 600 .8125rem/normal var(--look-font-ui);
+}
+.pk-look .pk-caps-row:not([data-on="true"]) .pk-caps-name {
+  color: var(--look-muted);
+}
+.pk-look .pk-caps-state {
+  color: var(--look-muted);
+  font: 500 .6875rem/normal var(--look-font-ui);
+}
+.pk-look .pk-caps-row:not([data-on="true"]) .pk-caps-state {
+  color: rgb(169 174 194 / .7);
+}
+
+/* ---------------------------------------------------------- the tooltip */
+
+.pk-look .pk-tip {
+  position: absolute;
+  inset-block-start: var(--tip-y, 0px);
+  left: var(--tip-x, 0px);
+  z-index: 60;
+  pointer-events: none;
+  padding: 5px 9px 6px;
+  border-radius: 8px;
+  background: rgb(30 30 54 / .9);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(255 255 255 / .1);
+  color: var(--look-text);
+  font: 500 .75rem/15px var(--look-font-ui);
+  font-optical-sizing: none;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(3px);
+}
+.pk-look .pk-tip[data-below="true"] {
+  transform: translateY(-3px);
+}
+.pk-look .pk-tip[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+.pk-look .pk-tip-arrow {
+  position: absolute;
+  inset-block-start: 100%;
+  left: var(--tip-arrow, 50%);
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: rgb(30 30 54 / .9);
+  box-shadow: inset -1px -1px 0 rgb(255 255 255 / .1);
+  transform: rotate(45deg);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.pk-look .pk-tip[data-below="true"] .pk-tip-arrow {
+  inset-block-start: auto;
+  inset-block-end: 100%;
+  margin: 0 0 -4px -4px;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .1);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* ---------------------------------------------------------------- motion */
+
+/* As in the prototype: the pill's box springs, the pills and lists fade and
+   settle in, the menu's flyout slides; the tooltip fades. Reduced: fades only. */
+.pk-look[data-motion="full"] .pk-rest-bar {
+  transition:
+    width 260ms cubic-bezier(.3, 1.32, .5, 1),
+    height 260ms cubic-bezier(.3, 1.32, .5, 1),
+    inset-inline-start 260ms cubic-bezier(.3, 1.32, .5, 1),
+    inset-block-start 260ms cubic-bezier(.3, 1.32, .5, 1),
+    border-radius 260ms cubic-bezier(.22, 1, .36, 1),
+    opacity 180ms cubic-bezier(.22, 1, .36, 1),
+    transform 220ms cubic-bezier(.22, 1, .36, 1),
+    visibility 0s linear 180ms;
+}
+.pk-look[data-motion="full"] .pk-rest-bar > :is(.pk-glass-fill, .pk-rest-sh, .pk-rest-gl) {
+  transition: background-color 180ms cubic-bezier(.22, 1, .36, 1), opacity 260ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-ring {
+  transition: opacity 280ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-bar[data-asking="true"] > .pk-rest-ring {
+  transition-duration: 200ms;
+}
+.pk-look[data-motion="full"] .pk-rest-ask {
+  transition: width 260ms cubic-bezier(.3, 1.32, .5, 1), opacity 140ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-ask::placeholder {
+  transition: color 200ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-ck {
+  transition: inset-inline-start 180ms cubic-bezier(.22, 1, .36, 1), opacity 140ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-more {
+  transition: opacity 180ms cubic-bezier(.22, 1, .36, 1), background-color 120ms cubic-bezier(.22, 1, .36, 1), transform 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-count {
+  transition: opacity 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-bar[data-form="small"] .pk-rest-count {
+  transition: opacity 200ms cubic-bezier(.22, 1, .36, 1) 140ms;
+}
+.pk-look[data-motion="full"] :is(.pk-rest-chip, .pk-rest-hint) {
+  transition: opacity 200ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 200ms;
+}
+.pk-look[data-motion="full"] :is(.pk-rest-chip, .pk-rest-hint)[data-on="true"] {
+  transition: opacity 200ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
+}
+.pk-look[data-motion="full"] .pk-rest-quiet {
+  transition: opacity 240ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 240ms;
+}
+.pk-look[data-motion="full"] .pk-rest-quiet[data-on="true"] {
+  transition: opacity 240ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
+}
+.pk-look[data-motion="full"] :is(.pk-sugg, .pk-menu, .pk-fly) {
+  transition: opacity 130ms cubic-bezier(.22, 1, .36, 1), transform 130ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 130ms;
+}
+.pk-look[data-motion="full"] :is(.pk-sugg, .pk-menu, .pk-fly)[data-on="true"] {
+  transition: opacity 180ms cubic-bezier(.22, 1, .36, 1), transform 180ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
+}
+.pk-look[data-motion="full"] .pk-menu-caps > svg:last-child {
+  transition: transform 140ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] :is(.pk-menu-item, .pk-caps-row, .pk-rest-btn, .pk-caps-well) {
+  transition: background-color 120ms cubic-bezier(.22, 1, .36, 1), color 160ms cubic-bezier(.22, 1, .36, 1), box-shadow 160ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-switch {
+  transition: background-color 180ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-switch > i {
+  transition: transform 220ms cubic-bezier(.3, 1.32, .5, 1);
+}
+.pk-look[data-motion="full"] .pk-sugg-enter {
+  transition: opacity 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-tip {
+  transition: opacity 130ms cubic-bezier(.22, 1, .36, 1), transform 130ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-tip[data-now="true"] {
+  transition: none;
+}
+.pk-look[data-motion="reduced"] :is(.pk-rest-bar, .pk-rest-chip, .pk-rest-hint, .pk-rest-quiet, .pk-sugg, .pk-menu, .pk-fly, .pk-tip) {
+  transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-look:not([data-motion]) :is(.pk-rest-chip, .pk-sugg, .pk-menu, .pk-fly, .pk-tip, .pk-rest-quiet) {
+    transition: opacity 180ms cubic-bezier(.22, 1, .36, 1), transform 180ms cubic-bezier(.22, 1, .36, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-look:not([data-motion]) :is(.pk-rest-chip, .pk-sugg, .pk-menu, .pk-fly, .pk-tip, .pk-rest-quiet) {
+    transition: opacity 140ms cubic-bezier(.22, 1, .36, 1);
+  }
+}
+
+/* -------------------------------------------------------- forced colours */
+
+@media (forced-colors: active) {
+  .pk-look .pk-glass-fill,
+  .pk-look .pk-rest-sh,
+  .pk-look .pk-rest-gl,
+  .pk-look .pk-rest-ring {
+    display: none;
+  }
+  .pk-look .pk-rest-glass,
+  .pk-look .pk-rest-bar {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .pk-look .pk-rest-glass::before,
+  .pk-look .pk-rest-bar::before {
+    display: none;
+  }
+  .pk-look .pk-rest-bar[data-asking="true"] {
+    outline: 2px solid Highlight;
+  }
+  .pk-look .pk-sugg-row[data-sel="true"],
+  .pk-look .pk-menu-item:focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .pk-look .pk-switch {
+    border: 1px solid CanvasText;
+  }
+  .pk-look [data-on="true"] > .pk-switch {
+    background: Highlight;
+  }
+}

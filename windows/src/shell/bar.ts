@@ -52,6 +52,7 @@ import { addLayers, createMoments, type MomentNodes } from "./bar-moments-play";
 import { createTicker } from "./bar-ticker";
 import { createVoice, type VoiceDev } from "./bar-voice";
 import { createOrbSet, orbStateOf } from "./orb";
+import { buildRest, type RestView } from "./bar-rest";
 import { CARD_WIDTH, VEIL, voiceLayout } from "./bar-voice-model";
 import { Disposer } from "./dispose";
 import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-parts";
@@ -77,6 +78,8 @@ export interface BarHandle {
   dispose(): void;
   /** Where the voice draws in Home: the same element while Home is open (empty when the voice is ready), else null. */
   voiceSlot(): HTMLElement | null;
+  /** The bar at rest, for the preview and tests: its form, frames, and the shrink and wake on demand. */
+  readonly rest: { form(): string } & RestView["dev"];
 }
 
 type Size = "rest" | "bar" | "home";
@@ -136,12 +139,31 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     node.append(orbs.orb(30, shown).node);
     return node;
   };
-  const restDot = dotButton(() => size === "rest");
-  const tab = plate(restDot);
-  tab.classList.add("pk-bar-tab");
+  const restDot = h("button", "pk-bar-dot");
+  restDot.type = "button";
+  const restOrb = orbs.orb(30, () => size === "rest" && !voiceHere);
+  restDot.append(restOrb.node);
+  // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
+  const rest = buildRest({
+    own,
+    host,
+    words,
+    theme,
+    orbs,
+    dot: restDot,
+    live: restOrb,
+    locale,
+    now,
+    uid,
+    atRest: () => size === "rest" && !voiceHere,
+    openBar: () => openBar(),
+    openHome: () => openHome("dot"),
+    changed: () => publish(),
+  });
+  const tab = rest.tab;
   const tabLayers = addLayers(tab, false);
   tab.append(orbs.edge(tab, 28).node);
-  const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", tab);
+  const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", rest.node);
 
   const barDot = dotButton(() => size === "bar" && !voiceHere);
   const group = h("span", "pk-bar-group");
@@ -172,7 +194,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const barStage = h("div", "pk-bar-stage pk-bar-stage-bar", bar);
   const probe = h("span", "pk-bar-probe");
   probe.setAttribute("aria-hidden", "true");
-  theme.append(restStage, barStage, probe);
+  theme.append(barStage, restStage, probe);
   root.append(theme);
   own.add(() => theme.remove());
 
@@ -596,6 +618,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (size === "bar") return;
     size = "bar";
     theme.dataset["size"] = "bar";
+    rest.sizeChanged();
     played.stop();
     syncTicks();
     barDot.focus();
@@ -615,6 +638,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     played.stop();
     size = "home";
     theme.dataset["size"] = "home";
+    rest.sizeChanged();
     syncTicks();
     restStage.remove();
     barStage.remove();
@@ -659,7 +683,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     home = null;
     size = "bar";
     theme.dataset["size"] = "bar";
-    theme.append(restStage, barStage, probe);
+    rest.sizeChanged();
+    theme.append(barStage, restStage, probe);
     layout();
     if (focus) barDot.focus();
     syncVoice();
@@ -700,6 +725,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function leaveVoice(): void {
     if (!voiceHere) return;
     voiceHere = false;
+    rest.sizeChanged();
     delete theme.dataset["voice"];
     voice.stage.remove();
   }
@@ -721,6 +747,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       size = "bar";
       voiceHere = true;
       theme.dataset["size"] = "bar";
+      rest.sizeChanged();
       theme.dataset["voice"] = "on";
       voice.attach(null);
       theme.append(voice.stage);
@@ -770,6 +797,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     closePanel(false);
     size = "rest";
     theme.dataset["size"] = "rest";
+    rest.sizeChanged();
     syncTicks();
     if (focus) restDot.focus();
     place();
@@ -815,7 +843,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const areas =
       size === "home" && home
         ? homeAreas(home.rects(), room, origin.width)
-        : pressAreas(size === "rest" ? [areaOf(tab, origin)] : voiceHere ? [areaOf(voice.tab, origin), areaOf(voice.panel, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
+        : pressAreas(size === "rest" ? rest.areas().map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0) : voiceHere ? [areaOf(voice.tab, origin), areaOf(voice.panel, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
     if (!sameAreas(sent[size] ?? [{ x: -1, y: -1, width: -1, height: -1 }], areas)) {
       sent[size] = areas;
       tellHost({ type: "set-press-areas", size, areas });
@@ -887,7 +915,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         openHome("field");
         return;
       }
-      openBar();
+      // At rest: the caret in the bar you type in (bar-rest.ts). With the bar open: its ask panel.
+      if (size === "rest") {
+        rest.focusAsk();
+        return;
+      }
       if (open?.part === "ask") frame?.view.focus?.();
       else openPanel("ask", "ask", null);
       return;
@@ -934,10 +966,12 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const motion = watchMotion(own, [theme], snap, () => {
     voice.motionChanged();
     orbs.motionChanged();
+    rest.motionChanged();
   });
   const redraw = (): void => {
     motion();
     orbs.set(orbStateOf(snap()));
+    rest.refresh();
     voice.refresh();
     if (size === "home") {
       home?.refresh();
@@ -968,7 +1002,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
   orbs.set(orbStateOf(snap()));
   layout();
+  rest.refresh();
   voice.refresh();
   notice();
-  return { dispose: () => own.dispose(), voiceSlot: () => home?.voiceSlot ?? null };
+  return { dispose: () => own.dispose(), voiceSlot: () => home?.voiceSlot ?? null, rest: { form: () => rest.form(), ...rest.dev } };
 }

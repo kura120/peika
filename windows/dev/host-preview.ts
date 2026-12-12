@@ -11,6 +11,7 @@ import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
 import "./bar-preview.css";

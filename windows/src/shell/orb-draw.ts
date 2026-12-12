@@ -19,10 +19,14 @@ export interface OrbFrame {
   readonly level2: number;
   /** No ring or arc movement: the state is shown by colour only. */
   readonly reduced: boolean;
+  /** Waking from the small form: radians added to the aurora's turn (its colours swirl in). */
+  readonly turn?: number;
+  /** Waking: a factor on the glow's strength. */
+  readonly glowScale?: number;
 }
 
-/** The canvas is this many times the sphere, so the glow, rings and arc reach outside it. */
-export const ORB_SPREAD = 1.8;
+/** The canvas is this many times the sphere, so the glow, rings and arc reach outside it (the glow's blur is 22 to 30 px on a 30 px sphere). */
+export const ORB_SPREAD = 2.6;
 const TAU = Math.PI * 2;
 const ARC = (150 * Math.PI) / 180;
 
@@ -32,36 +36,50 @@ const PEACH = "#FDBA8C";
 const AMBER = "#FDBA74";
 const PINK = "#FB7185";
 const GOLD = "#FDE68A";
-const GREY = "#7A7894";
-const GREY_LIGHT = "#9694B0";
 
 /** A colour as #RRGGBB, with the alpha it is drawn at. */
 const rgba = (hex: string, alpha: number): string => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${alpha.toFixed(3)})`;
+const clamp01 = (n: number): number => (n > 0 ? (n < 1 ? n : 1) : 0);
 
-/** The sphere's colours, in turn around it; the first comes round again at the end. */
-function sphereStops(state: OrbState): readonly string[] {
-  if (state === "needs") return [AMBER, PINK, GOLD, AMBER];
-  if (state === "quiet") return [GREY, GREY_LIGHT, GREY, GREY];
-  return [VIOLET, TEAL, PEACH, VIOLET];
+type Stop = readonly [hex: string, at: number];
+interface Shadow {
+  readonly rgb: readonly [number, number, number];
+  readonly alpha: number;
+  readonly x: number;
+  readonly y: number;
+  readonly blur: number;
+}
+interface Look {
+  /** The sphere's colours around it, from 3 o'clock turning clockwise, closed on itself. */
+  readonly stops: readonly Stop[];
+  /** How far the gradient is turned back (Figma's gradient transform). */
+  readonly phi: number;
+  /** The glow: the sphere's own light, blurred behind it. */
+  readonly glow: { readonly hex: string; readonly alpha: number; readonly blur: number } | null;
+  /** The inner shadows: a light from the lower right, a violet shade from the upper left. */
+  readonly inner: readonly Shadow[];
 }
 
-/** The glow around the sphere: its colour and strength; none while quiet. */
-function glowOf(f: OrbFrame): { hex: string; alpha: number } | null {
-  switch (f.state) {
-    case "quiet":
-      return null;
+const AURORA: readonly Stop[] = [[VIOLET, 0], [TEAL, 0.35], [PEACH, 0.7], [VIOLET, 1]];
+const LIGHT: Shadow = { rgb: [255, 255, 255], alpha: 0.65, x: -3, y: -4, blur: 6 };
+const DEEP: Shadow = { rgb: [26, 13, 77], alpha: 0.45, x: 4, y: 6, blur: 10 };
+const rot = (a: number, c: number): number => Math.atan2(c, a);
+
+/** The prototype's orb (dev/proto/orb.ts, from the Figma component set "Peika orb"). */
+function lookOf(state: OrbState): Look {
+  switch (state) {
     case "needs":
-      return { hex: AMBER, alpha: 0.5 };
+      return { stops: [[AMBER, 0], [PINK, 0.4], [GOLD, 0.75], [AMBER, 1]], phi: rot(0.825, 0.565), glow: { hex: "#FC9959", alpha: 0.7, blur: 28 }, inner: [LIGHT, DEEP] };
+    case "quiet":
+      return { stops: [["#6B669E", 0], ["#4D737A", 0.5], ["#6B669E", 1]], phi: 0, glow: null, inner: [LIGHT] };
     case "listening":
-      return { hex: TEAL, alpha: f.reduced ? 0.55 : 0.32 };
+      return { stops: AURORA, phi: rot(0.362, 0.932), glow: { hex: TEAL, alpha: 0.65, blur: 26 }, inner: [LIGHT, DEEP] };
     case "thinking":
-      return { hex: VIOLET, alpha: f.reduced ? 0.55 : 0.36 };
+      return { stops: AURORA, phi: rot(-0.737, 0.675), glow: { hex: "#8C7DFF", alpha: 0.7, blur: 30 }, inner: [LIGHT, DEEP] };
     default:
-      return { hex: VIOLET, alpha: 0.3 };
+      return { stops: AURORA, phi: 0, glow: { hex: "#8C7DFF", alpha: 0.55, blur: 22 }, inner: [LIGHT, DEEP] };
   }
 }
-
-const clamp01 = (n: number): number => (n > 0 ? (n < 1 ? n : 1) : 0);
 
 export function clearOrb(c: CanvasRenderingContext2D, side: number, scale: number): void {
   c.setTransform(scale, 0, 0, scale, 0, 0);
@@ -69,53 +87,60 @@ export function clearOrb(c: CanvasRenderingContext2D, side: number, scale: numbe
 }
 
 export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
-  const { size } = f;
+  const { size, scale } = f;
   const side = size * ORB_SPREAD;
-  clearOrb(c, side, f.scale);
+  clearOrb(c, side, scale);
   const mid = side / 2;
   const R = size / 2;
+  const look = lookOf(f.state);
+  const circle = (): void => {
+    c.beginPath();
+    c.arc(mid, mid, R, 0, TAU);
+  };
   c.save();
   if (f.state === "quiet") c.globalAlpha = 0.55;
 
-  // The glow: a soft light that fades out before the edge of the box.
-  const glow = glowOf(f);
-  if (glow) {
-    const g = c.createRadialGradient(mid, mid, R * 0.7, mid, mid, mid);
-    g.addColorStop(0, rgba(glow.hex, glow.alpha));
-    g.addColorStop(1, rgba(glow.hex, 0));
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(mid, mid, mid, 0, TAU);
-    c.fill();
-  }
-
-  // The sphere: the aurora turning once around it, then the shade and the highlight.
-  const stops = sphereStops(f.state);
+  // The sphere: the aurora turning once around it.
   const fill =
     typeof c.createConicGradient === "function"
-      ? c.createConicGradient(-Math.PI / 2, mid, mid)
+      ? c.createConicGradient(-look.phi + (f.turn ?? 0), mid, mid)
       : c.createLinearGradient(mid - R, mid - R, mid + R, mid + R);
-  stops.forEach((hex, i) => fill.addColorStop(i / (stops.length - 1), rgba(hex, 1)));
+  for (const [hex, at] of look.stops) fill.addColorStop(at, rgba(hex, 1));
+
+  // The glow: the sphere drawn once with its shadow, a soft light of its own colour around it. Shadows are in device px.
+  if (look.glow) {
+    const by = f.glowScale ?? 1;
+    c.save();
+    c.shadowColor = rgba(look.glow.hex, clamp01(look.glow.alpha * by));
+    c.shadowBlur = look.glow.blur * by * scale;
+    c.fillStyle = fill;
+    circle();
+    c.fill();
+    c.restore();
+  }
   c.fillStyle = fill;
-  c.beginPath();
-  c.arc(mid, mid, R, 0, TAU);
+  circle();
   c.fill();
 
-  const shade = c.createRadialGradient(mid - R * 0.3, mid - R * 0.3, R * 0.3, mid - R * 0.3, mid - R * 0.3, R * 1.6);
-  shade.addColorStop(0.45, "rgba(10,10,30,0)");
-  shade.addColorStop(1, "rgba(10,10,30,0.5)");
-  c.fillStyle = shade;
-  c.beginPath();
-  c.arc(mid, mid, R, 0, TAU);
-  c.fill();
-
-  const light = c.createRadialGradient(mid - R * 0.38, mid - R * 0.42, 0, mid - R * 0.38, mid - R * 0.42, R * 0.6);
-  light.addColorStop(0, "rgba(255,255,255,0.6)");
-  light.addColorStop(1, "rgba(255,255,255,0)");
-  c.fillStyle = light;
-  c.beginPath();
-  c.arc(mid, mid, R, 0, TAU);
-  c.fill();
+  // The inner shadows: a ring drawn far to the left, its shadow moved back over the sphere and clipped to it.
+  // They are the 30 px bar orb's; a smaller orb (a list's mark) gets them in proportion, or they would cover it.
+  const k = Math.min(1, size / 30);
+  for (const sh of look.inner) {
+    const far = side * 2;
+    c.save();
+    circle();
+    c.clip();
+    c.shadowColor = `rgba(${sh.rgb[0]},${sh.rgb[1]},${sh.rgb[2]},${sh.alpha.toFixed(3)})`;
+    c.shadowBlur = sh.blur * k * scale;
+    c.shadowOffsetX = (sh.x * k + far) * scale;
+    c.shadowOffsetY = sh.y * k * scale;
+    c.fillStyle = "#000";
+    c.beginPath();
+    c.rect(mid - far - R - 60, mid - R - 60, 2 * R + 120, 2 * R + 120);
+    c.arc(mid - far, mid, R, 0, TAU, true);
+    c.fill("evenodd");
+    c.restore();
+  }
 
   // What moves, only when motion is allowed.
   if (!f.reduced && f.state === "listening") {

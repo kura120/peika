@@ -10,9 +10,22 @@ export interface LevelSample {
   readonly who: "you" | "peika" | "unknown";
 }
 
+/**
+ * Where the pointer is, in the theme's own window and logical pixels, while it
+ * is near the window: the window lets clicks through away from what the theme
+ * draws, so the page itself sees no pointer there. `null` when it has gone.
+ */
+export type CursorSample = { readonly x: number; readonly y: number } | null;
+
 export interface ThemeStreams {
   /** Returns the function that stops listening. */
   voiceLevel(listener: (sample: LevelSample) => void): () => void;
+  /**
+   * The pointer near the theme's window, at most `MAX_CURSOR_PER_SECOND` a
+   * second, and `null` once as it goes. Nothing is sent while no one listens.
+   * Returns the function that stops listening.
+   */
+  cursor(listener: (sample: CursorSample) => void): () => void;
 }
 
 /**

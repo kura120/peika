@@ -158,7 +158,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     },
     ask: async (ask) => answerAsk(ask),
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
-    streams: { voiceLevel: () => NOOP },
+    streams: { voiceLevel: () => NOOP, cursor: () => NOOP },
     ready: () => started,
     dispose() {
       if (disposed) return;

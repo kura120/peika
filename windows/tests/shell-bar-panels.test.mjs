@@ -440,8 +440,13 @@ test("createTicker: retain starts one interval, a second holder shares it, the l
 
 // ================================================================ ask panel
 
-test("Ctrl K opens the ask panel and focuses its field, from rest too, with preventDefault; Esc drops the draft and returns focus", () => {
+test("Ctrl K: from rest the caret goes into the resting bar; with the bar open it opens the ask panel, with preventDefault; Esc drops the draft and returns focus", () => {
   const s = setup();
+  const atRest = document.fire("keydown", { key: "k", ctrlKey: true, target: s.theme });
+  assert.equal(atRest.defaultPrevented, true);
+  assert.equal(byRole(s.theme, "dialog").length, 0, "no panel from rest");
+  assert.equal(document.activeElement, byClass(s.theme, "pk-rest-ask")[0], "the resting bar's field has the caret");
+  s.open();
   const event = document.fire("keydown", { key: "k", ctrlKey: true, target: s.theme });
   assert.equal(event.defaultPrevented, true);
   const panel = s.panel();
