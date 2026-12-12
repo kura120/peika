@@ -1,10 +1,9 @@
-name: Build
+name: Build (macOS)
 
+# The macOS app (NotchBuddy/). Not worked on for now: the app is built and
+# checked for Windows and Linux (ci.yml). Run it by hand when it comes back.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:

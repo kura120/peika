@@ -19,7 +19,7 @@ The app bundles the hook relay, so build it first: `cargo build --profile relay 
 
 `npm run dev` alone serves the front end in a browser; the character, outfits and states are at `/dev/mascot-preview.html`.
 
-On every pull request that touches `windows/`, CI (Windows CI, and a Linux build) runs the type check, `npm test`, the relay build and `cargo test --workspace`.
+On every pull request that touches `windows/` or the workflows, CI (`.github/workflows/ci.yml`) runs on Windows and on Linux: the type checks (the app, the dev pages and the prototype), `npm test`, the page build, the relay build and `cargo test --workspace`, then a lint report that never fails. The macOS workflows only run by hand for now.
 
 ## Rules
 
