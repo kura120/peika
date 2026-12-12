@@ -338,8 +338,8 @@
    see-through as the dot is (--bo); the words come last (--bp); the count
    fades (--bn); the orb rides the growing start (--ox, --oy, --os) and its
    colour comes back (--oc). One tween sets them; no transition runs meanwhile. */
-.pk-look .pk-rest-bar[data-morph],
-.pk-look .pk-rest-bar[data-morph] * {
+.pk-look .pk-rest-bar:is([data-morph], [data-snap]),
+.pk-look .pk-rest-bar:is([data-morph], [data-snap]) * {
   transition: none !important;
 }
 .pk-look .pk-rest-bar[data-morph] {

@@ -79,6 +79,30 @@ test("the shrink: only a full bar at rest that nobody uses, with a time set and 
   }
 });
 
+test("the idle time counts from the last use: the pointer near the bar (where the rim lights) is use", () => {
+  assert.equal(S.idleLeft(0, 60, 60_000), 0, "a minute with nothing: now");
+  assert.equal(S.idleLeft(50_000, 60, 60_000), 50_000, "used 10 s ago: 50 s left");
+  assert.ok(S.idleLeft(0, 60, 61_000) < 0);
+  // The near test is the rim's: lit within its reach, dark beyond it.
+  const box = { left: 0, top: 0, width: 500, height: 52 };
+  assert.ok(rimPoint(box, { x: 250, y: 52 + RIM_REACH - 20 }, RIM_REACH).a > 0, "just below the bar: near");
+  assert.equal(rimPoint(box, { x: 250, y: 52 + RIM_REACH + 1 }, RIM_REACH).a, 0, "past the reach: away");
+  const src = read("bar-rest.ts");
+  assert.match(src, /nearBar\(\{ x: e\.clientX, y: e\.clientY \}\)/, "the page's pointer counts");
+  assert.match(src, /nearBar\(\{ x: r\.left \+ p\.x, y: r\.top \+ p\.y \}\)/, "Peika's cursor feed counts (the window lets clicks through)");
+  assert.match(src, /if \(pointerNear\) lastUsed = deps\.now\(\)/, "a pointer resting near the bar keeps it");
+});
+
+test("the morph hands over to the form with transitions held, so the change does not play twice", () => {
+  const src = read("bar-rest.ts");
+  const clear = src.slice(src.indexOf("const clearMorph"), src.indexOf("function morph("));
+  const order = ['tab.dataset["snap"] = "true"', 'delete tab.dataset["morph"]', "then?.()", "void tab.offsetWidth", 'delete tab.dataset["snap"]'].map((one) => clear.indexOf(one));
+  assert.ok(order.every((at) => at >= 0), "each step is there");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "held, swapped, read, let go: in that order");
+  assert.match(src, /clearMorph\(done\)/, "the new form comes in while transitions are held");
+  assert.match(read("bar-rest.css"), /:is\(\[data-morph\], \[data-snap\]\) \*/);
+});
+
 test("wake and shrink: the frames start and end where the forms are; the variables cover the small box and the full one", () => {
   const w0 = S.wakeFrame(0);
   const w1 = S.wakeFrame(S.WAKE_MS);

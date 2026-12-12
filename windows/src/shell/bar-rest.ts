@@ -15,14 +15,14 @@ import { buildSuggest, rowsFor } from "./ask-list";
 import { buildMenu } from "./bar-menu";
 import { clockTime } from "./bar-model";
 import { h } from "./bar-dom";
-import { MORPH_VARS, SHRINK_MS, WAKE_MS, mayShrink, morphVars, restForm, shrinkFrame, smallOrb, smallShape, wakeFrame, type RestForm } from "./bar-small";
+import { MORPH_VARS, SHRINK_MS, WAKE_MS, idleLeft, mayShrink, morphVars, restForm, shrinkFrame, smallOrb, smallShape, wakeFrame, type RestForm } from "./bar-small";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
 import { fill } from "./locale";
 import { createLoop, linear, type Loop } from "./loop";
 import type { Orb, OrbSet } from "./orb";
 import { restIcon } from "./rest-icons";
-import { createRim, type Rim } from "./rim";
+import { RIM_REACH, createRim, rimPoint, type Rim } from "./rim";
 import { createTips, setTip, type Tips } from "./tip";
 import type { Words } from "./words";
 
@@ -218,16 +218,38 @@ export function buildRest(deps: RestDeps): RestView {
   const motionFull = (): boolean => theme.dataset["motion"] !== "reduced";
 
   // ------------------------------------------------------------- shrink
+  // When the bar was last used. The pointer near it only stamps this (it moves
+  // often); the timer, when it runs out, looks again and waits for the rest.
+  let lastUsed = deps.now();
   const armIdle = (): void => {
     idleStop?.();
     idleStop = null;
+    lastUsed = deps.now();
+    waitIdle(prefs(snap()).shrinkAfter * 1000);
+  };
+  const waitIdle = (ms: number): void => {
     const s = snap();
-    const after = prefs(s).shrinkAfter;
-    if (after <= 0 || shrunk || isHidden(s) || isQuiet(s) || !deps.atRest()) return;
+    if (prefs(s).shrinkAfter <= 0 || shrunk || isHidden(s) || isQuiet(s) || !deps.atRest()) return;
     idleStop = own.timeout(() => {
       idleStop = null;
-      shrinkNow(false);
-    }, after * 1000);
+      // A pointer resting near the bar sends no moves: it is still in use.
+      if (pointerNear) lastUsed = deps.now();
+      const left = idleLeft(lastUsed, prefs(snap()).shrinkAfter, deps.now());
+      if (left > 0) waitIdle(left);
+      else shrinkNow(false);
+    }, ms);
+  };
+  /** The pointer is near the bar (where the rim lights): the bar is in use. Null: it went away. */
+  let pointerNear = false;
+  const nearBar = (p: { readonly x: number; readonly y: number } | null): void => {
+    const was = pointerNear;
+    if (p === null || formNow !== "full" || !deps.atRest()) pointerNear = false;
+    else {
+      const r = tab.getBoundingClientRect();
+      pointerNear = rimPoint({ left: r.left, top: r.top, width: r.width, height: r.height }, p, RIM_REACH).a > 0;
+    }
+    // Near until now: the minute counts from when it left.
+    if (pointerNear || was) lastUsed = deps.now();
   };
   const shrinkInput = (s: Snapshot) => ({
     shrinkAfter: prefs(s).shrinkAfter,
@@ -262,13 +284,22 @@ export function buildRest(deps: RestDeps): RestView {
   };
 
   // --------------------------------------------------------------- morph
-  const clearMorph = (): void => {
+  // The morph ends where the form it leads to starts, but the forms have their
+  // own transitions (the width springs): swapping them in as the morph's own
+  // "no transition" goes would play the change a second time. So the swap is
+  // made with transitions held (data-snap), the styles read once, then let go.
+  const clearMorph = (then?: () => void): void => {
+    tab.dataset["snap"] = "true";
     for (const name of MORPH_VARS) tab.style.removeProperty(name);
     delete tab.dataset["morph"];
+    delete tab.dataset["lit"];
     dot.style.removeProperty("--oc");
     grey.wake(0, 1);
     deps.live.wake(0, 1);
     morphing = null;
+    then?.();
+    void tab.offsetWidth;
+    delete tab.dataset["snap"];
   };
 
   function morph(dir: "wake" | "shrink", done: () => void): void {
@@ -297,7 +328,6 @@ export function buildRest(deps: RestDeps): RestView {
       morphStop = () => {
         morphStop = null;
         clearMorph();
-        delete tab.dataset["lit"];
       };
       return;
     }
@@ -309,9 +339,7 @@ export function buildRest(deps: RestDeps): RestView {
       () => {
         over = true;
         morphStop = null;
-        clearMorph();
-        delete tab.dataset["lit"];
-        done();
+        clearMorph(done);
       },
     );
     morphStop = () => {
@@ -320,7 +348,6 @@ export function buildRest(deps: RestDeps): RestView {
       morphStop = null;
       stop();
       clearMorph();
-      delete tab.dataset["lit"];
     };
   }
 
@@ -559,10 +586,14 @@ export function buildRest(deps: RestDeps): RestView {
   own.listen(theme, "pointermove", (event) => {
     const e = event as PointerEvent;
     if (e.pointerType !== "mouse") return;
+    nearBar({ x: e.clientX, y: e.clientY });
     if (rimOn()) rim.aim({ x: e.clientX, y: e.clientY });
     else rim.release();
   });
-  own.listen(theme, "pointerleave", () => rim.release());
+  own.listen(theme, "pointerleave", () => {
+    nearBar(null);
+    rim.release();
+  });
   // Away from what the theme draws the window lets clicks through, so the page sees no pointer: Peika sends it.
   let cursorOff: (() => void) | null = null;
   function syncCursor(): void {
@@ -572,16 +603,19 @@ export function buildRest(deps: RestDeps): RestView {
       cursorOff = own.add(
         host.streams.cursor((p) => {
           if (p === null || !rimOn()) {
+            if (p === null) nearBar(null);
             rim.release();
             return;
           }
           const r = theme.getBoundingClientRect();
+          nearBar({ x: r.left + p.x, y: r.top + p.y });
           rim.aim({ x: r.left + p.x, y: r.top + p.y });
         }),
       );
     } else if (!want && cursorOff) {
       cursorOff();
       cursorOff = null;
+      nearBar(null);
       rim.release();
     }
   }

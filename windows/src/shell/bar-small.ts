@@ -54,6 +54,15 @@ export function mayShrink(i: ShrinkInput): boolean {
   return !i.hovered && !i.focusInside && !i.typed;
 }
 
+/**
+ * How long is left before the bar may shrink, `after` seconds after it was last
+ * used (ms; 0 or less: now). The pointer near the bar counts as use, as does
+ * anything done on it: the rim lights up there, so the bar has seen you.
+ */
+export function idleLeft(lastUsed: number, after: number, now: number): number {
+  return lastUsed + after * 1000 - now;
+}
+
 // ---------------------------------------------------------------- geometry
 
 /** A box: width, height, radius, top (px). */
