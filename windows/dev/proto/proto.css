@@ -632,7 +632,7 @@ button {
 #req.deciding { pointer-events: none; }
 .iconbtn { position: absolute; width: 20px; height: 20px; border-radius: 6px; transition: background-color 120ms; }
 .iconbtn:hover { background: rgba(255, 255, 255, 0.08); }
-#reqNote { left: 0; width: 1440px; text-align: center; z-index: 30; opacity: 0; transition: opacity 240ms var(--out); color: rgba(214, 216, 226, 0.8); }
+#reqNote { left: 0; top: 617px; width: 1440px; text-align: center; z-index: 30; opacity: 0; transition: opacity 240ms var(--out); color: rgba(214, 216, 226, 0.8); }
 #reqNote.on { opacity: 1; }
 
 /* ── Quiet (10:655) ───────────────────────────────────────────────────── */
@@ -921,7 +921,10 @@ button {
 #barSh.s-toast[data-tone="no"], #barSh.s-toast[data-tone="note"] { --glow: rgba(248, 113, 113, 0.18); }
 /* The request bar's queue: ‹ 1 of 4 ›. */
 .ib.rq-bq { width: 24px; height: 24px; border-radius: 8px; }
-.ib.rq-bq[hidden] { display: none; }
+.rq-bqueue { position: absolute; right: 12px; top: 14px; height: 24px; display: flex; align-items: center; gap: 4px; }
+.rq-bqueue[hidden] { display: none; }
+.rq-bqueue .ib.rq-bq { position: static; flex: none; }
+.rq-bcount { min-width: 36px; text-align: center; white-space: nowrap; line-height: normal; }
 
 /* ── The bar works (round 4) ──────────────────────────────────────────── */
 

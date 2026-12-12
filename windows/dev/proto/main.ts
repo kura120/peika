@@ -324,10 +324,13 @@ const needText = h("div", { class: "abs", style: "inset:0" }, needTitle, needWhe
 panes.needs.append(needText, review);
 
 // The request's bar (10:604): what it waits for, and the queue (round 10).
-const reqCount = t("m12 c2 num", "1 of 2", 375, 18.5);
-const reqPrev = iconAt("left", "The one before (←)", 314, 14, () => cycle(-1), "ib ghost rq-bq");
-const reqNext = iconAt("right", "The next one (→)", 384, 14, () => cycle(1), "ib ghost rq-bq");
-panes.request.append(t("sb14 c1", "Waiting for your answer", 79, 17.5), reqCount, reqPrev, reqNext);
+// ‹ count › is one row with gaps, from the bar's right edge, so the arrows
+// never cover the count however long it is (1 of 2 … 10 of 12).
+const reqCount = h("span", { class: "m12 c2 num rq-bcount" }, "");
+const reqPrev = iconButton("left", "The one before (←)", () => cycle(-1), "ib ghost rq-bq");
+const reqNext = iconButton("right", "The next one (→)", () => cycle(1), "ib ghost rq-bq");
+const reqQueue = h("div", { class: "rq-bqueue" }, reqPrev, reqCount, reqNext);
+panes.request.append(t("sb14 c1", "Waiting for your answer", 79, 17.5), reqQueue);
 
 // Drop (round 4): files over the window turn the bar into a target.
 const dropCount = t("m12 c2", "", 83, 30);
@@ -368,7 +371,7 @@ const hidePill = glass(h(
 // Home (10:674).
 const home = buildHome({
   listen: () => go("listening"),
-  review: () => go("request"),
+  review: (id) => reviewAsk(id),
   look: (f) => setFrosted(f),
   isFrosted: () => stage.classList.contains("frosted"),
   settings: () => openSettings(),
@@ -622,6 +625,12 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   stopLoop?.();
   stopLoop = null;
   const prev = state;
+  // Never Needs you or the request window with nothing to show: whatever led
+  // here (a row, a key, a pill), with nothing waiting it goes back instead.
+  if (next === "needs" || next === "request") {
+    if (!waiting.length) next = prev === "home" || prev === "settings" ? prev : "rest";
+    else if (!waiting[cur]) cur = 0;
+  }
   state = next;
   stopBreath?.();
   stopBreath = null;
@@ -1023,6 +1032,7 @@ function syncStatus(): void {
       : `${n} running · all fine`;
   setTip(subRest, w ? "Review what waits" : "Open Home");
   syncQuietDot();
+  home.setWaiting(waiting);
 }
 
 /** Needs you: shows the waiting one at `cur`, and the next in the pill. */
@@ -1051,10 +1061,7 @@ function showReq(swap = false): void {
   reqWin.show(w, cur, waiting.length);
   const many = waiting.length > 1;
   reqCount.textContent = many ? `${cur + 1} of ${waiting.length}` : "";
-  reqPrev.hidden = reqNext.hidden = !many;
-  reqCount.style.left = many ? "339px" : "375px";
-  reqCount.style.width = many ? "44px" : "";
-  reqCount.style.textAlign = many ? "center" : "";
+  reqQueue.hidden = !many;
   if (swap && !motion.reduced) req.animate([{ opacity: 0.4, transform: "translateX(6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
 }
 function cycle(by: number): void {
@@ -1066,10 +1073,21 @@ function cycle(by: number): void {
 function reviewWait(): void {
   if (waiting[cur]) go("request");
 }
+/** Opens the request window on one ask (Home's rows): waiting from now if it wasn't, and the one shown. */
+function reviewAsk(id: string): void {
+  const a = ASKS.find((x) => x.id === id);
+  if (!a) return;
+  if (!waiting.some((w) => w.id === id)) enqueue([a]);
+  cur = Math.max(0, waiting.findIndex((w) => w.id === id));
+  go("request");
+}
 function enqueue(asks: Ask[] = ASKS): void {
-  if (!waiting.length) afterAsk = state === "home" || state === "settings" ? state : "rest";
+  if (!waiting.length) {
+    afterAsk = state === "home" || state === "settings" ? state : "rest";
+    cur = 0;
+  }
   for (const a of asks) if (!waiting.some((w) => w.id === a.id)) waiting.push({ ...a });
-  cur = 0;
+  cur = Math.min(cur, waiting.length - 1);
   syncStatus();
 }
 /** Closed without an answer (Esc, ×, Not now): back to Needs you; it keeps waiting. */
@@ -2247,6 +2265,11 @@ function jump(n: number): void {
   if (n === 5 || n === 6) {
     waiting = [];
     enqueue(ASKS.slice(0, 2));
+  } else if (n === 8) {
+    // Home as in the file: the Timetable edit and Codex's question wait.
+    waiting = [];
+    enqueue(ASKS.filter((a) => a.id === "edit-nav" || a.id === "page-name"));
+    afterAsk = "home";
   } else {
     waiting = [];
     syncStatus();

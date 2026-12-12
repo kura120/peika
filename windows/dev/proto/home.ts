@@ -17,7 +17,8 @@ import { agentLook } from "./agents";
 
 export interface HomeHooks {
   listen(): void;
-  review(): void;
+  /** Opens the request window on this ask (waiting from now if it wasn't). */
+  review(id: string): void;
   look(frosted: boolean): void;
   isFrosted(): boolean;
   /** The settings button (round 5). */
@@ -36,6 +37,15 @@ export interface RecentRow {
 }
 
 export type EmptyCard = "running" | "questions" | "timers" | "today";
+
+/** What waits for an answer, as Home shows it (main.ts's queue, request.ts's Ask). */
+export interface WaitingAsk {
+  id: string;
+  agent: string;
+  session: string;
+  kind: "permission" | "question";
+  title: string;
+}
 
 export interface Home {
   readonly el: HTMLElement;
@@ -73,6 +83,12 @@ export interface Home {
   setQuietOn(on: boolean): void;
   /** "What happened": the recent notes (notify.ts), newest first. */
   setRecent(rows: RecentRow[]): void;
+  /**
+   * What waits now (the bar's queue): a session's row says it needs you only
+   * while its request waits, Questions shows the waiting question, Today the
+   * reviews, and the greeting who needs you. Nothing else claims it.
+   */
+  setWaiting(asks: readonly WaitingAsk[]): void;
   /** Called after anything above changes, from Home or from the bar. */
   onChange(fn: () => void): void;
 }
@@ -87,6 +103,8 @@ export interface Task {
 }
 
 const NUM = ["Nothing is", "One thing is", "Two things are", "Three things are", "Four things are"];
+const WORD = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const word = (n: number): string => WORD[n] ?? String(n);
 
 // The opening (round 3): the greeting fades in over 280 ms with a 700 ms
 // glow, the scrim over 220 ms, each card over 220 ms (proto.css). With 15
@@ -126,8 +144,15 @@ export function buildHome(hooks: HomeHooks): Home {
   const changed = (): void => watchers.forEach((f) => f());
   const greetCount = span("c2", "");
   const greet = div("greet", "", span("c1", "Good evening. "), greetCount);
+  /** What waits, from the bar's queue (setWaiting). */
+  let asks: readonly WaitingAsk[] = [];
+  let runN = 0;
   const setGreet = (n: number): void => {
-    greetCount.textContent = n <= 0 ? "Nothing is running right now." : `${NUM[Math.min(4, n)]} running, and Claude Code needs you.`;
+    runN = n;
+    const who = [...new Set(asks.map((a) => a.agent))];
+    const needs = who.length === 0 ? "" : who.length === 1 ? `${who[0]} needs you` : who.length === 2 ? `${who[0]} and ${who[1]} need you` : `${word(who.length).toLowerCase()} agents need you`;
+    greetCount.textContent =
+      n <= 0 ? `Nothing is running right now.${needs ? ` ${needs[0].toUpperCase()}${needs.slice(1)}.` : ""}` : `${NUM[Math.min(4, n)]} running${needs ? `, and ${needs}` : ""}.`;
   };
 
   // ── Empty cards (round 3) ──
@@ -187,60 +212,107 @@ export function buildHome(hooks: HomeHooks): Home {
   // Round 10: a dot is its agent's colour (agents.ts), so it always says who runs it.
   const RUN = [
     { name: "Summer pages", what: "Building the pages", stop: true, agent: "Claude Code" },
-    { name: "Timetable", what: "Waiting for your word", stop: false, agent: "Claude Code" },
+    { name: "Timetable", what: "Writing the timetable page", stop: true, agent: "Claude Code" },
     { name: "Filling column D", what: "Reading the Fares table", stop: true, agent: "Gemini CLI" },
     { name: "Summer page checks", what: "Watching for changes", stop: true, agent: "Codex" },
   ];
+  /** Each row's parts that follow the queue. */
+  const parts = new Map<HTMLElement, { what: HTMLElement; stop: HTMLElement; mark: HTMLElement }>();
+  /** The request this session waits on (a permission; questions go to Questions). */
+  const askOf = (session: string): WaitingAsk | undefined => asks.find((a) => a.kind === "permission" && a.session === session);
+  const reviewRow = (row: HTMLElement): void => {
+    if (row.dataset.ask) hooks.review(row.dataset.ask);
+  };
+  /** A row needs you only while its session's request waits; otherwise it can be stopped. */
+  const syncRow = (row: HTMLElement): void => {
+    const r = RUN.find((x) => x.name === row.dataset.name)!;
+    const p = parts.get(row)!;
+    const a = askOf(r.name);
+    row.classList.toggle("warm", Boolean(a));
+    row.dataset.ask = a?.id ?? "";
+    row.dataset.stop = a || !r.stop ? "0" : "1";
+    p.what.textContent = a ? "Waiting for your word" : r.what;
+    p.stop.style.display = a ? "none" : "";
+    p.mark.style.display = a ? "" : "none";
+    if (a) {
+      setTip(p.mark, `${a.agent} needs you: ${r.name} is waiting for your word`);
+      row.style.cursor = "pointer";
+      row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-label", `Review ${r.name}: ${a.agent} needs you`);
+    } else {
+      row.style.cursor = "";
+      row.removeAttribute("tabindex");
+      row.removeAttribute("role");
+      row.removeAttribute("aria-label");
+    }
+  };
+  const syncRows = (): void => {
+    for (const row of rows) syncRow(row);
+    stopAll.disabled = !rows.some((x) => !x.classList.contains("gone") && x.dataset.stop === "1");
+  };
   const fillRows = (): void => {
     runBody.replaceChildren();
     rows.length = 0;
+    parts.clear();
     for (const r of RUN) {
-      const row = div(
-        `row${r.stop ? "" : " warm"}`,
-        "",
-        h("i", { class: "dot", style: `background:${agentLook(r.agent).color}` }),
-        div("txt", "", span("sb14 c1", r.name), span("r12 c2", r.what)),
-      );
-      row.dataset.stop = r.stop ? "1" : "0";
+      const what = span("r12 c2", r.what);
+      const row = div("row", "", h("i", { class: "dot", style: `background:${agentLook(r.agent).color}` }), div("txt", "", span("sb14 c1", r.name), what));
       row.dataset.name = r.name;
-      if (r.stop) {
-        row.append(iconButton("stop", `Stop ${r.name}`, () => removeRow(row), "ib sq"));
-      } else {
-        row.append(needsMark(`Claude Code needs you: ${r.name} is waiting for your word`));
-        row.style.cursor = "pointer";
-        row.tabIndex = 0;
-        row.setAttribute("role", "button");
-        row.setAttribute("aria-label", `Review ${r.name}: Claude Code needs you`);
-        row.addEventListener("click", () => hooks.review());
-        row.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.stopPropagation();
-            hooks.review();
-          }
-        });
-      }
+      const stop = iconButton("stop", `Stop ${r.name}`, () => removeRow(row), "ib sq");
+      const mark = needsMark("");
+      row.append(stop, mark);
+      parts.set(row, { what, stop, mark });
+      row.addEventListener("click", () => reviewRow(row));
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target === row && row.dataset.ask) {
+          e.stopPropagation();
+          reviewRow(row);
+        }
+      });
       rows.push(row);
       runBody.append(row);
     }
     runCount.textContent = "4";
-    stopAll.disabled = false;
+    syncRows();
     setGreet(4);
     setEmpty(running, runFold, 4, false);
   };
 
   // Questions: with none, the card leaves and the column closes up.
+  // Round 10: the question that waits in the bar's queue, if one does; a click opens it.
+  const qCount = span("sb12 c2", "1");
+  const qWho = span("sb12 c2", "Codex asks");
+  const qTitle = span("sb14 c1", "What should the new page be called?");
   const questions = card(
     "fold",
-    div("hd", "", span("b13 c1", "Questions"), span("sb12 c2", "1")),
-    div(
-      "",
-      "display:flex;flex-direction:column;gap:4px;line-height:normal",
-      span("sb12 c2", "Codex asks"),
-      span("sb14 c1", "What should the new page be called?"),
-      span("r12 c2", "Answer this one in Peika's own window."),
-    ),
+    div("hd", "", span("b13 c1", "Questions"), qCount),
+    div("", "display:flex;flex-direction:column;gap:4px;line-height:normal", qWho, qTitle, span("r12 c2", "Answer this one in Peika's own window.")),
   );
   questions.style.gap = "10px";
+  questions.style.cursor = "pointer";
+  questions.tabIndex = 0;
+  questions.setAttribute("role", "button");
+  let qAsk = "";
+  questions.addEventListener("click", () => qAsk && hooks.review(qAsk));
+  questions.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && qAsk) {
+      e.stopPropagation();
+      hooks.review(qAsk);
+    }
+  });
+  let questionsOff = false;
+  const syncQuestions = (): void => {
+    const qs = asks.filter((a) => a.kind === "question");
+    qAsk = qs[0]?.id ?? "";
+    if (qs[0]) {
+      qCount.textContent = String(qs.length);
+      qWho.textContent = `${qs[0].agent} asks`;
+      qTitle.textContent = qs[0].title;
+      questions.setAttribute("aria-label", `Answer ${qs[0].agent}: ${qs[0].title}`);
+    }
+    foldBox(questions, Boolean(qs[0]) && !questionsOff, 14);
+  };
 
   // ── The focus card: a question with choices ──
   const hint = span("r12 c2", "");
@@ -265,7 +337,6 @@ export function buildHome(hooks: HomeHooks): Home {
         "display:flex;align-items:center;gap:8px;height:19px",
         h("i", { style: `width:12px;height:12px;border-radius:50%;background:${agentLook("Claude Code").color};flex:none;margin-right:2px` }),
         span("sb13 c2", "Claude Code has a question"),
-        needsMark("Claude Code needs you: it asks which pier is the default"),
       ),
       div("b26 c1", "line-height:normal;letter-spacing:-0.015em;white-space:nowrap", "Which pier is the default?"),
       div("", "display:flex;gap:10px", ...choices),
@@ -358,9 +429,35 @@ export function buildHome(hooks: HomeHooks): Home {
   settings.style.cssText = "width:30px;height:30px";
 
   // ── Right column ──
-  const todayFold = div("fold", "", div("", "display:flex;align-items:center;gap:8px;height:20px", span("sb14 c1", "One review is waiting"), h("i", { style: "flex:1" }), needsMark("Claude Code needs you: one review is waiting")));
+  // Round 10: the reviews (permission requests) that wait in the bar's queue; a click opens the first.
+  const reviewText = span("sb14 c1", "One review is waiting");
+  const reviewMark = needsMark("");
+  const reviewLine = div("", "display:flex;align-items:center;gap:8px;height:20px;cursor:pointer", reviewText, h("i", { style: "flex:1" }), reviewMark);
+  reviewLine.tabIndex = 0;
+  reviewLine.setAttribute("role", "button");
+  let reviewAsk = "";
+  reviewLine.addEventListener("click", () => reviewAsk && hooks.review(reviewAsk));
+  reviewLine.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && reviewAsk) {
+      e.stopPropagation();
+      hooks.review(reviewAsk);
+    }
+  });
+  const todayFold = div("fold", "", reviewLine);
   const today = card("", div("hd", "", span("b13 c1", "Today"), ...emptyLine("Nothing else today", "Add a reminder — say “Hey Peika, remind me…”")), todayFold);
   today.style.gap = "10px";
+  let todayOff = false;
+  const syncToday = (): void => {
+    const rs = asks.filter((a) => a.kind === "permission");
+    reviewAsk = rs[0]?.id ?? "";
+    if (rs[0]) {
+      reviewText.textContent = rs.length === 1 ? "One review is waiting" : `${word(rs.length)} reviews are waiting`;
+      const who = [...new Set(rs.map((a) => a.agent))].join(" and ");
+      setTip(reviewMark, `${who} ${rs.length === 1 && !who.includes(" and ") ? "needs" : "need"} you: ${rs.length === 1 ? "one review is" : `${word(rs.length).toLowerCase()} reviews are`} waiting`);
+      reviewLine.setAttribute("aria-label", `Review: ${rs[0].title}`);
+    }
+    setEmpty(today, todayFold, 10, !rs[0] || todayOff);
+  };
 
   const plan = card(
     "",
@@ -593,8 +690,10 @@ export function buildHome(hooks: HomeHooks): Home {
   const reset = (): void => {
     fillRows();
     fillTimers();
-    setEmpty(today, todayFold, 10, false);
-    foldBox(questions, true, 14);
+    todayOff = false;
+    questionsOff = false;
+    syncToday();
+    syncQuestions();
     choices.forEach((c) => c.classList.remove("picked"));
     hint.textContent = HINT;
     hint.style.color = "";
@@ -677,8 +776,13 @@ export function buildHome(hooks: HomeHooks): Home {
           tms = [];
           setEmpty(timers, timerFold, 6, true);
         } else fillTimers();
-      } else if (which === "today") setEmpty(today, todayFold, 10, on);
-      else foldBox(questions, !on, 14);
+      } else if (which === "today") {
+        todayOff = on;
+        syncToday();
+      } else {
+        questionsOff = on;
+        syncQuestions();
+      }
     },
     reset,
     sync: syncLook,
@@ -687,7 +791,7 @@ export function buildHome(hooks: HomeHooks): Home {
         .filter((r) => !r.classList.contains("gone"))
         .map((r) => {
           const d = RUN.find((x) => x.name === r.dataset.name)!;
-          return { name: d.name, what: d.what, dot: agentLook(d.agent).color, agent: d.agent, canStop: d.stop };
+          return { name: d.name, what: parts.get(r)?.what.textContent ?? d.what, dot: agentLook(d.agent).color, agent: d.agent, canStop: r.dataset.stop === "1" };
         }),
     stopTask(name) {
       const r = rows.find((x) => x.dataset.name === name && !x.classList.contains("gone"));
@@ -747,6 +851,13 @@ export function buildHome(hooks: HomeHooks): Home {
       recentRows = rows;
       drawRecent();
       if (happened.classList.contains("open") && rows.length) foldBox(recentBox, true, 2);
+    },
+    setWaiting(list) {
+      asks = list.map((a) => ({ id: a.id, agent: a.agent, session: a.session, kind: a.kind, title: a.title }));
+      syncRows();
+      syncToday();
+      syncQuestions();
+      setGreet(runN);
     },
     onChange: (fn) => void watchers.push(fn),
   };

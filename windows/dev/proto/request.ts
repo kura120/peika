@@ -101,7 +101,7 @@ export function buildRequest(hooks: RequestHooks): RequestWindow {
   const qPrev = iconButton("left", "The one before (←)", () => hooks.step(-1), "ib ghost rq-q");
   const qNext = iconButton("right", "The next one (→)", () => hooks.step(1), "ib ghost rq-q");
   const qText = h("span", { class: "m11 c2 num" }, "");
-  const queue = h("div", { class: "rq-queue" }, qPrev, qText, qNext);
+  const queue = h("div", { class: "rq-queue", hidden: true }, qPrev, qText, qNext);
   const head = h(
     "div",
     { class: "head" },
