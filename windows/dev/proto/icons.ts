@@ -56,7 +56,11 @@ export function timerRing(): { el: SVGSVGElement; set: (p: number) => void } {
 }
 
 /** The voice wave of Listening (8:313), 240 × 28. Returns a setter for its level. */
-export function wave(big: boolean): { el: SVGSVGElement; set: (a: number, b: number) => void; live: (a: number, b: number, t: number) => void } {
+export function wave(big: boolean): {
+  el: SVGSVGElement;
+  set: (a: number, b: number) => void;
+  live: (a: number, b: number, t: number, bands?: ArrayLike<number>) => void;
+} {
   const A = big
     ? "M2 14C22 2 38 26 60 14C82 2 98 2 120 14C142 26 158 26 180 14C202 2 218 2 238 14"
     : "M2 12C10 4 14 20 22 12C30 4 34 4 42 12C50 20 54 20 62 12";
@@ -84,27 +88,43 @@ export function wave(big: boolean): { el: SVGSVGElement; set: (a: number, b: num
   // their height the voice level. Each strand is a sine under an envelope
   // that tapers to the ends and swells where a bulge travels along it, so
   // loud syllables roll across the wave instead of pumping it in place.
+  // With `bands` (round 9: the voice's loudness low to high, 0 to 1 each),
+  // each stretch of the wave also follows its own band, low on the left for
+  // the teal strand and on the right for the violet one, so different parts
+  // answer different sounds; the louder the voice, the more they lead.
   const W = big ? 236 : 60;
   const x0 = 2;
   const N = big ? 72 : 24;
   const maxAmp = big ? 12 : 8;
-  const strand = (level: number, t: number, s: 0 | 1): string => {
+  /** The bands at u (0 to 1 along the strand), smoothly between their centres. */
+  const bandAt = (bands: ArrayLike<number>, u: number): number => {
+    const n = bands.length;
+    const x = Math.max(0, Math.min(n - 1, u * n - 0.5));
+    const i = Math.floor(x);
+    const f = x - i;
+    const g = f * f * (3 - 2 * f);
+    return bands[i] * (1 - g) + bands[Math.min(n - 1, i + 1)] * g;
+  };
+  const strand = (level: number, t: number, s: 0 | 1, bands?: ArrayLike<number>): string => {
     const dir = s === 0 ? 1 : -1;
+    // How much the bands lead: none in silence (the calm wave), most of it when loud.
+    const mix = bands && bands.length ? Math.min(0.8, level * 0.95) : 0;
     const phase = dir * t * 0.0042 + (s === 0 ? 0 : Math.PI);
     const travel = t * 0.0016 + s * 1.7;
     let d = "";
     for (let i = 0; i <= N; i++) {
       const u = i / N;
       const taper = Math.pow(Math.sin(Math.PI * u), 0.85);
-      const bulge = 0.72 + 0.28 * Math.sin(TAU * (u * 0.8) - travel) * Math.sin(TAU * (u * 0.33) + travel * 0.6);
+      let bulge = 0.72 + 0.28 * Math.sin(TAU * (u * 0.8) - travel) * Math.sin(TAU * (u * 0.33) + travel * 0.6);
+      if (mix > 0 && bands) bulge = bulge * (1 - mix) + mix * (0.25 + 1.05 * bandAt(bands, s === 0 ? u : 1 - u));
       const y = mid - maxAmp * level * taper * bulge * Math.sin(TAU * u * 2 + phase);
       d += `${i ? "L" : "M"}${(x0 + W * u).toFixed(2)} ${y.toFixed(2)}`;
     }
     return d;
   };
-  const live = (a: number, b: number, t: number): void => {
-    pa.setAttribute("d", strand(a, t, 0));
-    pb.setAttribute("d", strand(b, t, 1));
+  const live = (a: number, b: number, t: number, bands?: ArrayLike<number>): void => {
+    pa.setAttribute("d", strand(a, t, 0, bands));
+    pb.setAttribute("d", strand(b, t, 1, bands));
   };
   for (const p of [pa, pb]) p.setAttribute("stroke-linejoin", "round");
   return { el, set, live };

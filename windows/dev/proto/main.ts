@@ -4,7 +4,8 @@
 // one animation loop (loop.ts) stops when nothing moves.
 
 import "./proto.css";
-import { h, t, glass, rimLight } from "./dom";
+import { h, t, glass } from "./dom";
+import { RimGlow } from "./rim";
 import { Orb, type OrbState } from "./orb";
 import { want, motion, stats, running } from "./loop";
 import { buildWall, buildVideo } from "./wall";
@@ -13,8 +14,8 @@ import * as I from "./icons";
 import { tips, iconButton, setTip } from "./tip";
 import { buildSuggest, type Row } from "./ask";
 import { buildMenu } from "./menu";
-import { openMic, type Mic } from "./mic";
-import { buildSettings, loadSize, type SectionId } from "./settings";
+import { openMic, BANDS, type Mic } from "./mic";
+import { buildSettings, loadSize, loadShrink, type SectionId } from "./settings";
 import { say, type HotkeyId } from "./hotkeys";
 import * as sfx from "./sounds";
 import { playStartup, greeting, type Boot } from "./startup";
@@ -52,6 +53,13 @@ const ORB: Record<State, readonly [number, number, number, OrbState]> = {
   drop: [41, 28, 60, "listening"],
   dropped: [41, 26, 60, "resting"],
 };
+/**
+ * The bar's small form (round 9): as small as Quiet's dot (10:667, #qpill),
+ * the orb dimmed and the number of what runs beside it (just the orb when
+ * nothing runs). Hiding Peika for an hour, or nothing happening on the bar for
+ * a while (General → Auto-shrink after), folds the bar into it.
+ */
+const MINI = { box: [50, 30, 15] as const, dot: [30, 30, 15] as const, orb: [16, 15, 18, "quiet"] as const };
 /** The frames of the file, for the compare mode. */
 const REF: Record<string, string> = {
   rest: "1-resting",
@@ -94,6 +102,8 @@ const iconAt = (name: I.IconName, tip: string, x: number, y: number, onclick: (e
 
 // The bar and its panes.
 const bar = glass(h("div", { id: "bar", class: "glass" }), ["fill"]);
+/** The bar's rim light (rim.ts; the pointer drives it below, at "The rim light"). */
+const barGlow = new RimGlow(bar, 160);
 const barSh = glass(h("div", { id: "barSh" }), ["sh", "gl"]);
 const orb = new Orb({ max: 112, margin: 48 });
 bar.append(orb.el);
@@ -139,6 +149,9 @@ bar.append(askInput);
 // The orb is a button: a click listens, as V does; in Listening it stops.
 const orbBtn = h("button", { class: "orb-hit", type: "button", onclick: () => (state === "listening" ? go("rest") : go("listening")) });
 bar.append(orbBtn);
+/** In the small form: how many tasks run, beside the orb (as Quiet's dot shows who waits). */
+const miniCount = t("b12 mini-n", "0", 31, 7.5, "color:rgba(244,245,250,0.75)");
+bar.append(miniCount);
 
 // Listening (8:307).
 const said = h("div", { class: "said" });
@@ -363,6 +376,11 @@ const settings = buildSettings({
     sizePct = pct;
     fit();
   },
+  setShrink: (secs) => {
+    shrinkMs = secs * 1000;
+    if (!shrinkMs && shrunk) wake();
+    else armIdle();
+  },
   shelf: () => home.shelfCount(),
   clearShelf: () => void home.shelf(-home.shelfCount()),
   running: (agent) => home.tasks().filter((t) => t.agent === agent).length,
@@ -455,6 +473,14 @@ let shown = "rest";
 /** Hidden for an hour from the quick menu; hint: the word where the bar was. */
 let hidden = false;
 let hideHint = false;
+/** Shrunk after a while with nothing happening on the bar (round 9). */
+let shrunk = false;
+/** General → Auto-shrink after, in ms (0: never). */
+let shrinkMs = loadShrink() * 1000;
+/** The bar's box as last set, for the next change's direction. */
+let boxNow: readonly [number, number, number] = BOX.rest;
+/** Whether the bar shows its small form now. */
+let miniNow = false;
 
 // Who waits for an answer (round 4): Needs you shows one, ←/→ go round.
 interface Wait {
@@ -495,6 +521,8 @@ function startUp(hellos = false): void {
   if (document.activeElement === askInput) askInput.blur();
   tip.hide();
   menu.close();
+  // The start-up draws its own light along the rim.
+  barGlow.reset();
   chipHeld = true;
   syncSubs();
   const [cx, cy, size] = ORB.rest;
@@ -543,18 +571,30 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   if (prev === "listening" && next !== "listening") closeMic();
   orb.voice = () => 0;
   panes.done.classList.remove("in");
-  const [w, hgt, r] = BOX[next];
-  const folding = hgt < BOX[prev][1] || (overlay(prev) && !overlay(next));
+  const calm = next === "rest" || next === "toast";
+  // Anything but rest wakes a shrunk bar: it comes back full afterwards.
+  if (!calm) shrunk = false;
+  // Quiet without a peek: only Quiet's own dot (the bar goes). Hidden, or
+  // shrunk: the bar folds into its small form (round 9), unless peeked at.
+  const inQuiet = quiet && !peek && calm && !hidden;
+  const mini = calm && !peek && (hidden || (shrunk && !quiet));
+  const was = miniNow;
+  miniNow = mini;
+  const nRun = home.tasks().length;
+  const [w, hgt, r] = mini ? (nRun ? MINI.box : MINI.dot) : BOX[next];
+  const folding = hgt < boxNow[1] || (overlay(prev) && !overlay(next));
   // A big change of size (the bar into a panel and back) takes a little
   // longer than a small one, so the eye can follow it; the content cross-fades
   // inside it (proto.css, .pane).
-  const dh = Math.abs(hgt - BOX[prev][1]);
+  const dh = Math.abs(hgt - boxNow[1]);
+  boxNow = [w, hgt, r];
   const big = !opts.still && dh > 120;
   for (const el of [bar, barSh]) {
     el.style.setProperty("--open", big && !folding ? "360ms" : "");
     el.style.setProperty("--fold", big && folding ? "260ms" : "");
     el.classList.toggle("big", big);
     el.classList.toggle("fold", folding);
+    el.classList.toggle("mini", mini);
     el.className = el.className.replace(/\bs-\w+/g, "").trim();
     el.classList.add(`s-${next}`);
     el.style.width = `${w}px`;
@@ -563,26 +603,25 @@ function go(next: State, opts: { still?: boolean } = {}): void {
     el.style.borderRadius = `${r}px`;
   }
   bar.classList.toggle("noclip", next === "needs" || next === "request");
-  for (const [s, p] of Object.entries(panes)) p.classList.toggle("on", s === paneOf(next));
+  for (const [s, p] of Object.entries(panes)) p.classList.toggle("on", !mini && s === paneOf(next));
+  miniCount.textContent = String(nRun);
 
-  const [cx, cy, size, look] = ORB[next];
+  const [cx, cy, size, look] = mini ? MINI.orb : ORB[next];
   orb.frozen = Boolean(opts.still);
-  orb.place(cx, cy, size, opts.still ? 0 : folding ? 220 : 300);
+  // Into the small form and out of it, the orb keeps pace with the glass.
+  orb.place(cx, cy, size, opts.still ? 0 : mini !== was ? (mini ? 260 : 340) : folding ? 220 : 300);
   orb.set(look, opts.still ? 0 : 320);
   if (opts.still) orb.still();
 
-  const calm = next === "rest" || next === "toast";
-  const inQuiet = quiet && !peek && calm;
-  const away = inQuiet || (hidden && calm);
-  bar.classList.toggle("gone", away);
-  barSh.classList.toggle("gone", away);
-  qpill.classList.toggle("on", inQuiet && !hidden);
+  bar.classList.toggle("gone", inQuiet);
+  barSh.classList.toggle("gone", inQuiet);
+  qpill.classList.toggle("on", inQuiet);
   // The orb button and the input live in the bar, placed with the orb.
   const ox = next === "listening" ? 32 : 20;
   orbBtn.style.cssText = `left:${cx - ox}px;top:${cy - ox}px;width:${2 * ox}px;height:${2 * ox}px`;
-  orbBtn.hidden = !(next === "rest" || overlay(next) || next === "listening");
+  orbBtn.hidden = mini || !(next === "rest" || overlay(next) || next === "listening");
   setTip(orbBtn, next === "listening" ? "Stop listening (Esc)" : "Talk to Peika (V)");
-  askInput.tabIndex = next === "rest" || overlay(next) ? 0 : -1;
+  askInput.tabIndex = !mini && (next === "rest" || overlay(next)) ? 0 : -1;
   if (next === "needs") showWait(false);
   syncSubs();
   // Between Home and Settings the scrim stays: one window's cards leave as
@@ -622,6 +661,44 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   else if (next === "done") done(Boolean(opts.still));
   else if (next === "toast") later(2200, () => go("rest"));
   else if (next === "dropped" && !opts.still) later(4000, () => go("rest"));
+  armIdle();
+}
+
+// ── Shrinking when nothing happens (round 9) ─────────────────────────────
+// A plain timer (no frame while it waits), started again by every change of
+// state and by anything done on the bar. It shrinks the bar only at rest, with
+// nothing under way on it: not hovered, not typed in, no menu or suggestions,
+// no drag, no Home or Settings (they are not rest). Hovering the small bar,
+// Ctrl K, or anything happening (a needs-you request) brings it back.
+
+let idleTimer = 0;
+function armIdle(): void {
+  window.clearTimeout(idleTimer);
+  if (!shrinkMs || shrunk || hidden || quiet || state !== "rest") return;
+  idleTimer = window.setTimeout(() => shrinkNow(), shrinkMs);
+}
+/** Whether the bar may shrink now. `force` (the dev panel) skips the hover and the caret. */
+function mayShrink(force = false): boolean {
+  if (state !== "rest" || hidden || quiet || boot || dragDepth > 0) return false;
+  if (menu.isOpen() || suggest.isOpen()) return false;
+  if (force) return true;
+  return !bar.matches(":hover") && !bar.contains(document.activeElement) && !askInput.value;
+}
+function shrinkNow(force = false): void {
+  if (shrunk) return;
+  if (!mayShrink(force)) {
+    armIdle();
+    return;
+  }
+  if (force && document.activeElement === askInput) askInput.blur();
+  shrunk = true;
+  go("rest");
+}
+/** The full bar again, after a shrink. */
+function wake(): void {
+  if (!shrunk) return;
+  shrunk = false;
+  go(state);
 }
 
 /** The sound for a change of state. `retry`: Listening again after nothing was heard. */
@@ -642,7 +719,7 @@ function cue(prev: State, next: State, retry: boolean): void {
 /** The pills under the bar: what is running (at rest), or who else waits. */
 function syncSubs(): void {
   const busy = suggest.isOpen() || menu.isOpen() || chipHeld;
-  subRest.classList.toggle("off", !(state === "rest" && !quiet && !hidden && !busy));
+  subRest.classList.toggle("off", !(state === "rest" && !quiet && !hidden && !miniNow && !busy));
   subNeeds.classList.toggle("off", !(state === "needs" && waiting.length > 1));
   hidePill.classList.toggle("off", !(hidden && hideHint && (state === "rest" || state === "toast")));
 }
@@ -718,7 +795,7 @@ function speech(): Spoken[] {
     const syl = Math.max(1, Math.round(wd.replace(/[^aeiouy]+/gi, " ").trim().split(" ").length));
     const dur = 90 + 80 * syl + 10 * wd.length;
     // Louder at the start of a phrase, softer at its tail; short words are quick.
-    const loud = 0.62 + 0.38 * rnd() - (i === 5 || i === WORDS.length - 1 ? 0.12 : 0);
+    const loud = 0.72 + 0.28 * rnd() - (i === 5 || i === WORDS.length - 1 ? 0.12 : 0);
     out.push({ at, dur, loud, syl });
     // A breath after "minutes" and a smaller one after "me".
     at += dur + (i === 5 ? 430 : i === 8 ? 190 : 40 + 70 * rnd());
@@ -785,14 +862,27 @@ function listen(still: boolean): void {
   const t0 = performance.now();
   let level = 0;
   let wi = 0;
+  // The simulated voice's bands (round 9): each syllable leans on its own
+  // part of the spectrum (a vowel's formants), with a little flutter.
+  const simBands = new Float32Array(BANDS);
   const target = (t: number): number => {
     while (wi < words.length - 1 && t > words[wi].at + words[wi].dur + 60) wi++;
     const w = words[wi];
-    if (!w || t < w.at - 30 || t > w.at + w.dur + 80) return 0.04 + 0.03 * Math.sin(t / 97) * Math.sin(t / 61);
+    if (!w || t < w.at - 30 || t > w.at + w.dur + 80) {
+      simBands.fill(0);
+      return 0.04 + 0.03 * Math.sin(t / 97) * Math.sin(t / 61);
+    }
     const u = Math.max(0, Math.min(1, (t - w.at) / w.dur));
-    const syll = Math.pow(Math.abs(Math.sin(Math.PI * u * w.syl)), 0.55);
+    const syll = Math.pow(Math.abs(Math.sin(Math.PI * u * w.syl)), 0.45);
     const edge = Math.min(1, u * 8, (1 - u) * 5 + 0.15);
-    return w.loud * (0.35 + 0.65 * syll) * edge;
+    const k = Math.min(w.syl - 1, Math.floor(u * w.syl));
+    const centre = (wi * 2.3 + k * 1.7 + 1) % BANDS;
+    for (let i = 0; i < BANDS; i++) {
+      const dx = Math.min(Math.abs(i - centre), BANDS - Math.abs(i - centre));
+      simBands[i] = (0.25 + 0.75 * Math.exp(-(dx * dx) / 2.2)) * (0.8 + 0.2 * Math.sin(t / (23 + 7 * i) + i));
+    }
+    const flutter = 0.9 + 0.1 * Math.sin(t / 17) * Math.sin(t / 29);
+    return w.loud * (0.3 + 0.7 * syll) * edge * flutter;
   };
   if (realMic) {
     const ask = ++micWant;
@@ -809,13 +899,22 @@ function listen(still: boolean): void {
       });
   }
   orb.voice = () => level;
+  // The bands as shown, with the level's ballistics.
+  const bands = new Float32Array(BANDS);
   stopLoop = want((now, dt) => {
     const t = now - t0;
-    const goal = mic ? mic.level() : footSend.classList.contains("on") || footMiss.classList.contains("on") ? 0.03 : target(t);
-    // Fast up, slower down: a voice meter's ballistics.
-    level += (goal - level) * Math.min(1, dt / (goal > level ? 35 : 110));
+    const hush = footSend.classList.contains("on") || footMiss.classList.contains("on");
+    const goal = mic ? mic.level() : hush ? 0.03 : target(t);
+    const src = mic ? mic.bands() : hush ? null : simBands;
+    // Fast up, quick but smooth down: a voice meter's ballistics (round 9:
+    // quicker both ways, so the wave follows each syllable).
+    level += (goal - level) * Math.min(1, dt / (goal > level ? 18 : 70));
+    for (let i = 0; i < BANDS; i++) {
+      const g = src ? src[i] : 0;
+      bands[i] += (g - bands[i]) * Math.min(1, dt / (g > bands[i] ? 22 : 90));
+    }
     if (motion.reduced) bigWave.set(0.5 + level, 0.5 + level);
-    else bigWave.live(0.22 + 1.0 * level, 0.18 + 0.92 * level, t);
+    else bigWave.live(0.2 + 1.25 * level, 0.16 + 1.15 * level, t, bands);
     if (footMiss.classList.contains("on") && level < 0.035) {
       bigWave.set(0.2, 0.2);
       return false;
@@ -1074,15 +1173,28 @@ qpill.addEventListener("keydown", (e) => {
   if (e.key === "Enter") go("home");
 });
 bar.addEventListener("pointerleave", () => {
-  if (!quiet || !peek || state !== "rest" || document.activeElement === askInput) return;
+  armIdle();
+  if (!(quiet || hidden) || !peek || state !== "rest" || document.activeElement === askInput) return;
   later(500, () => {
     peek = false;
     go("rest");
   });
 });
 bar.addEventListener("pointerenter", () => {
-  if (quiet && peek) clearLater();
+  window.clearTimeout(idleTimer);
+  if ((quiet || hidden) && peek) clearLater();
+  // The small form opens under the pointer: a shrunk bar for good, a hidden
+  // one for a peek (it folds again once the pointer leaves).
+  if (!miniNow) return;
+  if (hidden) {
+    peek = true;
+    go(state);
+  } else wake();
 });
+// Typing and the caret count as something happening on the bar.
+bar.addEventListener("focusin", () => window.clearTimeout(idleTimer));
+bar.addEventListener("focusout", () => armIdle());
+window.addEventListener("keydown", () => armIdle(), true);
 
 // ── The bar at rest (round 4) ────────────────────────────────────────────
 // Hovering only brightens the pill and lights its rim (no more opening Home
@@ -1098,13 +1210,16 @@ bar.addEventListener("click", (e) => {
 // In the desktop shell the window is click-through away from the bar, so the
 // page gets no pointer events as the cursor comes near: the shell sends the
 // cursor itself while it is within reach (desktop.ts, "proto:cursor"), and
-// once more as it leaves, so the light fades as it does here.
+// once more as it leaves. Whatever ends it (out of reach, the feed stopping,
+// the pointer leaving the window, a state without the light) the light fades
+// out where it was (rim.ts), never snaps.
 const desk = document.documentElement.classList.contains("desk");
 function barRim(p: { clientX: number; clientY: number }): void {
   if (motion.reduced || boot) return;
+  window.clearTimeout(rimLost);
   const on = (state === "rest" || overlay(state)) && !bar.classList.contains("gone");
-  bar.classList.toggle("lit", on);
-  if (on) rimLight(bar, p, 160);
+  if (on) barGlow.aim([bar], p);
+  else barGlow.release();
 }
 stage.addEventListener("pointermove", (e) => {
   if (e.pointerType === "mouse") barRim(e);
@@ -1114,9 +1229,14 @@ window.addEventListener("proto:cursor", (e) => {
   barRim({ clientX: x, clientY: y });
 });
 // In the shell, leaving the bar makes the window click-through, which the page
-// sees as a leave: the shell's cursor takes over there, so the light stays.
+// sees as a leave: the shell's cursor takes over there (within a poll or two),
+// so the light only fades if no cursor follows (the cursor gone elsewhere: out
+// of the window, or out of a scrim's window).
+let rimLost = 0;
 stage.addEventListener("pointerleave", () => {
-  if (!desk) bar.classList.remove("lit");
+  window.clearTimeout(rimLost);
+  if (!desk) barGlow.release();
+  else rimLost = window.setTimeout(() => barGlow.release(), 90);
 });
 
 // ── Ask: the input and its suggestions ───────────────────────────────────
@@ -1290,18 +1410,24 @@ home.onChange(() => {
 });
 settings.hotkeys.onChange(() => menu.sync());
 
+let hintTimer = 0;
 function hideForHour(): void {
   hidden = true;
   hideHint = true;
+  peek = false;
   go("rest");
-  later(4000, () => {
+  // Its own timer: go() clears the others (a peek must not keep the word up).
+  window.clearTimeout(hintTimer);
+  hintTimer = window.setTimeout(() => {
     hideHint = false;
     syncSubs();
-  });
+  }, 4000);
 }
 function unhide(): void {
   hidden = false;
   hideHint = false;
+  peek = false;
+  window.clearTimeout(hintTimer);
   go("rest");
 }
 
@@ -1395,6 +1521,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     if (state === "request") return;
     if (hidden) unhide();
+    if (shrunk) wake();
     if (quiet && !peek) peek = true;
     if (state !== "rest" && !overlay(state)) go("rest");
     else if (quiet) go(state);
@@ -1470,6 +1597,17 @@ let sizePct = loadSize();
 let side = false;
 /** A region of the stage to magnify (dev only), or null for the whole stage. */
 let region: readonly [number, number, number, number] | null = null;
+/**
+ * The scale before Size. In a browser tab the stage is a picture of a screen,
+ * fitted to the window. In the desktop shell it is Peika on the owner's own
+ * screen, where the full fit made everything too big (×1.55 at 2560 × 1392):
+ * it grows half as much as the fit would, and never below 1 unless the fit
+ * itself is (then it still fits).
+ */
+function baseScale(fitted: number): number {
+  if (!desk || fitted <= 1) return fitted;
+  return 1 + (fitted - 1) / 2;
+}
 function fit(): void {
   if (region) {
     const [x, y, w, hh] = region;
@@ -1489,7 +1627,7 @@ function fit(): void {
   }
   holder.style.overflow = "";
   const W = side ? 2900 : 1440;
-  const s = Math.min(window.innerWidth / W, window.innerHeight / 900) * (sizePct / 100);
+  const s = baseScale(Math.min(window.innerWidth / W, window.innerHeight / 900)) * (sizePct / 100);
   currentScale = s;
   plane.style.transform = `scale(${s})`;
   holder.style.width = `${W * s}px`;
@@ -1538,6 +1676,8 @@ const playBtns = [
 const fresh = (): void => {
   if (quiet) setQuiet(false);
   hidden = false;
+  shrunk = false;
+  peek = false;
   waiting = [];
   askInput.value = "";
   syncStatus();
@@ -1587,6 +1727,7 @@ const barBtns: Array<[string, () => void]> = [
   ["Drop target", () => (fresh(), fakeDrag("dragenter"))],
   ["Dropped 2", () => (fresh(), fakeDrag("dragenter"), fakeDrag("drop"))],
   ["Hidden 1 h", () => (fresh(), hideForHour())],
+  ["Idle now", () => (fresh(), shrinkNow(true))],
 ];
 const reduced = h("input", { type: "checkbox" });
 const frosted = h("input", { type: "checkbox" });

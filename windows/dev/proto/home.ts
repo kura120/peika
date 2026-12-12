@@ -7,7 +7,8 @@
 // cards surface one after another from the top left, the music card is a
 // player, and the cards' rims catch a light that follows the pointer.
 
-import { h, glass, rimLight } from "./dom";
+import { h, glass } from "./dom";
+import { RimGlow } from "./rim";
 import { Orb } from "./orb";
 import { icon, wave, type IconName } from "./icons";
 import { iconButton, setTip } from "./tip";
@@ -512,13 +513,15 @@ export function buildHome(hooks: HomeHooks): Home {
   // One listener: for each card, the point of its rim nearest the pointer and
   // how bright it is there. CSS does the rest (proto.css, #home.lit). Nothing
   // runs while the pointer is still, and Home closed takes no pointer events.
+  // Leaving Home (onto the bar, out of the window) fades the lights where
+  // they are (rim.ts).
   const lit = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(".glass.h")];
+  const glow = new RimGlow(el, REACH);
   el.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || motion.reduced || !el.classList.contains("on")) return;
-    el.classList.add("lit");
-    for (const c of lit()) rimLight(c, e, REACH);
+    glow.aim(lit(), e);
   });
-  el.addEventListener("pointerleave", () => el.classList.remove("lit"));
+  el.addEventListener("pointerleave", () => glow.release());
 
   // ── Ticks, once a second while Home is open ──
   let tick = 0;
@@ -608,7 +611,8 @@ export function buildHome(hooks: HomeHooks): Home {
     },
     close(handoff = false) {
       if (handoff) el.style.setProperty("--greet-out", "0ms");
-      el.classList.remove("on", "lit");
+      el.classList.remove("on");
+      glow.release();
       if (!motion.reduced) {
         el.classList.add("closing");
         window.clearTimeout(closing);

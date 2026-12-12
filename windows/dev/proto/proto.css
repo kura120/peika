@@ -207,11 +207,23 @@ button {
     width var(--open) var(--spring),
     height var(--open) var(--spring),
     left var(--open) var(--spring),
+    top var(--open) var(--spring),
     border-radius var(--open) var(--out),
     opacity 180ms var(--out),
     transform 220ms var(--out);
 }
 #bar { overflow: hidden; }
+/* The small form (round 9, main.ts MINI): Quiet's dot (#qpill) — up to its
+   top, its lighter fill and no shadow, a little see-through. The glass morphs
+   there and back with the bar's own transitions; the words leave first. */
+#bar.mini, #barSh.mini { top: 10px; }
+#bar.mini { opacity: 0.85; }
+#bar.mini:hover { opacity: 1; }
+#bar.mini > .g-fill { background: rgba(13, 13, 26, 0.45); }
+#barSh.mini > .g-sh, #barSh.mini > .g-gl { opacity: 0; }
+#bar.mini .ask { opacity: 0 !important; visibility: hidden !important; transition: opacity 100ms var(--out), visibility 0s linear 100ms !important; }
+#bar .mini-n { z-index: 2; pointer-events: none; opacity: 0; transition: opacity 120ms var(--out); }
+#bar.mini .mini-n { opacity: 1; transition: opacity 200ms var(--out) 140ms; }
 #barSh { position: absolute; pointer-events: none; }
 #bar.fold, #barSh.fold {
   transition-duration: var(--fold);
@@ -765,13 +777,14 @@ button {
 #tip.below .arrow { top: auto; bottom: 100%; margin: 0 0 -4px -4px; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1); clip-path: polygon(0 0, 100% 0, 0 100%); }
 
 /* The light on the rims: once the pointer moves over Home, each card's rim
-   is a faint base plus a light at (--mx, --my), as bright as --la. */
+   is its resting rim plus a light at (--mx, --my), as bright as --la (rim.ts
+   eases it). With no light it is drawn exactly as at rest, so the light can
+   fade out and .lit come off without the rim changing. */
 #home.lit .glass.h::before, #settings.lit .glass.h::before {
   background:
     radial-gradient(140px circle at var(--mx, 50%) var(--my, 0px), rgba(255, 255, 255, calc(0.95 * var(--la, 0))), rgba(255, 255, 255, 0) 100%),
-    var(--rim-lit, linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.04) 100%));
+    var(--rim, linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.07) 45%, rgba(255, 255, 255, 0.05) 100%));
 }
-#home.lit .glass.h.focus::before { --rim-lit: linear-gradient(90deg, #8b7cff 0%, #5eead4 35%, #fdba8c 70%); }
 
 .toast-line { transition: opacity 200ms; }
 
@@ -883,7 +896,7 @@ button {
 .pill.status:hover > .g-fill { background: rgba(30, 30, 56, 0.82); }
 .pill.needs-more { top: 82px; padding: 0 14px 0 13px; }
 .pill.needs-more .mdot { position: relative; width: 3px; height: 3px; border-radius: 50%; background: #a9aec2; flex: none; }
-.pill.hidepill { top: 24px; height: 36px; padding: 0 5px 0 16px; gap: 12px; cursor: default; z-index: 21; }
+.pill.hidepill { top: 50px; height: 36px; padding: 0 5px 0 16px; gap: 12px; cursor: default; z-index: 21; }
 .pill.hidepill .btn { position: relative; z-index: 1; }
 .swap { animation: swap-in 180ms var(--out) both; }
 @keyframes swap-in { from { opacity: 0; transform: translateX(6px); } }
@@ -1010,6 +1023,14 @@ button {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+/* Its soft edges (settings.ts, fadeEdges): a mask on each card at an edge,
+   reaching 48 px past the card so its shadow stays whole. */
+.s-scroll .edge-fade {
+  -webkit-mask: var(--fade) -48px -48px / calc(100% + 96px) calc(100% + 96px) no-repeat;
+  mask: var(--fade) -48px -48px / calc(100% + 96px) calc(100% + 96px) no-repeat;
+  -webkit-mask-clip: no-clip;
+  mask-clip: no-clip;
 }
 /* Closed, the column shows no scrollbar (its cards are already fading). */
 #settings:not(.on) .s-scroll { overflow-y: hidden; }

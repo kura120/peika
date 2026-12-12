@@ -49,14 +49,15 @@ export function glass<T extends HTMLElement>(el: T, parts: ReadonlyArray<"sh" | 
 }
 
 /**
- * The light on a glass rim (round 3): sets --mx, --my (the point of the rim
- * nearest the pointer) and --la (how bright it is there) on `c`. The strength
- * comes only from the distance to that edge, inside or out: full at the edge,
- * nothing from `reach` px away, so crossing the edge is seamless.
+ * The light on a glass rim (round 3): the point of the rim of `c` nearest the
+ * pointer (x, y, in the element's own px) and how bright it is there (a, 0 to
+ * 1). The strength comes only from the distance to that edge, inside or out:
+ * full at the edge, nothing from `reach` px away, so crossing the edge is
+ * seamless. rim.ts eases the light towards it.
  */
-export function rimLight(c: HTMLElement, e: { clientX: number; clientY: number }, reach: number): void {
+export function rimPoint(c: HTMLElement, e: { clientX: number; clientY: number }, reach: number): { x: number; y: number; a: number } {
   const r = c.getBoundingClientRect();
-  const k = r.width / (c.offsetWidth || 1);
+  const k = r.width / (c.offsetWidth || 1) || 1;
   const w = r.width / k;
   const hh = r.height / k;
   let x = (e.clientX - r.left) / k;
@@ -76,10 +77,7 @@ export function rimLight(c: HTMLElement, e: { clientX: number; clientY: number }
     y = cy;
   }
   const t = Math.max(0, 1 - d / reach);
-  const a = t * t * (3 - 2 * t);
-  c.style.setProperty("--mx", `${x.toFixed(1)}px`);
-  c.style.setProperty("--my", `${y.toFixed(1)}px`);
-  c.style.setProperty("--la", a.toFixed(3));
+  return { x, y, a: t * t * (3 - 2 * t) };
 }
 
 /**

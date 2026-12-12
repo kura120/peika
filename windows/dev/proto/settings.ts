@@ -8,7 +8,8 @@
 // kept in localStorage (hotkeys.ts). Anything that would touch a secret
 // (connecting mail, an agent's hook) only shows how the flow would go.
 
-import { h, glass, rimLight } from "./dom";
+import { h, glass } from "./dom";
+import { RimGlow } from "./rim";
 import { icon, type IconName } from "./icons";
 import { iconButton, setTip } from "./tip";
 import { motion } from "./loop";
@@ -31,6 +32,8 @@ export interface SettingsHooks {
   setFrosted(on: boolean): void;
   /** Size, in %: the whole stage scales with it (main.ts, fit). */
   setSize(pct: number): void;
+  /** General → Auto-shrink after, in seconds (0: never). */
+  setShrink(secs: number): void;
   shelf(): number;
   clearShelf(): void;
   /** How many sessions an agent has running. */
@@ -77,6 +80,16 @@ const SIZE_KEY = "peika-proto.size";
 export function loadSize(): number {
   const n = Number(localStorage.getItem(SIZE_KEY));
   return Number.isFinite(n) && n >= 90 && n <= 130 ? n : 100;
+}
+
+const SHRINK_KEY = "peika-proto.shrink";
+/** After this long with nothing happening on it, the bar shrinks to its small form (s; General → Auto-shrink after). */
+export const SHRINK_DEFAULT_S = 60;
+const SHRINK_CHOICES = [["0", "Never"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"]] as const;
+/** General → Auto-shrink after, in seconds (0: never), as last set; kept in localStorage. */
+export function loadShrink(): number {
+  const v = localStorage.getItem(SHRINK_KEY);
+  return SHRINK_CHOICES.some(([k]) => k === v) ? Number(v) : SHRINK_DEFAULT_S;
 }
 
 export function buildSettings(hooks: SettingsHooks): Settings {
@@ -128,7 +141,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     mailFrom: "known",
     mailProvider: "outlook",
   };
-  const st: Record<string, Val> = { ...DEFAULTS, size: loadSize() };
+  const st: Record<string, Val> = { ...DEFAULTS, size: loadSize(), shrink: String(loadShrink()) };
   const bool = (k: string): [() => boolean, (v: boolean) => void] => [() => st[k] as boolean, (v) => (st[k] = v)];
   const str = (k: string): [() => string, (v: string) => void] => [() => String(st[k]), (v) => (st[k] = v)];
   const num = (k: string): [() => number, (v: number) => void] => [() => st[k] as number, (v) => (st[k] = v)];
@@ -462,6 +475,14 @@ export function buildSettings(hooks: SettingsHooks): Settings {
           hooks.setSize(v);
         })),
       row("Status under the bar", "What runs, in a small chip while Peika rests", seg("Status under the bar", [["always", "Always"], ["busy", "When busy"], ["never", "Never"]], str("chip"))),
+      row("Auto-shrink after", "With nothing going on, the bar becomes a small dot until you come near", seg("Auto-shrink after", SHRINK_CHOICES, [
+          () => String(st.shrink),
+          (v) => {
+            st.shrink = v;
+            localStorage.setItem(SHRINK_KEY, v);
+            hooks.setShrink(Number(v));
+          },
+        ])),
     ),
     card(
       "Language and time",
@@ -1091,14 +1112,67 @@ export function buildSettings(hooks: SettingsHooks): Settings {
   });
   scroll.addEventListener("scroll", () => closePop(), { passive: true });
 
+  // ── Soft edges (round 9) ──
+  // The column fades out over FADE px at an edge only while there is more
+  // beyond it: none at the top when scrolled to the top, none at the bottom at
+  // the end, and in between the fade grows with what is left to scroll, so it
+  // eases in and out. Recomputed on scroll and when the content's size
+  // changes, never per frame. The mask is on each card, not on the column:
+  // a mask on the column would make it the cards' backdrop root, and their
+  // glass would blur nothing. Each mask reaches MASK_OUT px past its card so
+  // its shadow is not cut.
+  const FADE = 28;
+  const MASK_OUT = 48;
+  const masked = new Set<HTMLElement>();
+  function fadeEdges(): void {
+    const view = scroll.getBoundingClientRect();
+    const k = view.height / (scroll.offsetHeight || 1) || 1;
+    const top = Math.min(1, scroll.scrollTop / FADE);
+    const bottom = Math.min(1, Math.max(0, scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop) / FADE);
+    const now = new Set<HTMLElement>();
+    for (const n of scroll.querySelectorAll<HTMLElement>(".ssec:not([hidden]) > *, .s-empty:not([hidden])")) {
+      const r = n.getBoundingClientRect();
+      if (!r.height) continue;
+      // The column's edges in the element's own px (0 = its top).
+      const yT = (view.top - r.top) / k;
+      const yB = (view.bottom - r.top) / k;
+      const hgt = r.height / k;
+      const atTop = top > 0 && yT + FADE > -MASK_OUT && yT < hgt + MASK_OUT;
+      const atBottom = bottom > 0 && yB - FADE < hgt + MASK_OUT && yB > -MASK_OUT;
+      if (!atTop && !atBottom) continue;
+      // In the mask's px (it starts MASK_OUT above the element). Past an edge
+      // the column clips the content anyway.
+      const o = MASK_OUT;
+      const aT = `rgba(0,0,0,${(1 - top).toFixed(3)})`;
+      const aB = `rgba(0,0,0,${(1 - bottom).toFixed(3)})`;
+      const stops = atTop ? [`${aT} 0px`, `${aT} ${(yT + o).toFixed(1)}px`, `#000 ${(yT + o + FADE).toFixed(1)}px`] : ["#000 0px"];
+      if (atBottom) stops.push(`#000 ${(yB + o - FADE).toFixed(1)}px`, `${aB} ${(yB + o).toFixed(1)}px`, `${aB} 100%`);
+      else stops.push("#000 100%");
+      n.style.setProperty("--fade", `linear-gradient(180deg, ${stops.join(", ")})`);
+      n.classList.add("edge-fade");
+      now.add(n);
+    }
+    for (const n of masked) {
+      if (now.has(n)) continue;
+      n.classList.remove("edge-fade");
+      n.style.removeProperty("--fade");
+    }
+    masked.clear();
+    for (const n of now) masked.add(n);
+  }
+  scroll.addEventListener("scroll", fadeEdges, { passive: true });
+  const fadeSizes = new ResizeObserver(() => fadeEdges());
+  fadeSizes.observe(scroll);
+  for (const s of sections) fadeSizes.observe(s.body);
+
   // The light on the rims, by Home's rule.
-  const lit = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(".glass.h")];
+  const lit = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(".glass.h")].filter((c) => c.offsetParent);
+  const glow = new RimGlow(el, REACH);
   el.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || motion.reduced || !el.classList.contains("on")) return;
-    el.classList.add("lit");
-    for (const c of lit()) if (c.offsetParent) rimLight(c, e, REACH);
+    glow.aim(lit(), e);
   });
-  el.addEventListener("pointerleave", () => el.classList.remove("lit"));
+  el.addEventListener("pointerleave", () => glow.release());
 
   // Open and close: the cards in the order of x + y on screen.
   let closeTotal = 0;
@@ -1170,7 +1244,8 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
       staggerClose();
       if (handoff) title.style.setProperty("--dc", "0ms");
-      el.classList.remove("on", "lit");
+      el.classList.remove("on");
+      glow.release();
       el.inert = true;
       if (!motion.reduced) {
         el.classList.add("closing");

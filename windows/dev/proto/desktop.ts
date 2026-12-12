@@ -1,8 +1,9 @@
 // The prototype over the real desktop (proto-shell/, `npm run proto:desktop`).
 // Does nothing in a browser tab. In the shell's window it:
 //   * drops the fake wallpaper, so the owner's own desktop shows through;
-//   * shows the stage its top edge on the screen's, centred, fitted to the
-//     screen (main.ts, fit: the window is the work area) times Settings → Size;
+//   * shows the stage its top edge on the screen's, centred, at half the
+//     growth of a fit to the screen (main.ts, baseScale: the window is the
+//     work area) times Settings → Size;
 //   * tells the shell where the page takes the mouse — the rest of the
 //     window is click-through — each time that may have changed: a DOM
 //     change, the end of a transition, a resize. Never per frame: at rest
