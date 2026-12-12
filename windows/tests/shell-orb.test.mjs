@@ -418,6 +418,22 @@ test("the warm edge is on only while the state is needs, and is drawn when it ha
   s.own.dispose();
 });
 
+test("an orb with its own view of the state: the bar at rest stays resting while the set is needs", () => {
+  queue.clear();
+  const s = setup();
+  const calm = s.set.orb(30, () => true, undefined, false, (state) => (state === "needs" ? "resting" : state));
+  s.set.set("needs");
+  assert.equal(calm.state(), "resting", "needs shows as resting");
+  assert.equal(s.orb.state(), "needs", "the others still turn warm");
+  s.set.set("listening");
+  assert.equal(calm.state(), "listening", "the other states pass through");
+  calm.remove();
+  s.set.set("resting");
+  s.run();
+  idle(s);
+  s.own.dispose();
+});
+
 test("no leaks: every listener, timer and frame of a set is gone with it", () => {
   queue.clear();
   const s = setup();

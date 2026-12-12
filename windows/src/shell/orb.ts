@@ -81,7 +81,7 @@ export interface OrbDeps {
 
 export interface OrbSet {
   /** A canvas of `size` px that shows the state it is given; `shown` says whether it is on screen now. A `fixed` one keeps its state when the set changes. */
-  orb(size: number, shown: () => boolean, state?: OrbState, fixed?: boolean): Orb;
+  orb(size: number, shown: () => boolean, state?: OrbState, fixed?: boolean, view?: (state: OrbState) => OrbState): Orb;
   /** The warm rim for a plate: it shows only while the set's state is `needs`. */
   edge(plate: HTMLElement, radius: number): Edge;
   /** Every orb and edge of the set takes this state. */
@@ -104,6 +104,8 @@ interface Entry {
   /** `size|scale|state|reduced` of the picture on the canvas. */
   drawn: string;
   readonly fixed: boolean;
+  /** How this orb shows the set's state (the bar at rest never turns warm). */
+  readonly view: (state: OrbState) => OrbState;
   /** The wake's turn and glow, while it plays. */
   turn: number;
   glow: number;
@@ -254,7 +256,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   });
 
   return {
-    orb(size, shown, state = theState, fixed = false) {
+    orb(size, shown, state, fixed = false, view = (one: OrbState): OrbState => one) {
       const { node: canvas, ctx } = canvasOf("pk-orb-canvas");
       const node = h("span", size >= 40 ? "pk-orb pk-orb-big" : "pk-orb", canvas);
       node.setAttribute("aria-hidden", "true");
@@ -282,9 +284,10 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
         },
         shown,
         ctx,
-        state,
+        state: state ?? view(theState),
         drawn: "",
         fixed,
+        view,
         turn: 0,
         glow: 1,
       };
@@ -315,8 +318,9 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     set(state) {
       theState = state;
       for (const e of entries) {
-        if (e.state === state || e.fixed) continue;
-        e.state = state;
+        const shows = e.view(state);
+        if (e.state === shows || e.fixed) continue;
+        e.state = shows;
         paint(e);
       }
       for (const edge of edges) {

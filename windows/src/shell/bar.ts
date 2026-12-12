@@ -141,7 +141,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   };
   const restDot = h("button", "pk-bar-dot");
   restDot.type = "button";
-  const restOrb = orbs.orb(30, () => size === "rest" && !voiceHere);
+  // At rest something waiting shows in the status chip only, as in the
+  // design: the orb keeps its own colours (the warm look is a request's).
+  const restOrb = orbs.orb(30, () => size === "rest" && !voiceHere, undefined, false, (state) => (state === "needs" ? "resting" : state));
   restDot.append(restOrb.node);
   // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
   const rest = buildRest({
@@ -162,7 +164,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   });
   const tab = rest.tab;
   const tabLayers = addLayers(tab, false);
-  tab.append(orbs.edge(tab, 28).node);
   const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", rest.node);
 
   const barDot = dotButton(() => size === "bar" && !voiceHere);
