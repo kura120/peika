@@ -607,6 +607,19 @@ otherwise needs a real drag from Explorer to see — and `dev/recap-preview.html
 the weekly recap card and its shared image on a sample week. None of these pages
 ships in the app.
 
+### How to test the glass look
+
+The new Peika glass look (`src/shell/`) is not in the app yet. To try it, open
+`dev/glass.html` under `npm run dev`: the theme on its stand-in host with fake
+data, over a plain desktop, and the prototype's dev panel (`` ` `` or
+Ctrl+`` ` `` opens and closes it, even while typing in the bar). Its buttons are
+grouped by part, only for what is ported so far (now: the bar at rest), plus
+the page's theme, motion, language and text size; "Count frames for 2 s"
+shows 0 at rest. `npm run glass:desktop` opens the same page as a transparent
+window over the real desktop (see `proto-shell/README.md`). The older
+`dev/bar-preview.html` keeps every scene of the old look, folded under
+"Before glass (old look)".
+
 `npm run pack` leaves two files in `windows/release/`, the same names the release
 workflow publishes:
 

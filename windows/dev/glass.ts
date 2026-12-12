@@ -1,0 +1,380 @@
+// The Peika glass look on its own: the theme shell (src/shell/) on the
+// stand-in host, over a plain desktop, with the prototype's dev panel. Only
+// what is ported to glass is driven from here; the old look's scenes stay in
+// bar-preview.html. Not part of the app bundle; nothing in the app imports it.
+//
+//   npm run dev, then /dev/glass.html     (?lang=fr  ?text=200  ?dev=0 starts with the panel closed)
+//   npm run glass:desktop                 (the same page over the real desktop, proto-shell/)
+//
+// The dev panel opens and closes with ` or Ctrl+`, wherever the focus is: it
+// is caught before anything else (capture), as the bar's box keeps its keys to
+// itself. A bare ` in a textarea still types; Ctrl+` works there too.
+//
+// A part ported to glass adds its own group of buttons with one call, below
+// the ones here, under a header named after the part:
+//
+//   devGroup("Home", [
+//     ["Home open", () => { fresh(); openHome(); }],
+//     ["Home, nothing running", () => { fresh(idle); openHome(); }],
+//     // A third item marks the button pressed while it returns true:
+//     ["Folded", () => fold(true), () => folded()],
+//   ]);
+//
+// An action may return a string: it is shown on the panel's status line.
+// `fresh(set?, asking?)` mounts the theme anew on a new stand-in (set: what to change
+// in it first; asking: keep the sample's agents' questions); `stand`, `view` (to show a state the stand-in cannot reach)
+// and `handle` are the ones on show now. Calling devGroup again with the same
+// title adds a row under the same header.
+
+import "../src/shell/glass-tokens.css";
+import "../src/shell/glass-blocks.css";
+import "../src/shell/bar.css";
+import "../src/shell/bar-home.css";
+import "../src/shell/bar-rest.css";
+import "../src/shell/bar-voice.css";
+import "../src/shell/moments.css";
+import "./glass.css";
+import { createStandIn, type Snapshot, type StandIn, type ThemeHost } from "../src/contract/index";
+import { mountBar, type BarHandle } from "../src/shell/bar";
+import { pickedLocale } from "./lang";
+import { desktop } from "./glass-desktop";
+import { calm, div, heldHost, idle, settled, type HeldHost } from "./stand-kit";
+
+const params = new URLSearchParams(location.search);
+const root = document.documentElement;
+
+// The page's own animation frames, counted from here on: at rest the theme asks for none.
+let pageFrames = 0;
+const askFrame = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+  pageFrames += 1;
+  return askFrame(callback);
+}) as typeof window.requestAnimationFrame;
+
+// ------------------------------------------------------------ the page
+
+const frame = div("gl-frame");
+const wall = div("gl-desk", div("gl-window", "A window on the desktop, behind the bar."), div("gl-window", "Another window."), div("gl-window", "A third one."));
+document.body.append(wall, frame);
+
+const locale = pickedLocale();
+type Motion = "follow" | "full" | "reduced";
+let motion: Motion = "follow";
+let stand: StandIn = createStandIn();
+let view: HeldHost = heldHost(stand);
+let handle: BarHandle | null = null;
+
+const theme = (): HTMLElement | null => frame.querySelector<HTMLElement>(".pk-bar-theme");
+
+/**
+ * Mounts the theme anew on a fresh stand-in: what `set` changes first, and the
+ * page's motion choice. The sample's agents' questions are left out (nobody
+ * asks) unless `asking`.
+ */
+function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
+  handle?.dispose();
+  stand = createStandIn();
+  if (motion !== "follow") void stand.ask({ type: "set-motion", motion });
+  set(stand);
+  view = heldHost(stand, asking ? {} : { patch: settled });
+  // The shell's press areas reach the desktop side as they reach a real host.
+  const host: ThemeHost = {
+    ...view.host,
+    ask: (request) => {
+      if (request.type === "set-press-areas" && request.size === (theme()?.dataset["size"] ?? "rest")) desk?.areas(request.areas);
+      return view.host.ask(request);
+    },
+  };
+  handle = mountBar(frame, host, { locale, onHome() {}, onTalk() {} });
+  syncPanel();
+}
+
+// Away from what the theme draws Peika's window lets clicks through, so Peika sends it the pointer: the frame stands in for that here.
+frame.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const box = frame.getBoundingClientRect();
+  stand.controls.cursorAt({ x: event.clientX - box.left, y: event.clientY - box.top });
+});
+frame.addEventListener("pointerleave", () => stand.controls.cursorAt(null));
+
+// ------------------------------------------------------------ the dev panel
+
+type DevAction = () => void | string;
+type DevButton = readonly [label: string, run: DevAction, pressed?: () => boolean];
+
+const panel = div("gl-dev");
+panel.id = "dev";
+panel.setAttribute("role", "region");
+panel.setAttribute("aria-label", "Dev panel");
+const status = div("gl-dev-status");
+status.setAttribute("aria-live", "polite");
+const meter = div("meter");
+const counted = div("meter");
+const groups = div("gl-dev-groups");
+const sync: (() => void)[] = [];
+
+/** A header named after a part, and a row of its buttons (see the top of this file). */
+function devGroup(title: string, buttons: readonly DevButton[]): void {
+  let head = [...groups.querySelectorAll("h4")].find((one) => one.textContent === title);
+  if (!head) {
+    head = document.createElement("h4");
+    head.textContent = title;
+    groups.append(head);
+  }
+  const row = div("grp");
+  for (const [label, run, pressed] of buttons) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    if (pressed) sync.push(() => button.classList.toggle("sel", pressed()));
+    // A click must not take the focus: what a button opens in the bar (its
+    // suggestions, its menu) closes when the bar's box loses it.
+    button.addEventListener("mousedown", (e) => e.preventDefault());
+    button.addEventListener("click", () => {
+      let said: void | string;
+      try {
+        said = run();
+      } catch (err) {
+        said = `${label}: ${String(err)}`;
+        console.error(err);
+      }
+      status.textContent = typeof said === "string" ? said : label;
+      syncPanel();
+    });
+    row.append(button);
+  }
+  // After the header's last row: the next title's header comes after it.
+  let at: Element = head;
+  while (at.nextElementSibling && at.nextElementSibling.tagName !== "H4") at = at.nextElementSibling;
+  at.after(row);
+}
+
+const key = (text: string): HTMLElement => {
+  const k = document.createElement("kbd");
+  k.textContent = text;
+  return k;
+};
+const hd = document.createElement("h4");
+hd.className = "dev-hd";
+const hdName = document.createElement("span");
+hdName.textContent = "Peika glass · dev";
+const hdKey = document.createElement("span");
+hdKey.className = "dev-key";
+hdKey.title = "` or Ctrl+` opens and closes this panel (click the bar first in the desktop shell)";
+hdKey.append(key("`"), " or ", key("Ctrl"), key("`"));
+hd.append(hdName, hdKey);
+const countButton = document.createElement("button");
+countButton.type = "button";
+countButton.textContent = "Count frames for 2 s";
+countButton.addEventListener("click", countFrames);
+const note = div("gl-dev-note", "The glass look is dark only: Theme changes the desktop behind it.");
+panel.append(hd, groups, note, status, meter, counted, div("grp gl-dev-count", countButton));
+document.body.append(panel);
+
+let meterTimer = 0;
+const runningCss = (): number => document.getAnimations().filter((a) => a.playState === "running").length;
+function syncPanel(): void {
+  for (const one of sync) one();
+  window.clearInterval(meterTimer);
+  if (panel.classList.contains("on")) {
+    const show = (): void => {
+      meter.textContent = `form ${handle?.rest.form() ?? "-"} · frames ${handle?.rest.frames() ?? 0} · loop ${handle?.rest.pending() === true ? "running" : "still"} · css ${runningCss()}`;
+    };
+    show();
+    // Only while the panel is open: closed, the page is as still as the theme.
+    meterTimer = window.setInterval(show, 500);
+  }
+  desk?.changed();
+}
+
+/** The bar's frames over 2 s, the page's, and the CSS animations running: at rest all three are 0 (no CPU). */
+function countFrames(): void {
+  const bar0 = handle?.rest.frames() ?? 0;
+  const page0 = pageFrames;
+  counted.textContent = "counting…";
+  window.setTimeout(() => {
+    const bar = (handle?.rest.frames() ?? 0) - bar0;
+    counted.textContent = `${bar} frames (the bar's loop), ${pageFrames - page0} page frames, ${runningCss()} CSS animations in 2 s; a frame pending: ${handle?.rest.pending() === true ? "yes" : "no"}`;
+  }, 2000);
+}
+
+// ` or Ctrl+`, caught before the bar's box (capture). A bare ` in a textarea types.
+window.addEventListener(
+  "keydown",
+  (e) => {
+    const tick = e.key === "`" || e.code === "Backquote";
+    if (!tick || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
+    if (!e.ctrlKey && (e.target as Element | null)?.matches?.("textarea")) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    panel.classList.toggle("on");
+    syncPanel();
+  },
+  true,
+);
+
+// ------------------------------------------------------------ the bar at rest
+
+const rest = (): BarHandle["rest"] | null => handle?.rest ?? null;
+const snap = (): Snapshot => view.host.snapshot();
+const ask = (request: Parameters<ThemeHost["ask"]>[0]): void => {
+  void stand.ask(request);
+};
+
+/** Types into the bar's box, as a person would: the suggestions open. */
+function typeAsk(text: string): void {
+  fresh();
+  const input = frame.querySelector<HTMLInputElement>(".pk-rest-ask");
+  if (!input) return;
+  input.focus();
+  input.value = text;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+const click = (selector: string): boolean => {
+  const el = frame.querySelector<HTMLElement>(selector);
+  el?.click();
+  return el !== null;
+};
+const waits = (agent: string, sessionId: string, summary: string): void => {
+  stand.controls.setSessionState(sessionId, "needs-you");
+  view.hold({ requests: [...snap().requests.filter((one) => one.sessionId !== sessionId), { id: `r-${sessionId}`, sessionId, from: agent, summary }] });
+};
+const running = (): number => snap().sessions.filter((one) => one.state === "working").length;
+
+devGroup("Bar at rest", [
+  ["Resting", () => fresh()],
+  [
+    "Four running",
+    () => {
+      view.hold({ ...settled(snap()), requests: [] });
+      stand.controls.resolveRequest("r-1");
+      if (!snap().sessions.some((one) => one.id === "s-docs")) stand.controls.addSession({ id: "s-docs", title: "docs", agent: { id: "claude-code", name: "Claude Code", color: "#D97757" }, state: "working", detail: "Writing a page" });
+      for (const one of snap().sessions) stand.controls.setSessionState(one.id, "working");
+      return `Four running: ${running()} sessions working`;
+    },
+    () => running() === 4 && snap().requests.length === 0,
+  ],
+  [
+    "Nothing running",
+    () => {
+      view.hold({ ...settled(snap()), requests: [] });
+      idle(stand);
+      for (const one of snap().sessions) stand.controls.setSessionState(one.id, "done");
+    },
+    () => running() === 0 && snap().requests.length === 0,
+  ],
+  ["Something waits", () => waits("Claude Code", "s-peika", "Claude Code wants to run npm test")],
+  ["Codex needs you", () => fresh(() => {}, true)],
+]);
+devGroup("Bar at rest", [
+  ["Ask “su”", () => typeAsk("su")],
+  ["Ask, no match", () => typeAsk("why is the build slow")],
+  ["Ask, empty", () => typeAsk("")],
+  [
+    "Open the menu",
+    () => {
+      fresh();
+      click(".pk-rest-more");
+    },
+  ],
+  [
+    "Open Capabilities",
+    () => {
+      fresh();
+      click(".pk-rest-more");
+      click(".pk-menu-caps");
+    },
+  ],
+]);
+devGroup("Bar at rest", [
+  ["Quiet on", () => ask({ type: "set-quiet", on: true }), () => snap().quick.quiet],
+  ["Quiet off", () => ask({ type: "set-quiet", on: false }), () => !snap().quick.quiet],
+  ["Hidden 1 h", () => ask({ type: "hide-for", minutes: 60 }), () => (snap().prefs.hiddenUntil ?? 0) > Date.now()],
+  [
+    "Idle now",
+    () => {
+      rest()?.shrinkNow();
+      const form = rest()?.form() ?? "-";
+      return form === "small" ? "Idle now: the small form" : `Idle now: it stays ${form} (something needs you, or it is hidden or in Quiet)`;
+    },
+  ],
+]);
+devGroup(
+  "Bar at rest",
+  [100, 300, 500].map((ms): DevButton => [
+    `Waking, still at ${ms} ms`,
+    () => {
+      rest()?.wakeAt(ms);
+      // Reduced motion has no wake: the bar is simply full again.
+      if (theme()?.dataset["motion"] === "reduced") return "Motion is reduced here: there is no wake to hold (press Motion: full)";
+      return `Waking, held still ${ms} ms in (of 640); Resting lets it go`;
+    },
+  ]),
+);
+
+// ------------------------------------------------------------ the page's own choices
+
+const themeNow = (): string => root.dataset["theme"] ?? "system";
+const setTheme = (value: "system" | "light" | "dark"): void => {
+  if (value === "system") delete root.dataset["theme"];
+  else root.dataset["theme"] = value;
+  ask({ type: "set-mode", mode: value === "system" ? "follow" : value });
+};
+const setMotion = (value: Motion): void => {
+  motion = value;
+  ask({ type: "set-motion", motion: value });
+};
+const relocate = (name: string, value: string | null): void => {
+  const next = new URL(location.href);
+  if (value === null) next.searchParams.delete(name);
+  else next.searchParams.set(name, value);
+  next.searchParams.set("dev", panel.classList.contains("on") ? "1" : "0");
+  location.assign(next.toString());
+};
+const textNow = (): string => (root.style.fontSize === "200%" ? "200" : "100");
+
+devGroup("Page", [
+  ["Theme: system", () => setTheme("system"), () => themeNow() === "system"],
+  ["Theme: light", () => setTheme("light"), () => themeNow() === "light"],
+  ["Theme: dark", () => setTheme("dark"), () => themeNow() === "dark"],
+]);
+devGroup("Page", [
+  ["Motion: follow the system", () => setMotion("follow"), () => motion === "follow"],
+  ["Motion: full", () => setMotion("full"), () => motion === "full"],
+  ["Motion: reduced", () => setMotion("reduced"), () => motion === "reduced"],
+]);
+devGroup("Page", [
+  ["English", () => relocate("lang", null), () => locale === "en"],
+  ["Français", () => relocate("lang", "fr"), () => locale === "fr"],
+  [
+    "Text 100%",
+    () => {
+      root.style.fontSize = "";
+    },
+    () => textNow() === "100",
+  ],
+  [
+    "Text 200%",
+    () => {
+      root.style.fontSize = "200%";
+    },
+    () => textNow() === "200",
+  ],
+]);
+
+// ------------------------------------------------------------ start
+
+const desk = desktop({
+  theme,
+  panel,
+  cursor: (p) => {
+    const box = frame.getBoundingClientRect();
+    stand.controls.cursorAt(p === null ? null : { x: p.x - box.left, y: p.y - box.top });
+  },
+});
+const startTheme = params.get("mode");
+if (startTheme === "light" || startTheme === "dark") root.dataset["theme"] = startTheme;
+if (params.get("text") === "200") root.style.fontSize = "200%";
+// Open from the start in a browser tab; on the desktop it would cover a corner of the screen.
+if (params.get("dev") === "1" || (params.get("dev") !== "0" && desk === null)) panel.classList.add("on");
+fresh();

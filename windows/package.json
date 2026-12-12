@@ -13,6 +13,7 @@
     "icons":"node scripts/gen-icons.mjs",
     "tauri": "tauri",
     "proto:desktop": "node proto-shell/run.mjs",
+    "glass:desktop": "node proto-shell/run.mjs --page glass",
     "predev": "cargo build --profile relay -p peika-hook",
     "prebuild": "cargo build --profile relay -p peika-hook",
     "pack": "tauri build && node scripts/pack.mjs"

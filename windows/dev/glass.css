@@ -1,0 +1,93 @@
+/* The glass page only (glass.ts): a plain desktop behind the theme, and the
+   dev panel as the prototype draws it (dev/proto/proto.css, "Dev panel").
+   The theme itself is in src/shell/. On the desktop (html.desk) the
+   wallpaper goes and the owner's own desktop shows through. */
+
+:root { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #08090f;
+  font-family: "Peika Inter", system-ui, "Segoe UI", sans-serif;
+}
+
+/* The desktop: the prototype's wallpaper, three windows on it. */
+.gl-desk {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem;
+  align-content: start;
+  padding: 9rem 3rem 3rem;
+  background: linear-gradient(90deg, #0f1226 0%, #241438 100%);
+  pointer-events: none;
+}
+:root[data-theme="light"] .gl-desk { background: linear-gradient(90deg, #cfd7e8 0%, #b8c3dd 100%); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .gl-desk { background: linear-gradient(90deg, #cfd7e8 0%, #b8c3dd 100%); }
+}
+.gl-window {
+  min-height: 12rem;
+  padding: .75rem 1rem;
+  border-radius: .625rem;
+  border: 1px solid rgb(255 255 255 / .12);
+  background: rgb(255 255 255 / .06);
+  color: #a9aec2;
+  font-size: .8125rem;
+}
+:root[data-theme="light"] .gl-window { border-color: rgb(0 0 0 / .12); background: rgb(255 255 255 / .55); color: #3b4054; }
+
+/* Where the theme hangs: the whole page (on the desktop, the whole window). */
+.gl-frame { position: fixed; inset: 0; }
+
+html.desk, html.desk body { background: transparent; }
+html.desk .gl-desk { display: none; }
+
+/* The dev panel: the prototype's, in px as it has them. */
+#dev {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  width: 272px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  z-index: 100;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(12, 13, 20, .92);
+  border: 1px solid rgba(255, 255, 255, .1);
+  font-size: 12px;
+  line-height: 16px;
+  color: #a9aec2;
+  display: none;
+}
+#dev.on { display: block; }
+#dev h4 { margin: 0 0 8px; color: #f4f5fa; font-size: 12px; font-weight: 700; }
+#dev .dev-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#dev .dev-key { display: inline-flex; align-items: center; gap: 3px; color: #a9aec2; font-weight: 500; font-size: 11px; cursor: help; }
+#dev kbd { display: inline-block; min-width: 16px; padding: 2px 5px; border-radius: 4px; background: rgba(255, 255, 255, .1); color: #f4f5fa; font-family: inherit; font-size: 10px; font-weight: 600; line-height: 12px; text-align: center; }
+#dev .grp { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+#dev .gl-dev-groups .grp:has(+ .grp) { margin-bottom: 4px; }
+#dev .grp button {
+  font: inherit;
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .08);
+  color: #f4f5fa;
+  font-size: 11px;
+  font-weight: 600;
+}
+#dev .grp button:hover { background: rgba(255, 255, 255, .15); }
+#dev .grp button.sel { background: #f4f5fa; color: #17172b; }
+#dev .grp button:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; }
+#dev .meter, #dev .gl-dev-status { font-variant-numeric: tabular-nums; color: #f4f5fa; min-height: 16px; }
+#dev .gl-dev-note { margin-bottom: 6px; font-size: 11px; }
+#dev .gl-dev-count { margin: 8px 0 0; }

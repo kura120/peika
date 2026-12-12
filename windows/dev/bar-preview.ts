@@ -1,3 +1,7 @@
+// The Peika glass look has its own page with the prototype's dev panel:
+// dev/glass.html. Here only the "At rest" scenes are in that look; the others
+// are folded under "Before glass (old look)" and kept for comparing.
+//
 // Dev harness: the bar (rest and bar, every panel) over the stand-in, in a frame
 // of a chosen width, with a strip of scenes. Not part of the app bundle;
 // nothing in the app imports it. A scene replaces the stand-in with a new one
@@ -24,6 +28,7 @@ import { createStandIn, no, ours, outside, yes, type AgentQuestion, type BarPart
 import { mountBar, type BarHandle } from "../src/shell/bar";
 import { languagePicker, pickedLocale } from "./lang";
 import { showOrbs } from "./orb-preview";
+import { calm, div, heldHost, hiddenFor, idle, settled, type HeldHost } from "./stand-kit";
 
 // The intervals this page has alive, counted from here on: the bar's one ticker is the only one it may start.
 const alive = new Set<number>();
@@ -62,13 +67,6 @@ const params = new URLSearchParams(location.search);
 const root = document.documentElement;
 const app = document.getElementById("app");
 if (!app) throw new Error("no #app");
-
-function div(className: string, ...children: (Node | string)[]): HTMLDivElement {
-  const node = document.createElement("div");
-  node.className = className;
-  node.append(...children);
-  return node;
-}
 
 // -------------------------------------------------------------- the scenes
 
@@ -190,6 +188,8 @@ const madeUpStream = (of: StandIn): ThemeStreams => ({
     }, 1000 / 60);
     return () => window.clearInterval(timer);
   },
+  // The pointer as the stand-in has it, so the rim light still follows it.
+  cursor: (listener) => of.streams.cursor(listener),
 });
 
 const ASKED = "Which boat gets us home before six on Saturday";
@@ -296,25 +296,11 @@ const VOICE_SCENES: readonly Scene[] = [
   },
 ];
 
-/** At rest, nobody waiting: four agents at work, as the prototype's first picture. */
-function calm(stand: StandIn): void {
-  stand.controls.resolveRequest("r-1");
-  stand.controls.setRequestRoom({ ...stand.snapshot().requestRoom, shown: false, count: 0 });
-  stand.controls.setSessionState("s-web", "working");
-  stand.controls.setSessionState("s-api", "working");
-  stand.controls.addSession({ id: "s-docs", title: "docs", agent: { id: "claude-code", name: "Claude Code", color: "#D97757" }, state: "working", detail: "Writing a page" });
-}
-/** Nothing asks: no question, no job that needs you. */
-const settled = (snap: Snapshot): Partial<Snapshot> => ({
-  jobs: { ...snap.jobs, jobs: snap.jobs.jobs.map((one) => ({ ...one, needsYou: false })) },
-  questions: { ...snap.questions, questions: [] },
-});
-const hiddenFor = (minutes: number) => (snap: Snapshot): Partial<Snapshot> => ({ ...settled(snap), prefs: { ...snap.prefs, hiddenUntil: Date.now() + minutes * 60_000 } });
 const REST_SCENES: readonly Scene[] = [
   { id: "rest", label: "At rest: four running", apply: calm, patch: settled },
   { id: "rest-small", label: "At rest: shrunk to its small form", rest: "small", apply: calm, patch: settled },
   { id: "rest-wake", label: "At rest: waking, 300 ms in (still)", rest: "wake", apply: calm, patch: settled },
-  { id: "rest-dot", label: "At rest: small with nothing running", rest: "small", patch: settled, apply(stand) { stand.controls.resolveRequest("r-1"); for (const id of ["s-web", "s-peika", "s-api"]) stand.controls.setSessionState(id, "done"); } },
+  { id: "rest-dot", label: "At rest: small with nothing running", rest: "small", patch: settled, apply: idle },
   { id: "rest-quiet", label: "At rest: Quiet's dot", patch: settled, apply(stand) { void stand.ask({ type: "set-quiet", on: true }); } },
   { id: "rest-hidden", label: "At rest: hidden for an hour", apply: calm, patch: hiddenFor(60) },
   { id: "rest-needs", label: "At rest: Codex needs you", apply() {} },
@@ -623,7 +609,7 @@ let stand: StandIn = createStandIn();
 let handle: BarHandle | null = null;
 let homes = 0;
 let talks = 0;
-let sceneId = SCENES.some((one) => one.id === params.get("scene")) ? (params.get("scene") ?? "sample") : "sample";
+let sceneId = SCENES.some((one) => one.id === params.get("scene")) ? (params.get("scene") ?? "rest") : "rest";
 let width = ["1366", "800", "400"].includes(params.get("width") ?? "") ? Number(params.get("width")) : 1366;
 let direction: "ltr" | "rtl" = params.get("dir") === "rtl" ? "rtl" : "ltr";
 
@@ -673,12 +659,8 @@ voiceButton.addEventListener("click", () => {
 // ------------------------------------------------------------ the moments
 
 /** What the page shows instead of the stand-in's, for what the stand-in cannot do by itself (a job leaving, a timer ending). */
-let held: Partial<Snapshot> = {};
-let listeners = new Set<(change: Partial<Snapshot>) => void>();
+let view: HeldHost | null = null;
 let mounted = 0;
-const redraw = (): void => {
-  for (const listener of [...listeners]) listener({});
-};
 /** Each moment is caused by changing what the snapshot shows, and nothing else. */
 const drives: Record<NonNullable<Scene["drive"]>, () => void> = {
   request() {
@@ -692,13 +674,11 @@ const drives: Record<NonNullable<Scene["drive"]>, () => void> = {
   finish() {
     const jobs = stand.snapshot().jobs;
     const gone = jobs.jobs.find((one) => one.kind === "agent");
-    held = { ...held, jobs: { ...jobs, jobs: jobs.jobs.filter((one) => one.id !== gone?.id) } };
-    redraw();
+    view?.hold({ jobs: { ...jobs, jobs: jobs.jobs.filter((one) => one.id !== gone?.id) } });
   },
   timer() {
     const timers = stand.snapshot().timers;
-    held = { ...held, timers: { ...timers, items: timers.items.map((one) => ({ ...one, state: "done" as const })) } };
-    redraw();
+    view?.hold({ timers: { ...timers, items: timers.items.map((one) => ({ ...one, state: "done" as const })) } });
   },
   quiet() {
     void stand.ask({ type: "set-quiet", on: true });
@@ -749,8 +729,6 @@ frame.addEventListener("pointerleave", () => stand.controls.cursorAt(null));
 
 function mount(): void {
   handle?.dispose();
-  held = {};
-  listeners = new Set();
   const turn = ++mounted;
   window.clearInterval(conversation);
   conversation = undefined;
@@ -766,24 +744,8 @@ function mount(): void {
   const scene = SCENES.find((one) => one.id === sceneId);
   if (scene?.bar !== true) scene?.apply(stand);
   const patch = scene?.patch;
-  const here = stand;
-  const streams = scene?.levels === true ? madeUpStream(here) : here.streams;
-  const host = {
-    ...here,
-    streams,
-    snapshot: (): Snapshot => {
-      const now = here.snapshot();
-      return { ...now, ...(patch === undefined ? {} : patch(now)), ...held };
-    },
-    subscribe: (listener: (change: Partial<Snapshot>) => void) => {
-      listeners.add(listener);
-      const off = here.subscribe(listener);
-      return () => {
-        listeners.delete(listener);
-        off();
-      };
-    },
-  };
+  view = heldHost(stand, { ...(patch === undefined ? {} : { patch }), ...(scene?.levels === true ? { streams: madeUpStream(stand) } : {}) });
+  const host = view.host;
   handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); }, onTalk: () => { talks += 1; report(); }, voice: { onFrame: onVoiceFrame, ...(wantedThreads === undefined ? {} : { threads: wantedThreads }) } });
   if (scene?.home === true || params.get("home") === "1") {
     frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
@@ -858,6 +820,42 @@ function group(label: string, options: [string, string][], current: string, pick
   return wrap;
 }
 
+/**
+ * The scenes: the ones in the Peika glass look (the bar at rest) first, the
+ * rest folded under "Before glass (old look)". One scene is pressed across both.
+ */
+function sceneGroups(): HTMLElement[] {
+  const pick = (value: string): void => {
+    sceneId = value;
+    for (const button of document.querySelectorAll<HTMLButtonElement>(".bv-scenes button")) button.setAttribute("aria-pressed", String(button.dataset["scene"] === value));
+    mount();
+  };
+  const buttons = (list: readonly Scene[]): HTMLButtonElement[] =>
+    list.map((one) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = one.label;
+      button.dataset["scene"] = one.id;
+      button.setAttribute("aria-pressed", String(one.id === sceneId));
+      button.addEventListener("click", () => pick(one.id));
+      return button;
+    });
+  const label = (text: string): HTMLSpanElement => {
+    const name = document.createElement("span");
+    name.textContent = text;
+    return name;
+  };
+  const glass = div("bv-group bv-scenes", label("Scene (glass)"), ...buttons(REST_SCENES));
+  const old = document.createElement("details");
+  old.className = "bv-old";
+  // Open from the start only when the page starts on one of them.
+  old.open = !REST_SCENES.some((one) => one.id === sceneId);
+  const summary = document.createElement("summary");
+  summary.textContent = "Before glass (old look)";
+  old.append(summary, div("bv-group bv-scenes", ...buttons(SCENES.filter((one) => !REST_SCENES.includes(one)))));
+  return [glass, old];
+}
+
 const setTheme = (value: string): void => {
   if (value === "system") delete root.dataset["theme"];
   else root.dataset["theme"] = value;
@@ -873,10 +871,7 @@ const toolbar = div(
     frame.style.width = `${width}px`;
     report();
   }),
-  group("Scene", SCENES.map((one) => [one.id, one.label] as [string, string]), sceneId, (value) => {
-    sceneId = value;
-    mount();
-  }),
+  ...sceneGroups(),
   group("Theme", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], startTheme === "light" || startTheme === "dark" ? startTheme : "system", setTheme),
   group("Text", [["100", "100%"], ["200", "200%"]], params.get("text") === "200" ? "200" : "100", (value) => {
     root.style.fontSize = `${value}%`;

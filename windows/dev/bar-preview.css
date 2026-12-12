@@ -37,6 +37,10 @@ body {
 .bv-bar button:focus-visible,
 .bv-bar select:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 .lang-picker { display: inline-flex; align-items: center; gap: .375rem; }
+.bv-old { flex-basis: 100%; }
+.bv-old > summary { cursor: pointer; opacity: .75; }
+.bv-old[open] > summary { margin-block-end: .375rem; }
+.bv-note { margin: 0; padding: .5rem 1rem; border-bottom: 1px solid color-mix(in srgb, CanvasText 25%, transparent); }
 
 .bv-stage { padding: 1rem; display: grid; gap: .75rem; }
 
