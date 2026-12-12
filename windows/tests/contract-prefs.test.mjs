@@ -12,7 +12,7 @@ const NOW = 1_700_000_000_000;
 const LIVE = { state: "live" };
 
 test("prefs are read by known keys, and anything Peika does not offer falls back", () => {
-  assert.deepEqual(readPrefs(sample().prefs), { feed: LIVE, shrinkAfter: 60, statusChip: "always", hiddenUntil: null });
+  assert.deepEqual(readPrefs(sample().prefs), { feed: LIVE, shrinkAfter: 60, statusChip: "always", hiddenUntil: null, foldAfter: 6 });
   assert.deepEqual(SHRINK_CHOICES, [0, 30, 60, 300]);
   for (const shrinkAfter of SHRINK_CHOICES) assert.equal(readPrefs({ feed: LIVE, shrinkAfter }).shrinkAfter, shrinkAfter);
   for (const shrinkAfter of [45, -1, 1e9, Number.NaN, "60", null]) assert.equal(readPrefs({ feed: LIVE, shrinkAfter }).shrinkAfter, 0, String(shrinkAfter));

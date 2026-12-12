@@ -83,3 +83,18 @@ export const MAX_CURSOR_PER_SECOND = 30;
 export const SHRINK_CHOICES: readonly number[] = [0, 30, 60, 300];
 /** The longest Peika may be hidden for, in minutes. */
 export const MAX_HIDE_MINUTES = 1440;
+
+// ---- one ask: Listening, Thinking, Done ----
+
+/** Steps of one turn. */
+export const MAX_STEPS = 8;
+/** An answer's text, in units; the start is kept. */
+export const MAX_ANSWER = 2000;
+/** What the user said or typed, in units; the end is kept. */
+export const MAX_SAID = 500;
+/** Done folds away after this many seconds: at least, at most, and when not fed. */
+export const FOLD_MIN = 3;
+export const FOLD_MAX = 15;
+export const FOLD_DEFAULT = 6;
+/** The voice's loudness bands, low to high. */
+export const LEVEL_BANDS = 6;

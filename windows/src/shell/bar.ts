@@ -50,10 +50,10 @@ import { watchMotion } from "./bar-motion";
 import { moments } from "./bar-moments";
 import { addLayers, createMoments, type MomentNodes } from "./bar-moments-play";
 import { createTicker } from "./bar-ticker";
-import { createVoice, type VoiceDev } from "./bar-voice";
+import { createAsk, type AskView, type VoiceDev } from "./bar-voice";
+import { shortQuestion } from "./bar-voice-model";
 import { createOrbSet, orbStateOf } from "./orb";
 import { buildRest, type RestView } from "./bar-rest";
-import { CARD_WIDTH, VEIL, voiceLayout } from "./bar-voice-model";
 import { Disposer } from "./dispose";
 import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-parts";
 import { dirOf, fill, localeOf } from "./locale";
@@ -70,7 +70,7 @@ export interface BarOptions {
   now?: () => number;
   /** For a development page: the reading direction when it is not the language's. */
   dir?: "ltr" | "rtl";
-  /** For a development page: the veil's threads and what its pictures cost. */
+  /** For a development page: what the voice's pictures cost. */
   voice?: VoiceDev;
 }
 
@@ -80,6 +80,8 @@ export interface BarHandle {
   voiceSlot(): HTMLElement | null;
   /** The bar at rest, for the preview and tests: its form, frames, and the shrink and wake on demand. */
   readonly rest: { form(): string } & RestView["dev"];
+  /** One ask (Listening, Thinking, Done), for the preview and tests: its face and foot, its frames, the fold. */
+  readonly voice: { face(): string; foot(): string } & AskView["dev"];
 }
 
 type Size = "rest" | "bar" | "home";
@@ -108,6 +110,11 @@ const EDGE = 16;
 let mounts = 0;
 
 const asKeyEvent = (event: Event): KeyboardEvent => event as KeyboardEvent;
+/** A key pressed in a field types; it is not a shortcut. */
+const typing = (target: Node | null): boolean => {
+  const el = target as HTMLElement | null;
+  return el !== null && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable === true);
+};
 
 export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions): BarHandle {
   const locale = localeOf(options.locale);
@@ -131,7 +138,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   // Peika's orb is the dot: one set draws every orb of this theme and owns the one loop they share.
   const orbs = createOrbSet({ own, streams: host.streams, theme });
   let size: Size = "rest";
-  /** The voice hangs under a dot tab in the bar's place; what is there again when it goes. */
+  /** One ask (Listening, Thinking, Done) is on show in the bar's place: the resting bar has opened into its box. */
   let voiceHere = false;
   const dotButton = (shown: () => boolean): HTMLButtonElement => {
     const node = h("button", "pk-bar-dot");
@@ -217,7 +224,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
   let anchorSeen: PanelAnchor | null = null;
   let barTicks: (() => void)[] = [];
-  let voiceBack: "rest" | "bar" = "bar";
 
   // ----------------------------------------------------------- the moments
   /** True while Esc is being handled: no moment starts under it. */
@@ -635,7 +641,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     }
     if (size === "rest") openBar();
     closePanel(false);
-    leaveVoice();
+    leaveVoice(false);
     played.stop();
     size = "home";
     theme.dataset["size"] = "home";
@@ -665,7 +671,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       changed: () => publish(),
     });
     theme.append(home.node);
-    showVoiceInHome();
     home.layout();
     publish();
     played.play([{ kind: "home" }]);
@@ -676,7 +681,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   function closeHome(focus: boolean): void {
     if (!home || !homeOwn) return;
-    voice.attach(null);
     played.stop();
     homeOwn.dispose();
     homeOwn = null;
@@ -692,105 +696,69 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   // ------------------------------------------------------------- the voice
-  const voice = createVoice({
+  /** A follow-up asked from Done: the field's placeholder once the box has gone. */
+  let followAfter: string | null = null;
+  // One ask in the Peika glass look: the resting bar opens downwards into a box (bar-voice.ts).
+  const voice = createAsk({
     own,
     snapshot: snap,
     ask: (request) => host.ask(request),
     streams: host.streams,
     orbs,
     words,
-    memory,
-    uid,
-    theme,
+    locale,
     now,
+    ticker,
+    theme,
+    uid,
     onTalk: options.onTalk,
+    openHome: () => openHome("dot"),
+    // The field takes the follow-up once the box has folded and the bar is there again.
+    followUp: (about) => {
+      followAfter = fill(words.voice.followOn, { text: shortQuestion(about) });
+    },
     changed: () => syncVoice(),
     dev: options.voice,
   });
 
-  /** In Home the voice fills the slot under the big dot. */
-  function showVoiceInHome(): void {
-    if (!home) return;
-    const up = voice.up();
-    if (up && voice.panel.parentNode !== home.voiceSlot) voice.attach(home.voiceSlot, home.dot);
-    else if (!up) {
-      const had = voice.hasFocus();
-      if (home.voiceSlot.firstChild) voice.attach(null);
-      if (had) home.dot.focus();
-    }
-    home.setVoice(up, voice.open());
-    home.voiceSlot.classList.toggle("has-veil", voice.veiled());
-    voice.room(up ? VEIL.x : null);
-  }
-
-  function leaveVoice(): void {
+  /** The box leaves; the resting bar is there again (with the caret in it for a follow-up). */
+  function leaveVoice(focus: boolean): void {
     if (!voiceHere) return;
     voiceHere = false;
-    rest.sizeChanged();
     delete theme.dataset["voice"];
     voice.stage.remove();
+    rest.sizeChanged();
+    const follow = followAfter;
+    followAfter = null;
+    if (follow !== null && size === "rest") rest.followUp(follow);
+    else if (focus && size === "rest") restDot.focus();
   }
 
-  /** The voice came, went or changed: it takes the bar's place, or Home's slot, and gives it back. */
+  /** The ask came, went or changed: the box takes the bar's place (closing Home or the bar), and gives it back. */
   function syncVoice(): void {
     if (own.disposed) return;
-    if (size === "home") {
-      showVoiceInHome();
-      publish();
-      return;
-    }
     const up = voice.up();
     if (up && !voiceHere) {
+      // A box that is folding away is not brought back.
+      if (voice.face() === "rest") return;
+      if (size === "home") closeHome(false);
       const active = document.activeElement;
       const had = active !== null && (barStage.contains(active) || restStage.contains(active));
       closePanel(false);
-      voiceBack = size === "rest" ? "rest" : "bar";
-      size = "bar";
+      played.stop();
+      size = "rest";
+      theme.dataset["size"] = "rest";
       voiceHere = true;
-      theme.dataset["size"] = "bar";
-      rest.sizeChanged();
       theme.dataset["voice"] = "on";
-      voice.attach(null);
       theme.append(voice.stage);
+      rest.sizeChanged();
       syncTicks();
-      if (had) voice.tabDot.focus();
+      if (had && typeof (active as HTMLElement).blur === "function") (active as HTMLElement).blur();
     } else if (!up && voiceHere) {
       const had = voice.hasFocus();
-      leaveVoice();
-      voice.room(null);
-      if (voiceBack === "rest") closeBar(had);
-      else {
-        syncTicks();
-        if (had) barDot.focus();
-        place();
-      }
-      return;
+      leaveVoice(had);
     }
-    if (voiceHere) place();
-  }
-
-  /** Where the threads hang from: the middle, at the height of the bar's dot. */
-  const voiceDot = (origin: DOMRect): { x: number; y: number } => ({ x: origin.width / 2, y: centre(areaOf(barDot, origin)).y });
-
-  /** Hangs the voice in the middle of the top edge, where the dot rests, clear of Peika's request window. */
-  function positionVoice(): void {
-    if (!voiceHere) return;
-    const origin = theme.getBoundingClientRect();
-    const screen = { width: origin.width, height: origin.height };
-    const dot = voiceDot(origin);
-    const px = (value: number): string => `${Math.round(value)}px`;
-    voice.tab.style.left = px(dot.x - areaOf(voice.tab, origin).width / 2);
-    voice.panel.style.setProperty("--look-room", `${screen.height}px`);
-    const box = areaOf(voice.panel, origin);
-    const { veil, card } = voiceLayout(dot, screen, snap().requestRoom, rtl, { width: box.width || CARD_WIDTH, height: box.height }, voice.veiled());
-    voice.panel.style.left = px(card.x);
-    voice.panel.style.top = px(card.y);
-    if (screen.height > 0) voice.panel.style.setProperty("--look-room", `${roomBelow(card.y, screen.height)}px`);
-    if (veil) {
-      voice.veil.style.left = `${veil.x}px`;
-      voice.veil.style.top = `${veil.y}px`;
-    }
-    voice.room(veil ? dot.x - veil.x : null);
+    place();
   }
 
   function closeBar(focus: boolean): void {
@@ -844,7 +812,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const areas =
       size === "home" && home
         ? homeAreas(home.rects(), room, origin.width)
-        : pressAreas(size === "rest" ? rest.areas().map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0) : voiceHere ? [areaOf(voice.tab, origin), areaOf(voice.panel, origin)] : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
+        : pressAreas(voiceHere ? [areaOf(voice.stage, origin)] : size === "rest" ? rest.areas().map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0) : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
     if (!sameAreas(sent[size] ?? [{ x: -1, y: -1, width: -1, height: -1 }], areas)) {
       sent[size] = areas;
       tellHost({ type: "set-press-areas", size, areas });
@@ -853,7 +821,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const places =
       size === "home" && home
         ? dotPlaces(sent.dots?.rest ?? { x: 0, y: 0 }, sent.dots?.bar ?? { x: 0, y: 0 }, (homeDotSeen = home.dotPoint()))
-        : dotPlaces(centre(areaOf(restDot, origin)), voiceHere ? voiceDot(origin) : centre(areaOf(barDot, origin)), homeDotSeen ?? undefined);
+        : dotPlaces(centre(areaOf(voiceHere ? voice.dot() : restDot, origin)), centre(areaOf(barDot, origin)), homeDotSeen ?? undefined);
     if (!sameDots(sent.dots, places)) {
       sent.dots = places;
       tellHost({ type: "set-dot-places", places });
@@ -863,7 +831,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** After a change of size, panel, screen or text: position and geometry. */
   function place(): void {
     positionPanel();
-    positionVoice();
     publish();
   }
 
@@ -925,6 +892,18 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       else openPanel("ask", "ask", null);
       return;
     }
+    // Enter in the pause after speech sends what was heard; V tries again when nothing was heard, or talks.
+    if (voiceHere && e.key === "Enter" && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (voice.enter()) e.preventDefault();
+      return;
+    }
+    if ((e.key === "v" || e.key === "V") && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing && !typing(target)) {
+      if (voiceHere ? voice.talk() : size === "rest" && options.onTalk !== undefined) {
+        if (!voiceHere) options.onTalk?.();
+        e.preventDefault();
+      }
+      return;
+    }
     if (e.key !== "Escape" || e.isComposing) return;
     const step = escStep({ voice: voice.escStops(), form: size === "home" ? (home?.formOpen() ?? false) : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
     if (step === "none") return;
@@ -938,11 +917,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       else frame?.view.closeForm();
     } else if (step === "home") closeHome(true);
     else if (step === "panel") closePanel(true);
-    else if (voiceHere) {
-      // An open voice stays on show; what is stopped, muted or failed goes.
-      if (voice.open()) voiceBack = "rest";
-      else voice.dismiss();
-    } else closeBar(true);
+    else closeBar(true);
     closingNow = false;
   });
 
@@ -985,7 +960,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       if (frame.hadData && !frame.view.hasData()) closePanel(true);
       else frame.hadData = frame.hadData || frame.view.hasData();
     }
-    if (rebuilt || frame || voiceHere) place();
+    if (rebuilt || frame) place();
     else publish();
   };
   own.add(
@@ -1006,5 +981,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   rest.refresh();
   voice.refresh();
   notice();
-  return { dispose: () => own.dispose(), voiceSlot: () => home?.voiceSlot ?? null, rest: { form: () => rest.form(), ...rest.dev } };
+  return {
+    dispose: () => own.dispose(),
+    voiceSlot: () => home?.voiceSlot ?? null,
+    rest: { form: () => rest.form(), ...rest.dev },
+    voice: { face: () => voice.face(), foot: () => voice.foot(), ...voice.dev },
+  };
 }

@@ -214,7 +214,7 @@ test("an unknown key never passes a reader", () => {
   assert.deepEqual(keys(read.line), ["answerer", "feed", "goesWith", "keepHere"]);
   assert.deepEqual(keys(read.line.answerer), ["id", "name", "place"]);
   assert.deepEqual(keys(read.line.goesWith[0]), ["kind", "name"]);
-  assert.deepEqual(keys(read.voice), ["feed", "interrupt", "mute", "open", "reason", "state", "stop", "words"]);
+  assert.deepEqual(keys(read.voice), ["feed", "heard", "interrupt", "mute", "open", "reason", "sending", "state", "stop", "words"]);
   assert.deepEqual(keys(read.voice.words), ["by", "final", "text"]);
   assert.deepEqual(keys(read.quick), ["feed", "look", "looks", "mode", "motion", "quiet", "voice", "voiceOn"]);
   assert.deepEqual(keys(read.quick.looks[0]), ["id", "name", "ready"]);
@@ -299,6 +299,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice",
     // The fourth addition (contract-prefs.test.mjs).
     "set-pref", "hide-for",
+    // Listening, Thinking and Done (contract-turn.test.mjs).
+    "voice-send", "stop-turn",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);

@@ -1,519 +1,507 @@
-// The voice: the veil of threads that hangs from the dot, and the card that
-// says the state, the words so far and what can be done. One set of nodes, put
-// under the dot tab (the bar) or into Home's voice slot. It follows the
-// snapshot, listens to the loudness only while it hears or speaks, and sends
-// one ask for one press: nothing is sent because a state came or time passed.
-// It never starts a microphone; Talk is the caller's.
+// One ask, by voice or typed, in the Peika glass look: the resting bar opens
+// downwards into one glass box that shows Listening (8:307), Thinking (9:296)
+// or Done (9:430), and folds back into the bar when it is over. Everything is
+// read from the snapshot (`voice` and `turn`) and asked through `host.ask`.
+// The box never ends or sends a turn on its own clock: only Enter, a click, or
+// the pause the voice reports (`voice.sending`) do. Copy uses the clipboard on
+// the click; Undo is the `undo` ask.
+//
+// Frames come only from the one loop (loop.ts): the wave while the voice's
+// level moves, a working step's ring while it works, the box's fold once.
+// Done's fold is one timeout and one CSS animation; then nothing runs.
 
-import type { Ask, AskResult, Label, Snapshot, Support, ThemeStreams } from "../contract/index";
-import { actionWith, fillNodes, h, keyedRender, labelNode, send, type BarWords, type Memory } from "./bar-dom";
-import { voiceIcon } from "./bar-icons";
-import { clearVeil, drawVeil } from "./bar-voice-draw";
-import { createVoiceLoop } from "./bar-voice-loop";
-import { hears, isMoving, isVeil, leanFor, newPart, newShape, newVeil, setLevel, setVeilState, shapeVeil, stepVeil, VEIL, veilColours, voiceLine, voiceWords, worthSaying, type VeilColours, type VeilState } from "./bar-voice-model";
+import type { Snapshot, ThemeHost, ThemeStreams, VoiceState } from "../contract/index";
+import type { Ticker } from "./bar-ticker";
+import { h, type BarWords } from "./bar-dom";
+import { buildDone } from "./bar-done";
+import { buildThinking } from "./bar-thinking";
+import { askFace, follow, heardNothing, QUIET_LEVEL, sameStart, sendLeft, splitWords, stillStrand, strand, wordRuns, type Face, type Foot } from "./bar-voice-model";
+import { countRing, wavePicture } from "./bar-voice-draw";
+import { cue } from "./cues";
 import type { Disposer } from "./dispose";
-import { plate } from "./glass-parts";
+import { createLoop, easeOut, linear } from "./loop";
 import type { OrbSet } from "./orb";
+import { createTips, setTip } from "./tip";
 
-/** The words are read aloud at most this often. */
-const SAY_MS = 1500;
-/** Reduced motion: how often the loudness is looked at, and the fade of the canvas. */
-const REDUCED_MS = 125;
-const FADE_MS = 140;
-
-/** For a development page only. */
+/** For a development page: what each picture of the wave costs. */
 export interface VoiceDev {
-  /** The threads to begin with: 92, 60 or 36. */
-  readonly threads?: number;
-  /** Every picture drawn: what it cost, and with how many threads. */
-  readonly onFrame?: (ms: number, threads: number) => void;
+  onFrame?: (ms: number, count: number) => void;
+  /** Kept for the older preview page; the box has no threads. */
+  threads?: number;
 }
 
-export interface VoiceDeps {
+export interface AskDeps {
   readonly own: Disposer;
   readonly snapshot: () => Snapshot;
-  readonly ask: (ask: Ask) => Promise<AskResult>;
+  readonly ask: ThemeHost["ask"];
   readonly streams: ThemeStreams;
-  /** The theme's orbs: the tab's dot is one. */
   readonly orbs: OrbSet;
   readonly words: BarWords;
-  readonly memory: Memory;
-  readonly uid: number;
-  readonly theme: HTMLElement;
+  readonly locale: string;
   readonly now: () => number;
+  readonly ticker: Ticker;
+  readonly theme: HTMLElement;
+  readonly uid: number;
+  /** Talk again (Try again, V): the app opens the microphone; the box sends nothing. Without it there is no Try again. */
   readonly onTalk?: (() => void) | undefined;
-  /** It came, went, or changed its size. */
+  readonly openHome: () => void;
+  /** Ask a follow-up: the resting bar takes the question. */
+  readonly followUp: (about: string) => void;
+  /** The box came, went or changed its size: the bar places it and tells Peika its press areas. */
   readonly changed: () => void;
   readonly dev?: VoiceDev | undefined;
+  /** Tests: a clock for the frame loop. */
+  readonly clock?: () => number;
 }
 
-export interface VoiceView {
-  /** The tab, the veil and the card, for the bar. */
+export interface AskView {
+  /** The glass box: in the theme while it is up. */
   readonly stage: HTMLElement;
-  readonly tab: HTMLElement;
-  readonly tabDot: HTMLElement;
-  readonly panel: HTMLElement;
-  readonly veil: HTMLElement;
-  /** Something is on show, or still closing. */
+  /** Whether the box is on show (folding away counts). */
   up(): boolean;
-  /** Listening, thinking or speaking. */
-  open(): boolean;
-  /** Whether a veil would be drawn if there is room for it. */
-  veiled(): boolean;
+  face(): Face;
+  foot(): Foot;
+  /** The snapshot changed. */
   refresh(): void;
-  /** The theme's `data-motion` changed: draw again the way it says. */
   motionChanged(): void;
-  /** Puts the nodes into Home's slot (and gives the focus back to Home's dot), or back into the stage. */
-  attach(slot: HTMLElement | null, dot?: HTMLElement): void;
-  /** Where the dot is in the veil's canvas, from its left edge, or null when there is no room for a veil. */
-  room(origin: number | null): void;
-  /** Esc would stop the voice: once for an opening, and only if it can be stopped. */
+  /** Whether Esc is the box's. */
   escStops(): boolean;
   esc(): void;
-  /** Hides what is stopped, muted or failed until the state changes. Sends nothing. */
-  dismiss(): void;
+  /** Enter: sends what was heard in the pause after speech. Returns whether it was the box's. */
+  enter(): boolean;
+  /** V: Try again when nothing was heard. Returns whether it was the box's. */
+  talk(): boolean;
   hasFocus(): boolean;
-  /** The look's colours may have changed. */
-  recolour(): void;
+  /** The orb on show, for the place of Peika's dot. */
+  dot(): HTMLElement;
+  readonly dev: {
+    frames(): number;
+    pending(): boolean;
+    fold(): { readonly left: number; readonly held: boolean } | null;
+    turning(): boolean;
+  };
 }
 
-export function createVoice(deps: VoiceDeps): VoiceView {
-  const { own, words, memory } = deps;
-  const w = words.voice;
-  const snap = (): Snapshot => deps.snapshot();
+/** The box folds back into the bar (the prototype's fold of a big change). */
+const FOLD_MS = 260;
+const LEVEL_UP = 18;
+const LEVEL_DOWN = 70;
+const BAND_UP = 22;
+const BAND_DOWN = 90;
+/** The voice says nothing for this long: the wave may settle. */
+const SILENT_MS = 200;
+/** The hush of the room while the pause runs or nothing was heard. */
+const HUSH = 0.03;
 
-  // ------------------------------------------------------------- the nodes
-  const tabDot = h("span", "pk-bar-dot", deps.orbs.orb(30, () => phase !== "none" && home === null).node);
-  tabDot.setAttribute("role", "img");
-  tabDot.setAttribute("aria-label", words.name);
-  tabDot.setAttribute("tabindex", "-1");
-  const tab = plate(tabDot);
-  tab.classList.add("pk-voice-tab");
-  const veilBox = h("div", "pk-voice-veil");
-  veilBox.setAttribute("aria-hidden", "true");
-  const iconBox = h("span", "pk-voice-icon");
-  const line = h("span", "pk-voice-line");
-  line.setAttribute("role", "status");
-  const top = h("p", "pk-voice-top", iconBox, line);
-  const wordsBox = h("div", "pk-voice-words");
-  const said = h("div", "pk-bar-sr");
+export function createAsk(deps: AskDeps): AskView {
+  const { own, words, orbs, theme } = deps;
+  const v = words.voice;
+  const reduced = (): boolean => theme.dataset["motion"] === "reduced";
+  const loop = createLoop({ own, reduced, ...(deps.clock ? { clock: deps.clock } : {}) });
+
+  // ------------------------------------------------------------- the box
+  const box = h("div", "pk-ask pk-rest-glass", h("i", "pk-rest-sh"), h("i", "pk-rest-gl"), h("i", "pk-glass-fill"));
+  box.dataset["face"] = "rest";
+  box.setAttribute("role", "region");
+  const tips = createTips(own, box);
+
+  let mounted = false;
+  let folding: (() => void) | null = null;
+  let face: Face = "rest";
+  let foot: Foot = "listen";
+  let missed = false;
+  let folded: string | null = null;
+  let voiceBefore: VoiceState | null = null;
+
+  // ------------------------------------------------------------- Listening
+  // The orbs are the prototype's (ORB in proto/main.ts): a box of 112, 44 and 32 px round a sphere half as wide.
+  const orbL = orbs.orb(56, () => mounted && face === "listening", "listening", true);
+  const orbButton = h("button", "pk-ask-orb pk-ask-orb-l", orbL.node);
+  orbButton.type = "button";
+  const line = h("div", "pk-said-line");
+  const said = h("div", "pk-said", line);
   said.setAttribute("aria-live", "polite");
-  const buttons = h("div", "pk-voice-buttons");
-  const panel = h("section", "pk-plate pk-voice-panel", top, wordsBox, said, buttons);
-  panel.setAttribute("role", "region");
-  panel.setAttribute("aria-label", w.title);
-  const stage = h("div", "pk-bar-stage pk-voice-stage", tab, veilBox, panel);
+  const missText = h("div", "pk-said-miss", v.missed);
+  const wave = wavePicture();
+  const footListen = h("div", "pk-lfoot pk-lfoot-listen", h("span", "pk-lfoot-live", v.listening), h("span", "pk-lfoot-dot", "·"), h("span", "pk-lfoot-hint", v.sayStop), h("kbd", "pk-kbd", "Esc"));
+  const count = countRing(14);
+  const sendNow = h("button", "pk-lnk", v.sendNow);
+  sendNow.type = "button";
+  const cancel = h("button", "pk-ask-btn pk-lbtn", v.cancel, h("kbd", "pk-kbd pk-kbd-sm", "Esc"));
+  cancel.type = "button";
+  const footSend = h("div", "pk-lfoot pk-lfoot-send", count.svg, h("span", "pk-lfoot-live", v.sending), h("span", "pk-lfoot-dot", "·"), sendNow, cancel);
+  const tryAgain = h("button", "pk-ask-btn pk-lbtn", v.tryAgain, h("kbd", "pk-kbd pk-kbd-sm", "V"));
+  tryAgain.type = "button";
+  const footMiss = h("div", "pk-lfoot pk-lfoot-miss", tryAgain, h("span", "pk-lfoot-hint", v.orPress), h("kbd", "pk-kbd", "Esc"));
+  const listening = h("div", "pk-ask-pane pk-listen", orbButton, said, missText, wave.svg, footListen, footSend, footMiss);
+  listening.dataset["pane"] = "listening";
 
-  // ----------------------------------------------------------------- state
-  const veil = newVeil();
-  const shape = newShape();
-  let phase: "none" | "up" | "closing" = "none";
-  let seen = "ready";
-  /** The state on the card; it stays while the veil closes. */
-  let shown: VeilState | null = null;
-  /** The feed went while the card was up: its words, and no veil. */
-  let feedWords: Label | null = null;
-  let gone = false;
-  let dismissed = false;
-  let escUsed = false;
-  let origin: number | null = null;
-  let canvas: HTMLCanvasElement | null = null;
-  let ctx: CanvasRenderingContext2D | null = null;
-  let colours: VeilColours | null = null;
-  let tintOf: string | null = null;
-  let cancelFade: (() => void) | null = null;
-  let leaveStream: (() => void) | null = null;
-  let stopLook: (() => void) | null = null;
-  let lastStep = -1;
-  /** The picture on the canvas is not the one there should be. */
-  let dirty = true;
-  let home: HTMLElement | null = null;
-  const focusHome = (): void => (home ?? tabDot).focus();
-
-  const media = (query: string, onChange: () => void): { readonly matches: boolean } => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return { matches: false };
-    const list = window.matchMedia(query);
-    own.listen(list, "change", onChange);
-    return list;
-  };
-  const again = (): void => {
-    dirty = true;
-    run();
-  };
-  // Reduced motion is the theme's one attribute, written by bar-motion.ts; a
-  // theme without it falls back to what the system says (no listener then).
-  const systemReduces = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-  const reduced = {
-    get matches(): boolean {
-      const set = deps.theme.dataset["motion"];
-      return set === undefined ? systemReduces?.matches === true : set === "reduced";
+  // ------------------------------------------------------------- Thinking, Done
+  const thinking = buildThinking({ own, words, loop, stop: () => stopTurn() });
+  const orbT = orbs.orb(22, () => mounted && face === "thinking", "thinking", true);
+  thinking.node.prepend(h("span", "pk-ask-orb pk-ask-orb-t", orbT.node));
+  const done = buildDone({
+    own,
+    words,
+    locale: deps.locale,
+    now: deps.now,
+    ticker: deps.ticker,
+    ask: deps.ask,
+    uid: deps.uid,
+    fold: () => foldNow(),
+    followUp: (about) => {
+      deps.followUp(about);
+      foldNow();
     },
-  };
-  const forced = media("(forced-colors: active)", () => {
-    run();
-    deps.changed();
-  });
-  const strong = media("(prefers-contrast: more)", again);
-  const darkGuess = media("(prefers-color-scheme: dark)", () => {});
-  const hidden = (): boolean => document.visibilityState === "hidden";
-  const clock = (): number => performance.now();
-  const frameClock = (): number => {
-    const at = document.timeline?.currentTime;
-    return typeof at === "number" ? at : clock();
-  };
-
-  // -------------------------------------------------------------- the veil
-  const scaleNow = (): number => Math.min(2, Math.max(1, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1));
-  const readColours = (): VeilColours => {
-    tintOf = snap().line.answerer?.id ?? null;
-    const style = typeof getComputedStyle === "function" ? getComputedStyle(deps.theme) : null;
-    colours = veilColours((name) => style?.getPropertyValue(name).trim() ?? "", tintOf, darkGuess.matches);
-    return colours;
-  };
-  const draw = (threads: number): void => {
-    if (!ctx || origin === null) return;
-    dirty = false;
-    shapeVeil(veil, threads, shape, strong.matches ? 0.25 : 0);
-    drawVeil(ctx, veil, shape, colours ?? readColours(), { scale: scaleNow(), origin, lean: leanFor(origin), strong: strong.matches });
-  };
-  const loop = createVoiceLoop(own, {
-    veil,
-    draw,
-    clear: () => {
-      if (ctx) clearVeil(ctx, scaleNow());
+    openHome: () => {
+      foldNow();
+      deps.openHome();
     },
-    clock,
-    frameClock,
-    hidden,
-    closed: () => finish(),
-    onFrame: deps.dev?.onFrame,
-    threads: deps.dev?.threads,
+    reduced,
   });
-  const veiled = (): boolean => phase !== "none" && !gone && !forced.matches;
-  /** The still picture of reduced motion. */
-  const still = (): void => {
-    stepVeil(veil, 0);
-    lastStep = Math.round(veil.level * 4);
-    const began = clock();
-    draw(loop.threads());
-    deps.dev?.onFrame?.(clock() - began, loop.threads());
+  const orbD = orbs.orb(16, () => mounted && face === "done", "resting", true);
+  done.node.prepend(h("span", "pk-ask-orb pk-ask-orb-d", orbD.node));
+  box.append(listening, thinking.node, done.node);
+  own.add(() => {
+    orbL.remove();
+    orbT.remove();
+    orbD.remove();
+    box.remove();
+  });
+
+  const tell = (request: Parameters<ThemeHost["ask"]>[0]): void => {
+    deps.ask(request).then(undefined, () => {});
   };
 
-  /** A canvas only while there is a veil to draw; the size follows the pixel ratio. */
-  function syncCanvas(): boolean {
-    if (!veiled() || origin === null) {
-      canvas?.remove();
-      canvas = null;
-      ctx = null;
+  // ------------------------------------------------------------- the words
+  let shown: string[] = [];
+  let spans: HTMLElement[] = [];
+  let glide: (() => void) | null = null;
+
+  /** The words as heard: the newest settle in, the last few stay pale until confirmed. */
+  const drawWords = (voice: VoiceState): void => {
+    const heard = voice.words !== null && voice.words.by !== "peika" ? voice.words : null;
+    const next = heard === null ? [] : splitWords(heard.text.text);
+    const keep = sameStart(shown, next);
+    const moving = keep > 0 && next.length > keep && !reduced() && face === "listening";
+    const before = moving ? spans.slice(0, keep).map((span) => span.getBoundingClientRect()) : [];
+    // What changed is drawn again; the start that is the same stays as it is.
+    for (const span of spans.slice(keep)) {
+      const gap = span.previousSibling;
+      if (gap && gap.nodeType === 3) gap.remove();
+      span.remove();
+    }
+    spans = spans.slice(0, keep);
+    for (let at = keep; at < next.length; at += 1) {
+      const span = h("span", "pk-word", next[at] ?? "");
+      if (face === "listening") span.dataset["arrive"] = "true";
+      if (at > 0) line.append(" ");
+      line.append(span);
+      spans.push(span);
+    }
+    shown = next;
+    const runs = wordRuns(heard?.text.text ?? "", heard?.final === true);
+    spans.forEach((span, at) => (span.dataset["firm"] = String(runs[at]?.firm === true)));
+    // The words already there glide to their new places as a new one joins (FLIP).
+    if (!moving) return;
+    const shifts = before.map((was, at) => {
+      const span = spans[at];
+      const now = span?.getBoundingClientRect();
+      return span && now ? { span, dx: was.left - now.left, dy: was.top - now.top } : null;
+    });
+    const live = shifts.filter((one): one is { span: HTMLElement; dx: number; dy: number } => one !== null && (Math.abs(one.dx) >= 0.2 || Math.abs(one.dy) >= 0.2));
+    if (live.length === 0) return;
+    glide?.();
+    for (const one of live) {
+      one.span.style.setProperty("--pk-dx", `${one.dx.toFixed(2)}px`);
+      one.span.style.setProperty("--pk-dy", `${one.dy.toFixed(2)}px`);
+    }
+    const down = live.some((one) => Math.abs(one.dy) >= 0.2);
+    glide = loop.tween(
+      down ? 380 : 300,
+      (k) => {
+        for (const one of live) one.span.style.setProperty("--pk-glide", (1 - k).toFixed(4));
+      },
+      easeOut,
+      () => {
+        glide = null;
+        for (const one of live) for (const name of ["--pk-dx", "--pk-dy", "--pk-glide"]) one.span.style.removeProperty(name);
+      },
+    );
+  };
+
+  // ------------------------------------------------------------- the wave
+  let goal = 0;
+  let goalBands: readonly number[] | null = null;
+  let level = 0;
+  const bands = [0, 0, 0, 0, 0, 0];
+  let heardAt = -Infinity;
+  let waveTime = 0;
+  let stopWave: (() => void) | null = null;
+  let leaveLevel: (() => void) | null = null;
+  const clockNow = (): number => (deps.clock ? deps.clock() : typeof performance !== "undefined" ? performance.now() : Date.now());
+
+  const drawStill = (k: number): void => {
+    wave.teal.setAttribute("d", stillStrand(0, k));
+    wave.violet.setAttribute("d", stillStrand(1, k));
+  };
+
+  const waveTick = (_now: number, dt: number): boolean => {
+    if (!mounted || face !== "listening" || reduced()) {
+      stopWave = null;
       return false;
     }
-    const scale = scaleNow();
-    if (!canvas) {
-      const made = h("canvas", "pk-voice-canvas");
-      const got = typeof made.getContext === "function" ? made.getContext("2d") : null;
-      if (!got) return false;
-      canvas = made;
-      ctx = got;
-      veilBox.replaceChildren(made);
-      dirty = true;
+    const started = clockNow();
+    waveTime += dt;
+    const hush = foot !== "listen";
+    const g = hush ? HUSH : goal;
+    level = follow(level, g, dt, LEVEL_UP, LEVEL_DOWN);
+    let loud = 0;
+    for (let at = 0; at < bands.length; at += 1) {
+      const want = hush || goalBands === null ? 0 : (goalBands[at] ?? 0);
+      bands[at] = follow(bands[at] ?? 0, want, dt, BAND_UP, BAND_DOWN);
+      loud = Math.max(loud, bands[at] ?? 0);
     }
-    if (canvas.width !== VEIL.width * scale) {
-      canvas.width = VEIL.width * scale;
-      canvas.height = VEIL.height * scale;
-      dirty = true;
+    const withBands = goalBands !== null && !hush ? bands : null;
+    wave.teal.setAttribute("d", strand(0.2 + 1.25 * level, waveTime, 0, withBands));
+    wave.violet.setAttribute("d", strand(0.16 + 1.15 * level, waveTime, 1, withBands));
+    deps.dev?.onFrame?.(clockNow() - started, 2);
+    // The voice keeps it moving; once it is silent and the wave has settled, it stops until the next sample.
+    const silent = hush || clockNow() - heardAt > SILENT_MS;
+    const settled = level < QUIET_LEVEL && g < QUIET_LEVEL + 0.01 && loud < 0.02;
+    if (silent && settled) {
+      if (foot === "miss") drawStill(0.2);
+      stopWave = null;
+      return false;
     }
     return true;
-  }
+  };
 
-  /** Starts and stops what the state needs: the canvas, the loop, the stream, the slow look of reduced motion. */
-  function run(): void {
-    if (own.disposed) return;
-    const drawing = syncCanvas();
-    const listening = drawing && phase === "up" && veil.state !== "ready" && hears(veil.state) && !hidden();
-    if (listening && !leaveStream) leaveStream = own.add(deps.streams.voiceLevel((sample) => setLevel(veil, sample.level)));
-    else if (!listening && leaveStream) {
-      leaveStream();
-      leaveStream = null;
-      setLevel(veil, 0);
+  const wakeWave = (): void => {
+    if (!mounted || face !== "listening") return;
+    if (reduced()) {
+      // Reduced motion: the wave as the file draws it, still.
+      drawStill(1);
+      return;
     }
-    veil.reduced = reduced.matches;
-    if (listening && veil.reduced && !stopLook) {
-      stopLook = own.interval(() => {
-        if (Math.round(veil.target * 4) !== lastStep) still();
-      }, REDUCED_MS);
-    } else if (!(listening && veil.reduced) && stopLook) {
-      stopLook();
-      stopLook = null;
+    stopWave ??= loop.want(waveTick);
+  };
+
+  const syncLevel = (): void => {
+    const want = mounted && face === "listening" && foot !== "miss";
+    if (want && leaveLevel === null) {
+      leaveLevel = own.add(
+        deps.streams.voiceLevel((sample) => {
+          goal = Number.isFinite(sample.level) ? Math.min(1, Math.max(0, sample.level)) : 0;
+          goalBands = sample.bands ?? null;
+          heardAt = clockNow();
+          wakeWave();
+        }),
+      );
+    } else if (!want && leaveLevel !== null) {
+      leaveLevel();
+      leaveLevel = null;
+      goal = 0;
+      goalBands = null;
     }
-    if (!drawing || hidden()) {
-      loop.stop();
-      if (!drawing && phase === "closing") finish();
-    } else if (veil.reduced) {
-      loop.stop();
-      if (phase === "up" && dirty) still();
-    } else if (dirty || isMoving(veil)) loop.start();
-  }
-
-  function finish(): void {
-    if (phase === "none") return;
-    cancelFade?.();
-    cancelFade = null;
-    cancelSay();
-    phase = "none";
-    gone = false;
-    feedWords = null;
-    shown = null;
-    veil.open = 0;
-    setVeilState(veil, "ready");
-    delete veilBox.dataset["closing"];
-    run();
-    deps.changed();
-  }
-
-  /** Ready, or dismissed: the veil closes, then all of it goes. The weights stay where they were. */
-  function close(): void {
-    phase = "closing";
-    setVeilState(veil, "ready");
-    run();
-    if (ctx === null || gone) finish();
-    else if (veil.reduced) {
-      veilBox.dataset["closing"] = "true";
-      cancelFade = own.timeout(finish, FADE_MS);
+    if (mounted && face === "listening") wakeWave();
+    else if (stopWave !== null) {
+      stopWave();
+      stopWave = null;
     }
-    deps.changed();
-  }
+  };
 
-  // -------------------------------------------------------------- the card
-  const ctxOf = { memory, ask: deps.ask, own };
-  const stopKey = "voice:stop";
-  const press = (key: string, request: Ask, waits = false): void => {
-    if (phase !== "up") return;
-    memory.proposed.delete(key);
-    // A status or a refusal changes the card's height, so its place and press areas follow.
-    const render = (): void => {
-      renderButtons();
+  // ------------------------------------------------------------- the pause
+  let sendKey = "";
+  let sends = 0;
+  const drawSend = (voice: VoiceState, now: number): void => {
+    const sending = voice.sending;
+    if (sending === null) {
+      sendKey = "";
+      return;
+    }
+    const key = `${sending.since}|${sending.until}`;
+    if (key === sendKey) return;
+    sendKey = key;
+    sends += 1;
+    // The ring runs down to the time the voice gave: a CSS animation from where it stands now.
+    const left = sendLeft(sending, now);
+    count.svg.style.setProperty("--pk-send-start", (100 * (1 - left)).toFixed(2));
+    count.svg.style.setProperty("--pk-send-ms", `${Math.max(0, Math.round(sending.until - now))}ms`);
+    footSend.dataset["run"] = sends % 2 === 0 ? "b" : "a";
+  };
+
+  // ------------------------------------------------------------- faces
+  const panes: Readonly<Record<Exclude<Face, "rest">, HTMLElement>> = { listening, thinking: thinking.node, done: done.node };
+
+  const labelFor = (f: Face): string => (f === "listening" ? v.listening : f === "thinking" ? v.thinking : f === "done" ? v.done : "");
+
+  function foldAway(): void {
+    if (!mounted || folding !== null) return;
+    box.dataset["face"] = "rest";
+    for (const pane of Object.values(panes)) pane.dataset["on"] = "false";
+    thinking.leave();
+    done.leave();
+    syncLevel();
+    orbs.refresh();
+    let ended = false;
+    const cancel = loop.tween(FOLD_MS, () => {}, linear, () => {
+      ended = true;
+      folding = null;
+      mounted = false;
+      delete box.dataset["enter"];
+      tips.hide();
+      orbs.refresh();
       deps.changed();
-    };
-    send(ctxOf, key, request, render, (result) => {
-      if (waits && result.waitingForClick === true) memory.proposed.set(key, []);
     });
-  };
-  const local = (): void => {
-    if (phase === "up") dismiss();
-  };
-
-  const renderButtons = keyedRender(
-    buttons,
-    (reg) => {
-      if (!shown) return [];
-      const voice = snap().voice;
-      const row = h("div", "pk-voice-row");
-      const notes: HTMLElement[] = [];
-      const add = (key: string, text: string, onClick: () => void, support: Support = { ok: true }, pending = "", primary = false): void => {
-        const button = reg(key, actionWith([text], { disabled: !support.ok, onClick }));
-        if (primary) button.classList.add("pk-action-primary");
-        if (pending !== "" && memory.pending.has(pending)) button.setAttribute("aria-busy", "true");
-        if (!support.ok) {
-          const note = h("p", "pk-bar-muted", labelNode(support.reason));
-          note.id = `pk-voice-${deps.uid}-${key}`;
-          button.setAttribute("aria-describedby", note.id);
-          notes.push(note);
-        }
-        row.append(button);
-      };
-      const stop = (text: string, key: string): void => add(key, text, () => press(stopKey, { type: "voice-stop" }), voice.stop, stopKey);
-      const closeLocal = (): void => add("close", words.close, local);
-      const talk = (): void => {
-        const onTalk = deps.onTalk;
-        if (onTalk) add("talk", w.talkAgain, () => onTalk(), undefined, "", true);
-      };
-      if (gone) closeLocal();
-      else if (shown === "listening") {
-        add("mute", w.mute, () => press("voice:mute", { type: "voice-mute", muted: true }), voice.mute, "voice:mute");
-        stop(words.close, "close");
-      } else if (shown === "thinking") stop(words.stop, "stop");
-      else if (shown === "speaking") {
-        add("interrupt", w.interrupt, () => press("voice:interrupt", { type: "voice-interrupt" }), voice.interrupt, "voice:interrupt", true);
-        stop(words.stop, "stop");
-      } else if (shown === "muted") {
-        add("mute", w.unmute, () => press("voice:mute", { type: "voice-mute", muted: false }, true), voice.mute, "voice:mute", true);
-        closeLocal();
-      } else {
-        talk();
-        closeLocal();
-      }
-      const out: HTMLElement[] = [row, ...notes];
-      const waiting = memory.proposed.has("voice:mute");
-      if (waiting || ["voice:stop", "voice:interrupt", "voice:mute"].some((key) => memory.failed.has(key))) {
-        const status = h("p", "pk-bar-status", waiting ? words.running.confirm : words.failed);
-        status.setAttribute("role", "status");
-        out.push(status);
-      }
-      return out;
-    },
-    () => focusHome(),
-  );
-  let lineKey = "";
-  function renderLine(): void {
-    const name = snap().line.answerer?.name ?? null;
-    const what = gone || !shown ? null : voiceLine(shown, name !== null);
-    const key = what === null ? `gone|${feedWords?.text ?? ""}` : `${what}|${what.endsWith("By") ? name?.text : ""}`;
-    if (key === lineKey) return;
-    lineKey = key;
-    iconBox.replaceChildren(...(what === null || !shown ? [] : [voiceIcon(shown, "pk-voice-glyph")]));
-    line.replaceChildren(...(what === null ? (feedWords ? [labelNode(feedWords)] : [w.title]) : name ? fillNodes(w.states[what], { name: labelNode(name) }) : [w.states[what]]));
+    // Under reduced motion the tween has already ended: nothing is folding.
+    if (ended) return;
+    folding = cancel;
+    deps.changed();
   }
 
-  let wordsKey = "";
-  function renderWords(): void {
-    const what = gone || !shown ? ({ kind: "none" } as const) : voiceWords(snap().voice, shown);
-    const label: Label | null = what.kind === "label" ? what.label : what.kind === "hint" ? { text: w.hints[what.state], source: "peika" } : null;
-    const key = label === null ? "" : `${label.source}|${label.text}`;
-    if (key !== wordsKey) {
-      wordsKey = key;
-      wordsBox.classList.toggle("is-hint", what.kind === "hint");
-      wordsBox.replaceChildren(...(label ? [labelNode(label)] : []));
-    }
-    say(label, what.kind !== "label" || what.final);
+  function foldNow(): void {
+    const turn = deps.snapshot().turn;
+    if (face === "done" && turn.id !== null) folded = turn.id;
+    refresh();
   }
 
-  // The words are read aloud apart from the page: what is new, whole words, and not too often.
-  let spoken = { text: "", final: true };
-  let spokenAt = Number.NEGATIVE_INFINITY;
-  let next: { label: Label; final: boolean } | null = null;
-  let sayTimer: (() => void) | null = null;
-  function say(label: Label | null, final: boolean): void {
-    next = label ? { label, final } : null;
-    if (!next || sayTimer || !worthSaying(spoken, { text: next.label.text, final })) return;
-    const wait = SAY_MS - (deps.now() - spokenAt);
-    if (wait <= 0) speak();
-    else
-      sayTimer = own.timeout(() => {
-        sayTimer = null;
-        speak();
-      }, Math.min(SAY_MS, wait));
-  }
-  function speak(): void {
-    if (!next || !worthSaying(spoken, { text: next.label.text, final: next.final })) return;
-    said.replaceChildren(labelNode({ ...next.label, text: newPart(spoken.text, next.label.text) }));
-    spoken = { text: next.label.text, final: next.final };
-    spokenAt = deps.now();
-  }
-  function cancelSay(): void {
-    sayTimer?.();
-    sayTimer = null;
-    next = null;
-    spoken = { text: "", final: true };
-    said.replaceChildren();
-  }
-
-  // ---------------------------------------------------------------- follow
-  let buttonsKey = "";
-  function renderCard(): void {
-    renderLine();
-    renderWords();
-    const voice = snap().voice;
-    const key = JSON.stringify([shown, gone, voice.stop, voice.mute, voice.interrupt, memory.proposed.has("voice:mute")]);
-    if (key === buttonsKey) return;
-    buttonsKey = key;
-    renderButtons();
+  function stopTurn(): void {
+    const s = deps.snapshot();
+    if (s.turn.feed.state === "live" && s.turn.id !== null && s.turn.stop.ok) tell({ type: "stop-turn" });
+    else if (s.voice.feed.state === "live" && s.voice.open && s.voice.stop.ok) tell({ type: "voice-stop" });
   }
 
   function refresh(): void {
-    const voice = snap().voice;
-    const state = voice.feed.state === "live" ? voice.state : "unknown";
-    if (!voice.open) escUsed = false;
-    if (state !== seen) {
-      seen = state;
-      dismissed = false;
-      memory.proposed.delete("voice:mute");
-      for (const key of [stopKey, "voice:interrupt", "voice:mute"]) memory.failed.delete(key);
-      buttonsKey = "";
+    if (own.disposed) return;
+    const s = deps.snapshot();
+    const voice = s.voice;
+    if (heardNothing(voiceBefore, voice)) {
+      missed = true;
+      cue("error");
     }
-    if (isVeil(state) && !dismissed) {
-      const was = phase;
-      cancelFade?.();
-      cancelFade = null;
-      delete veilBox.dataset["closing"];
-      phase = "up";
-      gone = false;
-      feedWords = null;
-      shown = state;
-      if (veil.state !== state) {
-        dirty = true;
-        if (setVeilState(veil, state)) loop.reset();
-      }
-      if ((snap().line.answerer?.id ?? null) !== tintOf) {
-        colours = null;
-        dirty = true;
-      }
-      renderCard();
-      // The caller puts it on the page and says where the veil goes before it runs.
-      if (was === "none") deps.changed();
-      run();
-      if (was !== "none") deps.changed();
-    } else if (state === "unknown" && phase === "up") {
-      gone = true;
-      feedWords = voice.feed.state === "unavailable" ? voice.feed.words : null;
-      veil.open = 0;
-      setVeilState(veil, "ready");
-      renderCard();
-      run();
-      deps.changed();
-    } else if (phase === "up") close();
+    if (voice.feed.state === "live" && voice.state === "listening") missed = false;
+    voiceBefore = voice;
+    const was = mounted ? face : "rest";
+    const wasFoot = foot;
+    const next = askFace(s, { missed, folded });
+    face = next.face;
+    foot = next.foot;
+    if (face !== was || (face === "listening" && foot !== wasFoot)) {
+      if (face === "listening" && foot !== "miss" && (was !== "listening" || wasFoot === "miss")) cue("listenStart");
+      else if (face === "thinking" && was === "listening") cue("send");
+      else if (face === "done") cue("done");
+      else if (face === "rest" && was === "listening") cue("listenStop");
+    }
+    if (face === "rest") {
+      foldAway();
+      return;
+    }
+    const entering = !mounted || folding !== null;
+    if (folding !== null) {
+      folding();
+      folding = null;
+    }
+    if (!mounted) {
+      mounted = true;
+      // The box grows out of the resting bar (a CSS animation from the pill's size).
+      box.dataset["enter"] = String(!reduced());
+    }
+    box.dataset["face"] = face;
+    box.dataset["foot"] = foot;
+    box.setAttribute("aria-label", labelFor(face));
+    for (const [name, pane] of Object.entries(panes)) {
+      const on = name === face;
+      const changed = pane.dataset["on"] !== String(on);
+      pane.dataset["on"] = String(on);
+      if (changed && !on && name === "thinking") thinking.leave();
+      if (changed && !on && name === "done") done.leave();
+    }
+    if (face === "listening") {
+      orbL.set(foot === "miss" ? "resting" : "listening");
+      setTip(orbButton, foot === "miss" ? v.tryAgain : v.stopListening);
+      tryAgain.hidden = deps.onTalk === undefined;
+      drawWords(foot === "miss" ? { ...voice, words: null } : voice);
+      drawSend(voice, deps.now());
+    }
+    if (face === "thinking") thinking.show(s, was === "thinking" || !entering);
+    if (face === "done") done.show(s, was !== "done" || entering);
+    orbs.refresh();
+    syncLevel();
+    deps.changed();
   }
 
-  function dismiss(): void {
-    if (phase !== "up" || (snap().voice.open && !gone)) return;
-    dismissed = true;
-    close();
-  }
-
-  // A press on the tab keeps the focus where it is.
-  own.listen(tab, "pointerdown", (event) => event.preventDefault());
-  own.listen(document, "visibilitychange", () => run());
+  // ------------------------------------------------------------- input
+  const talk = (): boolean => {
+    if (face !== "listening" || foot !== "miss") return false;
+    missed = false;
+    deps.onTalk?.();
+    refresh();
+    return true;
+  };
+  own.listen(orbButton, "click", () => {
+    if (foot === "miss") talk();
+    else tell({ type: "voice-stop" });
+  });
+  own.listen(sendNow, "click", () => tell({ type: "voice-send" }));
+  own.listen(cancel, "click", () => tell({ type: "voice-stop" }));
+  own.listen(tryAgain, "click", () => talk());
+  // Done waits while the pointer is over the box, or the keyboard's focus is in it.
+  own.listen(box, "pointerenter", () => done.hold("hover", true));
+  own.listen(box, "pointerleave", () => done.hold("hover", false));
+  own.listen(box, "focusin", (event) => {
+    const target = event.target as Element | null;
+    done.hold("focus", target !== null && typeof target.matches === "function" && target.matches(":focus-visible"));
+  });
+  own.listen(box, "focusout", (event) => {
+    const next = (event as FocusEvent).relatedTarget as Node | null;
+    done.hold("focus", next !== null && box.contains(next));
+  });
 
   return {
-    stage,
-    tab,
-    tabDot,
-    panel,
-    veil: veilBox,
-    up: () => phase !== "none",
-    open: () => phase === "up" && !gone && snap().voice.open,
-    veiled,
+    stage: box,
+    up: () => mounted,
+    face: () => (mounted ? face : "rest"),
+    foot: () => foot,
     refresh,
-    motionChanged: again,
-    attach(slot, dot) {
-      home = dot ?? null;
-      panel.classList.toggle("pk-plate", slot === null);
-      for (const node of [veilBox, panel]) {
-        node.remove();
-        node.style.left = "";
-        node.style.top = "";
+    motionChanged() {
+      if (reduced()) {
+        glide?.();
+        if (stopWave !== null) {
+          stopWave();
+          stopWave = null;
+        }
+        if (face === "listening") drawStill(1);
       }
-      if (slot) slot.append(veilBox, panel);
-      else stage.append(veilBox, panel);
+      thinking.motionChanged();
+      syncLevel();
     },
-    room(next) {
-      if (next === origin && (canvas === null || canvas.width === VEIL.width * scaleNow())) return;
-      dirty = true;
-      origin = next;
-      run();
-    },
-    escStops: () => phase === "up" && !gone && snap().voice.open && snap().voice.stop.ok && !escUsed,
+    escStops: () => mounted && face !== "rest",
     esc() {
-      escUsed = true;
-      press(stopKey, { type: "voice-stop" });
+      if (face === "listening") {
+        if (foot === "miss") {
+          missed = false;
+          refresh();
+        } else tell({ type: "voice-stop" });
+      } else if (face === "thinking") stopTurn();
+      else if (face === "done") foldNow();
     },
-    dismiss,
+    enter() {
+      if (!mounted || face !== "listening" || foot !== "send") return false;
+      tell({ type: "voice-send" });
+      return true;
+    },
+    talk,
     hasFocus: () => {
-      const active = document.activeElement;
-      return active !== null && (panel.contains(active) || tab.contains(active));
+      const active = typeof document !== "undefined" ? document.activeElement : null;
+      return active !== null && box.contains(active);
     },
-    recolour() {
-      colours = null;
-      if (phase !== "none") again();
+    dot: () => (face === "thinking" ? orbT.node : face === "done" ? orbD.node : orbL.node),
+    dev: {
+      frames: () => loop.frames(),
+      pending: () => loop.running(),
+      fold: () => done.fold(),
+      turning: () => thinking.turning(),
     },
   };
 }

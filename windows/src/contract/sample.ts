@@ -337,10 +337,13 @@ export const sample = (now: number = NOW): Snapshot => ({
     open: false,
     words: null,
     reason: null,
+    sending: null,
+    heard: null,
     interrupt: yes,
     stop: no("Nothing is open to stop."),
     mute: yes,
   },
+  turn: { feed: live, id: null, said: null, steps: [], goesTo: null, answer: null, stop: no("Nothing is under way.") },
   quick: {
     feed: live,
     quiet: false,
@@ -369,5 +372,5 @@ export const sample = (now: number = NOW): Snapshot => ({
       { part: "quick", mode: "always", locked: true },
     ],
   },
-  prefs: { feed: live, shrinkAfter: 60, statusChip: "always", hiddenUntil: null },
+  prefs: { feed: live, shrinkAfter: 60, statusChip: "always", hiddenUntil: null, foldAfter: 6 },
 });

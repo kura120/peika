@@ -144,17 +144,19 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
 
   // What moves, only when motion is allowed.
   if (!f.reduced && f.state === "listening") {
-    // Two rings that are never gone: at silence they sit just outside the sphere, at full level the outer one nears the canvas's edge.
+    // Two rings that are never gone (7:6 and 7:7, as the prototype's orb.ts draws them): 1.5 px inside
+    // strokes at 74 and 92 of the 96 px box round a 48 px sphere; the inner one follows the voice
+    // quickly and brightens, the outer one a little later.
     c.lineWidth = 1.5;
     const a = clamp01(f.level);
     const b = clamp01(f.level2);
-    c.strokeStyle = rgba(TEAL, 0.5 * (0.6 + 0.4 * a));
+    c.strokeStyle = rgba(TEAL, Math.min(1, 0.5 * (1 + 0.8 * a)));
     c.beginPath();
-    c.arc(mid, mid, R * (1.1 + 0.35 * a), 0, TAU);
+    c.arc(mid, mid, ((R * 74) / 48 - 0.75) * (1 + 0.09 * a), 0, TAU);
     c.stroke();
-    c.strokeStyle = rgba(TEAL, 0.25 * (0.6 + 0.4 * b));
+    c.strokeStyle = rgba(TEAL, Math.min(1, 0.25 * (1 + 1.2 * b)));
     c.beginPath();
-    c.arc(mid, mid, R * (1.2 + 0.55 * b), 0, TAU);
+    c.arc(mid, mid, ((R * 92) / 48 - 0.75) * (1 + 0.12 * b), 0, TAU);
     c.stroke();
   } else if (!f.reduced && f.state === "thinking") {
     c.lineWidth = Math.max(1.5, size * 0.06);
