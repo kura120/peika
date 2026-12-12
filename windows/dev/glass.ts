@@ -21,8 +21,8 @@
 //   ]);
 //
 // An action may return a string: it is shown on the panel's status line.
-// `fresh(set?)` mounts the theme anew on a new stand-in (set: what to change
-// in it first); `stand`, `view` (to show a state the stand-in cannot reach)
+// `fresh(set?, asking?)` mounts the theme anew on a new stand-in (set: what to change
+// in it first; asking: keep the sample's agents' questions); `stand`, `view` (to show a state the stand-in cannot reach)
 // and `handle` are the ones on show now. Calling devGroup again with the same
 // title adds a row under the same header.
 
@@ -38,7 +38,7 @@ import { createStandIn, type Snapshot, type StandIn, type ThemeHost } from "../s
 import { mountBar, type BarHandle } from "../src/shell/bar";
 import { pickedLocale } from "./lang";
 import { desktop } from "./glass-desktop";
-import { calm, div, heldHost, idle, type HeldHost } from "./stand-kit";
+import { calm, div, heldHost, idle, settled, type HeldHost } from "./stand-kit";
 
 const params = new URLSearchParams(location.search);
 const root = document.documentElement;
@@ -66,13 +66,17 @@ let handle: BarHandle | null = null;
 
 const theme = (): HTMLElement | null => frame.querySelector<HTMLElement>(".pk-bar-theme");
 
-/** Mounts the theme anew on a fresh stand-in: what `set` changes first, and the page's motion choice. */
-function fresh(set: (stand: StandIn) => void = calm): void {
+/**
+ * Mounts the theme anew on a fresh stand-in: what `set` changes first, and the
+ * page's motion choice. The sample's agents' questions are left out (nobody
+ * asks) unless `asking`.
+ */
+function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   handle?.dispose();
   stand = createStandIn();
   if (motion !== "follow") void stand.ask({ type: "set-motion", motion });
   set(stand);
-  view = heldHost(stand);
+  view = heldHost(stand, asking ? {} : { patch: settled });
   // The shell's press areas reach the desktop side as they reach a real host.
   const host: ThemeHost = {
     ...view.host,
@@ -242,7 +246,7 @@ devGroup("Bar at rest", [
   [
     "Four running",
     () => {
-      view.hold({ requests: [] });
+      view.hold({ ...settled(snap()), requests: [] });
       stand.controls.resolveRequest("r-1");
       if (!snap().sessions.some((one) => one.id === "s-docs")) stand.controls.addSession({ id: "s-docs", title: "docs", agent: { id: "claude-code", name: "Claude Code", color: "#D97757" }, state: "working", detail: "Writing a page" });
       for (const one of snap().sessions) stand.controls.setSessionState(one.id, "working");
@@ -253,14 +257,14 @@ devGroup("Bar at rest", [
   [
     "Nothing running",
     () => {
-      view.hold({ requests: [] });
+      view.hold({ ...settled(snap()), requests: [] });
       idle(stand);
       for (const one of snap().sessions) stand.controls.setSessionState(one.id, "done");
     },
     () => running() === 0 && snap().requests.length === 0,
   ],
   ["Something waits", () => waits("Claude Code", "s-peika", "Claude Code wants to run npm test")],
-  ["Codex needs you", () => fresh(() => {})],
+  ["Codex needs you", () => fresh(() => {}, true)],
 ]);
 devGroup("Bar at rest", [
   ["Ask “su”", () => typeAsk("su")],
