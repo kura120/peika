@@ -126,9 +126,52 @@ export interface VoiceState {
   readonly words: { readonly text: Label; readonly by: "you" | "peika" | "unknown"; readonly final: boolean } | null;
   /** For stopped and error. */
   readonly reason: Label | null;
+  /**
+   * The pause after speech: what was heard goes at `until` (ms since 1970)
+   * unless it is sent sooner (`voice-send`) or cancelled (`voice-stop`).
+   * The voice keeps this clock, never a theme. Null when no pause runs.
+   */
+  readonly sending: { readonly since: number; readonly until: number } | null;
+  /** Nothing was heard, and why, in words; null when something was heard or nothing was asked. */
+  readonly heard: Label | null;
   readonly interrupt: Support;
   readonly stop: Support;
   readonly mute: Support;
+}
+
+// (o) one ask, from what was said or typed to what was done
+export type StepState = "waiting" | "working" | "done" | "failed" | "unknown";
+export interface TurnStep {
+  readonly id: string;
+  /** For example "A timer of 20 minutes, named Oven". */
+  readonly label: Label;
+  readonly state: StepState;
+}
+/** Where the ask goes: Peika on this computer, or an agent or a model. */
+export type GoesTo = { readonly kind: "here" } | { readonly kind: "agent" | "model"; readonly id: string; readonly name: Label };
+export interface TurnAnswer {
+  /** One line: what was done. */
+  readonly line: Label;
+  /** The answer itself; when long, the start is kept. */
+  readonly text: Label;
+  /** The `undo` entry that takes it back, or null when it cannot be undone. */
+  readonly undo: string | null;
+  /** A timer it started, shown with its ring, or null. */
+  readonly timerId: string | null;
+}
+export interface TurnState {
+  readonly feed: Feed;
+  /** The turn on show; null when there is none. A new id is a new turn. */
+  readonly id: string | null;
+  /** What the user said or typed. */
+  readonly said: { readonly text: Label; readonly by: "voice" | "typed" | "unknown" } | null;
+  /** In the order they happen; a later step never comes before an earlier one. */
+  readonly steps: readonly TurnStep[];
+  readonly goesTo: GoesTo | null;
+  /** Set once the turn is done. */
+  readonly answer: TurnAnswer | null;
+  /** May the turn be stopped now (`stop-turn`). */
+  readonly stop: Support;
 }
 
 // (p) quick controls
@@ -175,6 +218,8 @@ export interface PrefsState {
   readonly statusChip: "always" | "busy" | "never" | "unknown";
   /** Milliseconds since 1970 until which Peika is hidden ("Hide Peika for 1 hour"), or null. */
   readonly hiddenUntil: number | null;
+  /** Seconds before Done folds away, `FOLD_MIN` to `FOLD_MAX`; `FOLD_DEFAULT` when not fed. */
+  readonly foldAfter: number;
 }
 
 // `find`

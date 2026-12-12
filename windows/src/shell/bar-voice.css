@@ -1,217 +1,854 @@
-/* The voice in the Peika glass look: the dot tab, the veil's box and the card. It is
-   loaded wherever bar.css is. Every selector starts with .pk-look. Text and
-   sizes are in rem and em; the veil, the tab's dot and the borders are in px,
-   like the dot they hang from. The threads move in the canvas (bar-voice-loop.ts);
-   the only motion here is the canvas's fade under reduced motion, at the end. */
+/* One ask in the Peika glass look (bar-voice.ts, bar-thinking.ts,
+   bar-done.ts), as the prototype draws it (dev/proto/proto.css: Listening
+   8:307, Thinking 9:296, Done 9:430). The resting bar opens downwards into one
+   glass box: Listening 640 x 311, Thinking 640 x 266, Done 600 x 212, all with
+   a 30 px radius, 14 px from the top; it folds back to the 500 x 52 pill. Every
+   position below is the prototype's, from the box's top left. Text sizes are
+   in rem (14 px = .875rem). Nothing moves at rest: transitions and animations
+   are under [data-motion="full"] or the reduced-motion fallback, and nothing
+   loops; what turns while a step works is a custom property from the loop. */
 
+/* While an ask is on show the box is in the bar's place. */
 .pk-look[data-voice="on"] .pk-bar-stage-bar,
 .pk-look[data-voice="on"] .pk-bar-stage-rest {
   visibility: hidden;
   pointer-events: none;
 }
 
-/* ------------------------------------------------------------------ tab */
+/* The aurora's violet and peach for this file, from the tokens: the wave, the working ring, the timer's ring and the fold. */
+.pk-look .pk-ask {
+  --pk-violet: var(--look-aurora-violet);
+  --pk-peach: var(--look-aurora-peach);
+}
 
-.pk-look .pk-plate.pk-voice-tab {
-  --look-radius: var(--look-radius-bar);
+/* ------------------------------------------------------------- the box */
+
+.pk-look .pk-ask {
+  --pk-w: 500px;
+  --pk-h: 52px;
+  --pk-r: 28px;
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: calc(50% - var(--pk-w) / 2);
+  width: var(--pk-w);
+  height: var(--pk-h);
+  border-radius: var(--pk-r);
+  box-sizing: border-box;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--look-text);
+  font-family: var(--look-font-ui);
+  font-optical-sizing: none;
+  -webkit-font-smoothing: antialiased;
+  line-height: normal;
+  pointer-events: auto;
+}
+.pk-look .pk-ask[data-face="listening"] {
+  --pk-w: 640px;
+  --pk-h: 311px;
+  --pk-r: 30px;
+  --pk-glow: rgb(94 235 212 / .25);
+}
+.pk-look .pk-ask[data-face="thinking"] {
+  --pk-w: 640px;
+  --pk-h: 266px;
+  --pk-r: 30px;
+  --pk-glow: rgb(140 125 255 / .28);
+}
+.pk-look .pk-ask[data-face="done"] {
+  --pk-w: 600px;
+  --pk-h: 212px;
+  --pk-r: 30px;
+}
+/* The shadow and the glow reach outside the glass: the box clips its panes, not its layers. */
+.pk-look .pk-ask > .pk-rest-sh,
+.pk-look .pk-ask > .pk-rest-gl {
+  inset: 0;
+}
+
+/* The panes: one at a time, cross-faded in place. */
+.pk-look .pk-ask-pane {
   position: absolute;
   inset-block-start: 0;
-  width: max-content;
-  min-height: 2.875rem;
-  display: flex;
-  align-items: stretch;
-  padding-inline: .25rem;
-  border-radius: 0 0 var(--look-radius-bar) var(--look-radius-bar);
+  inset-inline-start: 0;
+  width: 640px;
+  height: 311px;
+  z-index: 2;
+  opacity: 0;
+  visibility: hidden;
 }
-.pk-look .pk-voice-tab .pk-bar-dot {
-  min-height: 2.75rem;
-  cursor: default;
+.pk-look .pk-ask-pane[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
 }
-
-/* ----------------------------------------------------------------- veil */
-
-.pk-look .pk-voice-veil {
+.pk-look .pk-ask-pane[data-pane="thinking"] {
+  height: 266px;
+}
+.pk-look .pk-ask-pane[data-pane="done"] {
+  width: 600px;
+  height: 212px;
+}
+.pk-look .pk-ask-orb {
   position: absolute;
-  z-index: 1;
-  width: 400px;
-  height: 236px;
-  overflow: hidden;
-  pointer-events: none;
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
 }
-.pk-look .pk-voice-veil:empty {
+.pk-look .pk-ask-orb-l {
+  inset-block-start: 23px;
+  inset-inline-start: 264px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.pk-look .pk-ask-orb-t {
+  inset-block-start: 32px;
+  inset-inline-start: 36px;
+}
+.pk-look .pk-ask-orb-d {
+  inset-block-start: 27px;
+  inset-inline-start: 31px;
+}
+.pk-look .pk-ask-orb-l .pk-orb {
+  width: 56px;
+  height: 56px;
+  margin: 28px;
+}
+.pk-look .pk-ask-orb-t .pk-orb {
+  width: 22px;
+  height: 22px;
+}
+.pk-look .pk-ask-orb-d .pk-orb {
+  width: 16px;
+  height: 16px;
+}
+
+/* Buttons: pills (9:328) and round icon buttons. */
+.pk-look .pk-ask-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 27px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(255 255 255 / .1);
+  color: var(--look-text);
+  font: 600 .75rem/15px var(--look-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pk-look .pk-ask-btn:hover {
+  background: rgb(255 255 255 / .16);
+}
+.pk-look .pk-ask-btn:active {
+  background: rgb(255 255 255 / .07);
+}
+.pk-look .pk-ask-btn[hidden] {
   display: none;
 }
-.pk-look .pk-voice-canvas {
-  display: block;
+.pk-look .pk-ask-ib {
   position: absolute;
-  inset-block-start: 0;
-  left: calc(50% - 200px);
-  width: 400px;
-  height: 236px;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(255 255 255 / .1);
+  color: var(--look-text);
+  cursor: pointer;
+}
+.pk-look .pk-ask-ib:hover {
+  background: rgb(255 255 255 / .16);
+}
+.pk-look .pk-ask-ib:active {
+  background: rgb(255 255 255 / .07);
+}
+.pk-look .pk-ask-ib:disabled {
+  opacity: .4;
+  cursor: default;
+}
+.pk-look .pk-ask button:focus-visible {
+  outline: 2px solid rgb(139 124 255 / .95);
+  outline-offset: 2px;
 }
 
-/* ----------------------------------------------------------------- card */
+/* ------------------------------------------------------------ Listening */
 
-.pk-look .pk-voice-panel {
+.pk-look .pk-said {
+  position: absolute;
+  inset-block-start: 151px;
+  inset-inline-start: 25px;
+  width: 590px;
+  height: 60px;
+  overflow: hidden;
+  /* Centred both ways; when the words run longer, the newest stay in view. */
+  display: flex;
+  flex-direction: column-reverse;
   text-align: center;
+  font: 600 1.375rem/30px var(--look-font-ui);
+  letter-spacing: -.01em;
+  white-space: normal;
 }
-.pk-look .pk-plate.pk-voice-panel {
-  --look-radius: 22px;
+.pk-look .pk-said-line {
+  margin-block: auto;
+}
+.pk-look .pk-word {
+  display: inline-block;
+  color: rgb(244 245 250 / .45);
+  transform: translate(calc(var(--pk-dx, 0px) * var(--pk-glide, 0)), calc(var(--pk-dy, 0px) * var(--pk-glide, 0)));
+}
+.pk-look .pk-word[data-firm="true"] {
+  color: var(--look-text);
+}
+.pk-look .pk-said-miss {
   position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: min(24rem, calc(100% - 16px));
-  max-height: var(--look-room, 100%);
-  padding: .8125rem 1.25rem 1.125rem;
-  overflow: auto;
+  inset-block-start: 166px;
+  inset-inline-start: 25px;
+  width: 590px;
+  text-align: center;
+  font: 600 1.375rem/30px var(--look-font-ui);
+  letter-spacing: -.01em;
+  color: var(--look-muted);
+  opacity: 0;
 }
-.pk-look .pk-voice-top {
-  position: relative;
+.pk-look .pk-ask[data-foot="miss"] .pk-said {
+  opacity: 0;
+}
+.pk-look .pk-ask[data-foot="miss"] .pk-said-miss {
+  opacity: 1;
+}
+.pk-look .pk-ask-wave {
+  position: absolute;
+  inset-block-start: 227px;
+  inset-inline-start: 200px;
+  overflow: visible;
+}
+.pk-look .pk-ask-strand {
+  stroke-opacity: .85;
+}
+.pk-look .pk-ask-teal {
+  stroke: var(--look-live);
+}
+.pk-look .pk-ask-violet {
+  stroke: var(--pk-violet);
+}
+
+/* The foot's three faces: listening, the pause before it sends, and nothing heard. */
+.pk-look .pk-lfoot {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 640px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .5rem;
-  margin: 0;
-  font: 400 1.1875rem/1.3 var(--look-font-display);
+  gap: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
 }
-.pk-look .pk-voice-line {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.pk-look .pk-lfoot-listen {
+  inset-block-start: 271px;
+  height: 19px;
+  gap: 7px;
 }
-.pk-look .pk-voice-icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--look-muted);
+.pk-look .pk-lfoot-send,
+.pk-look .pk-lfoot-miss {
+  inset-block-start: 266px;
+  height: 27px;
 }
-.pk-look .pk-voice-icon:empty {
-  display: none;
-}
-.pk-look .pk-voice-glyph {
-  width: 1.125rem;
-  height: 1.125rem;
-}
-/* About three lines: what is longer is cut at its start, so the end is always there. */
-.pk-look .pk-voice-words {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  max-height: 4.35rem;
-  margin-block-start: .375rem;
-  overflow: hidden;
-  font-size: 1rem;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-.pk-look .pk-voice-words:empty {
-  display: none;
-}
-.pk-look .pk-voice-words.is-hint {
-  max-height: none;
-  color: var(--look-muted);
-  font-size: .9375rem;
-}
-.pk-look .pk-voice-buttons {
-  position: relative;
-  display: grid;
-  gap: .375rem;
-  justify-items: center;
-  margin-block-start: .875rem;
-}
-.pk-look .pk-voice-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: .5rem;
-}
-.pk-look .pk-voice-row .pk-action {
-  min-height: 2rem;
-}
-.pk-look .pk-voice-buttons .pk-bar-muted {
-  margin: 0;
-}
-
-/* -------------------------------------------------------------- in Home */
-
-.pk-look .pk-home.has-voice .pk-home-say {
-  display: none;
-}
-.pk-look .pk-home-voice.has-veil {
-  margin-block-start: 0;
-}
-/* From the dot's centre down: half of the 52 px dot and the 6 px above it. */
-.pk-look .pk-home-voice.has-veil .pk-voice-veil {
-  position: relative;
-  width: auto;
-  margin-block-start: -32px;
-}
-/* What is on the wings dims, not the plates: what is behind them must not show through. */
-.pk-look .pk-home.is-voice-open .pk-home-wing > * {
-  opacity: .45;
-}
-.pk-look .pk-home.is-voice-open .pk-home-wing:hover > *,
-.pk-look .pk-home.is-voice-open .pk-home-wing:focus-within > * {
+.pk-look .pk-ask[data-foot="listen"] .pk-lfoot-listen,
+.pk-look .pk-ask[data-foot="send"] .pk-lfoot-send,
+.pk-look .pk-ask[data-foot="miss"] .pk-lfoot-miss {
   opacity: 1;
+  visibility: visible;
+}
+.pk-look .pk-lfoot-live {
+  font: 600 .75rem/normal var(--look-font-ui);
+  color: var(--look-live);
+}
+.pk-look .pk-lfoot-dot {
+  font: 600 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+}
+.pk-look .pk-lfoot-hint {
+  font: 400 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+}
+.pk-look .pk-lfoot-listen .pk-lfoot-hint {
+  margin-inline-start: 3px;
+}
+.pk-look .pk-lfoot .pk-kbd {
+  display: inline-block;
+  min-width: 34px;
+  text-align: center;
+}
+.pk-look .pk-lfoot .pk-kbd-sm {
+  min-width: 0;
+}
+.pk-look .pk-lnk {
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--look-muted);
+  font: 400 .75rem/normal var(--look-font-ui);
+  cursor: pointer;
+}
+.pk-look .pk-lnk:hover {
+  color: var(--look-text);
+}
+.pk-look .pk-lbtn {
+  gap: 7px;
+  padding-inline-end: 7px;
+}
+.pk-look .pk-lbtn .pk-kbd-sm {
+  background: rgb(0 0 0 / .22);
+  color: var(--look-muted);
+}
+.pk-look .pk-ask-count {
+  flex: none;
+}
+.pk-look .pk-ask-count-track {
+  stroke: var(--look-live);
+  stroke-opacity: .2;
+}
+.pk-look .pk-ask-count-arc {
+  stroke: var(--look-live);
+  stroke-dashoffset: 0;
+}
+
+/* ------------------------------------------------------------- Thinking */
+
+.pk-look .pk-think-label {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline-start: 83px;
+  font: 600 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+  white-space: nowrap;
+}
+.pk-look .pk-think-quote {
+  position: absolute;
+  inset-block-start: 41px;
+  inset-inline-start: 83px;
+  width: 532px;
+  font: 500 .9375rem/21px var(--look-font-ui);
+  color: var(--look-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  quotes: auto;
+}
+.pk-look .pk-think-rule {
+  position: absolute;
+  inset-block-start: 81px;
+  inset-inline-start: 25px;
+  width: 590px;
+  height: 1px;
+  background: rgb(255 255 255 / .08);
+}
+.pk-look .pk-think-steps {
+  position: absolute;
+  inset-block-start: 98px;
+  inset-inline-start: 25px;
+  width: 590px;
+}
+.pk-look .pk-step {
+  position: relative;
+  height: 17px;
+  margin-block-end: 12px;
+}
+.pk-look .pk-step-ico {
+  position: absolute;
+  inset-block-start: .5px;
+  inset-inline-start: 0;
+  width: 16px;
+  height: 16px;
+}
+.pk-look .pk-step-mark {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.pk-look .pk-step[data-look="done"] .pk-step-done,
+.pk-look .pk-step[data-look="work"] .pk-step-work,
+.pk-look .pk-step[data-look="wait"] .pk-step-wait,
+.pk-look .pk-step[data-look="failed"] .pk-step-failed {
+  opacity: 1;
+}
+.pk-look .pk-step-disc {
+  fill: var(--look-live);
+  fill-opacity: .18;
+}
+.pk-look .pk-step-check {
+  stroke: var(--look-live);
+}
+.pk-look .pk-step-ring {
+  stroke: rgb(255 255 255 / .15);
+}
+.pk-look .pk-step-arc {
+  stroke: var(--pk-violet);
+}
+.pk-look .pk-step-work {
+  transform: rotate(var(--pk-spin, 0deg));
+}
+.pk-look .pk-step-dash {
+  stroke: rgb(255 255 255 / .2);
+}
+.pk-look .pk-step-fail-ring,
+.pk-look .pk-step-fail-cross {
+  stroke: var(--look-failed);
+}
+.pk-look .pk-step-text {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 26px;
+  max-width: 564px;
+  font: 500 .875rem/normal var(--look-font-ui);
+  color: var(--look-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-step[data-look="wait"] .pk-step-text {
+  color: var(--look-muted);
+}
+/* The step at work: a light passes along its words (its place is a custom property from the loop). */
+.pk-look[data-motion="full"] .pk-step[data-look="work"] .pk-step-text {
+  background: linear-gradient(90deg, var(--look-text) 0%, var(--look-text) 40%, rgb(185 176 255) 50%, var(--look-text) 60%, var(--look-text) 100%) var(--pk-shine, 100%) 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pk-look .pk-think-where {
+  position: absolute;
+  inset-block-start: 224px;
+  inset-inline-start: 25px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+  white-space: nowrap;
+}
+.pk-look .pk-think-where[data-away="true"] {
+  inset-block-start: 223.5px;
+}
+.pk-look .pk-think-mark:empty {
+  display: none;
+}
+.pk-look .pk-think-mark .pk-mark {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.pk-look .pk-think-stop {
+  inset-block-start: 217.5px;
+  inset-inline-start: 588px;
+}
+
+/* ----------------------------------------------------------------- Done */
+
+.pk-look .pk-done-head {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline-start: 67px;
+  width: 510px;
+  font: 600 1rem/22px var(--look-font-ui);
+  color: var(--look-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-done-card {
+  position: absolute;
+  inset-block-start: 65px;
+  inset-inline-start: 23px;
+  width: 554px;
+  height: 70px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / .06);
+}
+.pk-look .pk-done-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgb(255 255 255 / .08);
+  pointer-events: none;
+}
+.pk-look .pk-ask-ring {
+  position: absolute;
+  inset-block-start: 13px;
+  inset-inline-start: 17px;
+}
+.pk-look .pk-ring-track {
+  stroke: rgb(255 255 255 / .12);
+}
+.pk-look .pk-ring-arc {
+  stroke: var(--pk-violet);
+}
+.pk-look .pk-done-name {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-start: 75px;
+  max-width: 390px;
+  font: 600 .9375rem/normal var(--look-font-ui);
+  color: var(--look-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-done-left {
+  position: absolute;
+  inset-block-start: 37px;
+  inset-inline-start: 75px;
+  font: 400 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pk-look .pk-done-stop {
+  inset-block-start: 21px;
+  inset-inline-start: 512px;
+}
+.pk-look .pk-done-icon {
+  position: absolute;
+  inset-block-start: 17px;
+  inset-inline-start: 23px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgb(139 124 255 / .16);
+  color: rgb(196 187 255);
+}
+.pk-look .pk-done-title {
+  position: absolute;
+  inset-block-start: 17px;
+  inset-inline-start: 75px;
+  width: 460px;
+  font: 600 .875rem/normal var(--look-font-ui);
+  color: var(--look-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  quotes: auto;
+}
+.pk-look .pk-done-sub {
+  position: absolute;
+  inset-block-start: 37px;
+  inset-inline-start: 75px;
+  width: 460px;
+  font: 400 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-done[data-kind="timer"] :is(.pk-done-icon, .pk-done-title, .pk-done-sub),
+.pk-look .pk-done[data-kind="answer"] :is(.pk-ask-ring, .pk-done-name, .pk-done-left, .pk-done-stop) {
+  display: none;
+}
+.pk-look .pk-done-acts {
+  position: absolute;
+  inset-block-start: 149px;
+  inset-inline-start: 23px;
+  display: flex;
+  gap: 8px;
+}
+.pk-look .pk-done-fold {
+  position: absolute;
+  inset-block-start: 155px;
+  inset-inline-end: 23px;
+  font: 400 .75rem/normal var(--look-font-ui);
+  color: var(--look-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pk-look .pk-done-track {
+  position: absolute;
+  inset-block-start: 190px;
+  inset-inline-start: 23px;
+  width: 554px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / .08);
+  overflow: hidden;
+}
+.pk-look .pk-done-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--pk-violet) 0%, var(--look-live) 50%, var(--pk-peach) 100%);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--pk-fold-now, .361));
+}
+.pk-look[dir="rtl"] .pk-done-fill {
+  transform-origin: 100% 50%;
 }
 
 /* --------------------------------------------------------------- motion */
 
-.pk-look[data-motion="reduced"] .pk-voice-canvas {
-  animation: pk-voice-in 140ms linear;
+/* The box grows out of the bar and folds back into it: 360 ms on a spring for the big change, 260 ms between faces. */
+.pk-look[data-motion="full"] .pk-ask {
+  transition:
+    width 260ms cubic-bezier(.3, 1.32, .5, 1),
+    height 260ms cubic-bezier(.3, 1.32, .5, 1),
+    inset-inline-start 260ms cubic-bezier(.3, 1.32, .5, 1),
+    border-radius 260ms cubic-bezier(.22, 1, .36, 1);
 }
-.pk-look[data-motion="reduced"] .pk-voice-veil[data-closing="true"] .pk-voice-canvas {
-  animation: pk-voice-out 140ms linear forwards;
+.pk-look[data-motion="full"] .pk-ask[data-face="rest"] {
+  transition-duration: 260ms;
+  transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-ask[data-enter="true"] {
+  animation: pk-ask-grow 360ms cubic-bezier(.3, 1.32, .5, 1);
+}
+.pk-look[data-motion="full"] .pk-ask-pane {
+  transform: translateY(-4px);
+  transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms, transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-ask-pane[data-on="true"] {
+  transform: none;
+  transition: opacity 220ms cubic-bezier(.22, 1, .36, 1) 70ms, visibility 0s, transform 260ms cubic-bezier(.22, 1, .36, 1) 70ms;
+}
+.pk-look[data-motion="full"] .pk-ask-btn {
+  transition: background-color 120ms cubic-bezier(.22, 1, .36, 1), transform 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-ask-btn:active {
+  transform: scale(.96);
+}
+.pk-look[data-motion="full"] .pk-ask-ib {
+  transition: background-color 120ms cubic-bezier(.22, 1, .36, 1), transform 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-ask-ib:active {
+  transform: scale(.92);
+}
+.pk-look[data-motion="full"] .pk-lnk {
+  transition: color 120ms;
+}
+/* Listening: a word settles in out of a blur; the last few warm to full ink as they are confirmed. */
+.pk-look[data-motion="full"] .pk-word {
+  transition: color 420ms cubic-bezier(.22, 1, .36, 1), opacity 200ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-word[data-arrive="true"] {
+  animation: pk-word-in 360ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.pk-look[data-motion="full"] .pk-said,
+.pk-look[data-motion="full"] .pk-said-miss {
+  transition: opacity 220ms cubic-bezier(.22, 1, .36, 1), transform 260ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-said-miss {
+  transform: translateY(6px);
+}
+.pk-look[data-motion="full"] .pk-ask[data-foot="miss"] .pk-said-miss {
+  transform: none;
+}
+.pk-look[data-motion="full"] .pk-lfoot {
+  transform: translateY(3px);
+  transition: opacity 160ms cubic-bezier(.22, 1, .36, 1), transform 200ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 160ms;
+}
+.pk-look[data-motion="full"] .pk-ask[data-foot="listen"] .pk-lfoot-listen,
+.pk-look[data-motion="full"] .pk-ask[data-foot="send"] .pk-lfoot-send,
+.pk-look[data-motion="full"] .pk-ask[data-foot="miss"] .pk-lfoot-miss {
+  transform: none;
+  transition: opacity 220ms cubic-bezier(.22, 1, .36, 1) 60ms, transform 260ms cubic-bezier(.22, 1, .36, 1) 60ms, visibility 0s;
+}
+/* The pause: the ring runs down, linear, to the time the voice gave (two names, so a new pause starts it again). */
+.pk-look[data-motion="full"] .pk-ask[data-foot="send"] .pk-lfoot-send[data-run="a"] .pk-ask-count-arc {
+  animation: pk-send-a var(--pk-send-ms, 1500ms) linear both;
+}
+.pk-look[data-motion="full"] .pk-ask[data-foot="send"] .pk-lfoot-send[data-run="b"] .pk-ask-count-arc {
+  animation: pk-send-b var(--pk-send-ms, 1500ms) linear both;
+}
+/* Thinking: a step rises in as it comes; a check pops in on a spring as it ticks. */
+.pk-look[data-motion="full"] .pk-step[data-arrive="true"] {
+  animation: pk-step-in 260ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.pk-look[data-motion="full"] .pk-step-mark {
+  transition: opacity 180ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-step[data-pop="true"] .pk-step-done {
+  animation: pk-tick-pop 420ms cubic-bezier(.3, 1.32, .5, 1) both;
+}
+/* Done arrives: the line sweeps in, then the card rises, then the actions and the fold. */
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-head {
+  animation: pk-sweep-in 520ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-card {
+  animation: pk-rise-in 360ms cubic-bezier(.22, 1, .36, 1) 140ms both;
+}
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-acts,
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-fold,
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-track {
+  animation: pk-rise-in 320ms cubic-bezier(.22, 1, .36, 1) 240ms both;
+}
+/* The fold: the fill runs to the end, linear, and waits with the timeout while the box is held. */
+.pk-look[data-motion="full"] .pk-done[data-run="a"] .pk-done-fill {
+  animation: pk-fold-a var(--pk-fold-ms, 6000ms) linear both;
+}
+.pk-look[data-motion="full"] .pk-done[data-run="b"] .pk-done-fill {
+  animation: pk-fold-b var(--pk-fold-ms, 6000ms) linear both;
+}
+.pk-look[data-motion="full"] .pk-done[data-held="true"] .pk-done-fill {
+  animation-play-state: paused;
 }
 
-/* No attribute: the system decides, as before. */
+/* Reduced motion: the panes and the words change by a short fade; nothing grows, turns or rises. */
+.pk-look[data-motion="reduced"] .pk-ask-pane,
+.pk-look[data-motion="reduced"] .pk-lfoot,
+.pk-look[data-motion="reduced"] .pk-said,
+.pk-look[data-motion="reduced"] .pk-said-miss {
+  transition: opacity 160ms linear, visibility 0s linear 160ms;
+}
+.pk-look[data-motion="reduced"] .pk-ask-pane[data-on="true"],
+.pk-look[data-motion="reduced"] .pk-ask[data-foot] .pk-lfoot {
+  transition: opacity 160ms linear, visibility 0s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-look:not([data-motion]) .pk-ask-pane {
+    transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms;
+  }
+  .pk-look:not([data-motion]) .pk-ask-pane[data-on="true"] {
+    transition: opacity 220ms cubic-bezier(.22, 1, .36, 1) 70ms, visibility 0s;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .pk-look:not([data-motion]) .pk-voice-canvas {
-    animation: pk-voice-in 140ms linear;
-  }
-  .pk-look:not([data-motion]) .pk-voice-veil[data-closing="true"] .pk-voice-canvas {
-    animation: pk-voice-out 140ms linear forwards;
+  .pk-look:not([data-motion]) .pk-ask-pane {
+    transition: opacity 160ms linear, visibility 0s linear 160ms;
   }
 }
 
-@keyframes pk-voice-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes pk-voice-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-/* -------------------------------------------------------- more contrast */
-
-@media (prefers-contrast: more) {
-  .pk-look .pk-voice-words.is-hint,
-  .pk-look .pk-voice-icon {
-    color: var(--look-text);
+@keyframes pk-ask-grow {
+  from {
+    width: 500px;
+    height: 52px;
+    border-radius: 28px;
+    inset-inline-start: calc(50% - 250px);
   }
-  .pk-look .pk-home.is-voice-open .pk-home-wing > * {
+}
+@keyframes pk-word-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+    filter: blur(5px);
+  }
+  60% {
     opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    translate: none;
+    filter: none;
+  }
+}
+@keyframes pk-send-a {
+  from {
+    stroke-dashoffset: var(--pk-send-start, 0);
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes pk-send-b {
+  from {
+    stroke-dashoffset: var(--pk-send-start, 0);
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes pk-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes pk-tick-pop {
+  from {
+    transform: scale(.4);
+  }
+}
+@keyframes pk-sweep-in {
+  from {
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%);
+    -webkit-mask-size: 250% 100%;
+    mask-size: 250% 100%;
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+    transform: translateX(-4px);
+  }
+  to {
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 40%, transparent 60%);
+    -webkit-mask-size: 250% 100%;
+    mask-size: 250% 100%;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    transform: none;
+  }
+}
+@keyframes pk-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes pk-fold-a {
+  from {
+    transform: scaleX(var(--pk-fold-start, .361));
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pk-fold-b {
+  from {
+    transform: scaleX(var(--pk-fold-start, .361));
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
 /* -------------------------------------------------------- forced colours */
 
 @media (forced-colors: active) {
-  .pk-look .pk-voice-canvas {
-    display: none;
-  }
-  .pk-look .pk-plate.pk-voice-tab,
-  .pk-look .pk-plate.pk-voice-panel {
+  .pk-look .pk-ask {
     border: 1px solid CanvasText;
     background: Canvas;
-    box-shadow: none;
   }
-  .pk-look .pk-voice-icon,
-  .pk-look .pk-voice-words.is-hint {
+  .pk-look .pk-word,
+  .pk-look .pk-word[data-firm="true"],
+  .pk-look .pk-step-text {
     color: CanvasText;
+    background: none;
   }
-  .pk-look .pk-home.is-voice-open .pk-home-wing > * {
-    opacity: 1;
+  .pk-look .pk-ask-btn,
+  .pk-look .pk-ask-ib {
+    border: 1px solid ButtonText;
+  }
+  .pk-look .pk-done-fill {
+    background: Highlight;
   }
 }

@@ -19,7 +19,9 @@ import type { PermissionGroup, PermissionLevel } from "./types";
 /** One of Peika's preferences a theme draws by, and its new value. `shrinkAfter` is one of `SHRINK_CHOICES`. */
 export type PrefChange =
   | { readonly pref: "shrinkAfter"; readonly value: number }
-  | { readonly pref: "statusChip"; readonly value: "always" | "busy" | "never" };
+  | { readonly pref: "statusChip"; readonly value: "always" | "busy" | "never" }
+  // An integer from FOLD_MIN to FOLD_MAX.
+  | { readonly pref: "foldAfter"; readonly value: number };
 
 export type Ask =
   | { readonly type: "show" }
@@ -67,6 +69,10 @@ export type Ask =
   | { readonly type: "voice-interrupt" }
   | { readonly type: "voice-stop" }
   | { readonly type: "voice-mute"; readonly muted: boolean }
+  // Sends what was heard now, in the pause after speech; only the user's Enter or click sends it.
+  | { readonly type: "voice-send" }
+  // Stops the turn under way (Thinking): nothing more is done or sent.
+  | { readonly type: "stop-turn" }
   // Geometry in the theme's own window, logical pixels. Never the request window.
   | { readonly type: "set-press-areas"; readonly size: IslandSize; readonly areas: readonly Rect[] }
   | { readonly type: "set-dot-places"; readonly places: { readonly rest: Point; readonly bar: Point; readonly home: Point } }

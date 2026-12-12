@@ -8,6 +8,12 @@ export interface LevelSample {
   /** 0 to 1, two decimals. */
   readonly level: number;
   readonly who: "you" | "peika" | "unknown";
+  /**
+   * The loudness in `LEVEL_BANDS` bands, low to high, each 0 to 1 with two
+   * decimals, relative to the room (the host takes the room's hiss away).
+   * Absent when the host does not measure them.
+   */
+  readonly bands?: readonly number[];
 }
 
 /**

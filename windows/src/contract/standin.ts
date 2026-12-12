@@ -4,11 +4,11 @@
 // request is answered only by a click in Peika's own window (here, `controls`).
 
 import type { Ask, AskResult } from "./asks";
-import { MAX_CURSOR_PER_SECOND, MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
+import { LEVEL_BANDS, MAX_CURSOR_PER_SECOND, MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
 import { isVoiceOpen, readAsk, readCursor } from "./check";
 import type { ThemeHost } from "./host";
 import type { AgentQuestion, Happened, Job, Light, LightId, LightUse, Presence, RequestRoom, ShelfItem } from "./island";
-import type { FindResult, Found, IslandSize, MusicState, Point, Rect, TimerItem, VoiceName } from "./island-more";
+import type { FindResult, Found, IslandSize, MusicState, Point, Rect, StepState, TimerItem, TurnState, VoiceName, VoiceState } from "./island-more";
 import type { Feed, Support } from "./label";
 import { no, ours, outside, yes } from "./label";
 import { sample } from "./sample";
@@ -17,7 +17,7 @@ import { createRateLimit } from "./stream";
 import type { SessionRow, Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
 
-/** The seventeen areas of the new island. */
+/** The eighteen areas of the new island. */
 export type IslandArea =
   | "lights"
   | "jobs"
@@ -33,6 +33,7 @@ export type IslandArea =
   | "conversations"
   | "line"
   | "voice"
+  | "turn"
   | "quick"
   | "bar"
   | "prefs";
@@ -52,7 +53,16 @@ export interface StandInControls {
   resolveQuestion(id: string, clicked: boolean): void;
   setRequestRoom(room: RequestRoom): void;
   /** Sets what the voice is doing, and the words so far. Opening it starts the level stream if someone listens. */
-  setVoice(state: VoiceName, words?: string): void;
+  setVoice(state: VoiceName, words?: string, more?: { readonly final?: boolean; readonly sending?: VoiceState["sending"]; readonly heard?: string }): void;
+  /** Shows a turn as it is (null: none), for a page that shows one moment. Stops a sample turn that plays. */
+  setTurn(turn: Omit<TurnState, "feed"> | null): void;
+  /**
+   * Plays one of the prototype's sample turns, on the stand-in's own clock: the
+   * oven sentence said aloud (words, the pause, the steps, the timer), nothing
+   * heard, a typed timer, a question for Peika or one for an agent. A
+   * `voice-stop`, `stop-turn` or another sample ends it.
+   */
+  playTurn(sample: SampleTurn, text?: string): void;
   setMusic(partial: Partial<Omit<MusicState, "feed">>): void;
   /** Stands for the user's click in Peika's own window on a change of answerer that was waiting. */
   resolveAnswerer(clicked: boolean): void;
@@ -69,7 +79,12 @@ export interface StandInControls {
 export interface StandInOptions {
   /** The clock, in ms since 1970. Without it, the real one. */
   now?: () => number;
+  /** Words sent to Peika play a sample turn (Thinking, then Done), for the preview pages. */
+  turns?: boolean;
 }
+
+/** The prototype's sample turns (dev/proto/main.ts). */
+export type SampleTurn = "oven" | "silence" | "timer" | "peika" | "agent";
 
 export interface StandIn extends ThemeHost {
   readonly controls: StandInControls;
@@ -128,8 +143,10 @@ const emptied = (area: IslandArea, feed: Feed, now: Snapshot): Partial<Snapshot>
       return { quick: { ...now.quick, feed, quiet: false, voiceOn: false, mode: "unknown", motion: "unknown", look: "", looks: [] } };
     case "bar":
       return { bar: { feed, choices: [] } };
+    case "turn":
+      return { turn: { ...now.turn, feed, id: null, said: null, steps: [], goesTo: null, answer: null } };
     case "prefs":
-      return { prefs: { feed, shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null } };
+      return { prefs: { feed, shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null, foldAfter: 6 } };
   }
 };
 
@@ -212,7 +229,11 @@ export function createStandIn(options?: StandInOptions): StandIn {
       levelTimer = setInterval(() => {
         if (levelPass === null || !levelPass()) return;
         phase += 0.35;
-        emitLevel({ level: round2(0.5 + 0.4 * Math.sin(phase)), who: state.voice.state === "speaking" ? "peika" : "you" });
+        // While a sample turn plays, the voice comes in bursts; between them only the room's hiss.
+        const loud = talking === null || talking ? 0.5 + 0.4 * Math.sin(phase) : 0.03 + 0.02 * Math.sin(phase * 0.7);
+        const bands: number[] = [];
+        for (let at = 0; at < LEVEL_BANDS; at += 1) bands.push(round2(talking === false ? 0 : Math.max(0, 0.45 + 0.45 * Math.sin(phase * (0.6 + 0.13 * at) + at * 1.7))));
+        emitLevel({ level: round2(loud), who: state.voice.state === "speaking" ? "peika" : "you", bands });
       }, LEVEL_EVERY_MS);
       return;
     }
@@ -267,6 +288,131 @@ export function createStandIn(options?: StandInOptions): StandIn {
     return { ok: true };
   };
 
+  // ------------------------------------------------- the sample turns
+  /** Null: no sample plays (the level is the plain wave); else whether a word is being said. */
+  let talking: boolean | null = null;
+  let turns = 0;
+  const scriptTimers = new Set<ReturnType<typeof setTimeout>>();
+  /** The pause's end, while one runs: `voice-send` calls it at once. */
+  let pendingSend: (() => void) | null = null;
+  const later = (ms: number, run: () => void): ReturnType<typeof setTimeout> => {
+    const handle = setTimeout(() => {
+      scriptTimers.delete(handle);
+      run();
+    }, ms);
+    scriptTimers.add(handle);
+    return handle;
+  };
+  const endScript = (): void => {
+    for (const handle of scriptTimers) clearTimeout(handle);
+    scriptTimers.clear();
+    pendingSend = null;
+    talking = null;
+  };
+  const noTurn = (): TurnState => ({ ...state.turn, id: null, said: null, steps: [], goesTo: null, answer: null, stop: no("Nothing is under way.") });
+  const clock = (at: number): string => {
+    const d = new Date(at);
+    return `${((d.getHours() + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const voiceAs = (next: VoiceName, more: Partial<VoiceState> = {}): VoiceState => {
+    const open = isVoiceOpen(next);
+    return { ...state.voice, state: next, open, words: null, reason: null, sending: null, heard: null, stop: open ? yes : no("Nothing is open to stop."), ...more };
+  };
+
+  /** Thinking, step by step, then Done: the prototype's plan, the same for every sample. */
+  function think(id: string, said: TurnState["said"], labels: readonly string[], goesTo: TurnState["goesTo"], finish: () => TurnState["answer"], voice: boolean): void {
+    const shown: (StepState | null)[] = labels.map(() => null);
+    const put = (): void => {
+      const steps = labels.flatMap((label, at) => {
+        const one = shown[at];
+        return one === null || one === undefined ? [] : [{ id: `${id}-s${at}`, label: ours(label), state: one }];
+      });
+      change({ turn: { ...state.turn, id, said, steps, goesTo, answer: null, stop: yes } });
+    };
+    put();
+    if (voice) change({ voice: voiceAs("thinking", { words: state.voice.words === null ? null : { ...state.voice.words, final: true } }) });
+    const plan: [number, number, StepState][] = [[60, 0, "working"], [420, 0, "done"], [420, 1, "working"], [700, 2, "waiting"], [1100, 1, "done"], [1100, 2, "working"], [1500, 3, "waiting"], [2150, 2, "done"], [2150, 3, "working"], [2750, 3, "done"]];
+    for (const [ms, at, next] of plan) {
+      if (at >= labels.length) continue;
+      later(ms, () => {
+        shown[at] = next;
+        put();
+      });
+    }
+    later(3250, () => {
+      talking = null;
+      const answer = finish();
+      change({ turn: { ...state.turn, answer, stop: no("It is done.") }, ...(voice ? { voice: voiceAs("ready") } : {}) });
+    });
+  }
+
+  /** A timer from a turn: in the timers and in what happened, undoable. */
+  const startSampleTimer = (name: string, minutes: number, line: string): TurnState["answer"] => {
+    const timer: TimerItem = { id: `ti-t${turns}`, name: outside(name), endsAt: now() + minutes * 60_000, total: minutes * 60, state: "running" };
+    const entry: Happened = { id: `ha-t${turns}`, at: now(), who: { kind: "peika", id: null, name: ours("Peika") }, text: ours(`Started the ${name.toLowerCase()} timer.`), undo: { state: "undoable" } };
+    change({ timers: { ...state.timers, items: [...state.timers.items, timer].slice(-MAX_TIMERS) }, happened: { ...state.happened, items: [entry, ...state.happened.items].slice(0, MAX_HAPPENED) } });
+    return { line: ours(line), text: ours(line), undo: entry.id, timerId: timer.id };
+  };
+
+  function playTurn(which: SampleTurn, text?: string): void {
+    endScript();
+    if (state.turn.feed.state !== "live") return;
+    turns += 1;
+    const id = `turn-${turns}`;
+    change({ turn: noTurn() });
+    if (which === "oven" || which === "silence") {
+      if (state.voice.feed.state !== "live") return;
+      change({ voice: voiceAs("listening") });
+      if (which === "silence") {
+        talking = false;
+        later(3600, () => {
+          talking = null;
+          change({ voice: voiceAs("ready", { heard: ours("It was quiet: I heard no words.") }) });
+        });
+        return;
+      }
+      // The words as they are heard, the newest still pale (as the prototype times them).
+      const words = "Set a timer for twenty minutes and remind me to check the oven".split(" ");
+      let at = 520;
+      words.forEach((word, i) => {
+        const dur = 90 + 80 * Math.max(1, word.replace(/[^aeiouy]+/gi, " ").trim().split(" ").length) + 10 * word.length;
+        later(at, () => (talking = true));
+        later(at + dur * 0.7 + 90, () => {
+          talking = false;
+          change({ voice: { ...state.voice, words: { text: outside(words.slice(0, i + 1).join(" ")), by: "you", final: false } } });
+        });
+        at += dur + (i === 5 ? 430 : i === 8 ? 190 : 75);
+      });
+      const said = words.join(" ");
+      later(at + 420, () => change({ voice: { ...state.voice, words: { text: outside(said), by: "you", final: true } } }));
+      later(at + 650, () => {
+        const since = now();
+        const send = (): void => {
+          pendingSend = null;
+          think(id, { text: outside(said), by: "voice" }, ["Heard you", "A timer of 20 minutes, named “Oven”", "Starting the timer…", "A reminder when it ends"], { kind: "here" }, () => startSampleTimer("Oven", 20, `Done. Your oven timer ends at ${clock(now() + 20 * 60_000)}, and I’ll remind you then.`), true);
+        };
+        const handle = later(1500, send);
+        pendingSend = () => {
+          clearTimeout(handle);
+          scriptTimers.delete(handle);
+          send();
+        };
+        change({ voice: { ...state.voice, sending: { since, until: since + 1500 } } });
+      });
+      return;
+    }
+    const typed = text ?? (which === "timer" ? "timer 5" : which === "peika" ? "What changed in the summer site today?" : "Fix the failing test in summer-site");
+    const said = { text: outside(typed), by: "typed" as const };
+    if (which === "timer") {
+      think(id, said, ["Read it", "A timer of 5 minutes", "Starting the timer…", "A reminder when it ends"], { kind: "here" }, () => startSampleTimer("Timer", 5, `Done. Your timer ends at ${clock(now() + 5 * 60_000)}, and I’ll remind you then.`), false);
+    } else if (which === "peika") {
+      think(id, said, ["Read it", "Looking at what’s on screen", "Writing the answer", "Keeping it in Conversations"], { kind: "here" }, () => ({ line: ours("Here’s what I found."), text: ours("Three pages changed today: the home page, the fares table and the contact form. The fares table has two new rows."), undo: null, timerId: null }), false);
+    } else {
+      const agent = { kind: "agent" as const, id: "claude-code", name: outside("Claude Code") };
+      think(id, said, ["Read it", "Opening Claude Code in summer-site", "Sending it to Claude Code…", "Watching for its answer"], agent, () => ({ line: ours("Sent to Claude Code."), text: ours("Claude Code has it in summer-site · I’ll tell you when it answers"), undo: null, timerId: null }), false);
+    }
+  }
+
   const ask = async (raw: Ask): Promise<AskResult> => {
     const request = readAsk(raw);
     if (request === null) return refuse("Peika does not know that ask.");
@@ -274,6 +420,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "send-words": {
         if (request.to.kind === "session" && !hasSession(request.to.id)) return refuse("Peika has no such session.");
         const question = request.text;
+        if (options?.turns === true && request.to.kind === "peika") playTurn(/^timer\b/i.test(question.trim()) ? "timer" : "peika", question);
         pendingReplies += 1;
         setTimeout(() => {
           pendingReplies -= 1;
@@ -292,9 +439,37 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "resize":
       case "open-settings":
       case "clear-marks":
-      case "undo":
       case "forget":
         return { ok: true };
+      case "undo": {
+        // A turn's answer that is taken back: its timer goes, and it can be undone no more.
+        const answer = state.turn.answer;
+        if (answer !== null && answer.undo === request.entryId) {
+          change({
+            turn: { ...state.turn, answer: { ...answer, undo: null, line: ours("Undone. No timer is set.") } },
+            timers: { ...state.timers, items: state.timers.items.filter((one) => one.id !== answer.timerId) },
+            happened: { ...state.happened, items: state.happened.items.map((one) => (one.id === request.entryId ? { ...one, undo: { state: "undone" } } : one)) },
+          });
+        }
+        return { ok: true };
+      }
+      case "voice-send": {
+        const voice = state.voice;
+        const away = gone(voice.feed);
+        if (away !== null) return refuse(away);
+        if (voice.sending === null) return refuse("Nothing is waiting to be sent.");
+        if (pendingSend !== null) pendingSend();
+        else change({ voice: voiceAs("thinking", { words: voice.words }) });
+        return { ok: true };
+      }
+      case "stop-turn": {
+        const away = gone(state.turn.feed);
+        if (away !== null) return refuse(away);
+        if (!state.turn.stop.ok) return refuse(why(state.turn.stop));
+        endScript();
+        change({ turn: noTurn(), ...(state.voice.open ? { voice: voiceAs("ready") } : {}) });
+        return { ok: true };
+      }
       case "stop-use": {
         const light = state.lights.lights.find((one) => one.id === request.light);
         const use = light?.uses.find((one) => one.id === request.useId);
@@ -499,7 +674,9 @@ export function createStandIn(options?: StandInOptions): StandIn {
         if (away !== null) return refuse(away);
         if (!voice.open) return refuse(voice.stop.ok ? "Nothing is open to stop." : why(voice.stop));
         if (!voice.stop.ok) return refuse(why(voice.stop));
-        change({ voice: { ...voice, state: "stopped", open: false, words: null, reason: ours("You stopped it.") } });
+        // Nothing heard is sent: a sample that plays ends here.
+        endScript();
+        change({ voice: { ...voice, state: "stopped", open: false, words: null, reason: ours("You stopped it."), sending: null, heard: null, stop: no("Nothing is open to stop.") }, ...(state.turn.id !== null && state.turn.answer === null ? { turn: noTurn() } : {}) });
         return { ok: true };
       }
       case "voice-mute": {
@@ -569,7 +746,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "set-pref": {
         const away = gone(state.prefs.feed);
         if (away !== null) return refuse(away);
-        change({ prefs: request.pref === "shrinkAfter" ? { ...state.prefs, shrinkAfter: request.value } : { ...state.prefs, statusChip: request.value } });
+        change({ prefs: request.pref === "shrinkAfter" ? { ...state.prefs, shrinkAfter: request.value } : request.pref === "foldAfter" ? { ...state.prefs, foldAfter: request.value } : { ...state.prefs, statusChip: request.value } });
         return { ok: true };
       }
       case "hide-for": {
@@ -621,20 +798,29 @@ export function createStandIn(options?: StandInOptions): StandIn {
     setRequestRoom(room) {
       change({ requestRoom: structuredClone(room) });
     },
-    setVoice(next, words) {
+    setVoice(next, words, more) {
       if (state.voice.feed.state !== "live") return;
+      endScript();
       const open = isVoiceOpen(next);
       change({
         voice: {
           ...state.voice,
           state: next,
           open,
-          words: words === undefined ? null : { text: outside(words), by: next === "speaking" ? "peika" : "you", final: false },
+          words: words === undefined ? null : { text: outside(words), by: next === "speaking" ? "peika" : "you", final: more?.final === true },
           reason: next === "error" ? ours("The voice did not work.") : next === "stopped" ? ours("You stopped it.") : null,
+          sending: next === "listening" ? (more?.sending ?? null) : null,
+          heard: more?.heard === undefined ? null : ours(more.heard),
           stop: open ? yes : no("Nothing is open to stop."),
         },
       });
     },
+    setTurn(turn) {
+      endScript();
+      if (state.turn.feed.state !== "live") return;
+      change({ turn: turn === null ? noTurn() : { ...structuredClone(turn), feed: state.turn.feed } });
+    },
+    playTurn,
     setMusic(partial) {
       change({ music: structuredClone({ ...state.music, ...partial }) });
     },
@@ -659,7 +845,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
     },
     pressAreas: (size) => (areasBySize.get(size) ?? []).map((one) => ({ ...one })),
     dotPlaces: () => (dots === null ? null : { rest: { ...dots.rest }, bar: { ...dots.bar }, home: { ...dots.home } }),
-    liveTimers: () => (levelTimer === null ? 0 : 1) + pendingReplies,
+    liveTimers: () => (levelTimer === null ? 0 : 1) + pendingReplies + scriptTimers.size,
   };
 
   /** Read only, from a small fixed list. The query is used for this one match and kept nowhere. */

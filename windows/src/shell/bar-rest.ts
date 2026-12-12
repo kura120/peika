@@ -63,6 +63,8 @@ export interface RestView {
   refresh(): void;
   /** Ctrl K: the caret in the bar, wherever Peika was (unhidden, woken, peeked at). */
   focusAsk(): void;
+  /** Ask a follow-up: the caret in the field, which says what it follows (`placeholder`) until it is left empty. */
+  followUp(placeholder: string): void;
   /** The bar left rest or came back to it. */
   sizeChanged(): void;
   /** The form on show, for tests and the preview. */
@@ -462,6 +464,8 @@ export function buildRest(deps: RestDeps): RestView {
     refreshAsk();
   });
   own.listen(input, "blur", () => {
+    // A follow-up that was not asked goes with the caret.
+    if (input.value === "") input.placeholder = words.ask;
     suggest.open(false);
     render();
     if (peek && !hovered) foldPeekLater();
@@ -646,6 +650,11 @@ export function buildRest(deps: RestDeps): RestView {
         suggest.open(focused() && n > 0);
       }
       render();
+    },
+    followUp(placeholder) {
+      input.value = "";
+      this.focusAsk();
+      input.placeholder = placeholder;
     },
     focusAsk() {
       const s = snap();

@@ -68,8 +68,11 @@ const refusalFor = (ask: Ask): AskResult => {
     case "voice-interrupt":
     case "voice-stop":
     case "voice-mute":
+    case "voice-send":
     case "set-voice":
       return refuse("The voice is not here yet.");
+    case "stop-turn":
+      return refuse("Asking Peika from here is not built yet.");
     case "set-quiet":
     case "set-look":
     case "set-mode":

@@ -35,8 +35,9 @@ export const unfedAreas = (): UnfedAreas =>
     today: { feed: unavailable("Peika cannot show today yet."), cards: [] },
     conversations: { feed: unavailable("Peika cannot list conversations yet."), items: [] },
     line: { feed: unavailable("Asking Peika from here is not built yet."), answerer: null, goesWith: [], keepHere: no(NOT_YET) },
-    voice: { feed: unavailable("Peika cannot show the voice yet."), state: "unknown", open: false, words: null, reason: null, interrupt: no(NOT_YET), stop: no(NOT_YET), mute: no(NOT_YET) },
+    voice: { feed: unavailable("Peika cannot show the voice yet."), state: "unknown", open: false, words: null, reason: null, sending: null, heard: null, interrupt: no(NOT_YET), stop: no(NOT_YET), mute: no(NOT_YET) },
+    turn: { feed: unavailable("Peika cannot show an ask from here yet."), id: null, said: null, steps: [], goesTo: null, answer: null, stop: no(NOT_YET) },
     quick: { feed: unavailable("Peika cannot show these controls yet."), quiet: false, voiceOn: false, voice: no(NOT_YET), mode: "unknown", motion: "unknown", look: "", looks: [] },
     bar: { feed: unavailable("Peika has no choices for the bar yet."), choices: [] },
-    prefs: { feed: unavailable("Peika cannot share these preferences yet."), shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null },
+    prefs: { feed: unavailable("Peika cannot share these preferences yet."), shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null, foldAfter: 6 },
   });

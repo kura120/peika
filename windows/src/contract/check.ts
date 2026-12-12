@@ -36,6 +36,13 @@ import {
   MAX_USES,
   MAX_WORDS,
   SHRINK_CHOICES,
+  FOLD_DEFAULT,
+  FOLD_MAX,
+  FOLD_MIN,
+  LEVEL_BANDS,
+  MAX_ANSWER,
+  MAX_SAID,
+  MAX_STEPS,
 } from "./bounds";
 import type {
   BarChoice,
@@ -58,6 +65,10 @@ import type {
   TimersState,
   TodayCard,
   TodayState,
+  GoesTo,
+  TurnAnswer,
+  TurnState,
+  TurnStep,
   UsageMeter,
   UsageState,
   VoiceState,
@@ -104,6 +115,7 @@ export type IslandAreas = Pick<
   | "conversations"
   | "line"
   | "voice"
+  | "turn"
   | "quick"
   | "bar"
   | "prefs"
@@ -664,7 +676,7 @@ export const readVoice = (value: unknown): VoiceState => {
   const box = rec(value);
   const feed = feedOf(box);
   const supports = { interrupt: readSupport(get(box, "interrupt")), stop: readSupport(get(box, "stop")), mute: readSupport(get(box, "mute")) };
-  if (feed.state !== "live") return { feed, state: "unknown", open: false, words: null, reason: null, ...supports };
+  if (feed.state !== "live") return { feed, state: "unknown", open: false, words: null, reason: null, sending: null, heard: null, ...supports };
   const state = oneOf(get(box, "state"), VOICE_NAMES);
   return {
     feed,
@@ -672,7 +684,81 @@ export const readVoice = (value: unknown): VoiceState => {
     open: isVoiceOpen(state),
     words: readWords(get(box, "words")),
     reason: readLabel(get(box, "reason"), MAX_REASON),
+    // A pause runs only while the voice listens; one that ends before it starts is none.
+    sending: state === "listening" ? readSending(get(box, "sending")) : null,
+    heard: readLabel(get(box, "heard"), MAX_REASON),
     ...supports,
+  };
+};
+
+const readSending = (value: unknown): VoiceState["sending"] => {
+  const box = rec(value);
+  const since = get(box, "since");
+  const until = get(box, "until");
+  const time = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+  return time(since) && time(until) && until > since ? { since, until } : null;
+};
+
+/** Cut to `max` units, keeping the start: an answer is read from its beginning. */
+const readText = (value: unknown, max: number): Label | null => readLabel(value, max);
+
+const STEP_STATES = ["waiting", "working", "done", "failed"] as const;
+
+const readStep = (value: unknown): TurnStep | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const label = readLabel(get(box, "label"), MAX_LINE);
+  if (box === null || !isId(id) || label === null) return null;
+  return { id, label, state: oneOf(get(box, "state"), STEP_STATES) };
+};
+
+const readGoesTo = (value: unknown): GoesTo | null => {
+  const box = rec(value);
+  const kind = get(box, "kind");
+  if (kind === "here") return { kind };
+  const id = get(box, "id");
+  if ((kind === "agent" || kind === "model") && isId(id)) return { kind, id, name: labelOr(get(box, "name"), MAX_NAME, "", true) };
+  return null;
+};
+
+const readAnswer = (value: unknown): TurnAnswer | null => {
+  const box = rec(value);
+  const line = readLabel(get(box, "line"), MAX_LINE);
+  const text = readText(get(box, "text"), MAX_ANSWER);
+  if (box === null || line === null || text === null) return null;
+  return { line, text, undo: maybeId(get(box, "undo")), timerId: maybeId(get(box, "timerId")) };
+};
+
+export const readTurn = (value: unknown): TurnState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  const stop = readSupport(get(box, "stop"));
+  const none: TurnState = { feed, id: null, said: null, steps: [], goesTo: null, answer: null, stop };
+  if (feed.state !== "live") return none;
+  const id = maybeId(get(box, "id"));
+  // Without an id there is no turn: nothing else is read.
+  if (id === null) return none;
+  const said = rec(get(box, "said"));
+  const saidText = get(said, "text");
+  const raw = typeof saidText === "string" ? saidText : get(rec(saidText), "text");
+  const seen = new Set<string>();
+  const steps = items(get(box, "steps"), MAX_STEPS, (one) => {
+    const step = readStep(one);
+    if (step === null || seen.has(step.id)) return null;
+    seen.add(step.id);
+    return step;
+  });
+  return {
+    feed,
+    id,
+    said:
+      typeof raw === "string"
+        ? { text: { text: cleanTail(raw, MAX_SAID), source: typeof saidText === "string" || get(rec(saidText), "source") !== "peika" ? "outside" : "peika" }, by: oneOf(get(said, "by"), ["voice", "typed"]) }
+        : null,
+    steps,
+    goesTo: readGoesTo(get(box, "goesTo")),
+    answer: readAnswer(get(box, "answer")),
+    stop,
   };
 };
 
@@ -725,17 +811,22 @@ const STATUS_CHIP = ["always", "busy", "never"] as const;
 export const readPrefs = (value: unknown): PrefsState => {
   const box = rec(value);
   const feed = feedOf(box);
-  if (feed.state !== "live") return { feed, shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null };
+  if (feed.state !== "live") return { feed, shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null, foldAfter: FOLD_DEFAULT };
   const shrink = get(box, "shrinkAfter");
   const until = get(box, "hiddenUntil");
+  const fold = get(box, "foldAfter");
   return {
     feed,
     // A value Peika does not offer is "never": the bar does not shrink on a number it cannot show.
     shrinkAfter: typeof shrink === "number" && SHRINK_CHOICES.includes(shrink) ? shrink : 0,
     statusChip: oneOf(get(box, "statusChip"), STATUS_CHIP),
     hiddenUntil: typeof until === "number" && Number.isFinite(until) && until > 0 ? until : null,
+    foldAfter: isFold(fold) ? fold : FOLD_DEFAULT,
   };
 };
+
+/** Done's fold, in whole seconds from FOLD_MIN to FOLD_MAX. */
+const isFold = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= FOLD_MIN && value <= FOLD_MAX;
 
 const readFound = (value: unknown): Found | null => {
   const box = rec(value);
@@ -762,13 +853,26 @@ export const readFind = (value: unknown): FindResult => {
   }
 };
 
+/** Between 0 and 1, with two decimals. */
+const unit = (n: number): number => Math.round(Math.min(1, Math.max(0, n)) * 100) / 100;
+
 /** One loudness sample, or null. The level is kept between 0 and 1, with two decimals. */
 export const readLevel = (value: unknown): LevelSample | null => {
   try {
     const box = rec(value);
     const level = get(box, "level");
     if (typeof level !== "number" || !Number.isFinite(level)) return null;
-    return { level: Math.round(Math.min(1, Math.max(0, level)) * 100) / 100, who: oneOf(get(box, "who"), ["you", "peika"]) };
+    const out = { level: unit(level), who: oneOf(get(box, "who"), ["you", "peika"]) };
+    // The bands come all of them, each a number, or not at all.
+    const given = get(box, "bands");
+    if (!Array.isArray(given) || given.length !== LEVEL_BANDS) return out;
+    const bands: number[] = [];
+    for (let at = 0; at < LEVEL_BANDS; at += 1) {
+      const one: unknown = given[at];
+      if (typeof one !== "number" || !Number.isFinite(one)) return out;
+      bands.push(unit(one));
+    }
+    return { ...out, bands };
   } catch {
     return null;
   }
@@ -786,7 +890,7 @@ export const readCursor = (value: unknown): CursorSample => {
   }
 };
 
-/** The seventeen new areas of a snapshot, read from anything. Never throws. */
+/** The eighteen new areas of a snapshot, read from anything. Never throws. */
 export const readIsland = (value: unknown): IslandAreas => {
   const box = rec(value);
   return {
@@ -804,6 +908,7 @@ export const readIsland = (value: unknown): IslandAreas => {
     conversations: readConversations(get(box, "conversations")),
     line: readLine(get(box, "line")),
     voice: readVoice(get(box, "voice")),
+    turn: readTurn(get(box, "turn")),
     quick: readQuick(get(box, "quick")),
     bar: readBar(get(box, "bar")),
     prefs: readPrefs(get(box, "prefs")),
@@ -936,6 +1041,8 @@ export const readAsk = (value: unknown): Ask | null => {
       case "keep-here":
       case "voice-interrupt":
       case "voice-stop":
+      case "voice-send":
+      case "stop-turn":
         return { type };
       case "voice-mute": {
         const muted = get(box, "muted");
@@ -963,6 +1070,7 @@ export const readAsk = (value: unknown): Ask | null => {
         const pref = get(box, "pref");
         const v = get(box, "value");
         if (pref === "shrinkAfter") return typeof v === "number" && SHRINK_CHOICES.includes(v) ? { type, pref, value: v } : null;
+        if (pref === "foldAfter") return isFold(v) ? { type, pref, value: v } : null;
         if (pref === "statusChip") {
           const chip = only(v, STATUS_CHIP);
           return chip === null ? null : { type, pref, value: chip };

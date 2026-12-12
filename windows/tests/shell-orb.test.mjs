@@ -141,7 +141,7 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   drawOrb(quiet, frame("listening", { level: 0, level2: 0 }));
   const loud = fakeCtx();
   drawOrb(loud, frame("listening", { level: 1, level2: 1 }));
-  const rings = (ctx) => ctx.calls.filter((c) => c[0] === "arc" && c[5] === Math.PI * 2 && c[3] > 15 && c[3] < 27);
+  const rings = (ctx) => ctx.calls.filter((c) => c[0] === "arc" && c[5] === Math.PI * 2 && c[3] > 15 && c[3] < 39);
   assert.equal(count(quiet, "stroke"), 2);
   assert.equal(count(loud, "stroke"), 2);
   assert.equal(rings(quiet).length, 2);
@@ -149,7 +149,9 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   const [a1, b1] = rings(loud).map((c) => c[3]);
   assert.ok(a1 > a0 && b1 > b0, "the rings open with the voice");
   assert.ok(b0 > a0 && b1 > a1, "the second ring is outside the first");
-  assert.ok(a0 > 15 && Math.max(a1, b1) <= 26.5, "outside the sphere at rest, inside the canvas at full level");
+  assert.ok(a0 > 15 && Math.max(a1, b1) <= 39, "outside the sphere at rest, inside the canvas at full level");
+  // As the prototype draws them (proto/orb.ts): at 74 and 92 of a 96 px box round a 48 px sphere.
+  assert.ok(Math.abs(a0 - ((15 * 74) / 48 - 0.75)) < 1e-9 && Math.abs(b0 - ((15 * 92) / 48 - 0.75)) < 1e-9, "the prototype's rings");
   assert.ok(loud.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(94,234,212,")), "teal");
 
   const think = fakeCtx();

@@ -34,7 +34,7 @@ import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
 import "./glass.css";
-import { createStandIn, type Snapshot, type StandIn, type ThemeHost } from "../src/contract/index";
+import { createStandIn, ours, outside, yes, no, type Snapshot, type StandIn, type ThemeHost, type TurnState } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
 import { pickedLocale } from "./lang";
 import { desktop } from "./glass-desktop";
@@ -60,7 +60,8 @@ document.body.append(wall, frame);
 const locale = pickedLocale();
 type Motion = "follow" | "full" | "reduced";
 let motion: Motion = "follow";
-let stand: StandIn = createStandIn();
+// Words sent to Peika play a sample turn (Thinking, then Done), as the prototype does.
+let stand: StandIn = createStandIn({ turns: true });
 let view: HeldHost = heldHost(stand);
 let handle: BarHandle | null = null;
 
@@ -73,7 +74,7 @@ const theme = (): HTMLElement | null => frame.querySelector<HTMLElement>(".pk-ba
  */
 function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   handle?.dispose();
-  stand = createStandIn();
+  stand = createStandIn({ turns: true });
   if (motion !== "follow") void stand.ask({ type: "set-motion", motion });
   set(stand);
   view = heldHost(stand, asking ? {} : { patch: settled });
@@ -85,7 +86,8 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
       return view.host.ask(request);
     },
   };
-  handle = mountBar(frame, host, { locale, onHome() {}, onTalk() {} });
+  // V, Try again: the voice listens again, as the app's microphone would; the sample is the oven sentence.
+  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven") });
   syncPanel();
 }
 
@@ -178,7 +180,7 @@ function syncPanel(): void {
   window.clearInterval(meterTimer);
   if (panel.classList.contains("on")) {
     const show = (): void => {
-      meter.textContent = `form ${handle?.rest.form() ?? "-"} · frames ${handle?.rest.frames() ?? 0} · loop ${handle?.rest.pending() === true ? "running" : "still"} · css ${runningCss()}`;
+      meter.textContent = `form ${handle?.rest.form() ?? "-"} · ask ${handle?.voice.face() ?? "-"} · frames ${(handle?.rest.frames() ?? 0) + (handle?.voice.frames() ?? 0)} · loop ${handle?.rest.pending() === true || handle?.voice.pending() === true ? "running" : "still"} · css ${runningCss()}`;
     };
     show();
     // Only while the panel is open: closed, the page is as still as the theme.
@@ -190,11 +192,13 @@ function syncPanel(): void {
 /** The bar's frames over 2 s, the page's, and the CSS animations running: at rest all three are 0 (no CPU). */
 function countFrames(): void {
   const bar0 = handle?.rest.frames() ?? 0;
+  const voice0 = handle?.voice.frames() ?? 0;
   const page0 = pageFrames;
   counted.textContent = "counting…";
   window.setTimeout(() => {
-    const bar = (handle?.rest.frames() ?? 0) - bar0;
-    counted.textContent = `${bar} frames (the bar's loop), ${pageFrames - page0} page frames, ${runningCss()} CSS animations in 2 s; a frame pending: ${handle?.rest.pending() === true ? "yes" : "no"}`;
+    const bar = (handle?.rest.frames() ?? 0) - bar0 + (handle?.voice.frames() ?? 0) - voice0;
+    const pending = handle?.rest.pending() === true || handle?.voice.pending() === true;
+    counted.textContent = `${bar} frames (the bar's loops), ${pageFrames - page0} page frames, ${runningCss()} CSS animations in 2 s; a frame pending: ${pending ? "yes" : "no"}`;
   }, 2000);
 }
 
@@ -311,6 +315,143 @@ devGroup(
     },
   ]),
 );
+
+// ------------------------------------------------------------ Listening, Thinking, Done
+
+const SENTENCE = "Set a timer for twenty minutes and remind me to check the oven";
+const LONG = "Compare the three pages that changed in the summer site today with what was there last week, list every heading that moved, every table that gained or lost a row, and every link that now points somewhere else, then tell me which of them a visitor would notice first and why";
+const STEPS: readonly [string, "done" | "working" | "waiting"][] = [
+  ["Heard you", "done"],
+  ["A timer of 20 minutes, named “Oven”", "done"],
+  ["Starting the timer…", "working"],
+  ["A reminder when it ends", "waiting"],
+];
+const turnOf = (patch: Partial<Omit<TurnState, "feed">>): Omit<TurnState, "feed"> => ({
+  id: "turn-dev",
+  said: { text: outside(SENTENCE), by: "voice" },
+  steps: STEPS.map(([label, state], at) => ({ id: `step-${at}`, label: ours(label), state })),
+  goesTo: { kind: "here" },
+  answer: null,
+  stop: yes,
+  ...patch,
+});
+const box = (): HTMLElement | null => frame.querySelector<HTMLElement>(".pk-ask");
+/** The voice listens, with what it heard so far (the newest four still pale). */
+const listening = (words: string, more: Parameters<StandIn["controls"]["setVoice"]>[2] = {}): void => {
+  fresh();
+  stand.controls.setVoice("listening", words, more);
+};
+/** A timer the answer started, so Done shows its ring. */
+const ovenTimer = (): string => {
+  void stand.ask({ type: "start-timer", minutes: 20, name: "Oven" });
+  return stand.snapshot().timers.items.at(-1)?.id ?? "";
+};
+const ends = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/ [AP]M$/, "");
+const doneTimer = (undo: boolean): void => {
+  fresh();
+  const timerId = ovenTimer();
+  stand.controls.setTurn(
+    turnOf({
+      steps: STEPS.map(([label], at) => ({ id: `step-${at}`, label: ours(label), state: "done" })),
+      answer: { line: ours(`Done. Your oven timer ends at ${ends(20)}, and I’ll remind you then.`), text: ours(`Done. Your oven timer ends at ${ends(20)}, and I’ll remind you then.`), undo: undo ? "ha-dev" : null, timerId },
+      stop: no("It is done."),
+    }),
+  );
+};
+const doneAnswer = (text: string, said: string, away: boolean): void => {
+  fresh();
+  stand.controls.setTurn(
+    turnOf({
+      said: { text: outside(said), by: "typed" },
+      goesTo: away ? { kind: "agent", id: "claude-code", name: outside("Claude Code") } : { kind: "here" },
+      answer: { line: ours(away ? "Sent to Claude Code." : "Here’s what I found."), text: outside(text), undo: null, timerId: null },
+      stop: no("It is done."),
+    }),
+  );
+};
+
+devGroup("Listening, Thinking, Done", [
+  ["Talk (V): the oven, live", () => (fresh(), stand.controls.playTurn("oven"), "Listening: the words arrive, the pause sends, Thinking, Done")],
+  ["Listening, speaking", () => listening("Set a timer for twenty minutes and remind me to")],
+  ["Listening, every word", () => listening(SENTENCE)],
+  ["Sending in a moment", () => listening(SENTENCE, { final: true, sending: { since: Date.now(), until: Date.now() + 1500 } })],
+  ["Heard nothing, live", () => (fresh(), stand.controls.playTurn("silence"), "Listening to silence: in 3.6 s, I didn’t catch that")],
+  [
+    "Heard nothing",
+    () => {
+      fresh();
+      stand.controls.setVoice("listening");
+      stand.controls.setVoice("ready", undefined, { heard: "It was quiet: I heard no words." });
+    },
+  ],
+]);
+devGroup("Listening, Thinking, Done", [
+  ["Thinking, here", () => (fresh(), stand.controls.setTurn(turnOf({})))],
+  [
+    "Thinking, sending to an agent",
+    () => {
+      fresh();
+      stand.controls.setTurn(
+        turnOf({
+          said: { text: outside("Fix the failing test in summer-site"), by: "typed" },
+          steps: [
+            { id: "a", label: ours("Read it"), state: "done" },
+            { id: "b", label: ours("Opening Claude Code in summer-site"), state: "done" },
+            { id: "c", label: ours("Sending it to Claude Code…"), state: "working" },
+            { id: "d", label: ours("Watching for its answer"), state: "waiting" },
+          ],
+          goesTo: { kind: "agent", id: "claude-code", name: outside("Claude Code") },
+        }),
+      );
+    },
+  ],
+  ["Typed: timer 5, live", () => (fresh(), void stand.ask({ type: "send-words", text: "timer 5", to: { kind: "peika" } }), "Typed “timer 5”: Thinking step by step, then Done")],
+  ["Typed: a question, live", () => (fresh(), stand.controls.playTurn("peika"))],
+  ["Typed: to Claude Code, live", () => (fresh(), stand.controls.playTurn("agent"))],
+  [
+    "Stop",
+    () => {
+      fresh();
+      stand.controls.playTurn("timer");
+      window.setTimeout(() => frame.querySelector<HTMLButtonElement>(".pk-think-stop")?.click(), 900);
+      return "Thinking, then Stop at 0.9 s: nothing is set, the box folds";
+    },
+  ],
+]);
+devGroup("Listening, Thinking, Done", [
+  ["Done, with Undo", () => doneTimer(true)],
+  ["Done, without Undo", () => doneAnswer("Three pages changed today: the home page, the fares table and the contact form.", "What changed in the summer site today?", false)],
+  ["Done, sent to an agent", () => doneAnswer("Claude Code has it in summer-site · I’ll tell you when it answers", "Fix the failing test in summer-site", true)],
+  ["Done, a long answer", () => doneAnswer(Array.from({ length: 12 }, () => LONG).join(" "), LONG, false)],
+  [
+    "Done, folding (3 s)",
+    () => {
+      fresh(() => void stand.ask({ type: "set-pref", pref: "foldAfter", value: 3 }));
+      stand.controls.setTurn(turnOf({ steps: [], answer: { line: ours("Done. Nothing else to do."), text: ours("Done. Nothing else to do."), undo: null, timerId: null }, stop: no("It is done.") }));
+      return "Done folds away in 3 s; Count frames after it: 0";
+    },
+  ],
+  [
+    "Hold (pointer over it)",
+    () => {
+      box()?.dispatchEvent(new PointerEvent("pointerenter"));
+      return `Held: ${JSON.stringify(handle?.voice.fold())}`;
+    },
+  ],
+  [
+    "Let go",
+    () => {
+      box()?.dispatchEvent(new PointerEvent("pointerleave"));
+      return `Running again: ${JSON.stringify(handle?.voice.fold())}`;
+    },
+  ],
+]);
+devGroup("Listening, Thinking, Done", [
+  ["Reduced: Listening", () => (setMotion("reduced"), listening(SENTENCE))],
+  ["Reduced: Thinking", () => (setMotion("reduced"), fresh(), stand.controls.setTurn(turnOf({})))],
+  ["Reduced: Done", () => (setMotion("reduced"), doneTimer(true))],
+  ["Motion: full again", () => setMotion("full")],
+]);
 
 // ------------------------------------------------------------ the page's own choices
 

@@ -2,7 +2,7 @@
 
 export { CONTRACT_VERSION } from "./version";
 export { createStandIn } from "./standin";
-export type { IslandArea, StandIn, StandInControls, StandInOptions } from "./standin";
+export type { IslandArea, SampleTurn, StandIn, StandInControls, StandInOptions } from "./standin";
 export type { Ask, AskResult, PrefChange } from "./asks";
 export type { ThemeHost } from "./host";
 export type {
@@ -50,6 +50,7 @@ export type {
   ConversationsState,
   FindResult,
   Found,
+  GoesTo,
   GoesWith,
   IslandSize,
   LineState,
@@ -63,6 +64,10 @@ export type {
   TimersState,
   TodayCard,
   TodayState,
+  StepState,
+  TurnAnswer,
+  TurnState,
+  TurnStep,
   UsageMeter,
   UsageState,
   VoiceName,
