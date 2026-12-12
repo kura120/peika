@@ -3,6 +3,7 @@
 // here carries content read from another app (a control's name, a window's
 // title, a field's text): that is never stored or passed on.
 
+import type { REQUEST_RISKS } from "./bounds";
 import type { HappenedState, JobsState, LightsState, PeopleState, QuestionsState, RequestRoom, ShelfState } from "./island";
 import type { BarState, ConversationsState, LineState, MusicState, PrefsState, QuickState, TimersState, TodayState, TurnState, UsageState, VoiceState } from "./island-more";
 
@@ -29,7 +30,16 @@ export interface RequestInfo {
   readonly from: string;
   /** One line, for example "Codex wants to run a command". */
   readonly summary: string;
+  /** How much it may do, from least to most. Left out when the host does not know. */
+  readonly risk?: RequestRisk;
+  /** What "Allow always" would cover, in a few words. Left out when the agent offers no such choice. */
+  readonly scope?: string;
+  /** True when Peika's window can send a note to the agent with a no. Left out otherwise. */
+  readonly canNote?: boolean;
 }
+
+/** What a request may do: it only reads, changes files, runs a command, uses the network, or asks a question. */
+export type RequestRisk = (typeof REQUEST_RISKS)[number];
 
 /** What waits for the user, and the things Peika was asked to watch. */
 export interface WaitingItem {

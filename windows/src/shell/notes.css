@@ -1,0 +1,337 @@
+/* The notification cards (notes.ts) in the Peika glass look, as the prototype
+   draws them (dev/proto/proto.css: .ncard, .n-more). Glass cards under the bar,
+   400 wide, the newest on top, 18 px radius; the kind tints the well and the
+   countdown line. The countdown is a CSS transition on a line, started by the
+   shell; the drop, the leave and the flick are transitions that end. Motion
+   only under [data-motion="full"] (or the reduced fade); nothing runs at rest. */
+
+.pk-look .pk-notes {
+  position: absolute;
+  inset-block-start: 78px;
+  inset-inline-start: calc(50% - 200px);
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--look-font-ui);
+  font-optical-sizing: none;
+  -webkit-font-smoothing: antialiased;
+  line-height: normal;
+  pointer-events: none;
+}
+.pk-look .pk-notes[data-form="small"] {
+  inset-block-start: 50px;
+}
+.pk-look .pk-notes[data-empty="true"],
+.pk-look .pk-notes[data-held="true"] {
+  visibility: hidden;
+}
+.pk-look .pk-notes-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.pk-look .pk-note {
+  --nc: rgb(185 176 255);
+  position: relative;
+  width: 400px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px 14px 13px;
+  border-radius: 18px;
+  cursor: pointer;
+  touch-action: pan-y;
+  pointer-events: auto;
+  transform: translateX(var(--pk-drag, 0px));
+  opacity: var(--pk-drag-fade, 1);
+}
+.pk-look .pk-note > :not(i) {
+  position: relative;
+  z-index: 1;
+}
+.pk-look .pk-note[data-kind="finished"] { --nc: rgb(94 234 212); }
+.pk-look .pk-note[data-kind="failed"] { --nc: rgb(252 165 165); }
+.pk-look .pk-note[data-kind="timer"] { --nc: rgb(253 186 116); }
+.pk-look .pk-note[data-kind="mail"] { --nc: rgb(125 211 252); }
+.pk-look .pk-note[data-kind="shelf"] { --nc: rgb(94 234 212); }
+.pk-look .pk-note[data-kind="peika"] { --nc: rgb(185 176 255); }
+/* The window is transparent, so nothing blurs what is behind: the fill is a little firmer than the bar's. */
+.pk-look .pk-note > .pk-glass-fill {
+  background: rgb(23 23 43 / .88);
+}
+.pk-look .pk-note:hover > .pk-glass-fill {
+  background: rgb(30 30 56 / .92);
+}
+/* The status chip under the bar steps aside while cards are there. */
+.pk-look[data-cards="on"] .pk-rest-chip {
+  visibility: hidden;
+}
+.pk-look .pk-note[data-leave] {
+  pointer-events: none;
+}
+
+.pk-look .pk-note-mark {
+  flex: none;
+  margin-block-start: 1px;
+  width: 28px;
+  height: 28px;
+}
+.pk-look .pk-note-mark > .pk-mark {
+  width: 28px;
+  height: 28px;
+}
+.pk-look .pk-note-well {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--nc);
+  background: color-mix(in srgb, var(--nc) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nc) 24%, transparent);
+}
+/* On an agent's mark, how it went: a small dot, teal (finished) or soft red. */
+.pk-look .pk-note[data-kind="finished"] .pk-note-mark:has(.pk-mark)::after,
+.pk-look .pk-note[data-kind="failed"] .pk-note-mark:has(.pk-mark)::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--nc);
+  box-shadow: 0 0 0 2.5px rgb(27 27 51), 0 0 8px color-mix(in srgb, var(--nc) 70%, transparent);
+}
+.pk-look .pk-note-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pk-look .pk-note-txt [hidden] {
+  display: none;
+}
+.pk-look .pk-note-hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  padding-inline-end: 22px;
+}
+.pk-look .pk-note-who {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--look-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-note-count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--nc) 20%, transparent);
+  color: var(--nc);
+  text-align: center;
+  font-size: .625rem;
+  font-weight: 600;
+  line-height: 16px;
+}
+.pk-look .pk-note-count:empty {
+  display: none;
+}
+.pk-look .pk-note-gap {
+  flex: 1;
+}
+.pk-look .pk-note-time {
+  font-size: .6875rem;
+  color: var(--look-muted);
+  white-space: nowrap;
+}
+.pk-look .pk-note-title {
+  margin-block-start: 2px;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--look-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-note-body {
+  font-size: .75rem;
+  line-height: 16px;
+  color: var(--look-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Close shows where the time was, on hover or from the keys. */
+.pk-look .pk-note > .pk-note-x {
+  position: absolute;
+  inset-inline-end: 9px;
+  inset-block-start: 9px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--look-muted);
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.pk-look .pk-note:hover .pk-note-x,
+.pk-look .pk-note:focus-within .pk-note-x {
+  opacity: 1;
+}
+.pk-look .pk-note:hover .pk-note-time,
+.pk-look .pk-note:focus-within .pk-note-time {
+  opacity: 0;
+}
+.pk-look .pk-note-x:hover {
+  background: rgb(255 255 255 / .09);
+  color: var(--look-text);
+}
+.pk-look .pk-note:focus-visible {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 2px;
+}
+
+/* The time left: a hairline along the foot that runs down, paused on hover. */
+.pk-look .pk-note > .pk-note-track {
+  position: absolute;
+  inset-inline: 18px;
+  inset-block-end: 0;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+}
+.pk-look .pk-note-life {
+  position: absolute;
+  inset: 0;
+  background: var(--nc);
+  opacity: .5;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--pk-left, 1));
+}
+.pk-look[dir="rtl"] .pk-note-life {
+  transform-origin: 100% 50%;
+}
+.pk-look[data-motion="full"] .pk-note[data-run="on"] .pk-note-life {
+  transform: scaleX(0);
+  transition: transform var(--pk-ms, 0ms) linear;
+}
+.pk-look[data-motion="reduced"] .pk-note-track {
+  display: none;
+}
+
+/* "+N more". */
+.pk-look .pk-notes-more {
+  position: relative;
+  height: 28px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  font: .75rem/1 var(--look-font-ui);
+  font-weight: 600;
+  color: var(--look-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pk-look .pk-notes-more[hidden] {
+  display: none;
+}
+.pk-look .pk-notes-more > .pk-glass-fill {
+  background: rgb(23 23 43 / .72);
+}
+.pk-look .pk-notes-more-text {
+  position: relative;
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------- motion */
+
+.pk-look[data-motion="full"] .pk-note {
+  transition: transform 220ms cubic-bezier(.55, 0, .75, .2), opacity 200ms cubic-bezier(.55, 0, .75, .2);
+}
+.pk-look[data-motion="full"] .pk-note[data-drag="true"] {
+  transition: none;
+  cursor: grabbing;
+}
+/* A card drops in from above with the small spring; a note from the same source nods. */
+.pk-look[data-motion="full"] .pk-note[data-in="true"] {
+  animation: pk-note-drop 420ms cubic-bezier(.3, 1.32, .5, 1) both;
+}
+.pk-look[data-motion="full"] .pk-note[data-nod="a"] {
+  animation: pk-note-nod-a 260ms cubic-bezier(.3, 1.32, .5, 1);
+}
+.pk-look[data-motion="full"] .pk-note[data-nod="b"] {
+  animation: pk-note-nod-b 260ms cubic-bezier(.3, 1.32, .5, 1);
+}
+@keyframes pk-note-drop {
+  from { opacity: 0; transform: translateY(-14px) scale(.96); }
+  45% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pk-note-nod-a {
+  from { transform: scale(1.02); }
+  to { transform: none; }
+}
+@keyframes pk-note-nod-b {
+  from { transform: scale(1.02); }
+  to { transform: none; }
+}
+.pk-look[data-motion="full"] .pk-note[data-leave="up"] {
+  opacity: 0;
+  transform: translateY(-8px) scale(.97);
+}
+.pk-look[data-motion="full"] .pk-note[data-leave="left"] {
+  opacity: 0;
+  transform: translateX(-460px) rotate(-4deg);
+}
+.pk-look[data-motion="full"] .pk-note[data-leave="right"] {
+  opacity: 0;
+  transform: translateX(460px) rotate(4deg);
+}
+.pk-look[data-motion="full"] .pk-note-x,
+.pk-look[data-motion="full"] .pk-note-time {
+  transition: opacity 120ms linear;
+}
+/* Reduced motion: the same, as a fade of 160 ms at most; nothing moves. */
+.pk-look[data-motion="reduced"] .pk-note {
+  transition: opacity 160ms linear;
+}
+.pk-look[data-motion="reduced"] .pk-note[data-leave] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-look:not([data-motion]) .pk-note {
+    transition: opacity 160ms linear;
+  }
+  .pk-look:not([data-motion]) .pk-note[data-leave] {
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .pk-look .pk-note,
+  .pk-look .pk-notes-more {
+    border: 1px solid CanvasText;
+  }
+}

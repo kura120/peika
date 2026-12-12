@@ -1,0 +1,255 @@
+/* Needs you (bar-needs.ts) in the Peika glass look, as the prototype draws it
+   (dev/proto/proto.css: the needs bar 620 x 56, its warm edge, Review, the
+   queue and the "more waiting" pill). Amber, pink and gold run left to right in
+   the edge (the orb set draws it); the glow breathes four times and stays.
+   While it shows it is in the resting bar's place. Nothing here answers a
+   request: Review only opens Peika's own window. Motion only under
+   [data-motion="full"]; reduced shows the same state without moving. */
+
+.pk-look[data-needs="on"] .pk-bar-stage-rest,
+.pk-look[data-needs="on"] .pk-bar-stage-bar {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pk-look .pk-needs-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--look-font-ui);
+  font-optical-sizing: none;
+  -webkit-font-smoothing: antialiased;
+  line-height: normal;
+}
+.pk-look .pk-needs-stage[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------- the bar */
+
+.pk-look .pk-needs {
+  --pk-glow: rgb(252 153 89 / .35);
+  inset-block-start: 14px;
+  inset-inline-start: calc(50% - 310px);
+  width: 620px;
+  height: 56px;
+  border-radius: 28px;
+  pointer-events: auto;
+}
+/* The warm edge is the orb set's own canvas; the plain rim steps aside for it. */
+.pk-look .pk-needs::before {
+  opacity: 0;
+}
+.pk-look .pk-needs > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* The orb: a 40 px button round the 30 px sphere, at (21, 8). */
+.pk-look .pk-needs-dot {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 21px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+
+.pk-look .pk-needs-text {
+  position: absolute;
+  inset-block-start: 11.5px;
+  inset-inline-start: 83px;
+  inset-inline-end: 130px;
+  min-width: 0;
+}
+.pk-look .pk-needs[data-many="true"] .pk-needs-text {
+  inset-inline-end: 250px;
+}
+.pk-look .pk-needs[data-review="false"] .pk-needs-text {
+  inset-inline-end: 20px;
+}
+.pk-look .pk-needs[data-review="false"][data-many="true"] .pk-needs-text {
+  inset-inline-end: 140px;
+}
+.pk-look .pk-needs-title {
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 17px;
+  color: var(--look-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-needs-where {
+  margin-block-start: 0;
+  font: .75rem/15px var(--look-font-mono);
+  color: var(--look-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Review: amber, with Enter. It opens the window; it answers nothing. */
+.pk-look .pk-needs-review {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 9px;
+  width: 110px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--look-need);
+  color: rgb(42 22 6);
+  font: 600 .8125rem/1 var(--look-font-ui);
+  cursor: pointer;
+  z-index: 4;
+}
+.pk-look .pk-needs-review[hidden] {
+  display: none;
+}
+.pk-look .pk-needs-review:hover {
+  background: rgb(254 198 139);
+}
+.pk-look .pk-needs-review:active {
+  background: rgb(243 171 94);
+}
+.pk-look .pk-needs-review .pk-key {
+  color: rgb(42 22 6 / .7);
+  background: rgb(42 22 6 / .1);
+  border-color: rgb(42 22 6 / .2);
+}
+
+/* ‹ 1 of 2 ›: one row, so the arrows never cover the count however long it is. */
+.pk-look .pk-needs-queue {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 130px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 4;
+}
+.pk-look .pk-needs[data-review="false"] .pk-needs-queue {
+  inset-inline-end: 14px;
+}
+.pk-look .pk-needs-queue[hidden] {
+  display: none;
+}
+.pk-look .pk-needs-count {
+  min-width: 36px;
+  text-align: center;
+  white-space: nowrap;
+  font: .75rem/1 var(--look-font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--look-muted);
+}
+.pk-look .pk-needs-ib {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--look-muted);
+  cursor: pointer;
+}
+.pk-look .pk-needs-ib:hover {
+  background: rgb(255 255 255 / .09);
+  color: var(--look-text);
+}
+.pk-look .pk-needs-prev svg {
+  transform: scaleX(-1);
+}
+.pk-look[dir="rtl"] .pk-needs-prev svg {
+  transform: none;
+}
+.pk-look[dir="rtl"] .pk-needs-next svg {
+  transform: scaleX(-1);
+}
+
+/* ------------------------------------------------- "N more waiting" */
+
+.pk-look .pk-needs-more {
+  inset-block-start: 82px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  height: 30px;
+  padding: 0 14px 0 13px;
+  border: 0;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font: .75rem/1 var(--look-font-ui);
+  color: var(--look-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pk-look .pk-needs-more[hidden] {
+  display: none;
+}
+.pk-look .pk-needs-more > :not(.pk-glass-fill) {
+  position: relative;
+  z-index: 1;
+}
+.pk-look .pk-needs-more-text {
+  font-weight: 600;
+}
+.pk-look .pk-needs-more-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--look-muted);
+}
+.pk-look .pk-needs-more-next {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-needs-more:hover > .pk-glass-fill {
+  background: rgb(30 30 56 / .82);
+}
+
+/* ------------------------------------------------------------- motion */
+
+/* The glow swells a little past the bar four times, 1.8 s each, then stays. */
+.pk-look[data-motion="full"] .pk-needs[data-breathe="on"] > .pk-rest-gl {
+  animation: pk-needs-breathe 1800ms ease-in-out 4;
+}
+@keyframes pk-needs-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.05, 1.22); }
+}
+.pk-look[data-motion="full"] .pk-needs[data-breathe="on"] > canvas {
+  animation: pk-needs-edge 1800ms ease-in-out 4;
+}
+@keyframes pk-needs-edge {
+  0%, 100% { filter: brightness(1) saturate(1); }
+  50% { filter: brightness(1.3) saturate(1.25); }
+}
+.pk-look[data-motion="full"] .pk-needs-ib,
+.pk-look[data-motion="full"] .pk-needs-review {
+  transition: background-color .15s linear;
+}
+
+@media (forced-colors: active) {
+  .pk-look .pk-needs-review {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}

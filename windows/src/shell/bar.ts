@@ -54,9 +54,13 @@ import { createAsk, type AskView, type VoiceDev } from "./bar-voice";
 import { shortQuestion } from "./bar-voice-model";
 import { createOrbSet, orbStateOf } from "./orb";
 import { buildRest, type RestView } from "./bar-rest";
+import { buildNeeds } from "./bar-needs";
+import { createNotes } from "./notes";
+import { mayShow } from "./notes-model";
 import { Disposer } from "./dispose";
 import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-parts";
 import { dirOf, fill, localeOf } from "./locale";
+import type { Note } from "./notes-model";
 import { shellWords } from "./words";
 
 export interface BarOptions {
@@ -66,6 +70,8 @@ export interface BarOptions {
   onHome?: () => void;
   /** The Talk button in Home calls this and sends no ask. Without it there is no button. */
   onTalk?: () => void;
+  /** Review in Needs you: Peika's request window opens on that request. It answers nothing. Without it there is no Review button. */
+  onReview?: (id: string) => void;
   /** The clock, in ms since 1970, for countdowns and times; the real one without it. */
   now?: () => number;
   /** For a development page: the reading direction when it is not the language's. */
@@ -82,6 +88,9 @@ export interface BarHandle {
   readonly rest: { form(): string } & RestView["dev"];
   /** One ask (Listening, Thinking, Done), for the preview and tests: its face and foot, its frames, the fold. */
   readonly voice: { face(): string; foot(): string } & AskView["dev"];
+  /** Needs you and the cards under the bar, for the preview and tests. */
+  readonly needs: { shown(): boolean; current(): string | null; step(by: number): void };
+  readonly notes: { shown(): number; more(): number; held(): boolean; push(note: Note): void; clear(): void };
 }
 
 type Size = "rest" | "bar" | "home";
@@ -721,6 +730,52 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     dev: options.voice,
   });
 
+  // ------------------------------------------------------ Needs you, the cards
+  // Something waits: its bar takes the resting bar's place (bar-needs.ts). It answers nothing.
+  const needs = buildNeeds({
+    own,
+    words,
+    orbs,
+    theme,
+    snapshot: snap,
+    onReview: options.onReview,
+    atRest: () => size === "rest" && !voiceHere,
+    changed: () => publish(),
+    rtl,
+  });
+  theme.append(needs.stage);
+  const quietNow = (): boolean => snap().quick.feed.state === "live" && snap().quick.quiet;
+  const hiddenNow = (): boolean => snap().prefs.feed.state === "live" && (snap().prefs.hiddenUntil ?? 0) > now();
+  const requestUp = (): boolean => needs.waiting() || (snap().requestRoom.feed.state === "live" && snap().requestRoom.count > 0);
+  // Cards under the bar: never over a request, and in Quiet or hidden nothing drops in (notes.ts).
+  const notes = createNotes({
+    own,
+    words,
+    ask: (request) => host.ask(request),
+    openHome: () => openHome("dot"),
+    now,
+    theme,
+    reduced: () => theme.dataset["motion"] === "reduced",
+    mayShow: () => mayShow({ request: requestUp(), atRest: size === "rest" && !voiceHere, quiet: quietNow(), hidden: hiddenNow() }),
+    changed: () => publish(),
+  });
+  theme.append(notes.node);
+
+  /** Needs you shows at rest while a request waits; the cards step aside or come back. */
+  function syncNeeds(): void {
+    if (own.disposed) return;
+    const up = size === "rest" && !voiceHere && needs.waiting();
+    if (up !== needs.shown()) {
+      const active = document.activeElement;
+      if (up && active !== null && restStage.contains(active) && typeof (active as HTMLElement).blur === "function") (active as HTMLElement).blur();
+      needs.show(up);
+      if (up) theme.dataset["needs"] = "on";
+      else delete theme.dataset["needs"];
+    }
+    notes.node.dataset["form"] = rest.form() === "small" ? "small" : "full";
+    notes.sync();
+  }
+
   /** The box leaves; the resting bar is there again (with the caret in it for a follow-up). */
   function leaveVoice(focus: boolean): void {
     if (!voiceHere) return;
@@ -806,13 +861,22 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   // ------------------------------------------------------------- layout
   /** Tells Peika the geometry, only what changed. */
   function publish(): void {
+    syncNeeds();
     orbs.refresh();
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
     const areas =
       size === "home" && home
         ? homeAreas(home.rects(), room, origin.width)
-        : pressAreas(voiceHere ? [areaOf(voice.stage, origin)] : size === "rest" ? rest.areas().map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0) : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])], room, origin.width);
+        : pressAreas(
+            voiceHere
+              ? [areaOf(voice.stage, origin)]
+              : size === "rest"
+                ? [...(needs.shown() ? needs.areas() : rest.areas()), ...notes.areas()].map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0)
+                : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])],
+            room,
+            origin.width,
+          );
     if (!sameAreas(sent[size] ?? [{ x: -1, y: -1, width: -1, height: -1 }], areas)) {
       sent[size] = areas;
       tellHost({ type: "set-press-areas", size, areas });
@@ -864,6 +928,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const e = asKeyEvent(event);
     const target = e.target as Node | null;
     if (!target || !(theme.contains(target) || target === document.body)) return;
+    // Needs you: Enter opens the request window (never answers it), the arrows go round the queue.
+    if (needs.key(e)) {
+      e.preventDefault();
+      return;
+    }
     // Ctrl+Shift+K: Home, and the field to type in. Inside Home it only focuses the field. It asks nothing.
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.shiftKey && e.key.toLowerCase() === "k") {
       if (e.isComposing) return;
@@ -949,6 +1018,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     orbs.set(orbStateOf(snap()));
     rest.refresh();
     voice.refresh();
+    needs.refresh();
+    syncNeeds();
     if (size === "home") {
       home?.refresh();
       publish();
@@ -966,6 +1037,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   own.add(
     host.subscribe(() => {
       redraw();
+      notes.update(snap());
       notice();
     }),
   );
@@ -980,11 +1052,16 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   layout();
   rest.refresh();
   voice.refresh();
+  needs.refresh();
+  syncNeeds();
+  notes.update(snap());
   notice();
   return {
     dispose: () => own.dispose(),
     voiceSlot: () => home?.voiceSlot ?? null,
     rest: { form: () => rest.form(), ...rest.dev },
     voice: { face: () => voice.face(), foot: () => voice.foot(), ...voice.dev },
+    needs: { shown: () => needs.shown(), current: () => needs.current()?.id ?? null, step: (by) => needs.step(by) },
+    notes: { shown: () => notes.dev.shown(), more: () => notes.dev.more(), held: () => notes.dev.held(), push: (note) => notes.push(note), clear: () => notes.dev.clear() },
   };
 }

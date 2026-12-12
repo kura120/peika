@@ -29,18 +29,32 @@ body {
 #request [hidden] { display: none; }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   box-sizing: border-box;
   overflow: hidden;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 22px;
   box-shadow: var(--card-shadow);
   /* On the card and not on the page, which has to stay see-through. */
   color-scheme: var(--scheme);
   scrollbar-width: thin;
+}
+
+/* The rim: a 1 px inside stroke, a gradient from top to bottom. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
 /* Read aloud, not seen. */
@@ -57,53 +71,89 @@ body {
 
 .band {
   flex: none;
-  padding: 10px 14px;
-  background: var(--amber-tint);
-  color: var(--amber-text);
+  padding: 16px 20px 6px;
+  background: transparent;
+  color: var(--text);
 }
 
 .line {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 10px;
 }
 
+/* Amber: it waits for you. */
 .dot {
   flex: none;
   width: 8px;
   height: 8px;
-  margin: 6px 3px 0;
+  margin: 9px 3px 0;
   border-radius: 50%;
   background: var(--amber);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent), 0 0 10px color-mix(in srgb, var(--amber) 60%, transparent);
 }
 
 .title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.3;
   overflow-wrap: anywhere;
   border-radius: 4px;
 }
 
 .position {
   flex: none;
-  margin-block-start: 1px;
-  font-size: 13px;
+  margin-block-start: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
+/* Who it is for, and how much it may do. */
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-block-start: 6px;
+  margin-inline-start: 26px;
+}
 .folder {
   display: block;
-  margin-block-start: 1px;
-  margin-inline-start: 23px;
-  font-size: 16px;
-  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
+/* The colour says it softly; the words say it plainly. */
+.risk {
+  --rc: #C4B5FD;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 10px 0 8px;
+  border-radius: 99px;
+  color: var(--rc);
+  background: color-mix(in srgb, var(--rc) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 24%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.risk-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.risk.r-read { --rc: #5EEAD4; }
+.risk.r-edit { --rc: #FDBA74; }
+.risk.r-run { --rc: #C4B5FD; }
+.risk.r-net { --rc: #7DD3FC; }
+.risk.r-ask { --rc: #D6D8E2; }
+.risk:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ── The body ─────────────────────────────────────────────────────────── */
 
@@ -113,8 +163,8 @@ body {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 14px 2px;
+  gap: 12px;
+  padding: 12px 20px 2px;
 }
 .body > * { flex: none; }
 
@@ -145,7 +195,8 @@ body {
 
 .tool {
   align-self: flex-start;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
@@ -162,9 +213,9 @@ body {
   max-height: 184px;
   overflow: auto;
   background: var(--code);
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
   line-height: 18.5px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -185,7 +236,7 @@ body {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.counts .added { color: var(--iris-tint-text); }
+.counts .added { color: var(--teal); }
 .counts .removed { color: var(--red); }
 
 .row {
@@ -198,8 +249,8 @@ body {
 .row .text { min-width: 0; unicode-bidi: isolate; }
 .row.removed { background: color-mix(in srgb, var(--red) 10%, transparent); }
 .row.removed .sign { color: var(--red); }
-.row.added { background: color-mix(in srgb, var(--iris) 12%, transparent); }
-.row.added .sign { color: var(--iris-tint-text); }
+.row.added { background: color-mix(in srgb, var(--teal) 9%, transparent); }
+.row.added .sign { color: var(--teal); }
 .row.rest { color: var(--text-muted); }
 
 /* A character that cannot be seen, by its code. */
@@ -233,9 +284,39 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 14px 0;
+  padding: 8px 20px 0;
 }
 .note.marks { color: var(--amber-text); font-weight: 500; }
+
+/* A line for the agent, with the no. */
+.notebox { gap: 6px; }
+.notein { display: flex; gap: 8px; }
+.field {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / .05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+.field::placeholder { color: color-mix(in srgb, var(--text-muted) 70%, transparent); }
+.field:focus-visible { outline: none; background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1.5px var(--focus); }
+/* A small speech bubble, drawn with borders (the page may load no image). */
+.note-ic {
+  box-sizing: border-box;
+  width: 14px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
 
 /* ── A question ───────────────────────────────────────────────────────── */
 
@@ -297,7 +378,10 @@ body {
   flex: none;
   display: flex;
   gap: 8px;
-  padding: 10px 14px 14px;
+  margin-block-start: 14px;
+  padding: 16px 20px;
+  background: rgb(0 0 0 / .14);
+  border-block-start: 1px solid var(--divider);
 }
 
 .btn {
@@ -305,15 +389,15 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 4px 14px;
+  min-height: 37px;
+  padding: 4px 18px;
   border: 1px solid var(--btn-border);
-  border-radius: 8px;
-  background: var(--surface);
+  border-radius: 12px;
+  background: var(--surface-raised);
   color: var(--text);
   font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
 }
@@ -322,31 +406,43 @@ body {
   flex-grow: 1;
   background: var(--iris);
   border-color: var(--iris);
-  color: var(--surface);
+  color: var(--iris-on);
 }
+/* Allow always: a quiet fill, its scope under the words when there is one. */
 .btn.quiet {
-  border-color: transparent;
-  background: transparent;
-  color: var(--text-muted);
+  background: var(--surface-raised);
+  color: var(--text);
 }
-.btn:hover { background: var(--code); }
+/* A no is red, softly. */
+.btn.deny {
+  background: var(--red-tint);
+  color: var(--red);
+}
+.btn.deny:hover { background: rgb(247 112 112 / .2); }
+.btn.note { flex: none; width: 37px; padding: 0; background: var(--red-tint); color: var(--red); }
+.btn.note[aria-expanded="true"] { background: rgb(247 112 112 / .24); }
+.btn:hover { background: rgb(255 255 255 / .16); }
 .btn.primary:hover { background: var(--iris-hover); border-color: var(--iris-hover); }
 .btn.check[aria-checked="true"]:hover { background: var(--iris-tint); }
+.btn.deny:hover,
+.btn.note:hover { background: rgb(247 112 112 / .2); }
 
 /* Settling, or sent. */
 .btn[aria-disabled="true"] {
   opacity: .5;
   cursor: default;
 }
-.btn[aria-disabled="true"]:hover { background: var(--surface); }
-.btn.quiet[aria-disabled="true"]:hover { background: transparent; }
+.btn[aria-disabled="true"]:hover { background: var(--surface-raised); }
+.btn.quiet[aria-disabled="true"]:hover { background: var(--surface-raised); }
+.btn.deny[aria-disabled="true"]:hover,
+.btn.note[aria-disabled="true"]:hover { background: var(--red-tint); }
 .btn.primary[aria-disabled="true"]:hover { background: var(--iris); border-color: var(--iris); }
 
 .btn:focus-visible,
 .what:focus-visible,
 .lines:focus-visible,
 .body:focus-visible {
-  outline: 2px solid var(--iris);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 /* It scrolls inside the card: an outline outside it would be cut. */

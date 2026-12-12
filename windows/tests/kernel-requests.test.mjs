@@ -286,8 +286,9 @@ test("the read command is asked by a caller Peika makes", () => {
 test("a request is the contract's, key by key", () => {
   const host = read(HOST);
   const keys = keysOf(read("src/contract/types.ts"), "RequestInfo");
-  assert.deepEqual(keys, ["id", "sessionId", "from", "summary"]);
-  assert.deepEqual(fieldsOf(host, "RequestInfo").map(camel), keys);
+  // The contract's optional keys (risk, scope, canNote) are for a host that knows them: Rust's row has the others.
+  assert.deepEqual(keys, ["id", "sessionId", "from", "summary", "risk?", "scope?", "canNote?"]);
+  assert.deepEqual(fieldsOf(host, "RequestInfo").map(camel), keys.filter((key) => !key.endsWith("?")));
   assert.match(host, /#\[serde\(rename_all = "camelCase"\)\]\nstruct RequestInfo \{/);
   const payload = ["version", "revision", "requests"];
   assert.deepEqual(fieldsOf(host, "RequestsPayload"), payload);
