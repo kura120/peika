@@ -59,7 +59,7 @@ test("a snapshot from the host passes the contract's reader, and every other are
   assert.deepEqual(readIsland(snap), {
     lights: snap.lights, jobs: snap.jobs, questions: snap.questions, requestRoom: snap.requestRoom, people: snap.people, happened: snap.happened,
     shelf: snap.shelf, music: snap.music, timers: snap.timers, usage: snap.usage, today: snap.today, conversations: snap.conversations,
-    line: snap.line, voice: snap.voice, quick: snap.quick, bar: snap.bar,
+    line: snap.line, voice: snap.voice, quick: snap.quick, bar: snap.bar, prefs: snap.prefs,
   });
   const areas = readIsland(snap);
   for (const [name, area] of Object.entries(areas)) {
@@ -220,6 +220,7 @@ const SAMPLES = {
   "choose-answerer": { modelId: "m" }, "keep-here": {}, "run-result": { id: "f" }, "voice-interrupt": {}, "voice-stop": {}, "voice-mute": { muted: true },
   "set-press-areas": { size: "bar", areas: [{ x: 0, y: 0, width: 10, height: 10 }] }, "set-dot-places": { places: { rest: { x: 1, y: 1 }, bar: { x: 1, y: 1 }, home: { x: 1, y: 1 } } },
   "set-quiet": { on: true }, "set-voice": { on: true }, "set-look": { id: "glass" }, "set-mode": { mode: "dark" }, "set-motion": { motion: "reduced" }, "set-bar-choice": { part: "music", mode: "never" },
+  "set-pref": { pref: "shrinkAfter", value: 30 }, "hide-for": { minutes: 60 },
 };
 
 test("every ask of the contract is answered with a reason in plain words, and none throws or hangs", async () => {

@@ -1,0 +1,70 @@
+// The small icons of the resting bar, its suggestions and its menu: one set on
+// a 16 px grid, 1.5 px strokes, round caps and joins, in the text colour.
+// Solid shapes (stop, pause, play, the dots) are filled, so the set keeps one
+// weight. Drawn as in the prototype (dev/proto/icons.ts).
+
+const NS = "http://www.w3.org/2000/svg";
+
+type Attrs = Readonly<Record<string, string | number>>;
+type Shape = readonly [tag: string, attrs: Attrs];
+
+const S = { stroke: "currentColor", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
+const F = { fill: "currentColor" } as const;
+
+const ICONS = {
+  more: [
+    ["circle", { ...F, cx: 3.5, cy: 8, r: 1.4 }],
+    ["circle", { ...F, cx: 8, cy: 8, r: 1.4 }],
+    ["circle", { ...F, cx: 12.5, cy: 8, r: 1.4 }],
+  ],
+  chevron: [["path", { ...S, d: "M6 4L10 8L6 12" }]],
+  stop: [["rect", { ...F, x: 4, y: 4, width: 8, height: 8, rx: 2 }]],
+  pause: [
+    ["rect", { ...F, x: 4.5, y: 3.75, width: 2.75, height: 8.5, rx: 1.1 }],
+    ["rect", { ...F, x: 8.75, y: 3.75, width: 2.75, height: 8.5, rx: 1.1 }],
+  ],
+  play: [["path", { ...S, ...F, d: "M4.8 4.1V11.9C4.8 12.4 5.3 12.7 5.75 12.45L11.9 8.55C12.3 8.3 12.3 7.7 11.9 7.45L5.75 3.55C5.3 3.3 4.8 3.6 4.8 4.1Z" }]],
+  screen: [
+    ["path", { ...S, d: "M1.75 8C3.15 5.25 5.35 3.75 8 3.75C10.65 3.75 12.85 5.25 14.25 8C12.85 10.75 10.65 12.25 8 12.25C5.35 12.25 3.15 10.75 1.75 8Z" }],
+    ["circle", { ...F, cx: 8, cy: 8, r: 2.1 }],
+  ],
+  voice: [
+    ["rect", { ...S, x: 5.75, y: 1.75, width: 4.5, height: 7.5, rx: 2.25 }],
+    ["path", { ...S, d: "M3.25 7.5C3.25 10.12 5.38 12.25 8 12.25C10.62 12.25 12.75 10.12 12.75 7.5M8 12.25V14.25" }],
+  ],
+  control: [["path", { ...S, d: "M3.6 3.1L12.35 7.2L8.45 8.55L6.8 12.85L3.6 3.1Z" }]],
+  settings: [
+    ["path", { ...S, d: "M2.75 5H8.25M12.75 5H13.25M2.75 11H3.25M7.75 11H13.25" }],
+    ["circle", { ...S, cx: 10.5, cy: 5, r: 1.75 }],
+    ["circle", { ...S, cx: 5.5, cy: 11, r: 1.75 }],
+  ],
+  timer: [
+    ["circle", { ...S, cx: 8, cy: 9, r: 5.25 }],
+    ["path", { ...S, d: "M8 6.5V9L9.6 10M6.5 1.75H9.5M8 1.75V3.75" }],
+  ],
+  chat: [["path", { ...S, d: "M3.25 3.75H12.75C13.17 3.75 13.5 4.08 13.5 4.5V10C13.5 10.42 13.17 10.75 12.75 10.75H7.5L4.75 12.9V10.75H3.25C2.83 10.75 2.5 10.42 2.5 10V4.5C2.5 4.08 2.83 3.75 3.25 3.75Z" }]],
+  sparkle: [["path", { ...S, d: "M8 2.25C8.35 5.4 9.6 6.65 12.75 7C9.6 7.35 8.35 8.6 8 11.75C7.65 8.6 6.4 7.35 3.25 7C6.4 6.65 7.65 5.4 8 2.25ZM12.5 11.25V13.75M11.25 12.5H13.75" }]],
+  home: [
+    ["rect", { ...S, x: 2.75, y: 2.75, width: 4.25, height: 4.25, rx: 1.2 }],
+    ["rect", { ...S, x: 9, y: 2.75, width: 4.25, height: 4.25, rx: 1.2 }],
+    ["rect", { ...S, x: 2.75, y: 9, width: 4.25, height: 4.25, rx: 1.2 }],
+    ["rect", { ...S, x: 9, y: 9, width: 4.25, height: 4.25, rx: 1.2 }],
+  ],
+  quiet: [["path", { ...S, d: "M13.1 9.6C12.35 11.65 10.4 13.1 8.1 13.1C5.17 13.1 2.9 10.83 2.9 7.9C2.9 5.6 4.35 3.65 6.4 2.9C6.15 3.5 6 4.15 6 4.85C6 7.67 8.33 10 11.15 10C11.85 10 12.5 9.85 13.1 9.6Z" }]],
+  hide: [["path", { ...S, d: "M6.35 4C6.88 3.84 7.43 3.75 8 3.75C10.65 3.75 12.85 5.25 14.25 8C13.8 8.88 13.27 9.64 12.65 10.27M4.4 5.1C3.35 5.82 2.45 6.79 1.75 8C3.15 10.75 5.35 12.25 8 12.25C9.15 12.25 10.21 11.97 11.15 11.43M6.6 6.65C6.24 7.01 6 7.48 6 8C6 9.1 6.9 10 8 10C8.52 10 8.99 9.78 9.35 9.42M2.5 2.5L13.5 13.5" }]],
+  shield: [["path", { ...S, d: "M8 1.9L13.1 3.75V7.6C13.1 10.6 11 12.95 8 14.1C5 12.95 2.9 10.6 2.9 7.6V3.75L8 1.9Z" }]],
+} as const satisfies Record<string, readonly Shape[]>;
+
+export type RestIcon = keyof typeof ICONS;
+
+/** One icon, `size` px square, hidden from assistive technology. */
+export function restIcon(name: RestIcon, size = 16): SVGSVGElement {
+  const svg = document.createElementNS(NS, "svg");
+  for (const [key, value] of Object.entries({ width: size, height: size, viewBox: "0 0 16 16", fill: "none", class: `pk-ic pk-ic-${name}`, "aria-hidden": "true", focusable: "false" })) svg.setAttribute(key, String(value));
+  for (const [tag, attrs] of ICONS[name] as readonly Shape[]) {
+    const node = document.createElementNS(NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    svg.append(node);
+  }
+  return svg as SVGSVGElement;
+}

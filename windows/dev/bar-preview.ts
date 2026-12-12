@@ -16,6 +16,7 @@ import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
 import "./bar-preview.css";
@@ -122,6 +123,8 @@ interface Scene {
   levels?: boolean;
   /** A moment to cause a little after the scene has mounted (once the opening pass is over). */
   drive?: "request" | "answer" | "finish" | "timer" | "quiet";
+  /** The bar at rest: shrinks it now, or shows a still of its wake. */
+  rest?: "small" | "wake";
   apply(stand: StandIn): void;
   /** What the theme is shown instead, for a state the stand-in cannot reach. */
   patch?(snap: Snapshot): Partial<Snapshot>;
@@ -293,7 +296,31 @@ const VOICE_SCENES: readonly Scene[] = [
   },
 ];
 
+/** At rest, nobody waiting: four agents at work, as the prototype's first picture. */
+function calm(stand: StandIn): void {
+  stand.controls.resolveRequest("r-1");
+  stand.controls.setRequestRoom({ ...stand.snapshot().requestRoom, shown: false, count: 0 });
+  stand.controls.setSessionState("s-web", "working");
+  stand.controls.setSessionState("s-api", "working");
+  stand.controls.addSession({ id: "s-docs", title: "docs", agent: { id: "claude-code", name: "Claude Code", color: "#D97757" }, state: "working", detail: "Writing a page" });
+}
+/** Nothing asks: no question, no job that needs you. */
+const settled = (snap: Snapshot): Partial<Snapshot> => ({
+  jobs: { ...snap.jobs, jobs: snap.jobs.jobs.map((one) => ({ ...one, needsYou: false })) },
+  questions: { ...snap.questions, questions: [] },
+});
+const hiddenFor = (minutes: number) => (snap: Snapshot): Partial<Snapshot> => ({ ...settled(snap), prefs: { ...snap.prefs, hiddenUntil: Date.now() + minutes * 60_000 } });
+const REST_SCENES: readonly Scene[] = [
+  { id: "rest", label: "At rest: four running", apply: calm, patch: settled },
+  { id: "rest-small", label: "At rest: shrunk to its small form", rest: "small", apply: calm, patch: settled },
+  { id: "rest-wake", label: "At rest: waking, 300 ms in (still)", rest: "wake", apply: calm, patch: settled },
+  { id: "rest-dot", label: "At rest: small with nothing running", rest: "small", patch: settled, apply(stand) { stand.controls.resolveRequest("r-1"); for (const id of ["s-web", "s-peika", "s-api"]) stand.controls.setSessionState(id, "done"); } },
+  { id: "rest-quiet", label: "At rest: Quiet's dot", patch: settled, apply(stand) { void stand.ask({ type: "set-quiet", on: true }); } },
+  { id: "rest-hidden", label: "At rest: hidden for an hour", apply: calm, patch: hiddenFor(60) },
+  { id: "rest-needs", label: "At rest: Codex needs you", apply() {} },
+];
 const SCENES: readonly Scene[] = [
+  ...REST_SCENES,
   ...VOICE_SCENES,
   { id: "sample", label: "Sample", apply() {} },
   {
@@ -631,6 +658,14 @@ function voiceReport(): string {
 const voiceButton = document.createElement("button");
 voiceButton.type = "button";
 voiceButton.textContent = "Read the voice's cost";
+// The resting bar's frames, read by a press: at rest nothing may be pending.
+const restLine = div("bv-readout");
+const restButton = document.createElement("button");
+restButton.type = "button";
+restButton.textContent = "Read the resting bar's frames";
+restButton.addEventListener("click", () => {
+  restLine.textContent = `rest: ${handle?.rest.form() ?? "-"}; frames so far ${handle?.rest.frames() ?? 0}; a frame pending ${handle?.rest.pending() ?? false}`;
+});
 voiceButton.addEventListener("click", () => {
   voiceLine.textContent = voiceReport();
 });
@@ -704,6 +739,14 @@ momentsButton.addEventListener("click", () => {
   })();
 });
 
+// Peika's window lets clicks through away from what the theme draws, so it sends the pointer (the rim light follows it): the frame stands in.
+frame.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const box = frame.getBoundingClientRect();
+  stand.controls.cursorAt({ x: event.clientX - box.left, y: event.clientY - box.top });
+});
+frame.addEventListener("pointerleave", () => stand.controls.cursorAt(null));
+
 function mount(): void {
   handle?.dispose();
   held = {};
@@ -751,6 +794,8 @@ function mount(): void {
     frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
     scene.apply(stand);
   }
+  if (scene?.rest === "small") handle.rest.shrinkNow();
+  if (scene?.rest === "wake") handle.rest.wakeAt(300);
   const driven = scene?.drive;
   if (driven !== undefined) {
     void pause(1400).then(() => {
@@ -767,7 +812,7 @@ function report(): void {
   const rect = bar?.getBoundingClientRect();
   const areas = stand.controls.pressAreas(size === "home" ? "home" : size === "bar" ? "bar" : "rest");
   const dots = stand.controls.dotPlaces();
-  readout.textContent = `size ${size}; frame ${Math.round(frame.getBoundingClientRect().width)} px; bar ${size === "bar" && rect ? Math.round(rect.width) : "-"} px wide; press areas ${JSON.stringify(areas)}; dots ${JSON.stringify(dots)}; intervals ${alive.size}; frames drawn ${frames}`;
+  readout.textContent = `size ${size}; frame ${Math.round(frame.getBoundingClientRect().width)} px; bar ${size === "bar" && rect ? Math.round(rect.width) : "-"} px wide; press areas ${JSON.stringify(areas)}; dots ${JSON.stringify(dots)}; intervals ${alive.size}; frames drawn ${frames}; rest ${handle?.rest.form() ?? "-"}, its frames ${handle?.rest.frames() ?? 0}, one pending ${handle?.rest.pending() ?? false}`;
   drawRequest();
   const system = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduces" : "allows";
   motionLine.textContent = `motion: data-motion=${frame.querySelector(".pk-bar-theme")?.getAttribute("data-motion") ?? "none"}; the system ${system} motion; the setting is ${stand.snapshot().quick.motion}`;
@@ -851,7 +896,7 @@ if (params.has("orb")) {
   showOrbs(app, params, { frames: () => frames, pending: () => pendingFrames.size, intervals: () => alive.size });
 } else {
   frame.style.width = `${width}px`;
-  app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, momentsButton, momentsLine, voiceLine, voiceButton));
+  app.append(toolbar, div("bv-stage", frame, readout, motionLine, homeLine, momentsButton, momentsLine, voiceLine, voiceButton, restLine, restButton));
   frame.addEventListener("click", watch);
   document.addEventListener("keyup", watch);
   mount();

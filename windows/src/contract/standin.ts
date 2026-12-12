@@ -4,20 +4,20 @@
 // request is answered only by a click in Peika's own window (here, `controls`).
 
 import type { Ask, AskResult } from "./asks";
-import { MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
-import { isVoiceOpen, readAsk } from "./check";
+import { MAX_CURSOR_PER_SECOND, MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
+import { isVoiceOpen, readAsk, readCursor } from "./check";
 import type { ThemeHost } from "./host";
 import type { AgentQuestion, Happened, Job, Light, LightId, LightUse, Presence, RequestRoom, ShelfItem } from "./island";
 import type { FindResult, Found, IslandSize, MusicState, Point, Rect, TimerItem, VoiceName } from "./island-more";
 import type { Feed, Support } from "./label";
 import { no, ours, outside, yes } from "./label";
 import { sample } from "./sample";
-import type { LevelSample } from "./stream";
+import type { CursorSample, LevelSample } from "./stream";
 import { createRateLimit } from "./stream";
 import type { SessionRow, Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
 
-/** The sixteen areas of the new island. */
+/** The seventeen areas of the new island. */
 export type IslandArea =
   | "lights"
   | "jobs"
@@ -34,7 +34,8 @@ export type IslandArea =
   | "line"
   | "voice"
   | "quick"
-  | "bar";
+  | "bar"
+  | "prefs";
 
 /** Only for development pages: it stands for what the user does outside the theme. */
 export interface StandInControls {
@@ -59,6 +60,8 @@ export interface StandInControls {
   pressAreas(size: IslandSize): Rect[];
   /** The last dot places set (a copy), or null. */
   dotPlaces(): { rest: Point; bar: Point; home: Point } | null;
+  /** Stands for the pointer near the theme's window (the host's cursor feed): a point, or null as it goes. Rate-limited as the real one is. */
+  cursorAt(point: CursorSample): void;
   /** How many timers the stand-in has running: the level stream's interval and replies still to come. */
   liveTimers(): number;
 }
@@ -125,6 +128,8 @@ const emptied = (area: IslandArea, feed: Feed, now: Snapshot): Partial<Snapshot>
       return { quick: { ...now.quick, feed, quiet: false, voiceOn: false, mode: "unknown", motion: "unknown", look: "", looks: [] } };
     case "bar":
       return { bar: { feed, choices: [] } };
+    case "prefs":
+      return { prefs: { feed, shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null } };
   }
 };
 
@@ -169,6 +174,9 @@ export function createStandIn(options?: StandInOptions): StandIn {
   let dots: { rest: Point; bar: Point; home: Point } | null = null;
   // The level stream: one interval, only while a listener exists and the voice is open.
   const levelListeners = new Set<(sample: LevelSample) => void>();
+  // The cursor: no timer at all; a point passes when someone listens and the rate allows it, and `null` always passes.
+  const cursorListeners = new Set<(sample: CursorSample) => void>();
+  const cursorPass = createRateLimit(MAX_CURSOR_PER_SECOND, now);
   let levelTimer: ReturnType<typeof setInterval> | null = null;
   let levelPass: (() => boolean) | null = null;
   let phase = 0;
@@ -558,6 +566,19 @@ export function createStandIn(options?: StandInOptions): StandIn {
         change({ bar: { ...state.bar, choices: state.bar.choices.map((one) => (one.part === request.part ? { ...one, mode: request.mode } : one)) } });
         return { ok: true };
       }
+      case "set-pref": {
+        const away = gone(state.prefs.feed);
+        if (away !== null) return refuse(away);
+        change({ prefs: request.pref === "shrinkAfter" ? { ...state.prefs, shrinkAfter: request.value } : { ...state.prefs, statusChip: request.value } });
+        return { ok: true };
+      }
+      case "hide-for": {
+        const away = gone(state.prefs.feed);
+        if (away !== null) return refuse(away);
+        // The real host hides its window and shows it again when the time is up; the stand-in only keeps the time.
+        change({ prefs: { ...state.prefs, hiddenUntil: request.minutes === 0 ? null : now() + request.minutes * 60_000 } });
+        return { ok: true };
+      }
       default:
         // A theme written in plain JavaScript may send what is not in the list.
         return refuse("Peika does not know that ask.");
@@ -624,6 +645,18 @@ export function createStandIn(options?: StandInOptions): StandIn {
       const person = state.people.people.find((one) => one.id === id);
       if (person !== undefined) applyAnswerer(person);
     },
+    cursorAt(point) {
+      if (cursorListeners.size === 0) return;
+      const sample = readCursor(point);
+      if (sample !== null && !cursorPass()) return;
+      for (const listener of [...cursorListeners]) {
+        try {
+          listener(sample);
+        } catch {
+          // A listener that throws costs only its own sample.
+        }
+      }
+    },
     pressAreas: (size) => (areasBySize.get(size) ?? []).map((one) => ({ ...one })),
     dotPlaces: () => (dots === null ? null : { rest: { ...dots.rest }, bar: { ...dots.bar }, home: { ...dots.home } }),
     liveTimers: () => (levelTimer === null ? 0 : 1) + pendingReplies,
@@ -677,6 +710,14 @@ export function createStandIn(options?: StandInOptions): StandIn {
           left = true;
           levelListeners.delete(mine);
           syncLevel();
+        };
+      },
+      cursor(listener) {
+        if (typeof listener !== "function") return () => {};
+        const mine = (one: CursorSample): void => listener(one);
+        cursorListeners.add(mine);
+        return () => {
+          cursorListeners.delete(mine);
         };
       },
     },

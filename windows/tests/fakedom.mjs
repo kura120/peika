@@ -27,7 +27,7 @@ class FakeElement {
     this.dataset = {};
     this.scrollTop = 0;
     this.scrollHeight = 0;
-    this.style = { setProperty: (k, v) => (this.style[k] = v) };
+    this.style = { setProperty: (k, v) => (this.style[k] = v), removeProperty: (k) => { const was = this.style[k]; delete this.style[k]; return was ?? ""; }, getPropertyValue: (k) => this.style[k] ?? "" };
     const el = this;
     this.classList = {
       add: (c) => (el.className = [...new Set([...el.className.split(" ").filter(Boolean), c])].join(" ")),

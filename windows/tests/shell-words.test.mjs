@@ -89,6 +89,9 @@ const SAME_AS_ENGLISH = {
   Conversations: { fr: "the same word" },
   Minutes: { fr: "the same word" },
   Questions: { fr: "the same word, as in the app" },
+  Actions: { fr: "the same word" },
+  Suggestions: { fr: "the same word" },
+  Control: { es: "the same word" },
   "{light}: {state}": { hi: "the same pattern", es: "the same pattern", ar: "the same pattern", bn: "the same pattern", "pt-BR": "the same pattern", ru: "the same pattern", id: "the same pattern" },
   ",": { hi: "the same mark", es: "the same mark", fr: "the same mark", bn: "the same mark", "pt-BR": "the same mark", ru: "the same mark", id: "the same mark" },
 };
@@ -266,8 +269,11 @@ function innerWords(text, code) {
   return hits;
 }
 
-/** An ordinary word in a sentence: { text, word, reason }. Starts empty. */
-const EXCEPTIONS = [];
+/** An ordinary word in a sentence, or a name the design gives: { text, word, reason }. */
+const EXCEPTIONS = [
+  { text: "Capabilities", word: "Capabilities", reason: "the design's own name for what Peika may see, hear and do (Home's Capabilities card, the menu's row and flyout)" },
+  { text: "More: Quiet, capabilities, Home and Settings", word: "capabilities", reason: "the menu's Capabilities row, named as the design names it" },
+];
 
 test("the scan hits what it must and spares what it must", () => {
   for (const text of ["Open the kernel", "the Kernel's door", "MCP server", "a hook", "Hooks", "the shell", "capability", "Capabilities", "manifest", "tier 2", "pipe"]) {

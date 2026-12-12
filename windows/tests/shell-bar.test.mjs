@@ -905,7 +905,8 @@ test("nothing is left after dispose: no listener, no timer, no frame, no node", 
     open("Your bar");
     document.fire("keydown", { key: "Escape", target: theme });
     document.fire("keydown", { key: "Escape", target: theme });
-    leaks.assertNone("while mounted");
+    // Back at rest the only thing waiting is the auto-shrink's one timeout (bar-rest.ts).
+    assert.deepEqual(leaks.counts(), { timers: 1, intervals: 0, frames: 0, listeners: 0 }, "while mounted");
     bar.dispose();
     bar.dispose();
     leaks.assertNone("after dispose");

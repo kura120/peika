@@ -16,6 +16,11 @@ import type { LightId } from "./island";
 import type { BarMode, BarPart, IslandSize, Point, Rect } from "./island-more";
 import type { PermissionGroup, PermissionLevel } from "./types";
 
+/** One of Peika's preferences a theme draws by, and its new value. `shrinkAfter` is one of `SHRINK_CHOICES`. */
+export type PrefChange =
+  | { readonly pref: "shrinkAfter"; readonly value: number }
+  | { readonly pref: "statusChip"; readonly value: "always" | "busy" | "never" };
+
 export type Ask =
   | { readonly type: "show" }
   | { readonly type: "hide" }
@@ -71,7 +76,11 @@ export type Ask =
   | { readonly type: "set-look"; readonly id: string }
   | { readonly type: "set-mode"; readonly mode: "follow" | "light" | "dark" }
   | { readonly type: "set-motion"; readonly motion: "follow" | "full" | "reduced" }
-  | { readonly type: "set-bar-choice"; readonly part: BarPart; readonly mode: BarMode };
+  | { readonly type: "set-bar-choice"; readonly part: BarPart; readonly mode: BarMode }
+  // Peika's preferences that a theme draws by (prefs).
+  | ({ readonly type: "set-pref" } & PrefChange)
+  // Hides Peika for `minutes` (1 to 1440); 0 shows it again. The host hides and keeps the time in `prefs.hiddenUntil`.
+  | { readonly type: "hide-for"; readonly minutes: number };
 
 /**
  * The outcome of an ask. It is always a value: an ask never throws and never

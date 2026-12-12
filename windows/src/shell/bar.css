@@ -75,7 +75,7 @@
 /* ------------------------------------------------------------------ orb */
 
 /* Peika's orb is the sphere's own size (30 px in the bar, 48 in Home). Its canvas is
-   1.8 times that, centred on it, and overflows the box: glow, rings and arc reach
+   2.6 times that, centred on it, and overflows the box: glow, rings and arc reach
    outside the sphere without taking part in the layout or the press areas. */
 .pk-look .pk-orb {
   position: relative;
@@ -93,8 +93,8 @@
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 50%;
-  width: 180%;
-  height: 180%;
+  width: 260%;
+  height: 260%;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }

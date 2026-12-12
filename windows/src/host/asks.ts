@@ -75,7 +75,10 @@ const refusalFor = (ask: Ask): AskResult => {
     case "set-mode":
     case "set-motion":
     case "set-bar-choice":
+    case "set-pref":
       return refuse("This setting is not changed from here yet.");
+    case "hide-for":
+      return refuse("The window is not driven from here yet.");
     default:
       return assertClosed(ask);
   }

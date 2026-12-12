@@ -3,7 +3,7 @@
 export { CONTRACT_VERSION } from "./version";
 export { createStandIn } from "./standin";
 export type { IslandArea, StandIn, StandInControls, StandInOptions } from "./standin";
-export type { Ask, AskResult } from "./asks";
+export type { Ask, AskResult, PrefChange } from "./asks";
 export type { ThemeHost } from "./host";
 export type {
   AnswerInfo,
@@ -56,6 +56,7 @@ export type {
   LookChoice,
   MusicState,
   Point,
+  PrefsState,
   QuickState,
   Rect,
   TimerItem,
@@ -67,9 +68,9 @@ export type {
   VoiceName,
   VoiceState,
 } from "./island-more";
-export type { LevelSample, ThemeStreams } from "./stream";
+export type { CursorSample, LevelSample, ThemeStreams } from "./stream";
 export { createRateLimit } from "./stream";
 export type { Feed, Label, Support } from "./label";
 export { live, no, ours, outside, unavailable, yes } from "./label";
-export { readAsk, readFind, readIsland, readLevel } from "./check";
+export { readAsk, readCursor, readFind, readIsland, readLevel } from "./check";
 export * from "./bounds";

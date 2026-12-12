@@ -44,7 +44,7 @@ import { sample } from "../src/contract/sample.ts";
 const NOW = 1_700_000_000_000;
 const LIVE = { state: "live" };
 const NEW_AREAS = ["music", "timers", "usage", "today", "conversations", "line", "voice", "quick", "bar"];
-const ALL_AREAS = ["lights", "jobs", "questions", "requestRoom", "people", "happened", "shelf", ...NEW_AREAS];
+const ALL_AREAS = ["lights", "jobs", "questions", "requestRoom", "people", "happened", "shelf", ...NEW_AREAS, "prefs"];
 // Written as code points so that no control or bidirectional character sits in this file.
 const BIDI = String.fromCharCode(0x202e) + String.fromCharCode(0x2066);
 const BELL = String.fromCharCode(7);
@@ -258,7 +258,7 @@ test("a hostile whole value gives nine unavailable areas and does not throw", ()
   assert.equal(readUsage(usageOf([bad, meter("ok")])).meters.length, 1);
 });
 
-test("readIsland(sample()) equals sample(), for all sixteen areas", () => {
+test("readIsland(sample()) equals sample(), for all seventeen areas", () => {
   const first = sample();
   const read = readIsland(first);
   for (const area of ALL_AREAS) assert.deepEqual(read[area], first[area], area);
@@ -297,6 +297,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "stop-use", "set-light", "stop-job", "pause-job", "stop-everything", "answer-question", "shelf-take-drop", "shelf-remove", "shelf-send", "shelf-drag-out",
     "music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop",
     "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice",
+    // The fourth addition (contract-prefs.test.mjs).
+    "set-pref", "hide-for",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);
@@ -771,7 +773,7 @@ test("voice-stop and set-voice off also close the stream", async () => {
 
 // ---- nothing pretends ------------------------------------------------------------
 
-test("an area that is not fed has an empty list and words, for all sixteen areas", () => {
+test("an area that is not fed has an empty list and words, for all seventeen areas", () => {
   const empty = {
     lights: (area) => area.lights.every((one) => one.uses.length === 0 && one.state === "unknown"),
     jobs: (area) => area.jobs.length === 0,
@@ -789,6 +791,7 @@ test("an area that is not fed has an empty list and words, for all sixteen areas
     voice: (area) => area.state === "unknown" && !area.open && area.words === null,
     quick: (area) => area.looks.length === 0 && !area.voiceOn,
     bar: (area) => area.choices.length === 0,
+    prefs: (area) => area.shrinkAfter === 0 && area.statusChip === "unknown" && area.hiddenUntil === null,
   };
   assert.deepEqual(Object.keys(empty), ALL_AREAS);
   for (const area of ALL_AREAS) {

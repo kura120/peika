@@ -166,6 +166,17 @@ export interface BarState {
   readonly choices: readonly BarChoice[];
 }
 
+// (r) Peika's own preferences that a theme draws by
+export interface PrefsState {
+  readonly feed: Feed;
+  /** Auto-shrink after, in seconds; 0 is never. One of `SHRINK_CHOICES`. */
+  readonly shrinkAfter: number;
+  /** When the status shows under the resting bar. */
+  readonly statusChip: "always" | "busy" | "never" | "unknown";
+  /** Milliseconds since 1970 until which Peika is hidden ("Hide Peika for 1 hour"), or null. */
+  readonly hiddenUntil: number | null;
+}
+
 // `find`
 export interface Found {
   readonly id: string;

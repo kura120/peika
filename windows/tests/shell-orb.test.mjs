@@ -88,19 +88,20 @@ const frame = (state, extra = {}) => ({ state, size: 30, scale: 2, spin: 1, leve
 const count = (ctx, name) => ctx.calls.filter((c) => c[0] === name).length;
 const conic = (ctx) => ctx.gradients.find((g) => g.kind === "createConicGradient");
 
-test("every state draws a sphere with a conic gradient, the shade and the highlight, clearing first at the pixel ratio", () => {
+test("every state draws a sphere with a conic gradient and its inner shadows, clearing first at the pixel ratio", () => {
   for (const state of ORB_STATES) {
     const ctx = fakeCtx();
     drawOrb(ctx, frame(state));
     assert.deepEqual(ctx.calls[0], ["setTransform", 2, 0, 0, 2, 0, 0], state);
-    assert.deepEqual(ctx.calls[1], ["clearRect", 0, 0, 54, 54], state);
+    assert.deepEqual(ctx.calls[1], ["clearRect", 0, 0, 78, 78], state);
     const sphere = conic(ctx);
     assert.ok(sphere, `${state}: a conic gradient`);
-    assert.equal(sphere.stops.length, 4);
-    assert.equal(sphere.stops[0][0], 0);
-    assert.equal(sphere.stops[3][0], 1);
-    assert.ok(count(ctx, "fill") >= 3, `${state}: sphere, shade, highlight`);
-    assert.equal(ctx.calls.filter((c) => c[0] === "createRadialGradient").length, state === "quiet" ? 2 : 3, `${state}: a glow except while quiet`);
+    assert.equal(sphere.stops.at(0)[0], 0);
+    assert.equal(sphere.stops.at(-1)[0], 1);
+    assert.equal(sphere.stops.at(0)[1], sphere.stops.at(-1)[1], `${state}: closed on itself`);
+    const glows = ctx.calls.filter((c) => c[0] === "set" && c[1] === "shadowColor");
+    assert.equal(glows.length, state === "quiet" ? 1 : 3, `${state}: a glow except while quiet, and the inner shadows`);
+    assert.equal(count(ctx, "clip"), state === "quiet" ? 1 : 2, `${state}: inner shadows clipped to the sphere`);
   }
 });
 
@@ -111,6 +112,7 @@ test("resting is the aurora, closed on itself: violet, teal, peach, violet; the 
     conic(ctx).stops.map((s) => s[1]),
     ["rgba(139,124,255,1.000)", "rgba(94,234,212,1.000)", "rgba(253,186,140,1.000)", "rgba(139,124,255,1.000)"],
   );
+  assert.deepEqual(conic(ctx).stops.map((s) => s[0]), [0, 0.35, 0.7, 1], "the prototype's stops");
   assert.equal(count(ctx, "stroke"), 0, "no ring and no arc");
 });
 
@@ -121,8 +123,8 @@ test("needs you warms the gradient to amber, pink and gold, with an amber glow",
     conic(ctx).stops.map((s) => s[1]),
     ["rgba(253,186,116,1.000)", "rgba(251,113,133,1.000)", "rgba(253,230,138,1.000)", "rgba(253,186,116,1.000)"],
   );
-  const glow = ctx.gradients.find((g) => g.kind === "createRadialGradient");
-  assert.ok(glow.stops[0][1].startsWith("rgba(253,186,116,"), "amber glow");
+  const glow = ctx.calls.find((c) => c[0] === "set" && c[1] === "shadowColor");
+  assert.ok(glow[2].startsWith("rgba(252,153,89,"), "amber glow");
   assert.equal(count(ctx, "stroke"), 0);
 });
 
@@ -130,7 +132,7 @@ test("quiet is grey-violet at 55 percent with no glow", () => {
   const ctx = fakeCtx();
   drawOrb(ctx, frame("quiet"));
   assert.ok(ctx.calls.some((c) => c[0] === "set" && c[1] === "globalAlpha" && c[2] === 0.55));
-  assert.ok(conic(ctx).stops.every((s) => { const [r, g, b] = s[1].match(/\d+/g).map(Number); return r > 100 && r < 170 && b > r && b > g; }), "greys with a violet lean");
+  assert.deepEqual(conic(ctx).stops.map((s) => s[1]), ["rgba(107,102,158,1.000)", "rgba(77,115,122,1.000)", "rgba(107,102,158,1.000)"], "grey violet and grey teal");
   assert.equal(count(ctx, "stroke"), 0);
 });
 
@@ -164,10 +166,10 @@ test("reduced motion: no ring and no arc; listening and thinking differ by the c
     const ctx = fakeCtx();
     drawOrb(ctx, frame(state, { reduced: true }));
     assert.equal(count(ctx, "stroke"), 0, state);
-    return ctx.gradients.find((g) => g.kind === "createRadialGradient").stops[0][1];
+    return ctx.calls.find((c) => c[0] === "set" && c[1] === "shadowColor")[2];
   };
   assert.ok(glowOf("listening").startsWith("rgba(94,234,212,"));
-  assert.ok(glowOf("thinking").startsWith("rgba(139,124,255,"));
+  assert.ok(glowOf("thinking").startsWith("rgba(140,125,255,"));
 });
 
 test("without conic gradients the sphere still draws, with a linear one", () => {
@@ -239,8 +241,8 @@ test("it draws once at the start and once on a change of state; the same state d
   const ctx = s.ctxs[0];
   const clears = () => count(ctx, "clearRect");
   assert.equal(clears(), 1, "once when it is made");
-  assert.equal(s.orb.canvas.width, 81, "the canvas is 1.8 times the box, times the pixel ratio");
-  assert.equal(s.orb.canvas.height, 81);
+  assert.equal(s.orb.canvas.width, 117, "the canvas is 2.6 times the box, times the pixel ratio");
+  assert.equal(s.orb.canvas.height, 117);
   s.set.set("resting");
   s.set.refresh();
   assert.equal(clears(), 1);
@@ -365,8 +367,9 @@ test("reduced motion draws the state again by colour when the setting changes", 
   s.set.motionChanged();
   const last = ctx.calls.filter((c) => c[0] === "clearRect").length;
   assert.ok(last > 0);
-  const radial = ctx.gradients.filter((g) => g.kind === "createRadialGradient" && g.stops[0][1].startsWith("rgba(94,234,212,0.550"));
-  assert.ok(radial.length > 0, "a teal glow, no ring");
+  const after = ctx.calls.slice(ctx.calls.findLastIndex((c) => c[0] === "clearRect"));
+  assert.ok(after.some((c) => c[0] === "set" && c[1] === "shadowColor" && String(c[2]).startsWith("rgba(94,234,212,")), "a teal glow");
+  assert.equal(after.filter((c) => c[0] === "stroke").length, 0, "no ring");
   s.own.dispose();
 });
 
@@ -411,6 +414,22 @@ test("the warm edge is on only while the state is needs, and is drawn when it ha
   assert.ok(count(ctx, "stroke") >= 2);
   s.set.set("resting");
   assert.equal(edge.node.dataset.on, "false");
+  idle(s);
+  s.own.dispose();
+});
+
+test("an orb with its own view of the state: the bar at rest stays resting while the set is needs", () => {
+  queue.clear();
+  const s = setup();
+  const calm = s.set.orb(30, () => true, undefined, false, (state) => (state === "needs" ? "resting" : state));
+  s.set.set("needs");
+  assert.equal(calm.state(), "resting", "needs shows as resting");
+  assert.equal(s.orb.state(), "needs", "the others still turn warm");
+  s.set.set("listening");
+  assert.equal(calm.state(), "listening", "the other states pass through");
+  calm.remove();
+  s.set.set("resting");
+  s.run();
   idle(s);
   s.own.dispose();
 });

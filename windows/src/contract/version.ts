@@ -18,3 +18,8 @@ export const CONTRACT_VERSION = 1 as const;
 
 // The third addition is also inside version 1: `QuickState.motion` (follow, full,
 // reduced, unknown) and the free ask `set-motion`. `unknown` behaves as `follow`.
+
+// The fourth addition is inside version 1 too: a `cursor` stream beside the
+// voice's level (where the pointer is near the theme's window, or none), the
+// `prefs` area (auto-shrink, the status chip, and until when Peika is hidden),
+// and the asks `set-pref` and `hide-for`.
