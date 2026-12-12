@@ -21,7 +21,7 @@ interface TauriInternals {
 const tauri = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals }).__TAURI_INTERNALS__;
 
 /** What takes the mouse when it is shown (pointer-events, as the prototype already sets them). */
-const INTERACTIVE = "#bar, #stage .pill, #sugg, #qmenu, #req, #qpill, #dev";
+const INTERACTIVE = "#bar, #stage .pill, #sugg, #qmenu, #req, #qpill, #notes .ncard:not(.folded), #notes .n-more, #dev";
 /** Covers that take the whole screen while on. */
 const FULL = "#dimHome.on, #dimReq.on, #video.on, #home.on";
 

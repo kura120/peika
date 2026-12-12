@@ -13,6 +13,7 @@ import { Orb } from "./orb";
 import { icon, wave, type IconName } from "./icons";
 import { iconButton, setTip } from "./tip";
 import { motion } from "./loop";
+import { agentLook } from "./agents";
 
 export interface HomeHooks {
   listen(): void;
@@ -21,6 +22,17 @@ export interface HomeHooks {
   isFrosted(): boolean;
   /** The settings button (round 5). */
   settings(): void;
+  /** "What happened" was opened: its notes are seen (round 10). */
+  seen(): void;
+}
+
+/** A row of "What happened" (round 10): a note, as Home lists it. */
+export interface RecentRow {
+  mark: HTMLElement;
+  title: string;
+  time: string;
+  unread: boolean;
+  open(): void;
 }
 
 export type EmptyCard = "running" | "questions" | "timers" | "today";
@@ -59,6 +71,8 @@ export interface Home {
   setCap(name: CapName, on: boolean): void;
   quietOn(): boolean;
   setQuietOn(on: boolean): void;
+  /** "What happened": the recent notes (notify.ts), newest first. */
+  setRecent(rows: RecentRow[]): void;
   /** Called after anything above changes, from Home or from the bar. */
   onChange(fn: () => void): void;
 }
@@ -170,11 +184,12 @@ export function buildHome(hooks: HomeHooks): Home {
     if (count() === 0) window.setTimeout(() => count() === 0 && setEmpty(running, runFold, 4, true), 230);
     changed();
   };
+  // Round 10: a dot is its agent's colour (agents.ts), so it always says who runs it.
   const RUN = [
-    { dot: "#a78bfa", name: "Summer pages", what: "Building the pages", stop: true, agent: "Claude Code" },
-    { dot: "#fdba8c", name: "Timetable", what: "Waiting for your word", stop: false, agent: "Claude Code" },
-    { dot: "#5eead4", name: "Filling column D", what: "Reading the Fares table", stop: true, agent: "Gemini CLI" },
-    { dot: "#a78bfa", name: "Summer page checks", what: "Watching for changes", stop: true, agent: "Codex" },
+    { name: "Summer pages", what: "Building the pages", stop: true, agent: "Claude Code" },
+    { name: "Timetable", what: "Waiting for your word", stop: false, agent: "Claude Code" },
+    { name: "Filling column D", what: "Reading the Fares table", stop: true, agent: "Gemini CLI" },
+    { name: "Summer page checks", what: "Watching for changes", stop: true, agent: "Codex" },
   ];
   const fillRows = (): void => {
     runBody.replaceChildren();
@@ -183,7 +198,7 @@ export function buildHome(hooks: HomeHooks): Home {
       const row = div(
         `row${r.stop ? "" : " warm"}`,
         "",
-        h("i", { class: "dot", style: `background:${r.dot}` }),
+        h("i", { class: "dot", style: `background:${agentLook(r.agent).color}` }),
         div("txt", "", span("sb14 c1", r.name), span("r12 c2", r.what)),
       );
       row.dataset.stop = r.stop ? "1" : "0";
@@ -248,7 +263,7 @@ export function buildHome(hooks: HomeHooks): Home {
       div(
         "",
         "display:flex;align-items:center;gap:8px;height:19px",
-        h("i", { style: "width:12px;height:12px;border-radius:50%;background:#fdba8c;flex:none;margin-right:2px" }),
+        h("i", { style: `width:12px;height:12px;border-radius:50%;background:${agentLook("Claude Code").color};flex:none;margin-right:2px` }),
         span("sb13 c2", "Claude Code has a question"),
         needsMark("Claude Code needs you: it asks which pier is the default"),
       ),
@@ -493,7 +508,33 @@ export function buildHome(hooks: HomeHooks): Home {
     h("button", { class: "lrow" }, span("sb13 c1", name, "flex:1;text-align:left"), span("m12 c2", val), icon("chevron", 14));
   const shelfRow = lrow("Shelf", "3");
   let shelfN = 3;
-  const links = card("", lrow("What happened", "3"), shelfRow, lrow("Conversations", "Timetable planning"));
+  // "What happened" (round 10): the notes that came, opened in place; a violet
+  // dot on the count while some are new (they came in Quiet, or were missed).
+  const happened = lrow("What happened", "0");
+  const recentBox = div("recent fold shut", "height:0px");
+  happened.setAttribute("aria-expanded", "false");
+  let recentRows: RecentRow[] = [];
+  const drawRecent = (): void => {
+    recentBox.replaceChildren(
+      ...recentRows.slice(0, 4).map((r) => {
+        const b = h("button", { class: `rc-row${r.unread ? " new" : ""}`, type: "button" }, r.mark, span("m12 c2 rc-t", r.title), span("m11 c2", r.time));
+        b.addEventListener("click", () => r.open());
+        return b;
+      }),
+    );
+    const n = recentRows.length;
+    const fresh = recentRows.filter((r) => r.unread).length;
+    (happened.children[1] as HTMLElement).textContent = fresh ? `${fresh} new` : String(n);
+    (happened.children[1] as HTMLElement).style.color = fresh ? "#b9b0ff" : "";
+  };
+  const openRecent = (open: boolean): void => {
+    happened.classList.toggle("open", open);
+    happened.setAttribute("aria-expanded", String(open));
+    foldBox(recentBox, open && recentRows.length > 0, 2);
+    if (open) hooks.seen();
+  };
+  happened.addEventListener("click", () => openRecent(!happened.classList.contains("open")));
+  const links = card("", happened, recentBox, shelfRow, lrow("Conversations", "Timetable planning"));
   links.style.cssText += ";gap:2px;padding:9px 17px";
 
   const el = h(
@@ -646,7 +687,7 @@ export function buildHome(hooks: HomeHooks): Home {
         .filter((r) => !r.classList.contains("gone"))
         .map((r) => {
           const d = RUN.find((x) => x.name === r.dataset.name)!;
-          return { name: d.name, what: d.what, dot: d.dot, agent: d.agent, canStop: d.stop };
+          return { name: d.name, what: d.what, dot: agentLook(d.agent).color, agent: d.agent, canStop: d.stop };
         }),
     stopTask(name) {
       const r = rows.find((x) => x.dataset.name === name && !x.classList.contains("gone"));
@@ -670,6 +711,13 @@ export function buildHome(hooks: HomeHooks): Home {
       tm?.row.querySelector("button")?.click();
     },
     point(name) {
+      if (name === "What happened") {
+        openRecent(true);
+        happened.classList.remove("pointed");
+        void happened.offsetWidth;
+        happened.classList.add("pointed");
+        return;
+      }
       const r = name === "Shelf" ? shelfRow : (rows.find((x) => x.dataset.name === name) ?? tms.find((x) => x.name === name)?.row);
       if (!r) return;
       r.classList.remove("pointed");
@@ -694,6 +742,11 @@ export function buildHome(hooks: HomeHooks): Home {
       quiet.classList.toggle("on", on);
       quiet.setAttribute("aria-pressed", String(on));
       changed();
+    },
+    setRecent(rows) {
+      recentRows = rows;
+      drawRecent();
+      if (happened.classList.contains("open") && rows.length) foldBox(recentBox, true, 2);
     },
     onChange: (fn) => void watchers.push(fn),
   };

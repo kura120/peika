@@ -398,6 +398,57 @@ export function error(): void {
   });
 }
 
+/**
+ * A request answered (round 10). Yes: a small bell that settles up a fourth
+ * (A5 → D6, the listen-start pair, softer). No: one low muted note, a tap,
+ * never a buzz — saying no is not an error.
+ */
+export function answer(kind: "yes" | "no"): void {
+  play("ui", 0.6, (c, t) => {
+    if (kind === "yes") {
+      bell(c, t, A5, 0.05, 0.3);
+      bell(c, t + 0.07, D6, 0.055, 0.45);
+    } else {
+      mallet(c, t, D4 * 2, 0.07, 0.28, 1200);
+    }
+  });
+}
+
+// ── Notifications (round 10) ─────────────────────────────────────────────
+// Softer than the needs-you cue, each its own shape, all in D major. Interface
+// sounds: off with them, and silent in Quiet (the card waits in Home then).
+
+export type NoteSound = "finished" | "failed" | "timer" | "mail" | "shelf" | "peika";
+
+export function note(kind: NoteSound): void {
+  play("ui", 1.3, (c, t) => {
+    if (kind === "finished") {
+      // A small resolved third, low and warm: F#5 over D5.
+      bell(c, t, D5, 0.045, 0.8, -0.1);
+      bell(c, t + 0.09, FS5, 0.05, 1.0, 0.1);
+    } else if (kind === "failed") {
+      // Two muted mallets stepping down a tone, short: noticed, not alarming.
+      mallet(c, t, E5, 0.06, 0.3, 1400);
+      mallet(c, t + 0.14, D5, 0.06, 0.4, 1400);
+    } else if (kind === "timer") {
+      // A kitchen timer, as a soft bell: three quick taps of A5, then D6.
+      for (let i = 0; i < 3; i++) bell(c, t + i * 0.13, A5, 0.045, 0.22);
+      bell(c, t + 0.42, D6, 0.055, 0.8);
+    } else if (kind === "mail") {
+      // Paper: a short breath that falls, and a light high tick.
+      breath(c, t, { f0: 3200, f1: 1600, q: 0.8, peak: 0.035, attack: 0.02, decay: 0.14 });
+      tone(c, t + 0.08, { f: FS6, peak: 0.028, attack: 0.003, decay: 0.16 });
+    } else if (kind === "shelf") {
+      tone(c, t, { f: 190, to: 110, glide: 0.08, peak: 0.07, attack: 0.003, decay: 0.12, lp: 600 });
+      bell(c, t + 0.06, A5, 0.03, 0.45);
+    } else {
+      // Peika itself: a glint, D6 then F#6, faint and bright.
+      tone(c, t, { f: D6, peak: 0.03, attack: 0.008, decay: 0.7, detune: -4 });
+      tone(c, t + 0.08, { f: FS6, peak: 0.025, attack: 0.008, decay: 0.8, detune: 4 });
+    }
+  });
+}
+
 /** After the volume changes: the toast tick at the new level. */
 export function sample(): void {
   play("ui", 0.18, (c, t) => tone(c, t, { f: 990, to: 740, glide: 0.05, peak: 0.05, attack: 0.003, decay: 0.12 }), true);
@@ -418,6 +469,14 @@ export const CUES: ReadonlyArray<readonly [string, () => void]> = [
   ["Toast", () => withPreview(toast)],
   ["Drop", () => withPreview(drop)],
   ["Error", () => withPreview(error)],
+  ["Allowed", () => withPreview(() => answer("yes"))],
+  ["Denied", () => withPreview(() => answer("no"))],
+  ["Note: finished", () => withPreview(() => note("finished"))],
+  ["Note: failed", () => withPreview(() => note("failed"))],
+  ["Note: timer", () => withPreview(() => note("timer"))],
+  ["Note: mail", () => withPreview(() => note("mail"))],
+  ["Note: shelf", () => withPreview(() => note("shelf"))],
+  ["Note: Peika", () => withPreview(() => note("peika"))],
 ];
 /** Runs a cue as a preview: the switches and Quiet are ignored (the volume is not). */
 function withPreview(f: () => void): void {

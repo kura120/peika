@@ -293,6 +293,38 @@ const ICONS = {
   music: [["path", { ...S, d: "M6 12.25V3.75L13 2.5V11M6 12.25C6 13.22 5.22 14 4.25 14C3.28 14 2.5 13.22 2.5 12.25C2.5 11.28 3.28 10.5 4.25 10.5C5.22 10.5 6 11.28 6 12.25ZM13 11C13 11.97 12.22 12.75 11.25 12.75C10.28 12.75 9.5 11.97 9.5 11C9.5 10.03 10.28 9.25 11.25 9.25C12.22 9.25 13 10.03 13 11Z" }]],
   /** An arrow out of a box: opens elsewhere. */
   external: [["path", { ...S, d: "M9.25 2.75H13.25V6.75M13 3L7.5 8.5M11.75 9.5V12C11.75 12.69 11.19 13.25 10.5 13.25H4C3.31 13.25 2.75 12.69 2.75 12V5.5C2.75 4.81 3.31 4.25 4 4.25H6.5" }]],
+  // ── Requests and notifications (round 10) ──
+  /** A prompt: runs a command. */
+  terminal: [
+    ["rect", { ...S, x: 2, y: 3, width: 12, height: 10, rx: 2 }],
+    ["path", { ...S, d: "M5 6.5L7 8.25L5 10M8.75 10H11" }],
+  ],
+  /** A pencil: changes a file. */
+  pencil: [["path", { ...S, d: "M10.25 3.25L12.75 5.75M3 13L3.6 10.4L10.9 3.1C11.4 2.6 12.15 2.6 12.65 3.1L12.9 3.35C13.4 3.85 13.4 4.6 12.9 5.1L5.6 12.4L3 13Z" }]],
+  /** A globe: the network. */
+  globe: [
+    ["circle", { ...S, cx: 8, cy: 8, r: 5.75 }],
+    ["path", { ...S, d: "M2.25 8H13.75M8 2.25C9.6 3.9 10.4 5.85 10.4 8C10.4 10.15 9.6 12.1 8 13.75C6.4 12.1 5.6 10.15 5.6 8C5.6 5.85 6.4 3.9 8 2.25Z" }],
+  ],
+  /** An eye: reads only. */
+  eye: [
+    ["path", { ...S, d: "M1.75 8C3.15 5.25 5.35 3.75 8 3.75C10.65 3.75 12.85 5.25 14.25 8C12.85 10.75 10.65 12.25 8 12.25C5.35 12.25 3.15 10.75 1.75 8Z" }],
+    ["circle", { ...S, cx: 8, cy: 8, r: 2 }],
+  ],
+  /** A question in a bubble: an agent asks. */
+  ask: [["path", { ...S, d: "M3.25 3.75H12.75C13.17 3.75 13.5 4.08 13.5 4.5V10C13.5 10.42 13.17 10.75 12.75 10.75H7.5L4.75 12.9V10.75H3.25C2.83 10.75 2.5 10.42 2.5 10V4.5C2.5 4.08 2.83 3.75 3.25 3.75ZM6.6 6C6.75 5.4 7.3 5 8 5C8.8 5 9.4 5.5 9.4 6.15C9.4 7.1 8 7.15 8 8M8 9.4V9.45" }]],
+  /** Left and right: the queue of requests. */
+  left: [["path", { ...S, d: "M10 4L6 8L10 12" }]],
+  right: [["path", { ...S, d: "M6 4L10 8L6 12" }]],
+  /** A triangle with a bang: something failed. */
+  alert: [["path", { ...S, d: "M8 2.75L14 13H2L8 2.75ZM8 6.75V9.25M8 11.1V11.15" }]],
+  /** An arrow into a tray: an update is ready. */
+  update: [["path", { ...S, d: "M8 2.5V9.5M5 6.75L8 9.75L11 6.75M3 10.5V12C3 12.69 3.56 13.25 4.25 13.25H11.75C12.44 13.25 13 12.69 13 12V10.5" }]],
+  /** A check in a circle: finished. */
+  done: [
+    ["circle", { ...S, cx: 8, cy: 8, r: 5.75 }],
+    ["path", { ...S, d: "M5.6 8.2L7.25 9.8L10.5 6.4" }],
+  ],
 } satisfies Record<string, readonly SvgNode[]>;
 
 export type IconName = keyof typeof ICONS;

@@ -15,6 +15,8 @@ import { iconButton, setTip } from "./tip";
 import { motion } from "./loop";
 import { HOTKEYS, FIXED, keysOf, say, refuse, comboOf, modsOf, loadHotkeys, type Hotkeys, type HotkeyId } from "./hotkeys";
 import type { CapName } from "./home";
+import { agentLook } from "./agents";
+import { NOTE_KINDS, notePref, setNotePref } from "./notify";
 import { NEEDS_SOUNDS, soundPrefs, setSoundPref, needs as needsSound, sample as soundSample, type NeedsSound } from "./sounds";
 
 export type SectionId = "general" | "agents" | "voice" | "abilities" | "notify" | "integrations" | "hotkeys" | "about";
@@ -63,6 +65,8 @@ export interface Settings {
   /** Redraws every control from the state (after a change elsewhere). */
   sync(): void;
   readonly sections: ReadonlyArray<{ id: SectionId; label: string }>;
+  /** Integrations → Mail is connected (round 10: mail notes only then). */
+  mailOn(): boolean;
 }
 
 // The same rhythm as Home (home.ts): the open staggers 30 ms by x + y, the
@@ -497,14 +501,13 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     key: string;
     name: string;
     mark: string;
-    color: string;
     file: string;
   }
   const AGENTS: Agent[] = [
-    { key: "claude", name: "Claude Code", mark: "C", color: "#d97757", file: "~/.claude/settings.json" },
-    { key: "codex", name: "Codex", mark: "X", color: "#6b7280", file: "~/.codex/config.toml" },
-    { key: "gemini", name: "Gemini CLI", mark: "G", color: "#4f7cff", file: "~/.gemini/settings.json" },
-    { key: "antigravity", name: "Antigravity", mark: "A", color: "#8b7cff", file: "~/.gemini/antigravity/settings.json" },
+    { key: "claude", name: "Claude Code", mark: "C", file: "~/.claude/settings.json" },
+    { key: "codex", name: "Codex", mark: "X", file: "~/.codex/config.toml" },
+    { key: "gemini", name: "Gemini CLI", mark: "G", file: "~/.gemini/settings.json" },
+    { key: "antigravity", name: "Antigravity", mark: "A", file: "~/.gemini/antigravity/settings.json" },
   ];
   const isOn = (a: Agent): boolean => a.key !== "antigravity" || Boolean(st["agent.antigravity.on"]);
   function agentCard(a: Agent): HTMLElement {
@@ -513,7 +516,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     const head = h(
       "div",
       { class: "agent-hd" },
-      h("i", { class: "amark b13", style: `background:${a.color}` }, a.mark),
+      h("i", { class: "amark b13", style: `background:${agentLook(a.name).color};color:${agentLook(a.name).ink}` }, a.mark),
       h("div", { class: "s-txt" }, h("span", { class: "sb14 c1" }, a.name), sub),
       stat,
     );
@@ -670,6 +673,12 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       row("When a video plays full screen", "Quiet comes on by itself, and goes", sw("Quiet when a video plays full screen", bool("autoVideo"))),
       row("When I share my screen", "So nothing private shows in a call", sw("Quiet when I share my screen", bool("autoShare"))),
       row("Quiet hours", "", dd("Quiet hours", [["off", "Off"], ["22", "10 PM – 7 AM"], ["23", "11 PM – 8 AM"], ["we", "Weekends"]], str("hours"), 180)),
+    ),
+    // Round 10: the notification cards, one switch a source (notify.ts).
+    card(
+      "Cards under the bar",
+      ...NOTE_KINDS.map(([k, label, sub]) => keys(row(label, sub, sw(label, [() => notePref(k), (v) => setNotePref(k, v)])), "notification card toast alert")),
+      row("Requests", "Never a card: an agent’s request always comes to the bar", fixed("Always the bar", "Fixed: a request always comes to the bar, and waits there")),
     ),
     card(
       "Sounds",
@@ -1257,5 +1266,6 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     show: (id) => show(id, true),
     sync,
     sections: sections.map((s) => ({ id: s.id, label: s.label })),
+    mailOn: () => st.mail === "on",
   };
 }

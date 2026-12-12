@@ -19,6 +19,11 @@ import { buildSettings, loadSize, loadShrink, type SectionId } from "./settings"
 import { say, type HotkeyId } from "./hotkeys";
 import * as sfx from "./sounds";
 import { playStartup, greeting, type Boot } from "./startup";
+import { buildRequest, type Ask, type Outcome } from "./request";
+import { agentLook, agentMark as markOf } from "./agents";
+import { buildNotes, notePref, type Note, type NoteKind } from "./notify";
+import type { RecentRow } from "./home";
+import { tween, easeOut, easeInOut } from "./loop";
 
 type State = "rest" | "home" | "settings" | "listening" | "thinking" | "done" | "needs" | "request" | "toast" | "drop" | "dropped";
 /** Home and Settings (round 5): a window over the dimmed screen, the bar as Home has it. */
@@ -127,7 +132,7 @@ const panes: Record<PaneName, HTMLElement> = {
   thinking: pane("thinking"),
   done: pane("done"),
   needs: pane("needs"),
-  request: pane("request", t("sb14 c1", "Waiting for your answer", 79, 17.5), t("m12 c2", "1 of 2", 375, 18.5)),
+  request: pane("request"),
   toast: pane("toast"),
   drop: pane("drop"),
   dropped: pane("dropped"),
@@ -318,6 +323,12 @@ const needWhere = t("mono12 c2", "summer-site · npm test", 83, 28.5);
 const needText = h("div", { class: "abs", style: "inset:0" }, needTitle, needWhere);
 panes.needs.append(needText, review);
 
+// The request's bar (10:604): what it waits for, and the queue (round 10).
+const reqCount = t("m12 c2 num", "1 of 2", 375, 18.5);
+const reqPrev = iconAt("left", "The one before (←)", 314, 14, () => cycle(-1), "ib ghost rq-bq");
+const reqNext = iconAt("right", "The next one (→)", 384, 14, () => cycle(1), "ib ghost rq-bq");
+panes.request.append(t("sb14 c1", "Waiting for your answer", 79, 17.5), reqCount, reqPrev, reqNext);
+
 // Drop (round 4): files over the window turn the bar into a target.
 const dropCount = t("m12 c2", "", 83, 30);
 panes.drop.append(h("i", { class: "dash" }), t("sb14 c1", "Drop to put on my shelf", 83, 11), dropCount, h("span", { class: "abs drop-ic", style: "left:452px;top:18px" }, I.icon("shelf", 20)));
@@ -334,12 +345,13 @@ panes.dropped.append(
 
 // A one-line answer after a choice.
 const toastText = t("sb14 c1 toast-line", "", 83, 17.5);
-panes.toast.append(toastText);
+const toastIc = h("span", { class: "abs toast-ic", style: "left:81px;top:16px" });
+panes.toast.append(toastIc, toastText);
 
 // The pills under the bar (8:204, 10:499).
 // The status chip: built from the state, a click opens Home (round 4).
 const statusText = h("span", { class: "sb12 c2" }, "4 running · all fine");
-const subRest = glass(h("button", { class: "glass pill off status", type: "button", onclick: () => go("home") }, h("i", { class: "sdot" }), statusText));
+const subRest = glass(h("button", { class: "glass pill off status", type: "button", onclick: () => (waiting.length ? go("needs") : go("home")) }, h("i", { class: "sdot" }), statusText));
 setTip(subRest, "Open Home");
 const moreText = h("span", { class: "sb12 c2" }, "1 more waiting");
 const nextText = h("span", { class: "m12 c2" }, "Codex asks a question");
@@ -360,6 +372,7 @@ const home = buildHome({
   look: (f) => setFrosted(f),
   isFrosted: () => stage.classList.contains("frosted"),
   settings: () => openSettings(),
+  seen: () => notes.markRead(),
 });
 
 // Settings (round 5): opened like Home, over the same scrim.
@@ -403,60 +416,36 @@ settings.el.addEventListener("click", (e) => {
 });
 stage.append(home.el, settings.el, subRest, subNeeds, hidePill, barSh, bar, dimReq);
 
-// The request window (10:609).
-const reqOrb = new Orb({ max: 18, margin: 30 });
-reqOrb.el.style.cssText += ";position:absolute;left:0;top:0;pointer-events:none";
-const chosen = (b: HTMLButtonElement, label: string, line: string): void => {
-  if (req.dataset.busy) return;
-  req.dataset.busy = "1";
-  b.classList.add("chosen");
-  const first = b.firstChild;
-  if (first) first.textContent = label;
-  resolve("command");
-  window.setTimeout(() => toast(line), 380);
-};
-const deny = h("button", { class: "rbtn deny", style: "left:28px" }, "Deny", h("span", { class: "kbd sm sb10" }, "Esc"));
-const always = h("button", { class: "rbtn always", style: "left:192px" }, "Always in this folder");
-const allow = h("button", { class: "rbtn allow", style: "left:375px" }, "Allow once", h("span", { class: "kbd sm sb10" }, "Enter"));
-deny.addEventListener("click", () => chosen(deny, "Denied", "Denied. Claude Code won’t run npm test."));
-always.addEventListener("click", () => chosen(always, "Always, here", "Allowed in summer-site from now on."));
-allow.addEventListener("click", () => chosen(allow, "Allowed", "Allowed once. Claude Code is running npm test."));
-const req = h(
-  "div",
-  { id: "req", class: "stroke", role: "dialog", "aria-label": "Run this command?" },
-  h(
-    "div",
-    { class: "head" },
-    t("sb13 c1", "Peika", 44, 14),
-    h("i", { class: "abs", style: "left:335px;top:15px;width:14px;height:14px" }, I.lock()),
-    t("m11 c2", "Only Peika draws this window", 359, 15.5),
-    h("button", { class: "iconbtn", style: "left:526px;top:12px", "aria-label": "Close", onclick: () => go("needs") }, I.close()),
-  ),
-  reqOrb.el,
-  h("div", { class: "abs", style: "left:29px;top:70px;width:30px;height:30px;border-radius:9px;background:#d97757" }, t("b14", "C", 9.5, 6.5, "color:#fff")),
-  t("sb14 c1", "Claude Code", 69, 69),
-  t("r12 c2", "in summer-site · just now", 69, 86),
-  t("b24 c1", "Run this command?", 29, 117, "letter-spacing:-0.01em"),
-  h(
-    "div",
-    { class: "abs stroke", style: "left:29px;top:162px;width:502px;height:70px;border-radius:12px;background:#0c0d14;--stroke:rgba(255,255,255,0.07)" },
-    t("mono14", "$", 17, 15, "color:#5eead4"),
-    t("mono14 c1", "npm test -- --watch=false", 36, 15),
-    t("mono12 c2", "in C:\\dev\\summer-site", 17, 39),
-  ),
-  t("sb12 c2", "Why, in its words", 29, 248),
-  t("r14 c1", "“To check the new timetable page before I commit it.”", 29, 267, "line-height:20px"),
-  h("div", { class: "foot" }, deny, always, allow),
-);
-const reqNote = t("m12", "Peika never presses Allow for you. Voice and the bar can only bring this window up.", 481, 617);
-reqNote.id = "reqNote";
+// The request window (10:609; round 10: request.ts).
+const reqWin = buildRequest({
+  later: () => later2Needs(),
+  decide: (o) => decided(o),
+  step: (by) => cycle(by),
+});
+const req = reqWin.el;
+const reqOrb = reqWin.orb;
+const reqNote = reqWin.note;
 stage.append(req, reqNote);
 
 // Quiet (10:667).
 const qOrb = new Orb({ max: 18, margin: 30 });
 qOrb.el.style.cssText += ";position:absolute;left:0;top:0;pointer-events:none";
-const qpill = glass(h("div", { id: "qpill", class: "glass", tabindex: "0", role: "button", "aria-label": "Peika, 2 waiting" }, qOrb.el, t("b12", "2", 31, 7.5, "color:rgba(244,245,250,0.75)")), ["fill"]);
+const qCount = t("b12", "2", 31, 7.5, "color:rgba(244,245,250,0.75)");
+const qpill = glass(h("div", { id: "qpill", class: "glass", tabindex: "0", role: "button", "aria-label": "Peika, 2 waiting" }, qOrb.el, qCount), ["fill"]);
+/** Quiet's dot (10:667): how many wait for you, beside the dimmed orb. */
+function syncQuietDot(): void {
+  const n = waiting.length;
+  qCount.textContent = String(n || "");
+  qpill.classList.toggle("waits", n > 0);
+  qpill.setAttribute("aria-label", n ? `Peika, ${n} waiting` : "Peika");
+}
 stage.append(qpill);
+
+// Notification cards (round 10, notify.ts): under the bar, never over a request.
+const notes = buildNotes({ scale: () => currentScale, sound: (k) => sfx.note(k), openMore: () => openHomeAt("What happened") });
+/** New notes, as a small count on Quiet's dot or the small form. */
+const noteDot = h("i", { class: "n-dot" });
+stage.append(notes.el, noteDot);
 
 // The compare layers.
 const cmp = h("img", { id: "cmp", alt: "" });
@@ -483,18 +472,91 @@ let boxNow: readonly [number, number, number] = BOX.rest;
 let miniNow = false;
 
 // Who waits for an answer (round 4): Needs you shows one, ←/→ go round.
-interface Wait {
-  agent: string;
-  title: string;
-  where: string;
-  kind: "command" | "question";
-}
-const ASKS: Wait[] = [
-  { agent: "Claude Code", title: "Claude Code wants to run a command", where: "summer-site · npm test", kind: "command" },
-  { agent: "Codex", title: "Codex asks a question", where: "What should the new page be called?", kind: "question" },
+// Round 10: four kinds, each with what the window needs to say it plainly.
+const ASKS: Ask[] = [
+  {
+    id: "npm-test",
+    agent: "Claude Code",
+    session: "Summer pages",
+    project: "summer-site",
+    kind: "permission",
+    bar: "Claude Code wants to run a command",
+    barWhere: "summer-site · npm test",
+    barMono: true,
+    title: "Run this command?",
+    risk: "run",
+    tool: { type: "bash", cmd: "npm test -- --watch=false", cwd: "C:\\dev\\summer-site" },
+    paths: ["tests/", "src/pages/timetable.html"],
+    plain: "Runs the project’s tests once and shows the results. Nothing is installed, and no file is changed.",
+    why: "To check the new timetable page before I commit it.",
+    scope: "npm test in summer-site",
+    verb: "run npm test",
+  },
+  {
+    id: "page-name",
+    agent: "Codex",
+    session: "Summer page checks",
+    project: "summer-site",
+    kind: "question",
+    bar: "Codex asks a question",
+    barWhere: "What should the new page be called?",
+    title: "What should the new page be called?",
+    risk: "ask",
+    plain: "",
+    why: "I’m adding the ferry times and need a title for the page and its link.",
+    choices: ["Timetable", "Ferry times", "Sailings"],
+    free: true,
+    verb: "go on",
+  },
+  {
+    id: "edit-nav",
+    agent: "Claude Code",
+    session: "Timetable",
+    project: "summer-site",
+    kind: "permission",
+    bar: "Claude Code wants to change a file",
+    barWhere: "summer-site · src/nav.html",
+    barMono: true,
+    title: "Change this file?",
+    risk: "edit",
+    tool: {
+      type: "edit",
+      file: "src/nav.html",
+      diff: [
+        [" ", 12, "<li><a href=\"/\">Home</a></li>"],
+        [" ", 13, "<li><a href=\"/beaches\">Beaches</a></li>"],
+        ["-", 14, "<li><a href=\"/ferry\">Ferry</a></li>"],
+        ["+", 14, "<li><a href=\"/timetable\">Timetable</a></li>"],
+        ["+", 15, "<li><a href=\"/fares\">Fares</a></li>"],
+        [" ", 16, "</ul>"],
+      ],
+    },
+    plain: "Replaces the “Ferry” link in the menu with “Timetable” and adds a “Fares” link. One file, three lines.",
+    why: "So the new page shows up in the menu.",
+    scope: "edits to src/ in summer-site",
+    verb: "change src/nav.html",
+  },
+  {
+    id: "fetch-fares",
+    agent: "Gemini CLI",
+    session: "Filling column D",
+    project: "fares-sheet",
+    kind: "permission",
+    bar: "Gemini CLI wants to open a web page",
+    barWhere: "fares-sheet · islandferries.example/fares",
+    title: "Open this page?",
+    risk: "net",
+    tool: { type: "fetch", url: "https://islandferries.example/fares/2027", method: "GET" },
+    plain: "Reads the ferry company’s public fares page to fill in column D. Nothing of yours is sent.",
+    why: "The 2027 prices aren’t in the sheet yet.",
+    scope: "pages on islandferries.example",
+    verb: "open the fares page",
+  },
 ];
-let waiting: Wait[] = [];
+let waiting: Ask[] = [];
 let cur = 0;
+/** Where the bar goes back to once nothing waits (round 10). */
+let afterAsk: State = "rest";
 const timers: Array<() => void> = [];
 const later = (ms: number, fn: () => void): void => {
   const id = window.setTimeout(fn, ms);
@@ -551,6 +613,7 @@ function startUp(hellos = false): void {
 function go(next: State, opts: { still?: boolean } = {}): void {
   // Anything that happens during the start-up ends it first.
   boot?.finish();
+  morphStop?.();
   clearLater();
   tip.hide();
   menu.close();
@@ -560,11 +623,9 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   stopLoop = null;
   const prev = state;
   state = next;
-  if (next !== "request") delete req.dataset.busy;
-  for (const b of [deny, always, allow]) b.classList.remove("chosen");
-  (deny.firstChild as Text).textContent = "Deny";
-  (always.firstChild as Text).textContent = "Always in this folder";
-  (allow.firstChild as Text).textContent = "Allow once";
+  stopBreath?.();
+  stopBreath = null;
+  if (prev === "request" && next !== "request") window.setTimeout(() => reqWin.reset(), 260);
 
   // Sounds (sounds.ts), for the change as it happens: none for a still screen.
   if (!opts.still) cue(prev, next, prev === "listening" && footMiss.classList.contains("on"));
@@ -581,20 +642,27 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   const was = miniNow;
   miniNow = mini;
   const nRun = home.tasks().length;
-  const [w, hgt, r] = mini ? (nRun ? MINI.box : MINI.dot) : BOX[next];
-  const folding = hgt < boxNow[1] || (overlay(prev) && !overlay(next));
+  const target = mini ? (nRun ? MINI.box : MINI.dot) : BOX[next];
+  // Waking from the small form and shrinking into it (round 10, morph): colour
+  // first, then the glass, then the words; the box holds the full bar's size
+  // all along, so the shell's click-through shape changes once.
+  const morphing: "wake" | "shrink" | null = !opts.still && !motion.reduced && !boot && mini !== was ? (mini ? "shrink" : "wake") : null;
+  const fullBox = boxNow;
+  const [w, hgt, r] = morphing === "shrink" ? fullBox : target;
+  const showMini = mini && morphing !== "shrink";
+  const folding = target[1] < boxNow[1] || (overlay(prev) && !overlay(next));
   // A big change of size (the bar into a panel and back) takes a little
   // longer than a small one, so the eye can follow it; the content cross-fades
   // inside it (proto.css, .pane).
-  const dh = Math.abs(hgt - boxNow[1]);
-  boxNow = [w, hgt, r];
+  const dh = Math.abs(target[1] - boxNow[1]);
+  boxNow = target;
   const big = !opts.still && dh > 120;
   for (const el of [bar, barSh]) {
     el.style.setProperty("--open", big && !folding ? "360ms" : "");
     el.style.setProperty("--fold", big && folding ? "260ms" : "");
     el.classList.toggle("big", big);
     el.classList.toggle("fold", folding);
-    el.classList.toggle("mini", mini);
+    el.classList.toggle("mini", showMini);
     el.className = el.className.replace(/\bs-\w+/g, "").trim();
     el.classList.add(`s-${next}`);
     el.style.width = `${w}px`;
@@ -603,14 +671,34 @@ function go(next: State, opts: { still?: boolean } = {}): void {
     el.style.borderRadius = `${r}px`;
   }
   bar.classList.toggle("noclip", next === "needs" || next === "request");
-  for (const [s, p] of Object.entries(panes)) p.classList.toggle("on", !mini && s === paneOf(next));
+  for (const [s, p] of Object.entries(panes)) p.classList.toggle("on", !showMini && s === paneOf(next));
   miniCount.textContent = String(nRun);
 
   const [cx, cy, size, look] = mini ? MINI.orb : ORB[next];
   orb.frozen = Boolean(opts.still);
-  // Into the small form and out of it, the orb keeps pace with the glass.
-  orb.place(cx, cy, size, opts.still ? 0 : mini !== was ? (mini ? 260 : 340) : folding ? 220 : 300);
-  orb.set(look, opts.still ? 0 : 320);
+  if (morphing === "wake") morph("wake", target, [ORB[next][0], ORB[next][1], ORB[next][2]], look, was ? miniFrom : MINI.box, () => {});
+  else if (morphing === "shrink") {
+    const [fx, fy, fs] = ORB[prev];
+    morph("shrink", fullBox, [fx, fy, fs], look, target, () => {
+      // The small form, in place: its box, its words, no transition (the box is
+      // set while .boot still holds every transition off).
+      for (const el of [bar, barSh]) {
+        el.classList.add("mini");
+        el.style.width = `${target[0]}px`;
+        el.style.height = `${target[1]}px`;
+        el.style.left = `${720 - target[0] / 2}px`;
+        el.style.borderRadius = `${target[2]}px`;
+      }
+      for (const p of Object.values(panes)) p.classList.remove("on");
+      orb.place(cx, cy, size, 0);
+      void bar.offsetWidth;
+    });
+  } else {
+    // Into the small form and out of it, the orb keeps pace with the glass.
+    orb.place(cx, cy, size, opts.still ? 0 : mini !== was ? (mini ? 260 : 340) : folding ? 220 : 300);
+    orb.set(look, opts.still ? 0 : 320);
+  }
+  if (mini) miniFrom = target;
   if (opts.still) orb.still();
 
   bar.classList.toggle("gone", inQuiet);
@@ -623,6 +711,7 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   setTip(orbBtn, next === "listening" ? "Stop listening (Esc)" : "Talk to Peika (V)");
   askInput.tabIndex = !mini && (next === "rest" || overlay(next)) ? 0 : -1;
   if (next === "needs") showWait(false);
+  if (next === "request") showReq();
   syncSubs();
   // Between Home and Settings the scrim stays: one window's cards leave as
   // the other's arrive, a little after (round 5).
@@ -631,7 +720,14 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   dimReq.classList.toggle("on", next === "request");
   req.classList.toggle("on", next === "request");
   reqNote.classList.toggle("on", next === "request");
-  if (next === "request") reqOrb.set("resting", 0);
+  if (next === "request") {
+    reqOrb.set("resting", 0);
+    // The focus on the window itself: Tab reaches the answers, Enter answers nothing.
+    if (!opts.still) later(30, () => reqWin.focus());
+  }
+  // Needs you breathes (round 10): amber, a gentle swell of the glow and the
+  // rim for about 7 s, in step with the orb, then still. A tween that ends.
+  if (next === "needs" && prev !== "needs" && !opts.still) breathe();
   let leaving = 0;
   if (prev === "home" && next !== "home") {
     home.close(next === "settings");
@@ -659,9 +755,193 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   if (next === "listening") listen(Boolean(opts.still));
   else if (next === "thinking") think(Boolean(opts.still));
   else if (next === "done") done(Boolean(opts.still));
-  else if (next === "toast") later(2200, () => go("rest"));
+  else if (next === "toast") later(toastMs, () => go(toastThen));
   else if (next === "dropped" && !opts.still) later(4000, () => go("rest"));
   armIdle();
+}
+
+// ── Waking from the small form, and shrinking into it (round 10) ─────────
+// Waking (about 640 ms, never in the way: the box is the full bar's from the
+// first frame, so the pointer and the shell's click-through shape are already
+// right): the dot and its orb colour up — the glass from grey to its tint, the
+// orb's colours swirling back in under a soft glow — then the glass draws out
+// to the full width, the orb riding its left end and a light running along
+// the growing right end (as at start-up, startup.ts), then the words fade in.
+// Shrinking is the same backwards, a little quicker: the words go, the glass
+// draws in, the colour drains to grey; only then does the box become the dot's.
+// One tween (loop.ts) sets proto.css's --b* variables on #bar.boot, as the
+// start-up does; it stops at the end.
+
+/** The small form's box as last shown (with the count, or just the orb). */
+let miniFrom: readonly [number, number, number] = MINI.box;
+let morphStop: (() => void) | null = null;
+/** Dev: plays the wake and the shrink this many times slower (peika.morphSlow). */
+let morphSlow = 1;
+/** Dev: shows the next wake or shrink held at this moment (ms), for a still. */
+let morphHold: number | null = null;
+const WAKE_MS = 640;
+const SHRINK_MS = 520;
+function morph(
+  dir: "wake" | "shrink",
+  full: readonly [number, number, number],
+  fullOrb: readonly [number, number, number],
+  look: OrbState,
+  small: readonly [number, number, number],
+  done: () => void,
+): void {
+  const [FW, FH] = full;
+  const [MW, MH] = small;
+  const FT = 14;
+  const MT = 10;
+  // The small orb, in the full box's own px.
+  const ox0 = (FW - MW) / 2 + MINI.orb[0];
+  const oy0 = MT - FT + MINI.orb[1];
+  const os0 = MINI.orb[2];
+  const [ox1, oy1, os1] = fullOrb;
+  const W = dir === "wake";
+  barGlow.reset();
+  for (const el of [bar, barSh]) el.classList.add("boot", "morph");
+  if (W) {
+    bar.classList.add("lit");
+    orb.set(look, 300);
+    // The status chip drops in once the words are back.
+    chipHeld = true;
+  }
+  let drained = false;
+  const vars = (el: HTMLElement, v: Record<string, string>): void => {
+    for (const [k, x] of Object.entries(v)) el.style.setProperty(k, x);
+  };
+  const frame = (t: number): void => {
+    let grow: number;
+    let colour: number;
+    let words: number;
+    let light = 0;
+    let glow = 0;
+    let twirl = 0;
+    let count: number;
+    if (W) {
+      colour = easeOut(seg(t, 0, 240));
+      grow = easeOut4(seg(t, 170, 540));
+      words = easeOut(seg(t, 430, WAKE_MS));
+      light = easeOut(seg(t, 200, 320)) * (1 - easeInOut(seg(t, 430, WAKE_MS)));
+      glow = Math.sin(Math.PI * seg(t, 0, 560));
+      twirl = 1.8 * Math.PI * (1 - easeOut(seg(t, 0, 560)));
+      count = 1 - easeOut(seg(t, 0, 140));
+    } else {
+      words = 1 - easeOut(seg(t, 0, 130));
+      grow = 1 - easeInOut(seg(t, 70, 380));
+      colour = 1 - easeInOut(seg(t, 260, SHRINK_MS));
+      count = easeOut(seg(t, 380, SHRINK_MS));
+      if (t >= 260 && !drained) {
+        drained = true;
+        orb.set("quiet", 260);
+      }
+    }
+    const gw = MW + (FW - MW) * grow;
+    const gh = MH + (FH - MH) * grow;
+    const gt = MT + (FT - MT) * grow;
+    const l = (FW - gw) / 2;
+    const top = gt - FT;
+    const bot = FT + FH - (gt + gh);
+    const box = { "--bl": `${l.toFixed(2)}px`, "--bt": `${top.toFixed(2)}px`, "--bb": `${bot.toFixed(2)}px` };
+    vars(bar, {
+      ...box,
+      "--bk": "18px",
+      "--bp": words.toFixed(3),
+      "--bs": (0.5 + 0.5 * colour).toFixed(3),
+      "--bo": (0.85 + 0.15 * colour).toFixed(3),
+      "--bn": count.toFixed(3),
+      // In the rim's own box (inset like the glass): its growing right end.
+      "--mx": `${(gw - 6).toFixed(1)}px`,
+      "--my": `${(gh / 2).toFixed(1)}px`,
+      "--la": (0.9 * light).toFixed(3),
+    });
+    vars(barSh, { ...box, "--ba": grow.toFixed(3), "--glow": `rgba(140, 125, 255, ${(0.34 * glow).toFixed(3)})` });
+    orb.wake.twirl = twirl;
+    orb.wake.glow = 1 + 0.8 * glow;
+    orb.place(ox0 + (ox1 - ox0) * grow, oy0 + (oy1 - oy0) * grow, os0 + (os1 - os0) * grow, 0);
+  };
+  const clean = (): void => {
+    if (W && chipHeld && !boot) {
+      chipHeld = false;
+      syncSubs();
+    }
+    for (const el of [bar, barSh]) {
+      for (const k of ["--bl", "--bt", "--bb", "--bk", "--bp", "--bs", "--bo", "--bn", "--ba", "--glow", "--mx", "--my"]) el.style.removeProperty(k);
+      el.classList.remove("boot", "morph");
+    }
+    bar.style.setProperty("--la", "0");
+    bar.classList.remove("lit");
+    Object.assign(orb.wake, { twirl: 0, white: 0, alpha: 1, glow: 1 });
+  };
+  frame(0);
+  if (morphHold !== null) {
+    // Dev: a still of one moment; the next change of state ends it.
+    frame(morphHold);
+    morphHold = null;
+    morphStop = () => {
+      morphStop = null;
+      clean();
+    };
+    return;
+  }
+  const T = W ? WAKE_MS : SHRINK_MS;
+  let over = false;
+  const stop = tween(
+    T * morphSlow,
+    (u) => frame(u * T),
+    (x) => x,
+    () => {
+      over = true;
+      morphStop = null;
+      done();
+      clean();
+      if (W) orb.place(ox1, oy1, os1, 0);
+    },
+  );
+  morphStop = () => {
+    if (over) return;
+    over = true;
+    morphStop = null;
+    stop();
+    clean();
+  };
+}
+const seg = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const easeOut4 = (t: number): number => 1 - Math.pow(1 - t, 4);
+
+// ── Needs you breathes (round 10) ─────────────────────────────────────────
+// Four slow breaths (1.8 s each, the orb's own), the last one fading out: the
+// glow under the bar swells and the warm rim brightens, then everything stays
+// as the file draws it. One tween that ends; nothing runs after.
+let stopBreath: (() => void) | null = null;
+const BREATHS = 4;
+const BREATH_MS = 1800;
+function breathe(): void {
+  stopBreath?.();
+  if (motion.reduced) return;
+  const total = BREATHS * BREATH_MS;
+  const set = (v: number): void => {
+    for (const el of [bar, barSh]) el.style.setProperty("--br", v.toFixed(3));
+  };
+  stopBreath = tween(
+    total,
+    (u) => {
+      const ms = u * total;
+      const phase = (ms % BREATH_MS) / BREATH_MS;
+      // In, then out; the last breath is a little shallower.
+      const swell = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+      const fade = ms > total - BREATH_MS ? 0.55 : 1;
+      set(swell * fade);
+    },
+    (x) => x,
+    () => set(0),
+  );
+  const stop = stopBreath;
+  stopBreath = () => {
+    stop();
+    set(0);
+  };
 }
 
 // ── Shrinking when nothing happens (round 9) ─────────────────────────────
@@ -711,7 +991,7 @@ function cue(prev: State, next: State, retry: boolean): void {
     if (next === "thinking") sfx.send();
     else sfx.listenStop();
   } else if (next === "done" && prev !== "done") sfx.done();
-  else if (next === "needs" && prev !== "needs" && prev !== "request") sfx.needs();
+  else if (next === "needs" && prev !== "needs" && prev !== "request" && !(prev === "toast" && toastAsk)) sfx.needs();
   else if (next === "toast") sfx.toast();
   else if (next === "dropped") sfx.drop();
 }
@@ -722,6 +1002,13 @@ function syncSubs(): void {
   subRest.classList.toggle("off", !(state === "rest" && !quiet && !hidden && !miniNow && !busy));
   subNeeds.classList.toggle("off", !(state === "needs" && waiting.length > 1));
   hidePill.classList.toggle("off", !(hidden && hideHint && (state === "rest" || state === "toast")));
+  // The cards show at rest only, under the bar or its small form: a request,
+  // Home, Settings, a panel of the bar, the menu or the suggestions hold them.
+  const calmBar = state === "rest" || state === "toast" || state === "dropped";
+  notes.hold(!calmBar || quiet || home.quietOn() || (hidden && !peek) || busy || Boolean(boot));
+  notes.setTop(miniNow ? 50 : 76);
+  if (notes.showing()) subRest.classList.add("off");
+  syncNoteDot();
 }
 
 /** The status chip, from the state: who waits, or how many tasks run. */
@@ -734,19 +1021,21 @@ function syncStatus(): void {
     : n === 0
       ? "Nothing running"
       : `${n} running · all fine`;
-  setTip(subRest, w ? "Open Home to answer" : "Open Home");
+  setTip(subRest, w ? "Review what waits" : "Open Home");
+  syncQuietDot();
 }
 
 /** Needs you: shows the waiting one at `cur`, and the next in the pill. */
 function showWait(swap: boolean): void {
   const w = waiting[cur];
   if (!w) return;
-  needTitle.textContent = w.title;
-  needWhere.textContent = w.where;
-  needWhere.className = `t ${w.kind === "command" ? "mono12" : "m12"} c2`;
+  needTitle.textContent = w.bar;
+  needWhere.textContent = w.barWhere;
+  needWhere.className = `t ${w.barMono ? "mono12" : "m12"} c2`;
   const others = waiting.length - 1;
   moreText.textContent = `${others} more waiting`;
-  nextText.textContent = waiting[(cur + 1) % waiting.length].title;
+  nextText.textContent = waiting[(cur + 1) % waiting.length].bar;
+  setTip(review, `Review: ${w.title}`);
   if (swap && !motion.reduced) {
     for (const el of [needText, nextText]) {
       el.classList.remove("swap");
@@ -755,25 +1044,81 @@ function showWait(swap: boolean): void {
     }
   }
 }
+/** The request window and its bar: the one at `cur`, and where it is in the queue. */
+function showReq(swap = false): void {
+  const w = waiting[cur];
+  if (!w) return;
+  reqWin.show(w, cur, waiting.length);
+  const many = waiting.length > 1;
+  reqCount.textContent = many ? `${cur + 1} of ${waiting.length}` : "";
+  reqPrev.hidden = reqNext.hidden = !many;
+  reqCount.style.left = many ? "339px" : "375px";
+  reqCount.style.width = many ? "44px" : "";
+  reqCount.style.textAlign = many ? "center" : "";
+  if (swap && !motion.reduced) req.animate([{ opacity: 0.4, transform: "translateX(6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+}
 function cycle(by: number): void {
-  if (state !== "needs" || waiting.length < 2) return;
+  if ((state !== "needs" && state !== "request") || waiting.length < 2 || reqWin.busy()) return;
   cur = (cur + by + waiting.length) % waiting.length;
-  showWait(true);
+  if (state === "needs") showWait(true);
+  else showReq(true);
 }
 function reviewWait(): void {
-  const w = waiting[cur];
-  if (!w || w.kind === "command") go("request");
-  else go("home");
+  if (waiting[cur]) go("request");
 }
-function enqueue(): void {
-  waiting = ASKS.map((a) => ({ ...a }));
+function enqueue(asks: Ask[] = ASKS): void {
+  if (!waiting.length) afterAsk = state === "home" || state === "settings" ? state : "rest";
+  for (const a of asks) if (!waiting.some((w) => w.id === a.id)) waiting.push({ ...a });
   cur = 0;
   syncStatus();
 }
-function resolve(kind: Wait["kind"]): void {
-  waiting = waiting.filter((w) => w.kind !== kind);
-  cur = 0;
+/** Closed without an answer (Esc, ×, Not now): back to Needs you; it keeps waiting. */
+function later2Needs(): void {
+  if (state === "request" && !reqWin.busy()) go("needs");
+}
+/**
+ * An answer, clicked (round 10). The chosen button says so; the window folds
+ * up into the bar; the bar says what happened in one line, with a mark; then
+ * the next one waits, or the bar goes back to where it was.
+ */
+function decided(o: Outcome): void {
+  const a = o.ask;
+  waiting = waiting.filter((w) => w.id !== a.id);
+  cur = Math.min(cur, Math.max(0, waiting.length - 1));
   syncStatus();
+  const name = a.agent;
+  const what = a.verb ?? "do it";
+  const [line, mark] =
+    o.kind === "allow"
+      ? [`Allowed once. ${name} will ${what}.`, "ok"]
+      : o.kind === "always"
+        ? [`Allowed from now on: ${a.scope ?? what}.`, "ok"]
+        : o.kind === "deny"
+          ? [`Denied. ${name} won’t ${what}.`, "no"]
+          : o.kind === "note"
+            ? [`Denied, with your note to ${name}.`, "note"]
+            : o.kind === "answer"
+              ? [`Sent “${o.answer}” to ${name}.`, "ok"]
+              : [`${name} will choose for itself.`, "ok"];
+  sfx.answer(mark === "no" ? "no" : "yes");
+  // The fold: the window rises into the bar and shrinks to it, ease-in.
+  const fold = (): void => {
+    const r = req.getBoundingClientRect();
+    const k = r.width / 560 || 1;
+    const top = parseFloat(req.style.top || "170");
+    const dy = 40 - (top + r.height / k / 2);
+    if (!motion.reduced) {
+      req.animate(
+        [
+          { transform: "none", opacity: 1, filter: "none" },
+          { transform: `translateY(${dy}px) scale(0.42, 0.12)`, opacity: 0, filter: "blur(2px)" },
+        ],
+        { duration: 300, easing: "cubic-bezier(0.55, 0, 0.75, 0.2)" },
+      );
+    }
+    toast(line, { mark: mark as ToastMark, then: waiting.length ? "needs" : afterAsk, ms: 1700 });
+  };
+  window.setTimeout(fold, motion.reduced ? 0 : 280);
 }
 
 // Listening: the words arrive as spoken, the newest still pale; the rings
@@ -959,6 +1304,12 @@ function think(still: boolean): void {
   const agent = job.kind === "ask" && job.agent !== "Peika" ? job.agent : "";
   whereText.textContent = agent ? `Sending to ${agent}` : "Thinking on this computer";
   whereEl.classList.toggle("to-agent", Boolean(agent));
+  if (agent) {
+    const look = agentLook(agent);
+    agentMark.textContent = look.mark;
+    agentMark.style.background = look.color;
+    agentMark.style.color = look.ink;
+  }
   setTip(thinkStop, job.kind === "timer" ? "Stop, and set no timer" : agent ? `Stop, and send nothing to ${agent}` : "Stop, and ask nothing");
   if (still) {
     steps[0].set("done");
@@ -1139,8 +1490,21 @@ function dropFollow(): void {
   askInput.placeholder = "Ask Peika anything";
 }
 
-function toast(line: string): void {
+type ToastMark = "ok" | "no" | "note";
+let toastMs = 2200;
+let toastThen: State = "rest";
+let toastAsk = false;
+/** A one-line answer in the bar; after a request's answer, with a mark (round 10). */
+function toast(line: string, o: { mark?: ToastMark; then?: State; ms?: number } = {}): void {
   toastText.textContent = line;
+  toastIc.replaceChildren(o.mark ? I.icon(o.mark === "ok" ? "check" : o.mark === "no" ? "x" : "chat", 16) : "");
+  toastIc.className = `abs toast-ic ${o.mark ?? ""}`;
+  toastText.style.left = o.mark ? "107px" : "83px";
+  toastMs = o.ms ?? 2200;
+  toastThen = o.then ?? "rest";
+  // After an answer, Needs you comes back for the next one without a second sound.
+  toastAsk = Boolean(o.mark);
+  for (const el of [bar, barSh]) el.dataset.tone = o.mark ?? "";
   go("toast");
 }
 
@@ -1541,14 +1905,17 @@ window.addEventListener("keydown", (e) => {
   if (k === "Escape") {
     // One level back: a send waiting is cancelled, a thought stopped, a panel
     // folded; Settings opened from Home goes back to Home.
-    if (state === "request") deny.click();
+    // Esc never answers: the window closes and the request keeps waiting.
+    if (state === "request") later2Needs();
     else if (state === "listening" && footSend.classList.contains("on")) cancelSend();
     else if (state === "thinking") stopThinking();
     else if (state === "settings") go(settingsBack);
     else if (state !== "rest") go("rest");
     return;
   }
-  if ((k === "ArrowLeft" || k === "ArrowRight") && state === "needs") {
+  const typing = (e.target as Element | null)?.matches?.("input, textarea, select, [contenteditable]") ?? false;
+  if (typing) return;
+  if ((k === "ArrowLeft" || k === "ArrowRight") && (state === "needs" || state === "request")) {
     e.preventDefault();
     cycle(k === "ArrowRight" ? 1 : -1);
     return;
@@ -1556,8 +1923,9 @@ window.addEventListener("keydown", (e) => {
   if (k === "Enter") {
     const f = document.activeElement;
     if (f && f !== document.body && (f as HTMLElement).closest("button,[role=button],.row")) return;
+    // Enter opens the request (Review), and never answers it: Allow takes a
+    // click, or Enter once you have tabbed to it (the button's own).
     if (state === "needs") reviewWait();
-    else if (state === "request") allow.click();
     else if (state === "listening") sendNow();
     return;
   }
@@ -1566,7 +1934,7 @@ window.addEventListener("keydown", (e) => {
   if (lower === "r" && state !== "request") {
     enqueue();
     go("needs");
-  }
+  } else if (lower === "n" && dev.classList.contains("on")) fireNote();
   else if (lower === "q") setQuiet(!quiet);
   else if (dev.classList.contains("on") && /^[1-8]$/.test(k)) jump(Number(k));
 });
@@ -1722,8 +2090,14 @@ const barBtns: Array<[string, () => void]> = [
   ["Typed timer", () => (fresh(), typedTimer(15))],
   ["Ask Peika", () => (fresh(), askAgent("Peika", "why is the build slow"))],
   ["Ask Claude Code", () => (fresh(), askAgent("Claude Code", "add a test for the timetable page"))],
-  ["Needs you ×2", () => (fresh(), enqueue(), go("needs"))],
-  ["Something waits", () => (fresh(), (waiting = [ASKS[0]]), syncStatus())],
+  ["Needs you ×4", () => (fresh(), enqueue(), go("needs"))],
+  ["Needs you, one", () => (fresh(), enqueue([ASKS[0]]), go("needs"))],
+  ["Request: command", () => (fresh(), enqueue([ASKS[0]]), go("request"))],
+  ["Request: file edit", () => (fresh(), enqueue([ASKS[2]]), go("request"))],
+  ["Request: web page", () => (fresh(), enqueue([ASKS[3]]), go("request"))],
+  ["Codex asks", () => (fresh(), enqueue([ASKS[1]]), go("request"))],
+  ["Queue of 4", () => (fresh(), enqueue(), go("request"))],
+  ["Something waits", () => (fresh(), enqueue([ASKS[0]]))],
   ["Drop target", () => (fresh(), fakeDrag("dragenter"))],
   ["Dropped 2", () => (fresh(), fakeDrag("dragenter"), fakeDrag("drop"))],
   ["Hidden 1 h", () => (fresh(), hideForHour())],
@@ -1750,6 +2124,23 @@ const dev = h(
   h("div", { class: "grp" }, ...soundBtns),
   h("h4", {}, "Bar"),
   h("div", { class: "grp" }, ...barBtns.map(([label, fn]) => h("button", { onclick: fn }, label))),
+  h("h4", {}, "Notifications"),
+  h(
+    "div",
+    { class: "grp" },
+    ...(
+      [
+        ["Agent finished", () => notify(NOTES.finished(0))],
+        ["Agent failed", () => notify(NOTES.failed())],
+        ["Timer ended", () => notify(NOTES.timer())],
+        ["Mail arrived", () => notify(NOTES.mail(), true)],
+        ["Shelf file ready", () => notify(NOTES.shelf())],
+        ["Update ready", () => notify(NOTES.peika())],
+        ["Burst ×6", () => burst()],
+        ["Clear cards", () => notes.clear()],
+      ] as Array<[string, () => void]>
+    ).map(([label, fn]) => h("button", { onclick: fn }, label)),
+  ),
   h("h4", {}, "Home cards"),
   h(
     "div",
@@ -1853,8 +2244,10 @@ function jump(n: number): void {
   job = OVEN;
   hidden = false;
   askInput.value = "";
-  if (n === 5 || n === 6) enqueue();
-  else {
+  if (n === 5 || n === 6) {
+    waiting = [];
+    enqueue(ASKS.slice(0, 2));
+  } else {
     waiting = [];
     syncStatus();
   }
@@ -1882,6 +2275,16 @@ const magnify = (...r: number[]): void => {
   running,
   // Round 4: the bar, for checks from the console or a test.
   bar: { typeAsk, fakeDrag, fresh, menu, waiting: () => waiting.map((w) => w.agent), home },
+  // Round 10: requests.
+  morphSlow: (k = 1) => (morphSlow = k),
+  wakeAt: (ms: number) => {
+    morphHold = ms;
+    wake();
+  },
+  wake: () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true })),
+  idle: () => (fresh(), shrinkNow(true)),
+  notes: { fire: (k: NoteKind) => notify(NOTES[k]()), burst: () => burst(), clear: () => notes.clear(), all: () => notes.recent() },
+  ask: (i?: number) => (fresh(), enqueue(i === undefined ? ASKS : [ASKS[i]]), go("request")),
   // Round 5: Settings.
   settings: { open: (section?: SectionId) => openSettings({ section }), el: settings.el, hotkeys: settings.hotkeys },
   // The start-up: play it, or hold it at a moment (ms) for a still.
@@ -1920,3 +2323,165 @@ void document.fonts.ready.then(() => {
   if (q.has("startup") || (!still && !q.has("nostartup"))) startUp(q.get("startup") === "hellos");
   window.setTimeout(() => (stats.frames = 0), 2600);
 });
+// ── Notifications (round 10) ──────────────────────────────────────────────
+
+/** Where a note goes: a card, or Home's list (new in Quiet or hidden; seen if its switch is off). */
+function notify(n: Note, mailAnyway = false): void {
+  // Mail only when it is connected (Settings → Integrations); the dev panel may pretend.
+  const off = !notePref(n.kind) || (n.kind === "mail" && !settings.mailOn() && !mailAnyway);
+  const later = quiet || home.quietOn() || hidden;
+  notes.push(n, off ? "log" : later ? "later" : "show");
+  syncSubs();
+}
+/** The small count of new notes, on Quiet's dot or the small form. */
+function syncNoteDot(): void {
+  const n = notes.unread();
+  const dotUp = qpill.classList.contains("on") || (miniNow && !bar.classList.contains("gone"));
+  noteDot.classList.toggle("on", n > 0 && dotUp);
+  noteDot.textContent = n > 9 ? "9+" : String(n);
+  const w = qpill.classList.contains("on") ? 50 : boxNow[0];
+  noteDot.style.left = `${720 + w / 2 - 11}px`;
+  noteDot.style.top = "4px";
+  qpill.setAttribute("aria-label", `Peika${waiting.length ? `, ${waiting.length} waiting` : ""}${n ? `, ${n} new in Home` : ""}`);
+}
+const clock = (at: number): string => {
+  const m = Math.round((Date.now() - at) / 60000);
+  return m < 1 ? "now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+};
+notes.onChange(() => {
+  home.setRecent(
+    notes.recent().map(
+      (it): RecentRow => ({
+        mark: it.agent ? markOf(it.agent, 28) : h("i", { class: "n-well", style: `--nc:${NOTE_TINT[it.kind]}` }, I.icon(it.icon ?? "bell", 16)),
+        title: it.short ?? it.title,
+        time: clock(it.at),
+        unread: !it.read,
+        open: () => it.open(),
+      }),
+    ),
+  );
+  syncNoteDot();
+});
+const NOTE_TINT: Record<NoteKind, string> = { finished: "#5eead4", failed: "#fca5a5", timer: "#fdba74", mail: "#7dd3fc", shelf: "#5eead4", peika: "#b9b0ff" };
+
+/** The notes the prototype can send, each with its actions (fake, but they do what they say). */
+let noteTurn = 0;
+const NOTES: Record<NoteKind, (v?: number) => Note> = {
+  finished: (v = 0) =>
+    v % 2 === 0
+      ? {
+          kind: "finished",
+          source: "Claude Code",
+          agent: "Claude Code",
+          from: "Claude Code · summer-site",
+          title: "Finished “Summer pages”",
+          body: "Built the 6 summer pages; the tests pass. 3 files changed.",
+          short: "Claude Code finished Summer pages",
+          actions: [
+            { label: "Review", primary: true, run: () => openHomeAt("Summer pages") },
+            { label: "Open", run: () => toast("Opening summer-site in Claude Code.") },
+          ],
+          open: () => openHomeAt("Summer pages"),
+        }
+      : {
+          kind: "finished",
+          source: "Gemini CLI",
+          agent: "Gemini CLI",
+          from: "Gemini CLI · fares-sheet",
+          title: "Finished “Filling column D”",
+          body: "Filled 48 fares from the Fares table; 2 were left blank.",
+          short: "Gemini CLI filled column D",
+          actions: [
+            { label: "Review", primary: true, run: () => openHomeAt("Filling column D") },
+            { label: "Open", run: () => toast("Opening fares-sheet in Gemini CLI.") },
+          ],
+          open: () => openHomeAt("Filling column D"),
+        },
+  failed: () => ({
+    kind: "failed",
+    source: "Codex",
+    agent: "Codex",
+    from: "Codex · summer-site",
+    title: "“Summer page checks” stopped",
+    body: "npm run lint failed: 2 errors in timetable.html (a missing alt, an unclosed tag).",
+    short: "Codex stopped: lint failed",
+    actions: [
+      { label: "See what happened", primary: true, run: () => openHomeAt("Summer page checks") },
+      { label: "Try again", run: () => toast("Asked Codex to try again.") },
+    ],
+    open: () => openHomeAt("Summer page checks"),
+  }),
+  timer: () => ({
+    kind: "timer",
+    source: "Timers",
+    icon: "timer",
+    from: "Timer · 5 minutes",
+    title: "Tea is ready",
+    body: `Your tea timer ended at ${at722(0)}.`,
+    short: "The tea timer ended",
+    actions: [
+      { label: "Stop", primary: true, run: () => toast("Tea timer stopped.") },
+      { label: "+5 min", run: () => (home.addTimer("Tea", 300), toast("5 more minutes on the tea.")) },
+    ],
+    open: () => openHomeAt("Tea"),
+  }),
+  mail: () => ({
+    kind: "mail",
+    source: "Mail",
+    icon: "mail",
+    from: "Mail · Marta Ruiz",
+    title: "Ferry photos for the summer page",
+    body: "Here are the shots from Tuesday, use any you like.",
+    short: "Mail from Marta Ruiz",
+    actions: [
+      { label: "Open", primary: true, run: () => toast("Opening the mail in Outlook.") },
+      { label: "Mark read", run: () => {} },
+    ],
+    open: () => openHomeAt("What happened"),
+  }),
+  shelf: () => ({
+    kind: "shelf",
+    source: "Shelf",
+    icon: "shelf",
+    from: "Shelf",
+    title: "harbour-map.pdf is ready",
+    body: "Read and kept on the shelf: 4 pages. Ask about it any time.",
+    short: "harbour-map.pdf is on the shelf",
+    actions: [{ label: "Show", primary: true, run: () => openHomeAt("Shelf") }],
+    open: () => openHomeAt("Shelf"),
+  }),
+  peika: () => ({
+    kind: "peika",
+    source: "Peika",
+    icon: "update",
+    from: "Peika",
+    title: "Peika 1.4 is ready",
+    body: "Restart when it suits you; it takes a second and keeps everything.",
+    short: "Peika 1.4 is ready",
+    actions: [
+      { label: "Restart now", primary: true, run: () => toast("Restarting Peika… (here, nothing restarts)") },
+      { label: "Later", run: () => {} },
+    ],
+    open: () => openSettings({ section: "about" }),
+  }),
+};
+const KINDS = Object.keys(NOTES) as NoteKind[];
+/** N (with the dev panel open): the next kind of note. */
+function fireNote(): void {
+  const k = KINDS[noteTurn % KINDS.length];
+  notify(NOTES[k](Math.floor(noteTurn / KINDS.length)), true);
+  noteTurn++;
+}
+/** A burst: six notes in a second, two from Claude Code (they group), more than three cards (+N more). */
+function burst(): void {
+  const plan: Array<[NoteKind, number]> = [["finished", 0], ["failed", 0], ["timer", 0], ["finished", 1], ["mail", 0], ["shelf", 0]];
+  // (Mail counts as connected here, so the burst shows every kind but Peika.)
+  plan.forEach(([k, v], i) => window.setTimeout(() => notify(k === "finished" && i === 3 ? { ...NOTES.finished(0), title: "Finished “Timetable”", body: "The timetable page is in; it links from the menu.", short: "Claude Code finished Timetable", open: () => openHomeAt("Timetable") } : NOTES[k](v), true), i * 170));
+}
+// What happened before the prototype opened (Home's "What happened", 10:674: 3).
+for (const [n, ago] of [
+  [{ ...NOTES.finished(1), title: "Finished “Filling column C”", short: "Gemini CLI filled column C" }, 52],
+  [{ ...NOTES.timer(), title: "Pasta water is boiling", short: "The pasta timer ended" }, 34],
+  [{ ...NOTES.shelf(), title: "ferry-2026.csv is ready", short: "ferry-2026.csv is on the shelf" }, 12],
+] as Array<[Note, number]>)
+  notes.push({ ...n, ago }, "log");

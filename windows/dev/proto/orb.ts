@@ -159,7 +159,8 @@ export class Orb {
     this.to = state;
     this.mix = ms <= 0 || motion.reduced ? 1 : 0;
     this.mixMs = ms;
-    if (state === "needs") this.breathLeft = 3;
+    // Four breaths, in step with the bar (main.ts, breathe), then still.
+    if (state === "needs") this.breathLeft = 4;
     this.run();
     this.draw();
   }
