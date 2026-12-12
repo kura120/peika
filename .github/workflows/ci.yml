@@ -1,0 +1,110 @@
+name: CI
+
+# Checks the app (windows/: one Tauri project for Windows and Linux) on both
+# systems, on every pull request that touches it and on main. Nothing is
+# packed and nothing is published: releases stay in windows.yml and
+# linux.yml, which run on tags or by hand.
+
+on:
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/**'
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the run still going.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+          # The oldest supported Ubuntu, as the Linux release is built on.
+          - name: linux
+            os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: windows
+        # bash on both, so a failed command fails its step (PowerShell
+        # carries on after one).
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # webkit2gtk, gtk-layer-shell and appindicator to build against.
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-layer-shell-dev libayatana-appindicator3-dev \
+            librsvg2-dev libssl-dev libdbus-1-dev
+
+      # The tests run the TypeScript sources directly, which needs Node 22.18
+      # or newer; 24 is the version they are run with locally.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            windows/target
+          key: ci-${{ runner.os }}-cargo-${{ hashFiles('windows/Cargo.lock') }}
+          restore-keys: ci-${{ runner.os }}-cargo-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: |
+          npx tsc --noEmit
+          npx tsc --noEmit -p dev/tsconfig.json
+          npx tsc --noEmit -p dev/proto/tsconfig.json
+
+      - name: Tests
+        run: npm test
+
+      - name: Page build
+        run: npx vite build
+
+      # The app bundles the relay (target/relay/peika-hook) as a resource, and
+      # its build script refuses to run until that file exists.
+      - name: Build the relay
+        run: cargo build --profile relay -p peika-hook
+
+      - name: Rust tests
+        run: cargo test --workspace --locked
+
+      # A report, not a gate: it prints what Clippy, the stricter TypeScript
+      # options and the source scan find, and never fails the job.
+      - name: Lint report
+        continue-on-error: true
+        run: |
+          cargo clippy --workspace --all-targets || true
+          npm run check:strict || true
+          npm run scan || true
