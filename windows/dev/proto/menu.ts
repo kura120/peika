@@ -1,20 +1,28 @@
 // The bar's quick menu (round 4): a glass popover under the "···" button.
-// Switches for what Peika may do (kept in step with Home's chips and Quiet),
-// the look, two ways out and, apart, hiding Peika. A real menu for the keys:
-// ↑/↓ (and Home/End) move, Enter or Space acts, ←/→ pick the look, Esc or
-// Tab closes and gives the focus back to the button.
+// Quiet (kept in step with Home's), one Capabilities row, two ways out and,
+// apart, hiding Peika. A real menu for the keys: ↑/↓ (and Home/End) move,
+// Enter or Space acts, Esc or Tab closes and gives the focus back to the
+// button.
+//
+// Round 12: the look left for Settings → Appearance, and the capabilities are
+// one row ("Screen · Voice on, Control off") that opens a flyout beside the
+// menu with the same list as Home's card (caps.ts): more capabilities never
+// make the menu longer. → or Enter opens it, ← or Esc comes back.
 
 import { h, glass } from "./dom";
 import { icon, type IconName } from "./icons";
+import { capList, capSummary, type CapName } from "./caps";
 
 export type MenuItem =
   | { kind: "switch"; icon: IconName; label: string; get(): boolean; set(on: boolean): void }
-  | { kind: "look"; icon: IconName; label: string; get(): boolean; set(frosted: boolean): void }
+  | { kind: "caps"; icon: IconName; label: string; get(n: CapName): boolean; set(n: CapName, on: boolean): void }
   | { kind: "act"; icon: IconName; label: string; hint?: string | (() => string); run(): void }
   | { kind: "sep" };
 
 export interface Menu {
   el: HTMLElement;
+  /** The capabilities' flyout: append it beside `el`. */
+  fly: HTMLElement;
   open(anchor: HTMLElement, byKey: boolean): void;
   close(focusBack?: boolean): void;
   isOpen(): boolean;
@@ -29,6 +37,43 @@ export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void =
   let open = false;
   const syncs: Array<() => void> = [];
   const buttons: HTMLButtonElement[] = [];
+  // The flyout: built on the first "caps" item.
+  const flyBody = h("div", { class: "fly-body" });
+  const fly = glass(h("div", { id: "qfly", class: "glass", role: "dialog", "aria-label": "Capabilities" }, flyBody));
+  let flyFor: HTMLButtonElement | null = null;
+  let flyList: ReturnType<typeof capList> | null = null;
+  const flyOpen = (): boolean => fly.classList.contains("on");
+  function openFly(b: HTMLButtonElement, focus: boolean): void {
+    flyFor = b;
+    flyList?.sync();
+    // Beside the menu, on its left, the row's top on its own.
+    fly.style.left = `${el.offsetLeft - 8 - 272}px`;
+    fly.style.top = `${el.offsetTop + b.offsetTop - 6}px`;
+    fly.classList.add("on");
+    b.classList.add("open");
+    b.setAttribute("aria-expanded", "true");
+    if (focus) flyList?.buttons()[0]?.focus({ preventScroll: true });
+  }
+  function closeFly(focusBack: boolean): void {
+    if (!flyOpen()) return;
+    fly.classList.remove("on");
+    flyFor?.classList.remove("open");
+    flyFor?.setAttribute("aria-expanded", "false");
+    if (focusBack) flyFor?.focus({ preventScroll: true });
+  }
+  fly.addEventListener("keydown", (e) => {
+    const bs = flyList?.buttons() ?? [];
+    const i = bs.indexOf(document.activeElement as HTMLButtonElement);
+    const k = e.key;
+    if (k === "ArrowDown") bs[(i + 1) % bs.length]?.focus();
+    else if (k === "ArrowUp") bs[(i - 1 + bs.length) % bs.length]?.focus();
+    else if (k === "ArrowLeft" || k === "Escape") closeFly(true);
+    else if (k === "Tab") close(true);
+    else if (k === " " || k === "Enter") (document.activeElement as HTMLElement)?.click();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
 
   for (const it of items) {
     if (it.kind === "sep") {
@@ -49,28 +94,36 @@ export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void =
         sync();
       });
       syncs.push(sync);
-    } else if (it.kind === "look") {
+    } else if (it.kind === "caps") {
+      // One row: the capabilities in a line; the flyout holds their switches.
       b.setAttribute("role", "menuitem");
-      const glassOpt = h("span", { class: "seg" }, "Glass");
-      const frostOpt = h("span", { class: "seg" }, "Frosted");
-      b.append(h("span", { class: "mn-seg m11" }, glassOpt, frostOpt));
-      const sync = (): void => {
-        const f = it.get();
-        glassOpt.classList.toggle("on", !f);
-        frostOpt.classList.toggle("on", f);
-        b.setAttribute("aria-label", `Look: ${f ? "Frosted" : "Peika glass"}. Press to switch, or use the arrow keys.`);
-      };
-      b.addEventListener("click", (e) => {
-        const t = e.target as HTMLElement;
-        it.set(t === glassOpt ? false : t === frostOpt ? true : !it.get());
-        sync();
+      b.setAttribute("aria-haspopup", "dialog");
+      b.setAttribute("aria-expanded", "false");
+      b.classList.add("mn-caps");
+      const sum = h("span", { class: "mn-sum m11 c2" });
+      b.querySelector(".mn-label")!.replaceWith(h("span", { class: "mn-label mn-two" }, h("span", { class: "m13" }, it.label), sum));
+      b.append(icon("chevron", 14));
+      const list = capList({
+        get: (n) => it.get(n),
+        set: (n, v) => {
+          it.set(n, v);
+          syncAll();
+        },
+        compact: true,
+        max: 6,
       });
+      flyList = list;
+      flyBody.replaceChildren(h("div", { class: "fly-hd m11 c2" }, "Capabilities"), list.el);
+      const sync = (): void => {
+        sum.textContent = capSummary((n) => it.get(n));
+        list.sync();
+      };
+      b.addEventListener("click", (e) => (flyOpen() ? closeFly(false) : openFly(b, (e as MouseEvent).detail === 0)));
       b.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        if (e.key === "ArrowRight") {
           e.preventDefault();
           e.stopPropagation();
-          it.set(e.key === "ArrowRight");
-          sync();
+          openFly(b, true);
         }
       });
       syncs.push(sync);
@@ -95,6 +148,8 @@ export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void =
     b.addEventListener("pointermove", () => {
       if (document.activeElement !== b) b.focus({ preventScroll: true });
     });
+    // Another row under the pointer folds the flyout away.
+    if (it.kind !== "caps") b.addEventListener("pointerenter", () => closeFly(false));
     buttons.push(b);
     list.append(b);
   }
@@ -103,7 +158,8 @@ export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void =
   list.addEventListener("keydown", (e) => {
     const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const k = e.key;
-    if (k === "ArrowDown") focusAt(i + 1);
+    if (k === "Escape" && flyOpen()) closeFly(true);
+    else if (k === "ArrowDown") focusAt(i + 1);
     else if (k === "ArrowUp") focusAt(i - 1);
     else if (k === "Home") focusAt(0);
     else if (k === "End") focusAt(buttons.length - 1);
@@ -118,11 +174,12 @@ export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void =
   // A press anywhere else closes it (the button toggles it itself).
   const outside = (e: PointerEvent): void => {
     const t = e.target as Node;
-    if (!el.contains(t) && !anchor?.contains(t)) close(false);
+    if (!el.contains(t) && !fly.contains(t) && !anchor?.contains(t)) close(false);
   };
 
   function close(focusBack = false): void {
     if (!open) return;
+    closeFly(false);
     open = false;
     el.classList.remove("on");
     anchor?.setAttribute("aria-expanded", "false");
@@ -131,8 +188,13 @@ export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void =
     if (focusBack) anchor?.focus();
   }
 
+  function syncAll(): void {
+    syncs.forEach((s) => s());
+  }
+
   return {
     el,
+    fly,
     open(a, byKey) {
       anchor = a;
       a.setAttribute("aria-haspopup", "menu");

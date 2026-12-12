@@ -7,6 +7,7 @@
 
 import { h, glass } from "./dom";
 import { icon, type IconName } from "./icons";
+import { agentMark } from "./agents";
 
 export type Group = "Actions" | "Sessions" | "Ask";
 
@@ -18,6 +19,8 @@ export interface Row {
   icon?: IconName;
   /** A session's agent colour, in place of an icon. */
   dot?: string;
+  /** An agent's or provider's name: its logo, in place of an icon (round 12). */
+  mark?: string;
   /** What Tab puts in the input. */
   complete: string;
   /** Not matched: shown whenever there is text (the Ask rows). */
@@ -183,7 +186,7 @@ export function buildSuggest(input: HTMLInputElement, onRun: () => void): Sugges
         list.append(h("div", { class: "sg-group m11", role: "presentation" }, group));
       }
       const set = new Set(m.hits);
-      const lead = m.row.dot ? h("i", { class: "sg-dot", style: `background:${m.row.dot}` }) : icon(m.row.icon ?? "chevron");
+      const lead = m.row.mark ? agentMark(m.row.mark, 16) : m.row.dot ? h("i", { class: "sg-dot", style: `background:${m.row.dot}` }) : icon(m.row.icon ?? "chevron");
       const node = h(
         "div",
         { class: "sg-row", id: `sg-${i}`, role: "option", "aria-selected": "false" },

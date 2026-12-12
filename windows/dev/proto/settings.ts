@@ -3,8 +3,9 @@
 // order backwards, faster. A sidebar of sections with a search at its top, and
 // on the right the section's cards: rows of a label, a line that says what it
 // does, and a control (switch, choice, list, slider, hotkey). All on fake
-// state; the switches Home and the quick menu also show (Quiet, Voice, Screen,
-// Control, the look) are the same switches. Hotkeys are recorded for real and
+// state; the switches Home and the quick menu also show (Quiet and the
+// capabilities) are the same switches. Round 12: the look, the size, the
+// status chip and auto-shrink have their own section, Appearance. Hotkeys are recorded for real and
 // kept in localStorage (hotkeys.ts). Anything that would touch a secret
 // (connecting mail, an agent's hook) only shows how the flow would go.
 
@@ -15,11 +16,11 @@ import { iconButton, setTip } from "./tip";
 import { motion } from "./loop";
 import { HOTKEYS, FIXED, keysOf, say, refuse, comboOf, modsOf, loadHotkeys, type Hotkeys, type HotkeyId } from "./hotkeys";
 import type { CapName } from "./home";
-import { agentLook } from "./agents";
+import { agentMark } from "./agents";
 import { NOTE_KINDS, notePref, setNotePref } from "./notify";
 import { NEEDS_SOUNDS, soundPrefs, setSoundPref, needs as needsSound, sample as soundSample, type NeedsSound } from "./sounds";
 
-export type SectionId = "general" | "agents" | "voice" | "abilities" | "notify" | "integrations" | "hotkeys" | "about";
+export type SectionId = "general" | "appearance" | "agents" | "voice" | "abilities" | "notify" | "integrations" | "hotkeys" | "about";
 
 export interface SettingsHooks {
   /** Home, from the Home button. */
@@ -34,7 +35,7 @@ export interface SettingsHooks {
   setFrosted(on: boolean): void;
   /** Size, in %: the whole stage scales with it (main.ts, fit). */
   setSize(pct: number): void;
-  /** General → Auto-shrink after, in seconds (0: never). */
+  /** Appearance → Auto-shrink after, in seconds (0: never). */
   setShrink(secs: number): void;
   shelf(): number;
   clearShelf(): void;
@@ -80,17 +81,17 @@ const REACH = 160;
 type Val = string | number | boolean;
 
 const SIZE_KEY = "peika-proto.size";
-/** Settings → General → Size, in % (90 to 130), as last set; kept in localStorage. */
+/** Settings → Appearance → Size, in % (90 to 130), as last set; kept in localStorage. */
 export function loadSize(): number {
   const n = Number(localStorage.getItem(SIZE_KEY));
   return Number.isFinite(n) && n >= 90 && n <= 130 ? n : 100;
 }
 
 const SHRINK_KEY = "peika-proto.shrink";
-/** After this long with nothing happening on it, the bar shrinks to its small form (s; General → Auto-shrink after). */
+/** After this long with nothing happening on it, the bar shrinks to its small form (s; Appearance → Auto-shrink after). */
 export const SHRINK_DEFAULT_S = 60;
 const SHRINK_CHOICES = [["0", "Never"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"]] as const;
-/** General → Auto-shrink after, in seconds (0: never), as last set; kept in localStorage. */
+/** Appearance → Auto-shrink after, in seconds (0: never), as last set; kept in localStorage. */
 export function loadShrink(): number {
   const v = localStorage.getItem(SHRINK_KEY);
   return SHRINK_CHOICES.some(([k]) => k === v) ? Number(v) : SHRINK_DEFAULT_S;
@@ -464,50 +465,65 @@ export function buildSettings(hooks: SettingsHooks): Settings {
   }
 
   // ── General ──
-  section("general", "General", "general", "General", "How Peika starts, where it sits and how it looks.", () => [
+  section("general", "General", "general", "General", "How Peika starts, where it sits, its language and its clock.", () => [
     card(
       "Start",
       row("Open Peika when Windows starts", "It waits at the top of the screen, small and still", sw("Open Peika when Windows starts", bool("launch"))),
-      row("Screen", "Where the bar sits", dd("Screen", [["pointer", "The screen with the pointer"], ["main", "Main · DELL U2723QE"], ["laptop", "Built-in screen"]], str("screen"))),
+      keys(row("Screen", "Where the bar sits", dd("Screen", [["pointer", "The screen with the pointer"], ["main", "Main · DELL U2723QE"], ["laptop", "Built-in screen"]], str("screen"))), "monitor display"),
       row("Step aside for full screen", "Games and slides keep the whole screen", sw("Step aside for full screen", bool("fullscreen"))),
-    ),
-    card(
-      "Look",
-      row("Look", "Peika glass is sharp; Frosted is Windows’ own acrylic", seg("Look", [["glass", "Peika glass"], ["frosted", "Frosted"]], [() => (hooks.frosted() ? "frosted" : "glass"), (v) => hooks.setFrosted(v === "frosted")])),
-      row("Size", "The bar and Home together", slider("Size", 90, 130, 5, num("size"), (v) => `${v} %`, (v) => {
-          localStorage.setItem(SIZE_KEY, String(v));
-          hooks.setSize(v);
-        })),
-      row("Status under the bar", "What runs, in a small chip while Peika rests", seg("Status under the bar", [["always", "Always"], ["busy", "When busy"], ["never", "Never"]], str("chip"))),
-      row("Auto-shrink after", "With nothing going on, the bar becomes a small dot until you come near", seg("Auto-shrink after", SHRINK_CHOICES, [
-          () => String(st.shrink),
-          (v) => {
-            st.shrink = v;
-            localStorage.setItem(SHRINK_KEY, v);
-            hooks.setShrink(Number(v));
-          },
-        ])),
     ),
     card(
       "Language and time",
       row("Language", "For the bar, Home and Peika’s voice", dd("Language", [["en", "English"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"]], str("lang"))),
-      row("Clock", "Timers and “ends at”", seg("Clock", [["12", "7:42 PM"], ["24", "19:42"]], str("clock"))),
+      keys(row("Clock", "Timers and “ends at”", seg("Clock", [["12", "7:42 PM"], ["24", "19:42"]], str("clock"))), "time 24 hour 12 hour"),
     ),
     card("When something is done", row("Fold the answer away after", "It stays while you look at it", slider("Fold the answer away after", 3, 15, 1, num("fold"), (v) => `${v} s`))),
+  ]);
+
+  // ── Appearance (round 12): everything that changes how Peika looks ──
+  section("appearance", "Appearance", "look", "Appearance", "How Peika looks: its glass, its size, the status under the bar and its small form.", () => [
+    card(
+      "Look",
+      keys(
+        row("Look", "Peika glass is sharp; Frosted is Windows’ own acrylic", seg("Look", [["glass", "Peika glass"], ["frosted", "Frosted"]], [() => (hooks.frosted() ? "frosted" : "glass"), (v) => hooks.setFrosted(v === "frosted")])),
+        "appearance theme glass frosted acrylic blur transparency style",
+      ),
+    ),
+    card(
+      "Size and status",
+      keys(
+        row("Size", "The bar and Home together", slider("Size", 90, 130, 5, num("size"), (v) => `${v} %`, (v) => {
+            localStorage.setItem(SIZE_KEY, String(v));
+            hooks.setSize(v);
+          })),
+        "scale zoom bigger smaller appearance",
+      ),
+      keys(row("Status under the bar", "What runs, in a small chip while Peika rests", seg("Status under the bar", [["always", "Always"], ["busy", "When busy"], ["never", "Never"]], str("chip"))), "chip pill appearance"),
+      keys(
+        row("Auto-shrink after", "With nothing going on, the bar becomes a small dot until you come near", seg("Auto-shrink after", SHRINK_CHOICES, [
+            () => String(st.shrink),
+            (v) => {
+              st.shrink = v;
+              localStorage.setItem(SHRINK_KEY, v);
+              hooks.setShrink(Number(v));
+            },
+          ])),
+        "small form dot minimise minimize idle appearance",
+      ),
+    ),
   ]);
 
   // ── Agents ──
   interface Agent {
     key: string;
     name: string;
-    mark: string;
     file: string;
   }
   const AGENTS: Agent[] = [
-    { key: "claude", name: "Claude Code", mark: "C", file: "~/.claude/settings.json" },
-    { key: "codex", name: "Codex", mark: "X", file: "~/.codex/config.toml" },
-    { key: "gemini", name: "Gemini CLI", mark: "G", file: "~/.gemini/settings.json" },
-    { key: "antigravity", name: "Antigravity", mark: "A", file: "~/.gemini/antigravity/settings.json" },
+    { key: "claude", name: "Claude Code", file: "~/.claude/settings.json" },
+    { key: "codex", name: "Codex", file: "~/.codex/config.toml" },
+    { key: "gemini", name: "Gemini CLI", file: "~/.gemini/settings.json" },
+    { key: "antigravity", name: "Antigravity", file: "~/.gemini/antigravity/settings.json" },
   ];
   const isOn = (a: Agent): boolean => a.key !== "antigravity" || Boolean(st["agent.antigravity.on"]);
   function agentCard(a: Agent): HTMLElement {
@@ -516,7 +532,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     const head = h(
       "div",
       { class: "agent-hd" },
-      h("i", { class: "amark b13", style: `background:${agentLook(a.name).color};color:${agentLook(a.name).ink}` }, a.mark),
+      agentMark(a.name, 32, "amark"),
       h("div", { class: "s-txt" }, h("span", { class: "sb14 c1" }, a.name), sub),
       stat,
     );
@@ -633,7 +649,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     );
   };
   drawTags();
-  section("abilities", "Permissions", "shield", "What Peika may do", "Seeing, hearing and acting: the same three switches as Home’s chips.", () => [
+  section("abilities", "Permissions", "shield", "What Peika may do", "Seeing, hearing and acting: the same switches as Home’s Capabilities card and the menu.", () => [
     card(
       null,
       wellRow("screen", "Screen", capSub("screen", "On · watching the Claude window", "Off · sees nothing"), capToggle("screen")),

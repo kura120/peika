@@ -282,6 +282,15 @@ const ICONS = {
   check: [["path", { ...S, d: "M3.5 8.5L6.5 11.25L12.5 4.75" }]],
   /** A chevron down: a list opens. */
   down: [["path", { ...S, d: "M4.5 6.25L8 9.75L11.5 6.25" }]],
+  /** An arrow up: the folder above (the folder browser, round 12). */
+  up: [["path", { ...S, d: "M8 12.75V3.5M4 7.5L8 3.5L12 7.5" }]],
+  /** A drive (the folder browser). */
+  drive: [
+    ["rect", { ...S, x: 2.25, y: 8.5, width: 11.5, height: 4.5, rx: 1.25 }],
+    ["path", { ...S, d: "M3.25 8.5L4.6 3.9C4.75 3.4 5.2 3 5.75 3H10.25C10.8 3 11.25 3.4 11.4 3.9L12.75 8.5M10.75 10.75H10.8" }],
+  ],
+  /** A folder with a plus: choose another folder. */
+  folderPlus: [["path", { ...S, d: "M13.75 8V6.25C13.75 5.56 13.19 5 12.5 5H7.75L6.25 3.5H3.5C2.81 3.5 2.25 4.06 2.25 4.75V11.25C2.25 11.94 2.81 12.5 3.5 12.5H8.5M12 10V14M10 12H14" }]],
   /** A padlock: fixed, or kept safe. */
   lock: [
     ["rect", { ...S, x: 3.25, y: 7, width: 9.5, height: 6.5, rx: 1.75 }],

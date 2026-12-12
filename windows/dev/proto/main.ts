@@ -20,7 +20,7 @@ import { say, type HotkeyId } from "./hotkeys";
 import * as sfx from "./sounds";
 import { playStartup, greeting, type Boot } from "./startup";
 import { buildRequest, type Ask, type Outcome } from "./request";
-import { agentLook, agentMark as markOf } from "./agents";
+import { agentMark as markOf } from "./agents";
 import { buildNotes, notePref, type Note, type NoteKind } from "./notify";
 import type { RecentRow } from "./home";
 import { tween, easeOut, easeInOut } from "./loop";
@@ -71,7 +71,7 @@ const ORB: Record<State, readonly [number, number, number, OrbState]> = {
  * The bar's small form (round 9): as small as Quiet's dot (10:667, #qpill),
  * the orb dimmed and the number of what runs beside it (just the orb when
  * nothing runs). Hiding Peika for an hour, or nothing happening on the bar for
- * a while (General → Auto-shrink after), folds the bar into it.
+ * a while (Appearance → Auto-shrink after), folds the bar into it.
  */
 const MINI = { box: [50, 30, 15] as const, dot: [30, 30, 15] as const, orb: [16, 15, 18, "quiet"] as const };
 /** The frames of the file, for the compare mode. */
@@ -128,7 +128,7 @@ const bootGreet = t("sb14 c1 boot-greet", "", 83, 14);
 bar.append(bootGreet);
 
 // The "···" buttons (Home's, and the resting bar's, shown on hover) open the quick menu.
-const MORE_TIP = "More: quiet, voice, look and more";
+const MORE_TIP = "More: Quiet, capabilities, Home and Settings";
 const moreRest = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more rest");
 const moreHome = iconAt("more", MORE_TIP, 463, 12, (e) => toggleMenu(e), "ib sq more");
 // Settings shows Home's pane: the bar does not change between the two.
@@ -265,7 +265,7 @@ const steps = STEPS.map((label, i) => {
 const saidLabel = t("sb12 c2", "You said", 83, 24);
 const quoteEl = t("m15 c1", QUOTE, 83, 41, "line-height:21px;width:532px;overflow:hidden;text-overflow:ellipsis");
 // Where it thinks: here, or the agent it goes to (with the agent's mark).
-const agentMark = h("i", { class: "agent-mark b12" }, "C");
+const agentMark = h("i", { class: "agent-mark" });
 const whereText = h("span", {}, "Thinking on this computer");
 const whereEl = h("div", { class: "t m12 c2 where", style: "left:25px;top:224px" }, agentMark, whereText);
 panes.thinking.append(
@@ -381,9 +381,7 @@ const hidePill = glass(h(
 const home = buildHome({
   listen: () => go("listening"),
   review: (id) => reviewAsk(id),
-  look: (f) => setFrosted(f),
-  isFrosted: () => stage.classList.contains("frosted"),
-  settings: () => openSettings(),
+  settings: (section) => openSettings({ section }),
   seen: () => notes.markRead(),
   session: (name) => openSession(name),
   chats: () => openChats(),
@@ -521,7 +519,7 @@ let hidden = false;
 let hideHint = false;
 /** Shrunk after a while with nothing happening on the bar (round 9). */
 let shrunk = false;
-/** General → Auto-shrink after, in ms (0: never). */
+/** Appearance → Auto-shrink after, in ms (0: never). */
 let shrinkMs = loadShrink() * 1000;
 /** The bar's box as last set, for the next change's direction. */
 let boxNow: readonly [number, number, number] = BOX.rest;
@@ -1389,10 +1387,7 @@ function think(still: boolean): void {
   whereText.textContent = agent ? `Sending to ${agent}` : "Thinking on this computer";
   whereEl.classList.toggle("to-agent", Boolean(agent));
   if (agent) {
-    const look = agentLook(agent);
-    agentMark.textContent = look.mark;
-    agentMark.style.background = look.color;
-    agentMark.style.color = look.ink;
+    agentMark.replaceChildren(markOf(agent, 16));
   }
   setTip(thinkStop, job.kind === "timer" ? "Stop, and set no timer" : agent ? `Stop, and send nothing to ${agent}` : "Stop, and ask nothing");
   if (still) {
@@ -1736,10 +1731,10 @@ function rows(q: string): Row[] {
     const label = `${sec.label} settings`;
     out.push({ group: "Actions", label, icon: "settings", complete: label, run: () => openSettings({ section: sec.id }) });
   }
-  for (const t of tasks) out.push({ group: "Sessions", label: t.name, hint: `${t.agent} · ${t.what}`, dot: t.dot, complete: t.name, run: () => openSession(t.name) });
+  for (const t of tasks) out.push({ group: "Sessions", label: t.name, hint: `${t.agent} · ${t.what}`, mark: t.agent, complete: t.name, run: () => openSession(t.name) });
   const text = q.trim();
-  out.push({ group: "Ask", label: `Ask Claude Code: ${text}`, icon: "chat", always: true, complete: text, run: () => askAgent("Claude Code", text) });
-  out.push({ group: "Ask", label: `Ask Peika: ${text}`, icon: "sparkle", always: true, complete: text, run: () => askAgent("Peika", text) });
+  out.push({ group: "Ask", label: `Ask Claude Code: ${text}`, icon: "chat", mark: "Claude Code", always: true, complete: text, run: () => askAgent("Claude Code", text) });
+  out.push({ group: "Ask", label: `Ask Peika: ${text}`, icon: "sparkle", mark: "Peika", always: true, complete: text, run: () => askAgent("Peika", text) });
   return out;
 }
 function openHomeAt(name: string): void {
@@ -1838,10 +1833,8 @@ askInput.addEventListener("keydown", (e) => {
 const menu = buildMenu(
   [
     { kind: "switch", icon: "quiet", label: "Quiet", get: () => home.quietOn(), set: (v) => home.setQuietOn(v) },
-    { kind: "switch", icon: "voice", label: "Voice listening", get: () => home.caps().voice, set: (v) => home.setCap("voice", v) },
-    { kind: "switch", icon: "screen", label: "Screen", get: () => home.caps().screen, set: (v) => home.setCap("screen", v) },
-    { kind: "switch", icon: "control", label: "Control", get: () => home.caps().control, set: (v) => home.setCap("control", v) },
-    { kind: "look", icon: "look", label: "Look", get: () => stage.classList.contains("frosted"), set: (f) => setFrosted(f) },
+    // Round 12: one row for every capability, its flyout the same list as Home's card.
+    { kind: "caps", icon: "shield", label: "Capabilities", get: (n) => home.caps()[n], set: (n, v) => home.setCap(n, v) },
     { kind: "act", icon: "home", label: "Open Home", hint: () => say(settings.hotkeys.get("home")), run: () => go("home") },
     { kind: "act", icon: "settings", label: "Settings", hint: () => say(settings.hotkeys.get("settings")), run: () => openSettings() },
     { kind: "sep" },
@@ -1852,7 +1845,7 @@ const menu = buildMenu(
     syncSubs();
   },
 );
-stage.append(menu.el);
+stage.append(menu.el, menu.fly);
 function toggleMenu(e: Event): void {
   const b = e.currentTarget as HTMLElement;
   if (menu.isOpen()) menu.close(true);
@@ -1960,7 +1953,7 @@ dimHome.addEventListener("click", () => go("rest"));
 // of the greeting and the columns, and a margin around it, a slip of the
 // mouse between or beside the cards and pills keeps it open.
 home.el.addEventListener("click", (e) => {
-  if (farFrom(e, home.el.querySelectorAll(".greet, .grid"))) go("rest");
+  if (farFrom(e, home.el.querySelectorAll(".home-hd, .grid"))) go("rest");
 });
 
 // ── Keys ─────────────────────────────────────────────────────────────────
@@ -2073,7 +2066,7 @@ function runHotkey(id: HotkeyId, byKey = false): void {
 // ── Scale ────────────────────────────────────────────────────────────────
 
 let currentScale = 1;
-/** Settings → General → Size, on top of the fit to the window (in the desktop shell: to the screen). */
+/** Settings → Appearance → Size, on top of the fit to the window (in the desktop shell: to the screen). */
 let sizePct = loadSize();
 let side = false;
 /** A region of the stage to magnify (dev only), or null for the whole stage. */
@@ -2282,7 +2275,6 @@ document.body.append(dev);
 function setFrosted(on: boolean): void {
   stage.classList.toggle("frosted", on);
   frosted.checked = on;
-  home.sync();
   settings.sync();
   menu.sync();
 }

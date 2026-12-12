@@ -8,6 +8,10 @@
 // write in with the model picker — provider chips, then their models, and for
 // Claude Code its folder, effort and permission mode.
 //
+// Round 12: the folder is a real picker (folders.ts): the recent folders with
+// their paths, newest first, and "Choose a folder…", a folder browser (in the
+// port: the native Windows folder dialog). A new chat starts in the newest.
+//
 // Opened from Home (a row, a button), from the bar ("chats", Open Chats, or
 // Continue in Chats after an ask), from a session's detail (Open in Chats),
 // or by its hotkey (none by default). Fake answers, streamed; no network.
@@ -20,6 +24,7 @@ import { motion } from "./loop";
 import { agentMark, type ProviderName } from "./agents";
 import { buildHistory, buildComposer, edgeFade, watch, emit, play, stopWork, isBusy, ago, type Convo } from "./convo";
 import { CHATS, PULLS, reply, titleOf, sessionOf } from "./talk";
+import { buildFolderSheet, folderField, latestFolder, pathOf } from "./folders";
 
 export interface ChatsHooks {
   home(): void;
@@ -70,7 +75,6 @@ const PROVIDERS: Provider[] = [
 /** Claude Code's --effort levels ("" leaves it to Claude Code) and --permission-mode (never "bypass"). */
 const EFFORTS: ReadonlyArray<readonly [string, string]> = [["", "Default"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["max", "Max"]];
 const MODES: ReadonlyArray<readonly [string, string]> = [["default", "Ask"], ["acceptEdits", "Accept edits"], ["plan", "Plan"], ["auto", "Auto"]];
-const FOLDERS: ReadonlyArray<readonly [string, string]> = [["summer-site", "summer-site"], ["fares-sheet", "fares-sheet"], ["", "None: chat only"]];
 
 const span = (cls: string, text: string): HTMLSpanElement => h("span", { class: cls }, text);
 const TAG = { terminal: "from terminal", app: "from Claude app" } as const;
@@ -228,6 +232,7 @@ export function buildChats(hooks: ChatsHooks): Chats {
   const pkModels = h("div", { class: "pk-models", role: "radiogroup", "aria-label": "Model" });
   const pkCC = h("div", { class: "pk-cc" });
   const pkNote = span("r12 c2 pk-note", "");
+  const folderSheet = buildFolderSheet();
   const picker = glass(h("div", { id: "pk", class: "glass", role: "dialog", "aria-label": "Choose a model" }, span("m11 c2 pk-l", "Provider"), pkChips, span("m11 c2 pk-l", "Model"), pkModels, pkCC, pkNote));
   let pkProvider: ProviderName = "Claude Code";
   const locked = (): string | null =>
@@ -272,7 +277,7 @@ export function buildChats(hooks: ChatsHooks): Chats {
         b.addEventListener("click", () => {
           cur.who = prov.name;
           cur.model = m;
-          if (prov.name === "Claude Code" && !cur.claude) cur.claude = { folder: cur.folder ?? "summer-site", effort: "", mode: "default" };
+          if (prov.name === "Claude Code" && !cur.claude) cur.claude = { folder: cur.folder ?? latestFolder(), effort: "", mode: "default" };
           if (prov.name === "Claude Code") cur.folder = cur.claude!.folder;
           else cur.folder = null;
           drawPicker();
@@ -286,14 +291,28 @@ export function buildChats(hooks: ChatsHooks): Chats {
     pkCC.replaceChildren();
     if (pkProvider === "Claude Code" && cur.who === "Claude Code" && !cur.session) {
       const o = (cur.claude ??= { folder: cur.folder, effort: "", mode: "default" });
+      const setFolder = (v: string | null): void => {
+        o.folder = v;
+        cur.folder = v;
+        drawHead();
+        drawEmpty();
+        if (pickerOpen()) drawPicker();
+        if (cur !== draft) drawList();
+      };
+      const field = folderField({
+        get: () => o.folder,
+        set: setFolder,
+        none: "None: chat only",
+        opened: () => hooks.hideTip(),
+        // The browser over Chats; the picker steps aside and comes back after.
+        browse: () => {
+          closePicker();
+          folderSheet.open(o.folder ? pathOf(o.folder) : pathOf(latestFolder()), (path) => setFolder(path.split("\\").filter(Boolean).pop() ?? path), () => pickBtn.focus({ preventScroll: true }));
+        },
+      });
       pkCC.append(
         h("i", { class: "pk-sep" }),
-        segOf("Folder", FOLDERS, () => o.folder ?? "", (v) => {
-          o.folder = v || null;
-          cur.folder = o.folder;
-          drawHead();
-          drawPicker();
-        }),
+        h("div", { class: "pk-opt" }, span("m12 c2 pk-ol", "Folder"), field.el),
         segOf("Effort", EFFORTS, () => o.effort, (v) => (o.effort = v)),
       );
       if (o.folder) pkCC.append(segOf("Permissions", MODES, () => o.mode, (v) => (o.mode = v)));
@@ -349,7 +368,7 @@ export function buildChats(hooks: ChatsHooks): Chats {
     cTitle.textContent = cur.title;
     cWhere.replaceChildren(
       ...(cur.folder
-        ? [icon("folder", 13), span("mono12", cur.folder), cur.branch ? icon("branch", 13) : null, cur.branch ? span("mono12", cur.branch) : null].filter((x): x is HTMLElement | SVGSVGElement => Boolean(x))
+        ? [icon("folder", 13), h("span", { class: "mono12", "data-tip": pathOf(cur.folder) }, cur.folder), cur.branch ? icon("branch", 13) : null, cur.branch ? span("mono12", cur.branch) : null].filter((x): x is HTMLElement | SVGSVGElement => Boolean(x))
         : [span("", cur.who === "Claude Code" ? "Chat only, no folder" : `${cur.who === "Peika" ? "This computer" : cur.who} · ${cur.model}`)]),
       cur.owner !== "peika" ? span("ch-tag m10", TAG[cur.owner]) : "",
     );
@@ -414,11 +433,11 @@ export function buildChats(hooks: ChatsHooks): Chats {
     draft = {
       id: `new-${++n}`,
       title: "New chat",
-      folder: who === "Claude Code" ? "summer-site" : null,
+      folder: who === "Claude Code" ? latestFolder() : null,
       who,
       model: prov.models[0][0],
       owner: "peika",
-      claude: who === "Claude Code" ? { folder: "summer-site", effort: "", mode: "default" } : undefined,
+      claude: who === "Claude Code" ? { folder: latestFolder(), effort: "", mode: "default" } : undefined,
       parts: [],
       at: Date.now(),
     };
@@ -446,9 +465,14 @@ export function buildChats(hooks: ChatsHooks): Chats {
     head,
     h("div", { class: "s-grid" }, side, main),
     picker,
+    folderSheet.el,
   );
   el.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && pickerOpen()) {
+    if (e.key === "Escape" && folderSheet.isOpen()) {
+      e.preventDefault();
+      e.stopPropagation();
+      folderSheet.close();
+    } else if (e.key === "Escape" && pickerOpen()) {
       e.preventDefault();
       e.stopPropagation();
       closePicker(true);
@@ -502,6 +526,7 @@ export function buildChats(hooks: ChatsHooks): Chats {
     },
     close(handoff = false) {
       closePicker();
+      folderSheet.close();
       if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
       const items = reveals();
       closeTotal = (items.length - 1) * C_STAGGER + C_CARD;
@@ -523,6 +548,10 @@ export function buildChats(hooks: ChatsHooks): Chats {
     },
     closeMs: () => (motion.reduced ? 160 : closeTotal),
     back() {
+      if (folderSheet.isOpen()) {
+        folderSheet.close();
+        return true;
+      }
       if (!pickerOpen()) return false;
       closePicker(true);
       return true;

@@ -1,7 +1,11 @@
 // Home (10:674): the greeting and three columns of glass cards, with fake
-// data that answers to clicks: Stop removes a row, a choice is picked, the
-// chips and Quiet switch, the timers count down and the music plays while
-// Home is open.
+// data that answers to clicks: Stop removes a row, the capabilities and Quiet
+// switch, the timers count down and the music plays while Home is open.
+//
+// Round 12: the greeting's line carries Quiet, Chats and Settings (no more
+// bottom row, no Look: Look is Settings → Appearance), and the Capabilities
+// card (caps.ts, one list shared with the menu and Settings) takes the
+// place of the old pier question.
 //
 // Beyond the file (round 2): small actions are icons with tooltips, the
 // cards surface one after another from the top left, the music card is a
@@ -10,7 +14,8 @@
 import { h, glass } from "./dom";
 import { RimGlow } from "./rim";
 import { Orb } from "./orb";
-import { icon, wave, type IconName } from "./icons";
+import { icon, wave } from "./icons";
+import { CAPS, capList, type CapName } from "./caps";
 import { iconButton, setTip } from "./tip";
 import { motion } from "./loop";
 import { agentLook } from "./agents";
@@ -19,10 +24,8 @@ export interface HomeHooks {
   listen(): void;
   /** Opens the request window on this ask (waiting from now if it wasn't). */
   review(id: string): void;
-  look(frosted: boolean): void;
-  isFrosted(): boolean;
-  /** The settings button (round 5). */
-  settings(): void;
+  /** The settings button (round 5); a section (round 12: Capabilities' "All permissions"). */
+  settings(section?: "abilities"): void;
   /** "What happened" was opened: its notes are seen (round 10). */
   seen(): void;
   /** A running task's detail (round 11). */
@@ -62,10 +65,8 @@ export interface Home {
   closeMs(): number;
   /** Empties a card (dev panel), or fills it again. */
   empty(which: EmptyCard, on: boolean): void;
-  /** Puts every row, choice, timer and song back as in the file. */
+  /** Puts every row, switch, timer and song back as in the file. */
   reset(): void;
-  /** Shows the current look on the Look button. */
-  sync(): void;
   // ── What the bar reads and does (round 4) ──
   /** The tasks still running, in Home's order. */
   tasks(): Task[];
@@ -97,7 +98,7 @@ export interface Home {
   onChange(fn: () => void): void;
 }
 
-export type CapName = "screen" | "voice" | "control";
+export type { CapName };
 export interface Task {
   name: string;
   what: string;
@@ -132,7 +133,6 @@ function card(cls: string, ...kids: Array<Node | null>): HTMLElement {
 }
 const div = (cls: string, style = "", ...kids: Array<Node | string | null>): HTMLDivElement => h("div", { class: cls, style }, ...kids);
 const span = (cls: string, text: string, style = ""): HTMLSpanElement => h("span", { class: cls, style }, text);
-const btn = (label: string, onclick: (e: Event) => void, style = ""): HTMLButtonElement => h("button", { class: "btn sq", style, onclick }, label);
 
 /** The amber attention mark that stands for "Needs you". */
 function needsMark(tip: string): HTMLElement {
@@ -326,36 +326,6 @@ export function buildHome(hooks: HomeHooks): Home {
     foldBox(questions, Boolean(qs[0]) && !questionsOff, 14);
   };
 
-  // ── The focus card: a question with choices ──
-  const hint = span("r12 c2", "");
-  const HINT = "Pick one and I'll open my window so you can send it.";
-  const choices = ["Town quay", "North pier"].map((label) => {
-    const b = h("button", { class: "choice rim" }, label);
-    b.addEventListener("click", () => {
-      const was = b.classList.contains("picked");
-      choices.forEach((c) => c.classList.remove("picked"));
-      if (!was) b.classList.add("picked");
-      hint.textContent = was ? HINT : `I'll open my window so you can send “${label}”.`;
-      hint.style.color = was ? "" : "var(--ink)";
-    });
-    return b;
-  });
-  const focus = glass(
-    h(
-      "div",
-      { class: "card glass h reveal focus" },
-      div(
-        "",
-        "display:flex;align-items:center;gap:8px;height:19px",
-        h("i", { style: `width:12px;height:12px;border-radius:50%;background:${agentLook("Claude Code").color};flex:none;margin-right:2px` }),
-        span("sb13 c2", "Claude Code has a question"),
-      ),
-      div("b26 c1", "line-height:normal;letter-spacing:-0.015em;white-space:nowrap", "Which pier is the default?"),
-      div("", "display:flex;gap:10px", ...choices),
-      hint,
-    ),
-  );
-
   // ── Say "Hey Peika" ──
   const orb = new Orb({ max: 96, margin: 40, homeGlow: 28 });
   orb.el.style.cssText += ";position:absolute;left:0;top:0;pointer-events:none";
@@ -377,70 +347,46 @@ export function buildHome(hooks: HomeHooks): Home {
   say.addEventListener("pointerleave", () => small.set(1, 1));
   small.set(1, 1);
 
-  // ── What Peika can do: three capability chips (round 3) ──
-  // An icon well, the capability, and its state in a small line. On: a teal
-  // well and a soft teal dot; off: muted. The tooltip says what a click does.
-  interface Cap {
-    icon: IconName;
-    label: string;
-    on: string;
-    off: string;
-    /** What a click does, when it is on / off. */
-    turnOff: string;
-    turnOn: string;
-    start: boolean;
-  }
-  const CAPS: Cap[] = [
-    { icon: "screen", label: "Screen", on: "Watching Claude", off: "Off — sees nothing", turnOff: "Stop looking at the Claude window", turnOn: "Let me see the Claude window", start: true },
-    { icon: "voice", label: "Voice", on: "Say “Hey Peika”", off: "Off — not listening", turnOff: "Stop listening for “Hey Peika”", turnOn: "Listen for “Hey Peika” again", start: true },
-    { icon: "control", label: "Control", on: "Clicks and types", off: "Off — can't click", turnOff: "Stop me from clicking and typing", turnOn: "Let me click and type for you", start: false },
-  ];
-  const chip = (c: Cap): HTMLButtonElement => {
-    const state = span("m11 st", "");
-    const b = glass(
-      h(
-        "button",
-        { class: "chip glass h reveal", type: "button" },
-        h("i", { class: "well" }, icon(c.icon)),
-        div("cap", "", div("", "display:flex;align-items:center;gap:6px", span("sb13 c1", c.label), h("i", { class: "d" })), state),
-      ),
-    );
-    const set = (v: boolean): void => {
-      b.classList.toggle("on", v);
-      state.textContent = v ? c.on : c.off;
-      b.dataset.tip = v ? c.turnOff : c.turnOn;
-      b.setAttribute("aria-label", `${c.label}: ${v ? c.on : c.off}`);
-      b.setAttribute("aria-pressed", String(v));
-    };
-    b.addEventListener("click", () => {
-      set(!b.classList.contains("on"));
+  // ── Capabilities (round 12): one card of rows, from caps.ts ──
+  // Where the pier question was. Built from the list, so a new capability is
+  // a row, not a button; past four rows the rest fold behind "+N more".
+  const capState = Object.fromEntries(CAPS.map((c) => [c.id, c.start])) as Record<CapName, boolean>;
+  const capCount = span("sb12 c2", "");
+  const capRows = capList({
+    get: (n) => capState[n],
+    set: (n, v) => {
+      capState[n] = v;
+      syncCaps();
       changed();
-    });
-    (b as HTMLButtonElement & { set?: (v: boolean) => void }).set = set;
-    set(c.start);
-    (b as HTMLButtonElement & { reset?: () => void }).reset = () => set(c.start);
-    return b;
+    },
+    max: 4,
+  });
+  const syncCaps = (): void => {
+    capRows.sync();
+    const n = CAPS.filter((c) => capState[c.id]).length;
+    capCount.textContent = `${n} of ${CAPS.length} on`;
   };
-  const chips = CAPS.map(chip);
-  const capOf = (n: CapName): HTMLButtonElement => chips[["screen", "voice", "control"].indexOf(n)];
+  const capsCard = card(
+    "caps-card",
+    div("hd", "", span("b13 c1", "Capabilities"), div("", "display:flex;align-items:center;gap:8px", capCount, iconButton("shield", "All permissions, in Settings", () => hooks.settings("abilities"), "ib sq sm"))),
+    capRows.el,
+  );
+  capsCard.style.gap = "8px";
 
-  // ── Quiet, Look, Settings ──
-  const quiet = h("button", { class: "btn sq reveal", style: "height:30px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;line-height:15px", "aria-pressed": "false" }, h("i", { class: "switch" }, h("i")), span("", "Quiet"));
-  quiet.addEventListener("click", () => {
-    const on = !quiet.classList.contains("on");
+  // ── The greeting's line (round 12): Quiet, Chats, Settings ──
+  const quiet = h("button", { class: "hd-quiet reveal", type: "button", "aria-pressed": "false" }, h("i", { class: "switch" }, h("i")), span("m12", "Quiet"));
+  const syncQuiet = (on: boolean): void => {
     quiet.classList.toggle("on", on);
     quiet.setAttribute("aria-pressed", String(on));
+    quiet.dataset.tip = on ? "Quiet is on: only a dot shows. Click to turn it off" : "Quiet: only a small dot shows, nothing speaks or pops up";
+  };
+  quiet.addEventListener("click", () => {
+    syncQuiet(!quiet.classList.contains("on"));
     changed();
   });
-  const look = btn("Look: Peika glass", () => {
-    const f = !hooks.isFrosted();
-    hooks.look(f);
-  });
-  look.classList.add("reveal");
-  const settings = iconButton("settings", "Open Peika's settings", () => hooks.settings(), "ib sq reveal");
-  settings.style.cssText = "width:30px;height:30px";
-  const chatsBtn = iconButton("chat", "Open Chats", () => hooks.chats(), "ib sq reveal");
-  chatsBtn.style.cssText = "width:30px;height:30px";
+  const settings = iconButton("settings", "Open Peika's settings", () => hooks.settings(), "ib sq reveal hd-ib");
+  const chatsBtn = iconButton("chat", "Open Chats", () => hooks.chats(), "ib sq reveal hd-ib");
+  const header = div("home-hd", "", greet, div("hd-acts", "", quiet, chatsBtn, settings));
 
   // ── Right column ──
   // Round 10: the reviews (permission requests) that wait in the bar's queue; a click opens the first.
@@ -645,21 +591,19 @@ export function buildHome(hooks: HomeHooks): Home {
     if (open) hooks.seen();
   };
   happened.addEventListener("click", () => openRecent(!happened.classList.contains("open")));
-  // Round 11: Chats, with the newest conversation's name.
-  const chatsRow = lrow("Chats", "Summer pages");
-  chatsRow.addEventListener("click", () => hooks.chats());
-  const links = card("", happened, recentBox, shelfRow, chatsRow);
+  // Round 12: Chats left this card for the greeting's line (one way in, not two).
+  const links = card("", happened, recentBox, shelfRow);
   links.style.cssText += ";gap:2px;padding:9px 17px";
 
   const el = h(
     "div",
     { id: "home" },
-    greet,
+    header,
     div(
       "grid",
       "",
       div("col", "width:290px", running, questions),
-      div("col", "width:500px", focus, say, div("", "display:flex;gap:10px", ...chips), div("", "display:flex;align-items:center;gap:8px;height:30px", quiet, look, h("i", { style: "flex:1" }), chatsBtn, settings)),
+      div("col", "width:500px", capsCard, say),
       div("col", "width:290px", today, plan, timers, music, links),
     ),
   );
@@ -700,10 +644,6 @@ export function buildHome(hooks: HomeHooks): Home {
     }
   };
 
-  const syncLook = (): void => {
-    look.textContent = hooks.isFrosted() ? "Look: Frosted" : "Look: Peika glass";
-  };
-
   const reset = (): void => {
     fillRows();
     fillTimers();
@@ -711,16 +651,13 @@ export function buildHome(hooks: HomeHooks): Home {
     questionsOff = false;
     syncToday();
     syncQuestions();
-    choices.forEach((c) => c.classList.remove("picked"));
-    hint.textContent = HINT;
-    hint.style.color = "";
-    chips.forEach((c) => (c as HTMLButtonElement & { reset?: () => void }).reset?.());
-    quiet.classList.remove("on");
+    for (const c of CAPS) capState[c.id] = c.start;
+    syncCaps();
+    syncQuiet(false);
     song = 0;
     at = 72;
     playing = true;
     render();
-    syncLook();
   };
   reset();
 
@@ -754,7 +691,6 @@ export function buildHome(hooks: HomeHooks): Home {
     el,
     orb,
     open(live: boolean, delay = 0) {
-      syncLook();
       window.clearTimeout(closing);
       el.classList.remove("closing");
       stagger(live && !motion.reduced ? delay : 0);
@@ -802,7 +738,6 @@ export function buildHome(hooks: HomeHooks): Home {
       }
     },
     reset,
-    sync: syncLook,
     tasks: () =>
       rows
         .filter((r) => !r.classList.contains("gone"))
@@ -853,15 +788,15 @@ export function buildHome(hooks: HomeHooks): Home {
       return shelfN;
     },
     shelfCount: () => shelfN,
-    caps: () => ({ screen: capOf("screen").classList.contains("on"), voice: capOf("voice").classList.contains("on"), control: capOf("control").classList.contains("on") }),
+    caps: () => ({ ...capState }),
     setCap(name, on) {
-      (capOf(name) as HTMLButtonElement & { set?: (v: boolean) => void }).set?.(on);
+      capState[name] = on;
+      syncCaps();
       changed();
     },
     quietOn: () => quiet.classList.contains("on"),
     setQuietOn(on) {
-      quiet.classList.toggle("on", on);
-      quiet.setAttribute("aria-pressed", String(on));
+      syncQuiet(on);
       changed();
     },
     setRecent(rows) {
