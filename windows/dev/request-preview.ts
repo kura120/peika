@@ -174,4 +174,6 @@ for (const [text, change] of [...names.map((name) => [name, { case: name }] as c
   link.setAttribute("aria-current", String(next.toString() === location.href || text === names[first] || (text === "Arabic" && arabic)));
   bar?.append(link);
 }
-document.getElementById("panels")?.append(panel("light"), panel("dark"));
+// The glass window has one look, so one window; ?bare drops the page around it (the glass page shows it this way).
+if (query.has("bare")) document.documentElement.classList.add("bare");
+document.getElementById("panels")?.append(panel("dark"));

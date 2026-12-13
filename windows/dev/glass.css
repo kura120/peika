@@ -91,3 +91,6 @@ html.desk .gl-desk { display: none; }
 #dev .meter, #dev .gl-dev-status { font-variant-numeric: tabular-nums; color: #f4f5fa; min-height: 16px; }
 #dev .gl-dev-note { margin-bottom: 6px; font-size: 11px; }
 #dev .gl-dev-count { margin: 8px 0 0; }
+
+/* Peika's request window on the page, where the app puts it: under the bar, in the middle. */
+.gl-request { position: fixed; top: 104px; left: 50%; z-index: 40; width: 368px; height: 560px; margin-left: -184px; border: 0; background: transparent; color-scheme: dark; }

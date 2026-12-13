@@ -90,7 +90,7 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   };
   // V, Try again: the voice listens again, as the app's microphone would; the sample is the oven sentence.
   // Review: Peika's own request window opens (the preview page stands for it); it answers nothing.
-  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onReview: (id) => void (status.textContent = `Review: the request window opens on ${id}`) });
+  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onReview: (id) => openWindow(id) });
   syncPanel();
 }
 
@@ -459,6 +459,24 @@ devGroup("Listening, Thinking, Done", [
 // ------------------------------------------------------------ Requests and cards
 
 const WINDOW_PAGE = new URL("./request-preview.html", location.href);
+/** Peika's request window, as it comes up under the bar in the app: the real page, in a frame. Esc in it or Close takes it away. */
+let windowFrame: HTMLIFrameElement | null = null;
+function closeWindow(): void {
+  windowFrame?.remove();
+  windowFrame = null;
+}
+function openWindow(id: string): string {
+  closeWindow();
+  windowFrame = document.createElement("iframe");
+  windowFrame.className = "gl-request";
+  windowFrame.title = "Peika's request window";
+  windowFrame.src = `${WINDOW_PAGE.pathname}?case=glass-run&bare`;
+  document.body.append(windowFrame);
+  return `The request window is up for ${id}`;
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && windowFrame) closeWindow();
+});
 const itemId = (): string => `dev-${Math.random().toString(36).slice(2, 8)}`;
 /** An agent says it finished or failed: a new waiting item, as the host's would be. */
 const said = (kind: "finished" | "failed", text: string, detail?: string): void => {
@@ -493,7 +511,9 @@ devGroup("Requests and cards", [
     },
   ],
   ["Needs you, four", () => (fresh(), view.hold({ requests: Array.from({ length: 4 }, (_, n) => ({ id: `r-${n}`, sessionId: "s-web", from: "Codex", summary: `Codex wants to run command ${n + 1}` })) }), "Four waiting: 1 of 4")],
-  ["Request window (preview page)", () => (window.open(`${WINDOW_PAGE.pathname}?case=glass-run`, "_blank"), "The request window's page: Allow, Always, Deny, a note")],
+  ["Request window", () => openWindow("r-1")],
+  ["Request window: close", () => (closeWindow(), "Closed")],
+  ["Request window, every case (page)", () => (window.open(`${WINDOW_PAGE.pathname}?case=glass-run`, "_blank"), "Every case of the request window, on its own page")],
 ]);
 devGroup("Requests and cards", [
   ["Card: finished", () => (fresh(), said("finished", "api finished", "All 12 tests pass"), cards())],
