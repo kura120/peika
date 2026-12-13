@@ -744,6 +744,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     rtl,
   });
   theme.append(needs.stage);
+  own.listen(theme, "animationend", (e) => {
+    if ((e as AnimationEvent).animationName === "pk-needs-back") delete theme.dataset["needsBack"];
+  });
   const quietNow = (): boolean => snap().quick.feed.state === "live" && snap().quick.quiet;
   const hiddenNow = (): boolean => snap().prefs.feed.state === "live" && (snap().prefs.hiddenUntil ?? 0) > now();
   const requestUp = (): boolean => needs.waiting() || (snap().requestRoom.feed.state === "live" && snap().requestRoom.count > 0);
@@ -769,8 +772,14 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       const active = document.activeElement;
       if (up && active !== null && restStage.contains(active) && typeof (active as HTMLElement).blur === "function") (active as HTMLElement).blur();
       needs.show(up);
-      if (up) theme.dataset["needs"] = "on";
-      else delete theme.dataset["needs"];
+      // Leaving, the resting bar grows back from the needs bar's width (bar-needs.css).
+      if (up) {
+        theme.dataset["needs"] = "on";
+        delete theme.dataset["needsBack"];
+      } else {
+        delete theme.dataset["needs"];
+        theme.dataset["needsBack"] = "on";
+      }
     }
     notes.node.dataset["form"] = rest.form() === "small" ? "small" : "full";
     notes.sync();

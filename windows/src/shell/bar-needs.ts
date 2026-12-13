@@ -126,10 +126,14 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
     next.dataset["dir"] = deps.rtl ? "prev" : "next";
   };
 
+  // Each step slides the new words in; two names in turn so the same one never has to restart.
+  let swap = false;
   const step = (by: number): void => {
     if (list.length < 2) return;
     at = (at + by + list.length) % list.length;
     draw();
+    swap = !swap;
+    for (const el of [text, moreNext]) el.dataset["swap"] = swap ? "a" : "b";
     deps.changed();
   };
   const openIt = (): void => {

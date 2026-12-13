@@ -511,6 +511,7 @@ devGroup("Requests and cards", [
     },
   ],
   ["Needs you, four", () => (fresh(), view.hold({ requests: Array.from({ length: 4 }, (_, n) => ({ id: `r-${n}`, sessionId: "s-web", from: "Codex", summary: `Codex wants to run command ${n + 1}` })) }), "Four waiting: 1 of 4")],
+  ["All answered", () => (view.hold({ requests: [] }), "Nothing waits: the resting bar grows back")],
   ["Request window", () => openWindow("r-1")],
   ["Request window: close", () => (closeWindow(), "Closed")],
   ["Request window, every case (page)", () => (window.open(`${WINDOW_PAGE.pathname}?case=glass-run`, "_blank"), "Every case of the request window, on its own page")],

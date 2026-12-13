@@ -235,6 +235,49 @@
 
 /* ------------------------------------------------------------- motion */
 
+/* Coming in, as the prototype's bar (proto.css #bar, .pane): it springs from the
+   resting bar's 500 px to 620 while its words fade in and down a little, and the
+   warm rim comes up. Leaving, the resting bar grows back from 620. */
+.pk-look[data-motion="full"] .pk-needs {
+  animation: pk-needs-in 260ms cubic-bezier(.3, 1.32, .5, 1);
+}
+@keyframes pk-needs-in {
+  from { width: 500px; inset-inline-start: calc(50% - 250px); }
+}
+.pk-look[data-motion="full"] .pk-needs > .pk-needs-dot,
+.pk-look[data-motion="full"] .pk-needs > .pk-needs-text,
+.pk-look[data-motion="full"] .pk-needs > .pk-needs-queue,
+.pk-look[data-motion="full"] .pk-needs > .pk-needs-review {
+  animation: pk-needs-words 260ms cubic-bezier(.22, 1, .36, 1) 70ms both;
+}
+@keyframes pk-needs-words {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+.pk-look[data-motion="full"] .pk-needs-more:not([hidden]) {
+  animation: pk-needs-words 260ms cubic-bezier(.22, 1, .36, 1) 140ms both;
+}
+.pk-look[data-motion="full"][data-needs-back="on"] .pk-bar-stage-rest .pk-rest-bar {
+  animation: pk-needs-back 260ms cubic-bezier(.3, 1.32, .5, 1);
+}
+@keyframes pk-needs-back {
+  from { scale: 1.24 1; opacity: .7; }
+}
+/* A step to another request: its words slide in from the side. */
+.pk-look[data-motion="full"] .pk-needs > .pk-needs-text[data-swap="a"],
+.pk-look[data-motion="full"] .pk-needs-more-next[data-swap="a"] {
+  animation: pk-needs-swap-a 180ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.pk-look[data-motion="full"] .pk-needs > .pk-needs-text[data-swap="b"],
+.pk-look[data-motion="full"] .pk-needs-more-next[data-swap="b"] {
+  animation: pk-needs-swap-b 180ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes pk-needs-swap-a {
+  from { opacity: 0; transform: translateX(6px); }
+}
+@keyframes pk-needs-swap-b {
+  from { opacity: 0; transform: translateX(6px); }
+}
+
 /* The glow swells a little past the bar four times, 1.8 s each, then stays. */
 .pk-look[data-motion="full"] .pk-needs[data-breathe="on"] > .pk-rest-gl {
   animation: pk-needs-breathe 1800ms ease-in-out 4;
@@ -244,7 +287,10 @@
   50% { transform: scale(1.05, 1.22); }
 }
 .pk-look[data-motion="full"] .pk-needs[data-breathe="on"]::after {
-  animation: pk-needs-edge 1800ms ease-in-out 4;
+  animation: pk-needs-rim 260ms cubic-bezier(.22, 1, .36, 1), pk-needs-edge 1800ms ease-in-out 260ms 4;
+}
+@keyframes pk-needs-rim {
+  from { opacity: 0; }
 }
 @keyframes pk-needs-edge {
   0%, 100% { filter: brightness(1) saturate(1); }
