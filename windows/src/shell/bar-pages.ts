@@ -191,7 +191,7 @@ export function createPages(deps: PagesDeps): Pages {
     toHome() {
       if (!cur) return;
       const page = cur;
-      const ms = page.view.close(false);
+      const ms = page.view.close(true);
       retire(page, ms);
       cur = null;
       back = "home";

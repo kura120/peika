@@ -371,7 +371,7 @@
 }
 .pk-look .pk-cp:focus-within {
   background: rgb(255 255 255 / .08);
-  box-shadow: inset 0 0 0 1.5px var(--look-focus);
+  box-shadow: inset 0 0 0 1.5px rgb(139 124 255 / .9);
 }
 .pk-look .pk-cp.off {
   opacity: .7;

@@ -141,6 +141,8 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
       layout();
       node.inert = false;
       node.removeAttribute("data-leaving");
+      node.dataset["hand"] = delay > 0 ? "true" : "false";
+      node.dataset["next"] = "false";
       const t = timeFor();
       setDelays(t, deps.reduced() ? 0 : delay);
       // The cards are in the page, unseen, before they surface: one read flushes that picture.
@@ -154,6 +156,7 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
       // Handed to another page, the scrim stays: it is that page's too.
       node.style.setProperty("--greet-out", handoff ? "0ms" : `${t.greetOut}ms`);
       closeTotal = t.closeMs;
+      node.dataset["next"] = handoff ? "true" : "false";
       on = false;
       release();
       for (const rim of rims.values()) rim.reset();

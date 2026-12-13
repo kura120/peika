@@ -178,6 +178,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       const child = homeOwn;
       home = null;
       homeOwn = null;
+      view.node.dataset["handoff"] = "true";
       const ms = view.leave();
       leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
       return ms;
@@ -806,6 +807,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.insertBefore(home.node, restStage);
     publish();
     const shown = home;
+    if (delay > 0) shown.node.dataset["hand"] = "true";
     if (delay > 0) child.timeout(() => shown.open(), delay);
     else shown.open();
   }
