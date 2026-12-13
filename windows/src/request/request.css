@@ -14,8 +14,8 @@ body {
   flex-direction: column;
   box-sizing: border-box;
   max-height: 100vh;
-  /* Room for the card's shadow. */
-  padding: 2px 10px 16px;
+  /* Room for the card's shadow, which falls below it. */
+  padding: 4px 14px 28px;
   font-family: system-ui, "Segoe UI", sans-serif;
   font-size: 13.5px;
   line-height: 1.4;
@@ -40,7 +40,12 @@ body {
   box-shadow: var(--card-shadow);
   /* On the card and not on the page, which has to stay see-through. */
   color-scheme: var(--scheme);
+}
+/* Every scrolling part: a thin light thumb on nothing, no arrows, no frame of its own. */
+.card,
+.card * {
   scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / .16) transparent;
 }
 
 /* The rim: a 1 px inside stroke, a gradient from top to bottom. */
@@ -309,13 +314,14 @@ body {
 }
 .field::placeholder { color: color-mix(in srgb, var(--text-muted) 70%, transparent); }
 .field:focus-visible { outline: none; background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1.5px var(--focus); }
-/* A small speech bubble, drawn with borders (the page may load no image). */
+/* The speech bubble on the note button: an inline drawing, as the page loads no image. */
 .note-ic {
-  box-sizing: border-box;
-  width: 14px;
-  height: 11px;
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 
 /* ── A question ───────────────────────────────────────────────────────── */
@@ -368,8 +374,29 @@ body {
   background: var(--iris-tint);
   border-color: var(--iris-tint-border);
 }
+.tick {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+/* The tick: an L turned, drawn dark on the light filled box. */
+.tick::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-block-start: -2px;
+  border: solid var(--iris-on);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  opacity: 0;
+}
 .check[aria-checked="true"] .tick {
-  border: 5px solid var(--iris);
+  background: var(--iris);
+  border-color: var(--iris);
+}
+.check[aria-checked="true"] .tick::after {
+  transform: rotate(45deg) scale(1);
+  opacity: 1;
 }
 
 /* ── The answers ──────────────────────────────────────────────────────── */
@@ -454,7 +481,16 @@ body {
 .title:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .btn { transition: opacity .12s linear; }
+  .btn {
+    transition: opacity .12s linear, background-color .12s cubic-bezier(.22, 1, .36, 1), border-color .12s linear, transform .12s cubic-bezier(.22, 1, .36, 1), box-shadow .16s cubic-bezier(.22, 1, .36, 1);
+  }
+  /* Pressing a button gives a little, as in the prototype. */
+  .btn:not([aria-disabled="true"]):active { transform: scale(.97); }
+  /* A choice lifts a little under the pointer. */
+  .btn.option:not([aria-disabled="true"]):hover { transform: translateX(2px); }
+  .tick { transition: background-color .16s cubic-bezier(.22, 1, .36, 1), border-color .16s linear, transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+  .btn.option:active .tick { transform: scale(.85); }
+  .tick::after { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1), opacity .12s linear; }
 }
 
 @media (forced-colors: active) {

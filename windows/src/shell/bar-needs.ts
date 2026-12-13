@@ -113,7 +113,9 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
     const many = list.length > 1;
     queue.hidden = !many;
     count.textContent = many ? fill(w.of, { n: at + 1, total: list.length }) : "";
-    morePill.hidden = !many;
+    // While Peika's own window is up under the bar, the pill would sit on it: the window has the queue.
+    const room = snap.requestRoom;
+    morePill.hidden = !many || (room.feed.state === "live" && room.shown);
     if (many) {
       const others = list.length - 1;
       moreText.textContent = others === 1 ? w.moreOne : fill(w.more, { n: others });

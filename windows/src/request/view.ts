@@ -53,6 +53,19 @@ const BROWSER_CTRL_KEYS = new Set(["r", "p", "s", "f"]);
 
 let mounted = 0;
 
+/** The note button's speech bubble, the prototype's "chat" icon (16 px, a 1.5 px stroke). */
+function chatIcon(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "note-ic");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M3.25 3.75H12.75C13.17 3.75 13.5 4.08 13.5 4.5V10C13.5 10.42 13.17 10.75 12.75 10.75H7.5L4.75 12.9V10.75H3.25C2.83 10.75 2.5 10.42 2.5 10V4.5C2.5 4.08 2.83 3.75 3.25 3.75Z");
+  svg.append(path);
+  return svg;
+}
+
 function el(tag: string, className?: string, ...children: (Node | string)[]): HTMLElement {
   const node = document.createElement(tag);
   if (className !== undefined) node.className = className;
@@ -367,7 +380,7 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
       toggle.setAttribute("aria-label", note.open);
       toggle.setAttribute("title", note.open);
       toggle.setAttribute("aria-expanded", String(noting));
-      toggle.append(el("span", "note-ic"));
+      toggle.append(chatIcon());
       row.append(toggle);
     }
     if (head.always !== null) answer("always", "btn quiet", words.always).setAttribute("aria-describedby", ids.rule);

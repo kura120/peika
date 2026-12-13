@@ -461,7 +461,13 @@ devGroup("Listening, Thinking, Done", [
 const WINDOW_PAGE = new URL("./request-preview.html", location.href);
 /** Peika's request window, as it comes up under the bar in the app: the real page, in a frame. Esc in it or Close takes it away. */
 let windowFrame: HTMLIFrameElement | null = null;
+/** Tells the theme where the window is, as Peika's host does (the request room). */
+function windowRoom(shown: boolean): void {
+  const count = snap().requests.length;
+  view.hold({ requestRoom: { feed: { state: "live" }, shown, count, notes: [], place: shown ? { edge: "top", align: "center", top: 104, width: 368, height: 520 } : null } });
+}
 function closeWindow(): void {
+  if (windowFrame) windowRoom(false);
   windowFrame?.remove();
   windowFrame = null;
 }
@@ -472,6 +478,7 @@ function openWindow(id: string): string {
   windowFrame.title = "Peika's request window";
   windowFrame.src = `${WINDOW_PAGE.pathname}?case=glass-run&bare`;
   document.body.append(windowFrame);
+  windowRoom(true);
   return `The request window is up for ${id}`;
 }
 document.addEventListener("keydown", (e) => {
