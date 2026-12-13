@@ -256,6 +256,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  box-sizing: border-box;
   min-height: 56px;
   padding: 10px 0;
   border-block-start: 1px solid rgb(255 255 255 / .06);
