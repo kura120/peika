@@ -9,7 +9,8 @@
 
 import type { Rect, ThemeHost } from "../contract/index";
 import { h } from "./bar-dom";
-import { homeTiming, homeTop, surfaceOrder } from "./bar-home-model";
+import { HOME_TOP, homeTiming, surfaceOrder } from "./bar-home-model";
+import { requestRect } from "./bar-model";
 import { convoIcon, type ConvoIcon } from "./convo-icons";
 import type { Disposer } from "./dispose";
 import { createLoop, type Loop } from "./loop";
@@ -106,7 +107,9 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
 
   const layout = (): void => {
     const box = theme.getBoundingClientRect();
-    const top = homeTop(deps.snapshot().requestRoom, box.width);
+    // A page keeps its place when Peika's request window comes up: the window sits over it, and the page dims behind.
+    const top = HOME_TOP;
+    node.dataset["behind"] = requestRect(deps.snapshot().requestRoom, box.width) === null ? "off" : "on";
     const width = Math.max(0, Math.min(PAGE_WIDTH, box.width - 32));
     // The head is 36 px with a 25 px gap above the cards; 12 px are left under them.
     const height = Math.max(360, Math.min(PAGE_HEIGHT, box.height - top - 36 - 25 - 12));

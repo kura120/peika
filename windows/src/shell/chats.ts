@@ -393,6 +393,8 @@ export function buildChats(deps: ChatsDeps): ChatsView {
     drawHead();
     drawEmpty();
     if (shownId !== c.id) {
+      // A conversation that comes in (another row, or a new chat) rises into place; the first one shown with the page does not.
+      if (shownId !== "") main.dataset["swap"] = main.dataset["swap"] === "a" ? "b" : "a";
       shownId = c.id;
       hist.show(c.parts, nameOf(c), empty);
     } else hist.update(c.parts);

@@ -496,3 +496,18 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* An agent's mark: its logo centred on its tile, as the prototype draws it. */
+.pk-look .pk-amk {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09);
+}
+.pk-look .pk-amk-peika {
+  box-shadow: none;
+}
+.pk-look .pk-amk-logo {
+  display: block;
+}
