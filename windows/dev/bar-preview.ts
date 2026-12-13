@@ -689,11 +689,13 @@ const drives: Record<NonNullable<Scene["drive"]>, () => void> = {
 /** A pause that is an animation's own: no timer. */
 const pause = (ms: number): Promise<void> => frame.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }).finished.then(() => undefined);
 const click = (selector: string): void => frame.querySelector<HTMLElement>(selector)?.click();
+/** Ctrl+Shift+K: Home opens under the resting bar. */
+const openHome = (): void => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "K", ctrlKey: true, shiftKey: true, bubbles: true }));
 const STEPS: readonly { name: string; run(): void }[] = [
   { name: "start-up", run: () => mount() },
   { name: "the bar opening", run: () => click(".pk-bar-tab .pk-bar-dot") },
-  { name: "Home arriving", run: () => click(".pk-bar .pk-bar-dot") },
-  { name: "a request arriving", run: () => { click(".pk-home-dot"); drives.request(); } },
+  { name: "Home arriving", run: openHome },
+  { name: "a request arriving", run: () => { drives.request(); } },
   { name: "an answer landing", run: drives.answer },
   { name: "an agent finishing", run: drives.finish },
   { name: "a timer ending", run: drives.timer },
@@ -750,9 +752,7 @@ function mount(): void {
   const host = view.host;
   handle = mountBar(frame, host, { locale, dir: direction, onHome: () => { homes += 1; report(); }, onTalk: () => { talks += 1; report(); }, voice: { onFrame: onVoiceFrame, ...(wantedThreads === undefined ? {} : { threads: wantedThreads }) } });
   if (scene?.home === true || params.get("home") === "1") {
-    frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();
-    frame.querySelector<HTMLElement>(".pk-bar .pk-bar-dot")?.click();
-    if (scene?.fold === true) for (const head of frame.querySelectorAll<HTMLElement>('.pk-home-sec-head[aria-expanded="true"]')) head.click();
+    openHome();
   }
   if (scene?.bar === true) {
     frame.querySelector<HTMLElement>(".pk-bar-tab .pk-bar-dot")?.click();

@@ -1026,6 +1026,7 @@ export const readAsk = (value: unknown): Ask | null => {
         if (name === undefined) return { type, minutes };
         return typeof name === "string" && name.length <= MAX_NAME ? { type, minutes, name: clean(name, MAX_NAME) } : null;
       }
+      case "show-request":
       case "stop-timer":
       case "card-action":
       case "go-on":

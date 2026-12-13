@@ -30,6 +30,7 @@ const refusalFor = (ask: Ask): AskResult => {
     case "open-settings":
       return refuse("Not built yet: the window is not driven from here.");
     case "answer-question":
+    case "show-request":
       return refuse(WINDOW);
     case "resize":
     case "set-press-areas":

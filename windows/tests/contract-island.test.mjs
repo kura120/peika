@@ -270,7 +270,7 @@ const EXAMPLES = {
 test("the accepted ask names are exactly the old eleven and the new ten", () => {
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   // The second part's eighteen asks are checked in contract-island-more.test.mjs.
-  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice", "set-pref", "hide-for", "voice-send", "stop-turn"];
+  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice", "set-pref", "hide-for", "voice-send", "stop-turn", "show-request"];
   const named = [...new Set([...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]))].filter((name) => !SECOND.includes(name)).sort();
   assert.deepEqual(named, [...OLD, ...NEW].sort());
   assert.equal(NEW.length, 10);
@@ -502,7 +502,7 @@ test("the room a request takes carries nothing that answers, and only the place 
   assert.ok(createStandIn().snapshot().requests.some((request) => request.id === room.notes[0].id));
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   const types = [...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]);
-  assert.ok(!types.some((type) => /request|allow|approve|deny|press|secret|caller/.test(type) && type !== "set-permission" && type !== "set-press-areas"));
+  assert.ok(!types.some((type) => /request|allow|approve|deny|press|secret|caller/.test(type) && type !== "set-permission" && type !== "set-press-areas" && type !== "show-request"));
   assert.ok(!types.some((type) => /^answer/.test(type) && type !== "answer-question"));
 });
 

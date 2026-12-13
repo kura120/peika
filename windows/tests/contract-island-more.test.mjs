@@ -301,6 +301,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "set-pref", "hide-for",
     // Listening, Thinking and Done (contract-turn.test.mjs).
     "voice-send", "stop-turn",
+    // Home: brings Peika's own request window forward (contract-home.test.mjs).
+    "show-request",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);

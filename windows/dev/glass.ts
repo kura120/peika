@@ -183,7 +183,7 @@ function syncPanel(): void {
   window.clearInterval(meterTimer);
   if (panel.classList.contains("on")) {
     const show = (): void => {
-      meter.textContent = `form ${handle?.rest.form() ?? "-"} · needs ${handle?.needs.shown() === true ? "up" : "no"} · cards ${handle?.notes.shown() ?? 0}+${handle?.notes.more() ?? 0} · ask ${handle?.voice.face() ?? "-"} · frames ${(handle?.rest.frames() ?? 0) + (handle?.voice.frames() ?? 0)} · loop ${handle?.rest.pending() === true || handle?.voice.pending() === true ? "running" : "still"} · css ${runningCss()}`;
+      meter.textContent = `form ${handle?.rest.form() ?? "-"} · needs ${handle?.needs.shown() === true ? "up" : "no"} · cards ${handle?.notes.shown() ?? 0}+${handle?.notes.more() ?? 0} · ask ${handle?.voice.face() ?? "-"} · frames ${(handle?.rest.frames() ?? 0) + (handle?.voice.frames() ?? 0) + (handle?.home.frames() ?? 0)} · loop ${handle?.rest.pending() === true || handle?.voice.pending() === true || handle?.home.pending() === true ? "running" : "still"} · css ${runningCss()}`;
     };
     show();
     // Only while the panel is open: closed, the page is as still as the theme.
@@ -196,11 +196,12 @@ function syncPanel(): void {
 function countFrames(): void {
   const bar0 = handle?.rest.frames() ?? 0;
   const voice0 = handle?.voice.frames() ?? 0;
+  const home0 = handle?.home.frames() ?? 0;
   const page0 = pageFrames;
   counted.textContent = "counting…";
   window.setTimeout(() => {
-    const bar = (handle?.rest.frames() ?? 0) - bar0 + (handle?.voice.frames() ?? 0) - voice0;
-    const pending = handle?.rest.pending() === true || handle?.voice.pending() === true;
+    const bar = (handle?.rest.frames() ?? 0) - bar0 + (handle?.voice.frames() ?? 0) - voice0 + (handle?.home.frames() ?? 0) - home0;
+    const pending = handle?.rest.pending() === true || handle?.voice.pending() === true || handle?.home.pending() === true;
     counted.textContent = `${bar} frames (the bar's loops), ${pageFrames - page0} page frames, ${runningCss()} CSS animations in 2 s; a frame pending: ${pending ? "yes" : "no"}`;
   }, 2000);
 }
@@ -318,6 +319,76 @@ devGroup(
     },
   ]),
 );
+
+// ------------------------------------------------------------ Home
+
+/** Ctrl+Shift+K, as a person presses it: Home opens under the resting bar. */
+const openHome = (): void => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "K", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+/** Home on a stand-in that has been changed first. */
+const homeWith = (set: (stand: StandIn) => void = calm, asking = false): void => {
+  fresh(set, asking);
+  openHome();
+};
+const homeEmpty = (): void => {
+  fresh(calm);
+  view.hold({
+    ...settled(snap()),
+    timers: { ...snap().timers, items: [] },
+    today: { ...snap().today, cards: [] },
+    happened: { ...snap().happened, items: [] },
+    shelf: { ...snap().shelf, items: [] },
+    music: { ...snap().music, track: null, playing: false, position: null },
+    usage: { ...snap().usage, meters: [] },
+  });
+  openHome();
+};
+const homeDown = (): void => {
+  fresh(calm);
+  const away = { state: "unavailable" as const, words: ours("Not available in this look yet.") };
+  view.hold({ jobs: { ...snap().jobs, feed: away }, timers: { ...snap().timers, feed: away }, music: { ...snap().music, feed: away }, usage: { ...snap().usage, feed: away }, today: { ...snap().today, feed: away }, happened: { ...snap().happened, feed: away }, shelf: { ...snap().shelf, feed: away }, quick: { ...snap().quick, feed: away } });
+  openHome();
+};
+const dropFile = (done: boolean): string => {
+  const target = theme();
+  if (!target) return "no theme";
+  const data = new DataTransfer();
+  data.items.add(new File(["x"], "notes.txt"));
+  target.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: data }));
+  if (done) target.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
+  return done ? "Dropped: Put on the shelf. (it fades after 3 s)" : "A file over the window: the bar is a target (leave it with a drop or Esc)";
+};
+const homeLinks = (which: number): void => {
+  const rows = [...frame.querySelectorAll<HTMLElement>(".pk-hc-lrow")];
+  rows[which]?.click();
+};
+const narrow = (): string => {
+  const w = theme()?.getBoundingClientRect().width ?? 0;
+  return `The window is ${Math.round(w)} px wide: Home is ${w < 900 ? "one column" : "three columns"} here. Resize the browser to 800 px for the narrow form.`;
+};
+
+devGroup("Home", [
+  ["Home open", () => homeWith(calm, true)],
+  ["Home busy", () => { fresh(calm, true); waits("Claude Code", "s-peika", "Claude Code wants to run npm test"); openHome(); }],
+  ["Home, nothing running", () => homeWith(idle)],
+  ["Home, feeds unavailable", homeDown],
+  ["Empty cards fold", homeEmpty],
+]);
+devGroup("Home", [
+  ["Quiet on", () => ask({ type: "set-quiet", on: true }), () => snap().quick.quiet],
+  ["Quiet off", () => ask({ type: "set-quiet", on: false }), () => !snap().quick.quiet],
+  ["Music: playing", () => stand.controls.setMusic({ playing: true })],
+  ["Music: paused", () => stand.controls.setMusic({ playing: false })],
+  ["What happened open", () => homeLinks(0)],
+  ["Shelf open", () => homeLinks(1)],
+]);
+devGroup("Home", [
+  ["A file over the window", () => dropFile(false)],
+  ["Drop a file", () => dropFile(true)],
+  ["Narrow: how wide", narrow],
+  ["Reduced: Home", () => (setMotion("reduced"), homeWith(calm, true))],
+  ["Motion: full again", () => setMotion("full")],
+  ["Esc", () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))],
+]);
 
 // ------------------------------------------------------------ Listening, Thinking, Done
 
