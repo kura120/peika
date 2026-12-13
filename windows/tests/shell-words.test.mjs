@@ -75,6 +75,7 @@ test("every entry has the nine other languages, no more, none empty", () => {
 
 /** Where a value may be the English text, and why. Anything else must differ. */
 const SAME_AS_ENGLISH = {
+  "Hey Peika": { "zh-Hans": "the wake phrase", "hi": "the wake phrase", "es": "the wake phrase", "ar": "the wake phrase", "fr": "the wake phrase", "bn": "the wake phrase", "pt-BR": "the wake phrase", "ru": "the wake phrase", "id": "the wake phrase" },
   General: { es: "the same word, as in the app" },
   Secrets: { fr: "the same word" },
   Volume: { fr: "the same word", "pt-BR": "the same word", id: "the same word" },

@@ -39,6 +39,8 @@ const withPref = (prefs: PrefsState, change: PrefChange): PrefsState => {
       return { ...prefs, sounds: { volume: 60, needs: "chime", ...prefs.sounds, ui: change.value } };
     case "volume":
       return { ...prefs, sounds: { ui: true, needs: "chime", ...prefs.sounds, volume: change.value } };
+    case "setting":
+      return { ...prefs, settings: { ...prefs.settings, [change.key]: change.value } };
     case "needsSound":
       return { ...prefs, sounds: { ui: true, volume: 60, ...prefs.sounds, needs: change.value } };
   }

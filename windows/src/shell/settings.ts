@@ -98,7 +98,7 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
     hideTip: () => undefined,
     pop,
   };
-  const built = buildSections(kit, deps.win, deps.locale, deps.onWindow);
+  const built = buildSections(kit, deps.win, deps.locale, deps.onWindow, (id) => show(id, true));
   const sections = built.list;
   const byId = (id: SectionId): SectionRec => sections.find((s) => s.id === id) ?? (sections[0] as SectionRec);
 
@@ -135,29 +135,29 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
   // ----------------------------------------------- what shows, and search
   let active: SectionId = "general";
   const labels = Object.fromEntries(sections.map((s) => [s.id, s.label])) as Record<SectionId, string>;
-  const fed = (): string => {
-    const feed = snap().prefs.feed;
-    return feed.state === "live" ? t.unavailable : feed.words.text;
-  };
-
   function apply(): void {
     const s = snap();
-    for (const r of built.rows) r.gone = r.avail !== undefined && !r.avail(s);
+    // A row this Peika cannot keep still shows, as the prototype draws it, but off and saying so.
+    for (const r of built.rows) {
+      const off = r.avail !== undefined && !r.avail(s);
+      if (off === r.gone) continue;
+      r.gone = off;
+      r.el.dataset["off"] = String(off);
+      const ctl = r.el.querySelector(".pk-set-ctl");
+      if (off) ctl?.setAttribute("inert", "");
+      else ctl?.removeAttribute("inert");
+    }
     const result = searchRows(search.value, labels, built.rows);
     built.rows.forEach((r, i) => {
-      r.el.hidden = r.gone || result.shown[i] !== true;
+      r.el.hidden = result.shown[i] !== true;
     });
     let any = false;
     for (const sec of sections) {
-      const mine = built.rows.filter((r) => r.section === sec.id);
-      const live = mine.filter((r) => !r.gone);
       for (const card of sec.cards) card.el.hidden = !card.rows.some((r) => !r.el.hidden);
       const n = result.counts[sec.id];
       sec.count.textContent = result.on && n > 0 ? String(n) : "";
       sec.nav.dataset["faint"] = String(result.on && n === 0);
-      const bare = mine.length > 0 && live.length === 0;
-      sec.notice.hidden = !(bare && !result.on);
-      sec.notice.textContent = bare ? fed() : "";
+      sec.notice.hidden = true;
       sec.body.hidden = result.on ? n === 0 : sec.id !== active;
       if (result.on && n > 0) any = true;
     }

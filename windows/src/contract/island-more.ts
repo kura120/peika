@@ -5,6 +5,7 @@
 // whether the real app can fill it. No path, address, key or raw command is
 // carried, and no cover art: an address would let a page reach the network.
 
+import type { PrefLists, SettingKey, SettingValue } from "./settings-spec";
 import type { NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS } from "./bounds";
 import type { HotkeyId } from "./hotkeys";
 import type { Feed, Label, Support } from "./label";
@@ -233,6 +234,10 @@ export interface PrefsState {
   readonly sounds?: { readonly ui: boolean; readonly volume: number; readonly needs: NeedsSound };
   /** A combination for each hotkey that has one ("" is none); a hotkey left out has its default. */
   readonly hotkeys?: Readonly<Partial<Record<HotkeyId, string>>>;
+  /** The other settings Settings draws (`SETTINGS` in settings-spec.ts); one left out is not kept by this host. */
+  readonly settings?: Readonly<Partial<Record<SettingKey, SettingValue>>>;
+  /** What this computer offers for the lists: the agents found, the screens, the microphones, the voices. */
+  readonly lists?: PrefLists;
 }
 export type NoteSource = (typeof NOTE_SOURCES)[number];
 export type QuietHours = (typeof QUIET_HOURS)[number];

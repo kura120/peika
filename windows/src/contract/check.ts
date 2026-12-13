@@ -6,6 +6,7 @@
 
 import type { Ask } from "./asks";
 import { HOTKEY_IDS, isCombo } from "./hotkeys";
+import { AGENT_KEYS, SETTING_KEYS, isSettingKey, settingValue, type PrefLists, type SettingKey, type SettingValue } from "./settings-spec";
 import {
   MAX_AREAS,
   MAX_BAR,
@@ -869,7 +870,44 @@ const readMorePrefs = (box: Rec | null): Partial<Omit<PrefsState, "feed" | "shri
     }
     out.hotkeys = kept;
   }
+  const settings = rec(get(box, "settings"));
+  if (settings !== null) {
+    const kept: Partial<Record<SettingKey, SettingValue>> = {};
+    for (const key of SETTING_KEYS) {
+      const one = settingValue(key, get(settings, key));
+      if (one !== null) kept[key] = one;
+    }
+    out.settings = kept;
+  }
+  const lists = readLists(get(box, "lists"));
+  if (lists !== null) out.lists = lists;
   return out;
+};
+
+const MAX_LIST = 8;
+const text = (value: unknown, max = 60): string | null => (typeof value === "string" && value.length > 0 && value.length <= max ? value : null);
+const readNamed = (value: unknown): { id: string; name: string }[] => {
+  const out: { id: string; name: string }[] = [];
+  for (const one of Array.isArray(value) ? value.slice(0, MAX_LIST) : []) {
+    const id = text(get(rec(one), "id"), 40);
+    const name = text(get(rec(one), "name"));
+    if (id !== null && name !== null) out.push({ id, name });
+  }
+  return out;
+};
+const readLists = (value: unknown): PrefLists | null => {
+  const box = rec(value);
+  if (box === null) return null;
+  const agents: { key: (typeof AGENT_KEYS)[number]; name: string; file: string; hook: boolean }[] = [];
+  const given = get(box, "agents");
+  for (const one of Array.isArray(given) ? given.slice(0, MAX_LIST) : []) {
+    const key = only(get(rec(one), "key"), AGENT_KEYS);
+    const name = text(get(rec(one), "name"));
+    const file = text(get(rec(one), "file"), 120);
+    const hook = get(rec(one), "hook");
+    if (key !== null && name !== null && file !== null && typeof hook === "boolean") agents.push({ key, name, file, hook });
+  }
+  return { agents, screens: readNamed(get(box, "screens")), mics: readNamed(get(box, "mics")), voices: readNamed(get(box, "voices")) };
 };
 
 /** Done's fold, in whole seconds from FOLD_MIN to FOLD_MAX. */
@@ -1121,6 +1159,11 @@ export const readAsk = (value: unknown): Ask | null => {
         if (pref === "foldAfter") return isFold(v) ? { type, pref, value: v } : null;
         if (pref === "size") return isSize(v) ? { type, pref, value: v } : null;
         if (pref === "volume") return isVolume(v) ? { type, pref, value: v } : null;
+        if (pref === "setting") {
+          const key = get(box, "key");
+          const value = isSettingKey(key) ? settingValue(key, v) : null;
+          return isSettingKey(key) && value !== null ? { type, pref, key, value } : null;
+        }
         if (pref === "evenInQuiet" || pref === "soundsUi") return typeof v === "boolean" ? { type, pref, value: v } : null;
         if (pref === "quietHours") {
           const hours = only(v, QUIET_HOURS);

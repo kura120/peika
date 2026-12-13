@@ -202,6 +202,11 @@ const settingsDown = (): void => {
   view.hold({ prefs: { ...snap().prefs, feed: away } });
   handle?.settings.open("notifications");
 };
+const settingsLacking = (section: SectionId): void => {
+  fresh(calm);
+  view.hold({ prefs: { ...snap().prefs, settings: undefined, lists: undefined } });
+  handle?.settings.open(section);
+};
 const press = (init: KeyboardEventInit): void => void window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
 const record = (init: KeyboardEventInit | null, which = 0): void => {
   settingsAt("hotkeys");
@@ -226,6 +231,10 @@ devGroup("Settings", [
 devGroup("Settings", [
   ["Search: sound", settingsSearch],
   ["Prefs not available", settingsDown],
+  ["General: host keeps none", () => settingsLacking("general")],
+  ["Agents: host keeps none", () => settingsLacking("agents")],
+  ["Voice: host keeps none", () => settingsLacking("voice")],
+  ["Integrations: host keeps none", () => settingsLacking("integrations")],
   ["Record a hotkey", () => record(null)],
   ["Press Ctrl+Alt+T", () => record({ key: "t", ctrlKey: true, altKey: true })],
   ["Press Ctrl+K (refused)", () => record({ key: "k", ctrlKey: true })],

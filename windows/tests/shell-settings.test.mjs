@@ -128,17 +128,30 @@ test("Settings opens at a section, shows its rows, takes no frame or timer at re
   leaks.assertNone("after dispose");
 });
 
-test("Agents, Voice and Integrations say they are not available, with no control", async () => {
+test("Agents, Voice and Integrations show the prototype's rows, and a setting this host lacks is a row that is off and says so", async () => {
   const s = setup();
-  for (const id of ["agents", "voice", "integrations"]) {
+  const sectionOf = (id) => {
     s.bar.settings.open(id);
-    await wait(40);
-    const section = classes(s.theme, "pk-set-sec").find((e) => !e.hidden);
-    assert.ok(section, id);
-    assert.ok(classes(section, "pk-set-none").length >= 1, id);
-    assert.equal(classes(section, "pk-set-sw").length + classes(section, "pk-set-btn").length, 0, id);
-  }
+    return classes(s.theme, "pk-set-sec").find((e) => !e.hidden);
+  };
+  const agents = sectionOf("agents");
+  assert.ok(classes(agents, "pk-set-card").length >= 5, "four agents and Every agent");
+  assert.ok(classes(agents, "pk-set-sw").length >= 9);
+  assert.ok(classes(sectionOf("voice"), "pk-set-row").length >= 8);
+  assert.ok(classes(sectionOf("integrations"), "pk-set-row").length >= 8);
+  assert.equal(classes(s.theme, "pk-set-none").length, 0, "no section is replaced by one line");
   s.bar.dispose();
+  // A host that keeps none of them: the rows stay, off, each with its note.
+  const standIn = createStandIn();
+  const lacking = { ...standIn, snapshot: () => ({ ...standIn.snapshot(), prefs: { ...standIn.snapshot().prefs, settings: undefined, lists: undefined } }) };
+  const root = dom.root();
+  const bar = mountBar(root, lacking, { locale: "en", now: Date.now });
+  bar.settings.open("general");
+  const theme = root.children[0];
+  const off = classes(theme, "pk-set-row").filter((e) => e.dataset.off === "true");
+  assert.ok(off.length >= 5, String(off.length));
+  for (const row of off) assert.ok(classes(row, "pk-set-na").length === 1);
+  bar.dispose();
 });
 
 test("a switch asks for the pref it shows, and a fixed row has no switch", async () => {

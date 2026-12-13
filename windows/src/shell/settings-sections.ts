@@ -4,14 +4,16 @@
 // with none says so in one plain line. Nothing here changes a thing by itself:
 // every control only asks.
 
-import { HOTKEY_DEFAULTS, HOTKEY_FIXED, HOTKEY_IDS, NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS, SIZE_DEFAULT, SIZE_MAX, SIZE_MIN, SIZE_STEP, SHRINK_CHOICES, FOLD_DEFAULT, FOLD_MAX, FOLD_MIN, type HotkeyId, type NeedsSound, type NoteSource, type QuietHours, type Snapshot } from "../contract/index";
+import { LANGUAGES, SETTINGS, type SettingKey, type PrefLists, HOTKEY_DEFAULTS, HOTKEY_FIXED, HOTKEY_IDS, NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS, SIZE_DEFAULT, SIZE_MAX, SIZE_MIN, SIZE_STEP, SHRINK_CHOICES, FOLD_DEFAULT, FOLD_MAX, FOLD_MIN, type HotkeyId, type NeedsSound, type NoteSource, type QuietHours, type Ask, type Snapshot } from "../contract/index";
 import { h, keyedRender, send } from "./bar-dom";
+import { fill } from "./locale";
 import { CAPS, capList } from "./caps";
 import { cue } from "./cues";
 import { restIcon, type RestIcon } from "./rest-icons";
 import { buttonOf, choiceOf, dropdownOf, fixedOf, keycaps, lineOf, rowOf, sliderOf, switchOf, press, type Kit, type Options } from "./settings-rows";
 import { FIXED_KEYS, hotkeysNow, keysOf, modsOf, ownerOf, recordKey, say } from "./settings-hotkeys";
 import { SECTIONS, type SectionId } from "./settings-model";
+import { capState } from "./caps";
 import { setTip } from "./tip";
 import type { Words } from "./words";
 
@@ -52,10 +54,22 @@ export interface Sections {
 
 const ICONS: Readonly<Record<SectionId, RestIcon>> = { general: "general", appearance: "look", agents: "agents", voice: "voice", permissions: "shield", notifications: "bell", integrations: "plug", hotkeys: "keyboard", about: "info" };
 
+/** Words that come as a label and a line, as pairs (the words type widens them to lists). */
+type Pairs<T> = { readonly [K in keyof T]: T[K] extends readonly string[] ? readonly [string, string] : T[K] extends object ? Pairs<T[K]> : T[K] };
+
+const asPairs = <T,>(words: T): Pairs<T> => words as never;
+
+const AGENT_NAMES = [
+  { key: "claude", name: "Claude Code" },
+  { key: "codex", name: "Codex" },
+  { key: "gemini", name: "Gemini CLI" },
+  { key: "antigravity", name: "Antigravity" },
+] as const;
+
 const prefs = (snap: Snapshot): Snapshot["prefs"] | null => (snap.prefs.feed.state === "live" ? snap.prefs : null);
 const quick = (snap: Snapshot): Snapshot["quick"] | null => (snap.quick.feed.state === "live" ? snap.quick : null);
 
-export function buildSections(kit: Kit, win: Words["window"], locale: string, openSettingsWindow: () => void): Sections {
+export function buildSections(kit: Kit, win: Words["window"], locale: string, openSettingsWindow: () => void, go: (id: SectionId) => void): Sections {
   const t = kit.words.set;
   const list: SectionRec[] = [];
   const rows: RowRec[] = [];
@@ -67,6 +81,7 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
 
   /** Registers a row for search and for what the snapshot can feed. */
   function reg(el: HTMLElement, text: string, avail?: (snap: Snapshot) => boolean): HTMLElement {
+    if (avail !== undefined) el.querySelector(".pk-set-txt")?.append(h("span", "pk-set-na", t.na));
     const rec: RowRec = { el, section: cur.id, text: text.toLowerCase(), gone: false, avail };
     rows.push(rec);
     curCard?.rows.push(rec);
@@ -104,11 +119,35 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
     cur = rec;
     body.append(h("div", "pk-set-sec-hd pk-hc-reveal", h("div", "pk-set-sec-t", label), h("div", "pk-set-sec-b", t.blurbs[id])), ...build(), notice);
   }
-  /** A section the contract cannot feed yet: one plain line and no control. */
-  const unavailable = (): HTMLElement[] => [card(null, () => [reg(h("div", "pk-set-row", h("p", "pk-set-none", t.unavailable)), cur.label)])];
+  // ---- The settings of settings-spec.ts: a row for each, off (and saying so) where this Peika cannot keep it.
+  const more = asPairs(t.more);
+  const lists = (): PrefLists | undefined => kit.snap().prefs.lists;
+  const kept = (key: SettingKey) => (s: Snapshot): boolean => prefs(s)?.settings?.[key] !== undefined;
+  const setAsk = (key: SettingKey, value: boolean | number | string): Ask => ({ type: "set-pref", pref: "setting", key, value });
+  const flag = (key: SettingKey, label: string): HTMLButtonElement => switchOf(kit, label, (s) => (prefs(s)?.settings?.[key] ?? SETTINGS[key].def) === true, (on) => setAsk(key, on), `set:${key}`);
+  const text = (key: SettingKey, s: Snapshot): string => String(prefs(s)?.settings?.[key] ?? SETTINGS[key].def);
+  const pick = (key: SettingKey, label: string, options: Options<string>, width?: number): HTMLButtonElement => dropdownOf(kit, label, options, (s) => text(key, s), (v) => setAsk(key, v), `set:${key}`, width);
+  const choose = (key: SettingKey, label: string, options: Options<string>): HTMLElement => choiceOf(kit, label, options, (s) => text(key, s), (v) => setAsk(key, v), `set:${key}`);
+  const slide = (key: SettingKey, label: string, min: number, max: number, step: number, format: (value: number) => string): HTMLElement =>
+    sliderOf(kit, label, min, max, step, (s) => Number(prefs(s)?.settings?.[key] ?? SETTINGS[key].def), (v) => setAsk(key, v), `set:${key}`, format);
+  /** A control with nothing to ask: drawn as the prototype draws it, always off, saying so. */
+  const never = (label: string, cls = ""): HTMLButtonElement => buttonOf(kit, label, () => undefined, cls);
+  const named = (items: readonly { id: string; name: string }[] | undefined, fallback: string): Options<string> => (items !== undefined && items.length > 0 ? items.map((one): readonly [string, string] => [one.id, one.name]) : [[fallback, fallback]]);
+
 
   // ------------------------------------------------------------ General
+  const AUTONYM = (code: string): string => new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+  const clockAt = (hour12: boolean): string => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", hour12 }).format(new Date(2000, 0, 1, 19, 42));
   section("general", () => [
+    card(more.start, () => [
+      row(more.launch[0], more.launch[1], [flag("launch", more.launch[0])], "launch start windows startup login", kept("launch")),
+      row(more.screen[0], more.screen[1], [pick("screen", more.screen[0], named(lists()?.screens, "pointer"), 240)], "monitor display where", kept("screen")),
+      row(more.fullscreen[0], more.fullscreen[1], [flag("fullscreen", more.fullscreen[0])], "games slides full screen presentation", kept("fullscreen")),
+    ]),
+    card(more.langTime, () => [
+      row(more.language[0], more.language[1], [pick("language", more.language[0], LANGUAGES.map((code): readonly [string, string] => [code, AUTONYM(code)]), 200)], "language translate locale", kept("language")),
+      row(more.clock[0], more.clock[1], [choose("clock", more.clock[0], [["12", clockAt(true)], ["24", clockAt(false)]])], "time 24 hour 12 hour clock", kept("clock")),
+    ]),
     card(t.general.done, () => [
       row(
         t.general.fold,
@@ -201,8 +240,79 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
   ]);
 
   // ----------------------------------------- Agents, Voice: not available
-  section("agents", unavailable);
-  section("voice", unavailable);
+  section("agents", () => {
+    const base = more.agent;
+    const given = lists()?.agents;
+    const found = given !== undefined && given.length > 0 ? given : AGENT_NAMES.map((one) => ({ ...one, file: "", hook: false }));
+    const cards = found.map((a) => {
+      const sub = h("span", "pk-set-sub");
+      const chip = h("span", "pk-set-stat", h("i"), h("span"));
+      const headRow = (): HTMLElement => {
+        const head = reg(rowOf(a.name, "", chip), `${a.name} agent hook connect`);
+        head.classList.add("pk-set-agent");
+        head.prepend(h("i", "pk-set-well", restIcon("agents")));
+        head.querySelector(".pk-set-txt")?.append(sub);
+        return head;
+      };
+      kit.sync((s) => {
+        const on = (prefs(s)?.lists?.agents.find((x) => x.key === a.key)?.hook ?? a.hook) === true;
+        chip.dataset["on"] = String(on);
+        const word = chip.lastElementChild;
+        if (word) word.textContent = on ? base.on : base.off;
+        sub.textContent = on ? base.hookOn : base.hookOff;
+      });
+      const linkedOnly = (el: HTMLElement, who: { key: string; hook: boolean }, when: "linked" | "unlinked"): HTMLElement => {
+        kit.sync((s) => {
+          const on = (prefs(s)?.lists?.agents.find((x) => x.key === who.key)?.hook ?? who.hook) === true;
+          el.dataset["when"] = String(on === (when === "linked"));
+        });
+        return el;
+      };
+      return card(null, () => [
+        headRow(),
+        row(base.show[0], base.show[1], [flag(`agent.${a.key}.show`, base.show[0])], `${a.name} sessions status chip home`, kept(`agent.${a.key}.show`)),
+        row(base.ask[0], base.ask[1], [flag(`agent.${a.key}.ask`, base.ask[0])], `${a.name} requests allow permission`, kept(`agent.${a.key}.ask`)),
+        linkedOnly(row(base.hook[0], fill(base.hook[1], { file: a.file === "" ? "…" : a.file }), [never(base.check)], `${a.name} hook check`, () => false), a, "linked"),
+        linkedOnly(row(base.offLine, "", [never(base.connect, "pri")], `${a.name} connect`, () => false), a, "unlinked"),
+      ]);
+    });
+    return [
+      ...cards,
+      card(base.every, () => [
+        row(base.idle[0], base.idle[1], [flag("idle", base.idle[0])], "idle nothing to do sessions chip", kept("idle")),
+        row(base.look[0], base.look[1], [never(base.lookNow)], "find discover scan agents", () => false),
+      ]),
+    ];
+  });
+
+  section("voice", () => {
+    const base = more.voice;
+    const talkKeys = h("span", "pk-set-hk-keys");
+    kit.sync((s) => talkKeys.replaceChildren(...(hotkeysNow(prefs(s)?.hotkeys, HOTKEY_DEFAULTS).talk === "" ? [h("span", "pk-set-none-t", t.keys.notSet)] : keycaps(keysOf(hotkeysNow(prefs(s)?.hotkeys, HOTKEY_DEFAULTS).talk)))));
+    const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return [
+      card(base.hey, () => [
+        row(
+          base.greet[0],
+          base.greet[1],
+          [switchOf(kit, base.greet[0], (s) => capState(s, "hear").kind === "on", (on) => ({ type: "set-light", light: "hear", on }), "set:greet")],
+          "hey wake word listen voice",
+          (s) => capState(s, "hear").kind !== "unavailable",
+        ),
+        row(base.sens[0], base.sens[1], [slide("sensitivity", base.sens[0], 1, 10, 1, (v) => (v <= 3 ? base.low : v <= 7 ? base.balanced : base.high))], "microphone hear", kept("sensitivity")),
+        row(base.tryIt[0], base.tryIt[1], [never(base.tryIt[0])], "test hey", () => false),
+      ]),
+      card(base.mic, () => [
+        row(base.mic, "", [pick("mic", base.mic, named(lists()?.mics, "default"), 240)], "input microphone", kept("mic")),
+        row(base.talk[0], base.talk[1], [talkKeys, buttonOf(kit, base.change, () => go("hotkeys"))], "talk hotkey shortcut"),
+      ]),
+      card(base.own, () => [
+        row(base.speak[0], base.speak[1], [flag("speak", base.speak[0])], "speak aloud read answers", kept("speak")),
+        row(base.voice, "", [pick("voiceName", base.voice, named(lists()?.voices, "ava"), 180), never(t.notify.hear)], "voice speaker", kept("voiceName")),
+        row(base.speed, "", [slide("speed", base.speed, 8, 15, 1, (v) => `${number.format(v / 10)}×`)], "speed rate faster slower", kept("speed")),
+      ]),
+    ];
+  });
 
   // -------------------------------------------------------- Permissions
   const capsNode = capList(kit.own, (r) => kit.ask(r), kit.words.rest.caps);
@@ -254,6 +364,10 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
       row(t.perms.fixedPasswords, t.perms.fixedPasswordsLine, [fixedOf(t.perms.never, t.perms.neverTip)]),
       row(t.perms.fixedRequests, t.perms.fixedRequestsLine, [fixedOf(t.perms.yourClick, t.perms.yourClickTip)]),
     ]),
+    card(null, () => [
+      row(more.look.what, "", [choose("sees", more.look.what, [["claude", more.look.claude], ["agents", more.look.agents], ["all", more.look.all]])], "look screen window see", kept("sees")),
+      row(more.look.click[0], more.look.click[1], [flag("askClick", more.look.click[0])], "click ask before control", kept("askClick")),
+    ]),
     card(t.perms.models, () => {
       const box = reg(modelsBox, `${t.perms.models} models allow ask never see screen type click memory folders`);
       kit.sync((s) => {
@@ -282,6 +396,8 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
         "quiet silent dot",
         (s) => quick(s) !== null,
       ),
+      row(more.quiet.video[0], more.quiet.video[1], [flag("autoVideo", more.quiet.video[0])], "quiet video full screen automatic", kept("autoVideo")),
+      row(more.quiet.share[0], more.quiet.share[1], [flag("autoShare", more.quiet.share[0])], "quiet share screen call automatic", kept("autoShare")),
       row(
         t.notify.hours,
         "",
@@ -321,9 +437,41 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
         row(t.notify.even, t.notify.evenLine, [switchOf(kit, t.notify.evenLabel, (s) => prefs(s)?.evenInQuiet ?? true, (value) => ({ type: "set-pref", pref: "evenInQuiet", value }), "set:even")], "quiet amber dot request", (s) => prefs(s)?.evenInQuiet !== undefined),
       ];
     }),
+    card(null, () => [
+      row(more.quiet.centre[0], more.quiet.centre[1], [flag("winNotify", more.quiet.centre[0])], "windows notification centre hidden", kept("winNotify")),
+      row(more.quiet.badge[0], more.quiet.badge[1], [flag("badge", more.quiet.badge[0])], "taskbar icon badge count", kept("badge")),
+    ]),
   ]);
 
-  section("integrations", unavailable);
+  section("integrations", () => {
+    const base = more.integ;
+    const shelf = h("span", "pk-set-sub");
+    kit.sync((s) => (shelf.textContent = s.shelf.items.length === 0 ? base.empty : fill(base.waiting, { n: s.shelf.items.length })));
+    const shelfRow = (): HTMLElement => {
+      const el = reg(rowOf(base.shelf, ""), "shelf files dropped");
+      el.querySelector(".pk-set-txt")?.append(shelf);
+      return el;
+    };
+    const mailRow = (): HTMLElement => reg(rowOf(base.mail, base.mailOff, never(more.agent.connect, "pri")), "mail email connect outlook gmail", () => false);
+    const keep: Options<string> = [["1", base.day1], ["7", base.day7], ["30", base.day30], ["ever", base.ever]];
+    const sounds: Options<string> = [["bell", base.bell], ["chime", t.notify.soundNames.chime], ["knock", t.notify.soundNames.knock]];
+    return [
+      card(null, () => [
+        row(base.music[0], base.music[1], [flag("music", base.music[0])], "music player media", kept("music")),
+        row(base.musicHome, "", [flag("musicHome", base.musicHome)], "player home", kept("musicHome")),
+      ]),
+      card(null, () => [
+        row(base.timers[0], base.timers[1], [flag("timers", base.timers[0])], "timer countdown", kept("timers")),
+        row(base.timerSound, "", [pick("timerSound", base.timerSound, sounds, 180)], "timer sound bell", kept("timerSound")),
+        row(base.say[0], base.say[1], [flag("timerSay", base.say[0])], "timer say aloud speak", kept("timerSay")),
+      ]),
+      card(null, () => [
+        shelfRow(),
+        row(base.keep, "", [pick("keep", base.keep, keep, 180)], "shelf keep files days", kept("keep")),
+      ]),
+      card(null, () => [mailRow()]),
+    ];
+  });
 
   // ------------------------------------------------------------ Hotkeys
   interface Ctl {

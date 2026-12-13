@@ -12,6 +12,7 @@
 // click, so the agent is told nothing until the user's click in Peika's own
 // window. It has no default, no timer and no "answer all" form.
 
+import type { SettingKey, SettingValue } from "./settings-spec";
 import type { LightId } from "./island";
 import type { HotkeyId } from "./hotkeys";
 import type { BarMode, BarPart, IslandSize, NeedsSound, NoteSource, Point, QuietHours, Rect } from "./island-more";
@@ -31,7 +32,9 @@ export type PrefChange =
   | { readonly pref: "soundsUi"; readonly value: boolean }
   // Percent, 0 to `VOLUME_MAX` in steps of 5.
   | { readonly pref: "volume"; readonly value: number }
-  | { readonly pref: "needsSound"; readonly value: NeedsSound };
+  | { readonly pref: "needsSound"; readonly value: NeedsSound }
+  // One of the settings in settings-spec.ts, its value checked against the table (a switch, a listed choice, an id, a number in range).
+  | { readonly pref: "setting"; readonly key: SettingKey; readonly value: SettingValue };
 
 export type Ask =
   | { readonly type: "show" }

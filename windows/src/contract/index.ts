@@ -84,3 +84,5 @@ export type { Feed, Label, Support } from "./label";
 export { live, no, ours, outside, unavailable, yes } from "./label";
 export { readAsk, readCursor, readFind, readIsland, readLevel } from "./check";
 export * from "./bounds";
+export { AGENT_KEYS, LANGUAGES, SETTINGS, SETTING_KEYS, isSettingKey, settingValue } from "./settings-spec";
+export type { AgentKey, PrefLists, SettingKey, SettingSpec, SettingValue } from "./settings-spec";
