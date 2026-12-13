@@ -122,11 +122,14 @@ export function buildHome(deps: HomeDeps): HomeView {
   const plan = buildPlan(cardDeps);
   const timers = buildTimers(cardDeps);
   const music = buildMusic(cardDeps);
-  const links = buildLinks(cardDeps);
-  const cards: Card[] = [running, questions, caps, talk, today, plan, timers, music, links];
-  const colL = h("div", "pk-home-col pk-home-col-l", running.el, questions.el);
-  const colC = h("div", "pk-home-col pk-home-col-c", caps.el, talk.el);
-  const colR = h("div", "pk-home-col pk-home-col-r", today.el, plan.el, timers.el, music.el, links.el);
+  const happened = buildLinks(cardDeps, ["happened"]);
+  const shelf = buildLinks(cardDeps, ["shelf"]);
+  const cards: Card[] = [running, questions, plan, shelf, talk, caps, happened, today, timers, music];
+  // One section a column: your work (agents, their questions, the plan, the files you put aside),
+  // Peika itself (talking to it, what it may do, what it did), and your own day.
+  const colL = h("div", "pk-home-col pk-home-col-l", running.el, questions.el, plan.el, shelf.el);
+  const colC = h("div", "pk-home-col pk-home-col-c", talk.el, caps.el, happened.el);
+  const colR = h("div", "pk-home-col pk-home-col-r", today.el, timers.el, music.el);
   const grid = h("div", "pk-home-grid", colL, colC, colR);
   body.append(header, grid);
 

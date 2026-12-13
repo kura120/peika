@@ -208,7 +208,7 @@ test("Ctrl+Shift+K opens Home under the resting bar: three columns of cards, the
   assert.equal(stage.dataset.mode, "wide");
   assert.equal(stage.dataset.on, "true");
   assert.equal(byClass(stage, "pk-home-col").length, 3);
-  for (const name of ["pk-hc-running", "pk-hc-caps", "pk-hc-talk", "pk-hc-today", "pk-hc-plan", "pk-hc-timers", "pk-hc-music", "pk-hc-links"]) assert.equal(byClass(stage, name).length, 1, name);
+  for (const name of ["pk-hc-running", "pk-hc-caps", "pk-hc-talk", "pk-hc-today", "pk-hc-plan", "pk-hc-timers", "pk-hc-music", "pk-hc-happened", "pk-hc-shelf"]) assert.equal(byClass(stage, name).length, 1, name);
   assert.equal(byClass(stage, "pk-home-ib").length, 2, "Chats and Settings");
   assert.equal(byClass(stage, "pk-home-quiet").length, 1);
   assert.equal(real(s.calls).length, 0, "opening asks nothing");

@@ -147,7 +147,8 @@
   width: var(--pk-centre, 500px);
 }
 
-/* The narrow form: one column, in this order: Capabilities, Talk, Running, Questions, then the right column. */
+/* The narrow form: one column, section by section: Peika (Talk, Capabilities, What
+   happened), then your work (Running, Questions, Plan, Shelf), then your day. */
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-home-grid {
   flex-direction: column;
   align-items: stretch;
@@ -157,19 +158,37 @@
   display: contents;
 }
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > * {
-  order: 4;
-}
-.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-caps {
-  order: 0;
+  order: 10;
 }
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-talk {
+  order: 0;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-caps {
   order: 1;
 }
-.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-running {
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-happened {
   order: 2;
 }
-.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-slot {
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-running {
   order: 3;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-slot {
+  order: 4;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-plan {
+  order: 5;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-shelf {
+  order: 6;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-today {
+  order: 7;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-timers {
+  order: 8;
+}
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-music {
+  order: 9;
 }
 
 /* ---------------------------------------------------------------- cards */
