@@ -48,6 +48,14 @@ body {
   scrollbar-color: rgb(255 255 255 / .16) transparent;
 }
 
+/* How bright the rim light is, 0 to 1: registered so it can fade. */
+@property --la {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.card { transition: --la .2s cubic-bezier(.22, 1, .36, 1); }
+
 /* The rim: a 1 px inside stroke, a gradient from top to bottom. */
 .card::before {
   content: "";
@@ -55,7 +63,11 @@ body {
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: var(--rim);
+  /* The rim light: a crisp core over a wide halo where the pointer is near, over the rim itself. */
+  background:
+    radial-gradient(70px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / var(--la)), rgb(255 255 255 / 0) 100%),
+    radial-gradient(190px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / calc(.55 * var(--la))), rgb(255 255 255 / 0) 100%),
+    var(--rim);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);

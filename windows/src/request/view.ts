@@ -53,6 +53,33 @@ const BROWSER_CTRL_KEYS = new Set(["r", "p", "s", "f"]);
 
 let mounted = 0;
 
+/**
+ * The rim light: the point of the card's edge nearest the pointer, and how bright
+ * (1 on the edge, 0 at `reach` px or more), as the theme's own (shell/rim.ts).
+ */
+export function rimPoint(box: { left: number; top: number; width: number; height: number }, p: { x: number; y: number }, reach: number): { x: number; y: number; a: number } {
+  const w = box.width;
+  const h = box.height;
+  let x = p.x - box.left;
+  let y = p.y - box.top;
+  let d: number;
+  if (x >= 0 && x <= w && y >= 0 && y <= h) {
+    d = Math.min(x, w - x, y, h - y);
+    if (d === x) x = 0;
+    else if (d === w - x) x = w;
+    else if (d === y) y = 0;
+    else y = h;
+  } else {
+    const cx = Math.max(0, Math.min(w, x));
+    const cy = Math.max(0, Math.min(h, y));
+    d = Math.hypot(x - cx, y - cy);
+    x = cx;
+    y = cy;
+  }
+  const t = reach > 0 ? Math.max(0, 1 - d / reach) : 0;
+  return { x, y, a: t * t * (3 - 2 * t) };
+}
+
 /** The note button's speech bubble, the prototype's "chat" icon (16 px, a 1.5 px stroke). */
 function chatIcon(): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
@@ -464,6 +491,18 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
   function listen(): void {
     const cancel = (event: Event): void => event.preventDefault();
     on(pageOff, page, "pointerup", () => guard.up(null));
+    // The rim light follows the mouse; the brightness fades in CSS (request.css, --la).
+    on<PointerEvent>(pageOff, page, "pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = card.getBoundingClientRect();
+      const at = rimPoint({ left: r.left, top: r.top, width: r.width, height: r.height }, { x: e.clientX, y: e.clientY }, 160);
+      card.style.setProperty("--mx", `${at.x.toFixed(1)}px`);
+      card.style.setProperty("--my", `${at.y.toFixed(1)}px`);
+      card.style.setProperty("--la", at.a.toFixed(3));
+    });
+    on<PointerEvent>(pageOff, page, "pointerout", (e) => {
+      if (e.relatedTarget === null) card.style.setProperty("--la", "0");
+    });
     on(pageOff, page, "pointercancel", () => guard.clear());
     on(pageOff, page, "dragover", cancel);
     on(pageOff, page, "drop", cancel);

@@ -18,7 +18,9 @@ import { rosetteFor } from "./bar-model";
 import { agentMark } from "./glass-parts";
 import { fill } from "./locale";
 import { addNote, CLICK_PX, dropGroup, isFlick, LIFE_MS, notesBetween, shownGroups, type Group, type Note, type NoteKind } from "./notes-model";
+import { createLoop, type Loop } from "./loop";
 import { restIcon, type RestIcon } from "./rest-icons";
+import { createRim, type Rim } from "./rim";
 import { setTip } from "./tip";
 
 /** The icon in a card that is not about an agent, and under an agent's mark. */
@@ -62,6 +64,8 @@ interface Slot {
   readonly el: HTMLElement;
   readonly life: HTMLElement;
   readonly draw: (group: Group) => void;
+  /** The rim light that follows the pointer, as the bar's. */
+  readonly rim: Rim;
   /** Time left and total, in ms; `since` is when the countdown last started, or null while it waits. */
   left: number;
   total: number;
@@ -85,6 +89,19 @@ export function createNotes(deps: NotesDeps): NotesView {
 
   let groups: Group[] = [];
   const slots = new Map<string, Slot>();
+  // The rim light of each card (rim.ts): frames only while a light eases, none at rest.
+  const loop: Loop = createLoop({ own, reduced: deps.reduced });
+  own.listen(deps.theme, "pointermove", (event) => {
+    const e = event as PointerEvent;
+    if (e.pointerType !== "mouse") return;
+    for (const slot of slots.values()) {
+      if (slot.leaving || deps.reduced()) slot.rim.release();
+      else slot.rim.aim({ x: e.clientX, y: e.clientY });
+    }
+  });
+  own.listen(deps.theme, "pointerleave", () => {
+    for (const slot of slots.values()) slot.rim.release();
+  });
   let before: Snapshot | null = null;
   let held = false;
   let hovered = false;
@@ -135,6 +152,7 @@ export function createNotes(deps: NotesDeps): NotesView {
     const slot = slots.get(source);
     if (!slot) return;
     slot.end?.();
+    slot.rim.reset();
     slot.el.remove();
     slots.delete(source);
     groups = dropGroup(groups, source);
@@ -204,6 +222,10 @@ export function createNotes(deps: NotesDeps): NotesView {
       since: null,
       end: null,
       leaving: false,
+      rim: createRim(loop, el, () => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+      }),
       draw(next) {
         const note = next.notes[next.notes.length - 1];
         if (!note) return;
@@ -287,6 +309,7 @@ export function createNotes(deps: NotesDeps): NotesView {
       if (!keep.has(source) && !slot.leaving) {
         // Folded away behind the newest: out of the stack without a leave.
         slot.end?.();
+        slot.rim.reset();
         slot.el.remove();
         slots.delete(source);
       }
@@ -319,6 +342,7 @@ export function createNotes(deps: NotesDeps): NotesView {
     // A card that is still leaving is gone now: the new note starts a card of its own.
     if (old?.leaving) {
       old.end?.();
+      old.rim.reset();
       old.el.remove();
       slots.delete(source);
     }
