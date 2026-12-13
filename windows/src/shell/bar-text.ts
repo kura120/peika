@@ -2,10 +2,13 @@
 // words.json, where the other languages are. The group and level names are the
 // Peika window's own, taken by reference so the two never say it differently.
 
+import { CHATS_TEXT } from "./chats-text";
 import { WINDOW_TEXT } from "./window-text";
 
 export const BAR_TEXT = {
   name: "Peika",
+  // A session's detail and Chats (detail.ts, chats.ts, convo.ts).
+  chats: CHATS_TEXT,
   more: "More",
   failed: "Peika could not do that.",
   close: "Close",
@@ -142,6 +145,7 @@ export const BAR_TEXT = {
     afternoon: "Good afternoon.",
     evening: "Good evening.",
     running: "{count} running.",
+    openDetail: "Open {name}",
     needs: "{name} needs you.",
     waiting: "Waiting for you: {names}.",
     quiet: "All quiet.",

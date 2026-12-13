@@ -5,6 +5,7 @@
 
 import type { REQUEST_RISKS } from "./bounds";
 import type { HappenedState, JobsState, LightsState, PeopleState, QuestionsState, RequestRoom, ShelfState } from "./island";
+import type { ChatsState, DetailsState } from "./island-chats";
 import type { BarState, ConversationsState, LineState, MusicState, PrefsState, QuickState, TimersState, TodayState, TurnState, UsageState, VoiceState } from "./island-more";
 
 /** One agent session, as one row of the island. */
@@ -139,4 +140,7 @@ export interface Snapshot {
   readonly quick: QuickState;
   readonly bar: BarState;
   readonly prefs: PrefsState;
+  // A session's detail and Chats (island-chats.ts).
+  readonly details: DetailsState;
+  readonly chats: ChatsState;
 }

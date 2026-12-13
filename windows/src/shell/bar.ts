@@ -57,6 +57,8 @@ import { createOrbSet, orbStateOf } from "./orb";
 import { buildRest, type RestView } from "./bar-rest";
 import { buildNeeds } from "./bar-needs";
 import { createNotes } from "./notes";
+import { createPages } from "./bar-pages";
+import type { ChatsOpts } from "./chats";
 import { mayShow } from "./notes-model";
 import { Disposer } from "./dispose";
 import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-parts";
@@ -89,6 +91,10 @@ export interface BarHandle {
   voiceSlot(): HTMLElement | null;
   /** The bar at rest, for the preview and tests: its form, frames, and the shrink and wake on demand. */
   readonly rest: { form(): string } & RestView["dev"];
+  /** Opens Chats (Home's Chats button asks the page that mounted the bar; it calls this). */
+  openChats(opts?: ChatsOpts): void;
+  /** Opens a session's detail. */
+  openDetail(id: string): void;
   /** Home's rim light, for the preview and tests: frames drawn, a frame pending, the cards on show. Zero when Home is not open. */
   readonly home: { frames(): number; pending(): boolean; cards(): number };
   /** One ask (Listening, Thinking, Done), for the preview and tests: its face and foot, its frames, the fold. */
@@ -154,6 +160,56 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let size: Size = "rest";
   /** One ask (Listening, Thinking, Done) is on show in the bar's place: the resting bar has opened into its box. */
   let voiceHere = false;
+  // A session's detail and Chats open in Home's place (bar-pages.ts); the bar only gives them its size and Home.
+  const pages = createPages({
+    own,
+    host,
+    snapshot: () => host.snapshot(),
+    words,
+    memory,
+    now,
+    theme,
+    reduced: () => theme.dataset["motion"] === "reduced",
+    hideTip: () => undefined,
+    hasHome: () => home !== null,
+    leaveHome: () => {
+      if (!home || !homeOwn) return 0;
+      const view = home;
+      const child = homeOwn;
+      home = null;
+      homeOwn = null;
+      const ms = view.leave();
+      leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
+      return ms;
+    },
+    showHome: (delay) => {
+      mountHome(delay);
+      publish();
+    },
+    enter: () => {
+      finishLeaving();
+      closePanel(false);
+      leaveVoice(false);
+      played.stop();
+      size = "home";
+      theme.dataset["size"] = "home";
+      rest.sizeChanged();
+      syncTicks();
+    },
+    toRest: (focus) => {
+      played.stop();
+      size = "rest";
+      theme.dataset["size"] = "rest";
+      rest.sizeChanged();
+      syncTicks();
+      layout();
+      if (focus) restDot.focus();
+      syncVoice();
+    },
+    insert: (node) => theme.insertBefore(node, restStage),
+    changed: () => publish(),
+    review: (id) => (options.onReview ? options.onReview(id) : void host.ask({ type: "show-request", id }).then(undefined, () => undefined)),
+  });
   const dotButton = (shown: () => boolean): HTMLButtonElement => {
     const node = h("button", "pk-bar-dot");
     node.type = "button";
@@ -182,6 +238,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     inHome: () => size === "home",
     openBar: () => openBar(),
     openHome: () => openHome("dot"),
+    openDetail: (id) => pages.openDetail(id),
     changed: () => publish(),
   });
   const tab = rest.tab;
@@ -705,6 +762,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** Opens Home under the resting bar, which stays on top as the ask line. Focus goes to the bar's field, or stays on the bar's orb. */
   function openHome(focus: "field" | "dot"): void {
     if (size === "home") {
+      if (!home && pages.active()) pages.toHome();
       if (focus === "field") rest.focusAsk();
       return;
     }
@@ -716,6 +774,16 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.dataset["size"] = "home";
     rest.sizeChanged();
     syncTicks();
+    mountHome();
+    cue("open");
+    if (focus === "field") rest.focusAsk();
+    else restDot.focus();
+    options.onHome?.();
+  }
+
+  /** Builds Home in the theme and surfaces its cards after `delay` ms (a page that was in its place is leaving). */
+  function mountHome(delay = 0): void {
+    finishLeaving();
     const child = own.child();
     homeOwn = child;
     home = buildHome({
@@ -732,19 +800,22 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       retain: (update) => ticker.retain(update),
       onTalk: options.onTalk,
       onChats: options.onChats,
+      openDetail: (id) => pages.openDetail(id),
       changed: () => publish(),
     });
     theme.insertBefore(home.node, restStage);
     publish();
-    home.open();
-    cue("open");
-    if (focus === "field") rest.focusAsk();
-    else restDot.focus();
-    options.onHome?.();
+    const shown = home;
+    if (delay > 0) child.timeout(() => shown.open(), delay);
+    else shown.open();
   }
 
   /** Home leaves: the cards go in order, the bar stays, and the page is taken down when they are gone. */
   function closeHome(focus: boolean): void {
+    if (pages.active()) {
+      pages.toRest(focus);
+      return;
+    }
     if (!home || !homeOwn) return;
     played.stop();
     const view = home;
@@ -815,6 +886,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     words,
     ask: (request) => host.ask(request),
     openHome: () => openHome("dot"),
+    openDetail: (id) => pages.openDetail(id),
     now,
     theme,
     reduced: () => theme.dataset["motion"] === "reduced",
@@ -934,7 +1006,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
     const areas =
-      size === "home" && home
+      size === "home" && (home || pages.active())
         ? pressAreas([{ x: 0, y: 0, width: origin.width, height: origin.height }], room, origin.width)
         : pressAreas(
             voiceHere
@@ -967,6 +1039,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function layout(): void {
     if (size === "home") {
       home?.layout();
+      pages.layout();
       publish();
       return;
     }
@@ -1048,7 +1121,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     closingNow = true;
     if (step === "voice") voice.esc();
     else if (step === "form") frame?.view.closeForm();
-    else if (step === "home") closeHome(true);
+    else if (step === "home") (pages.active() ? pages.esc() : closeHome(true));
     else if (step === "panel") closePanel(true);
     else closeBar(true);
     closingNow = false;
@@ -1062,7 +1135,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const origin = theme.getBoundingClientRect();
     const point = { x: e.clientX - origin.left, y: e.clientY - origin.top };
     if (size === "home") {
-      if (home && awayFromHome(point, home.content(), rest.areas().map((el) => areaOf(el, origin)))) closeHome(false);
+      const shown = pages.active() ? pages.content() : (home?.content() ?? null);
+      if (shown && awayFromHome(point, shown, rest.areas().map((el) => areaOf(el, origin)))) closeHome(false);
       return;
     }
     const rects = [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])];
@@ -1086,6 +1160,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     syncNeeds();
     if (size === "home") {
       home?.refresh();
+      pages.refresh();
       publish();
       return;
     }
@@ -1123,12 +1198,14 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   return {
     dispose: () => own.dispose(),
     voiceSlot: () => null,
+    openChats: (opts) => pages.openChats(opts),
+    openDetail: (id) => pages.openDetail(id),
     rest: { form: () => rest.form(), ...rest.dev },
     voice: { face: () => voice.face(), foot: () => voice.foot(), ...voice.dev },
     home: {
-      frames: () => (home ?? leaving?.view)?.dev.frames() ?? 0,
-      pending: () => (home ?? leaving?.view)?.dev.pending() ?? false,
-      cards: () => (home ?? leaving?.view)?.dev.cards() ?? 0,
+      frames: () => ((home ?? leaving?.view)?.dev.frames() ?? 0) + pages.dev.frames(),
+      pending: () => ((home ?? leaving?.view)?.dev.pending() ?? false) || pages.dev.pending(),
+      cards: () => ((home ?? leaving?.view)?.dev.cards() ?? 0) + pages.dev.cards(),
     },
     needs: { shown: () => needs.shown(), current: () => needs.current()?.id ?? null, step: (by) => needs.step(by) },
     notes: { shown: () => notes.dev.shown(), more: () => notes.dev.more(), held: () => notes.dev.held(), push: (note) => notes.push(note), clear: () => notes.dev.clear() },

@@ -13,6 +13,7 @@
 // window. It has no default, no timer and no "answer all" form.
 
 import type { LightId } from "./island";
+import type { ClaudeEffort, ClaudeMode } from "./island-chats";
 import type { BarMode, BarPart, IslandSize, Point, Rect } from "./island-more";
 import type { PermissionGroup, PermissionLevel } from "./types";
 
@@ -75,6 +76,15 @@ export type Ask =
   | { readonly type: "voice-send" }
   // Stops the turn under way (Thinking): nothing more is done or sent.
   | { readonly type: "stop-turn" }
+  // Chats. None of them answers a request; `send-chat` goes to the chat's own provider, and only a send the user chose.
+  | { readonly type: "open-chat"; readonly id: string }
+  | { readonly type: "new-chat"; readonly providerId?: string; readonly folderId?: string }
+  | { readonly type: "send-chat"; readonly id: string; readonly text: string }
+  // A provider and one of its models; for Claude Code also its effort and what it may do.
+  | { readonly type: "choose-chat-model"; readonly id: string; readonly providerId: string; readonly modelId: string; readonly effort?: ClaudeEffort; readonly mode?: ClaudeMode }
+  // A recent folder by id, or without one the host's own folder dialog (the user picks there).
+  | { readonly type: "choose-folder"; readonly id: string; readonly folderId?: string }
+  | { readonly type: "stop-chat"; readonly id: string }
   // Geometry in the theme's own window, logical pixels. Never the request window.
   | { readonly type: "set-press-areas"; readonly size: IslandSize; readonly areas: readonly Rect[] }
   | { readonly type: "set-dot-places"; readonly places: { readonly rest: Point; readonly bar: Point; readonly home: Point } }

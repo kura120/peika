@@ -127,6 +127,8 @@ export function pick(query: string, rows: readonly Row[]): Hit[] {
 export interface RowActions {
   readonly ask: ThemeHost["ask"];
   openHome(): void;
+  /** A session's row opens its detail here when this is given; without it, the session opens where it runs. */
+  openDetail?: ((id: string) => void) | undefined;
   /** After a row ran: the input empties and lets go. */
   done(): void;
 }
@@ -159,7 +161,7 @@ export function rowsFor(snap: Snapshot, query: string, words: Words["bar"]["rest
   out.push({ group: "actions", label: w.home, icon: "home", complete: w.home, run: () => act.openHome() });
   out.push({ group: "actions", label: w.settings, icon: "settings", complete: w.settings, run: run({ type: "open-settings" }) });
   for (const s of snap.sessions) {
-    out.push({ group: "sessions", label: s.title, hint: `${s.agent.name} · ${s.detail ?? s.state}`, dot: s.agent.color, complete: s.title, run: run({ type: "open-session", id: s.id }) });
+    out.push({ group: "sessions", label: s.title, hint: `${s.agent.name} · ${s.detail ?? s.state}`, dot: s.agent.color, complete: s.title, run: act.openDetail ? () => act.openDetail?.(s.id) : run({ type: "open-session", id: s.id }) });
   }
   const text = query.trim();
   // The agent at work most recently: words to it go to its session, as a reply would.

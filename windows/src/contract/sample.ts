@@ -4,6 +4,7 @@
 // the real app can feed them yet.
 
 import { live, no, ours, outside, unavailable, yes } from "./label";
+import { sampleChats, sampleDetails } from "./sample-chats";
 import type { Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
 
@@ -373,4 +374,6 @@ export const sample = (now: number = NOW): Snapshot => ({
     ],
   },
   prefs: { feed: live, shrinkAfter: 60, statusChip: "always", hiddenUntil: null, foldAfter: 6 },
+  details: sampleDetails(now),
+  chats: sampleChats(now),
 });

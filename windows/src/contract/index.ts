@@ -73,9 +73,28 @@ export type {
   VoiceName,
   VoiceState,
 } from "./island-more";
+export type {
+  ChatClaude,
+  ChatFolder,
+  ChatModel,
+  ChatOwner,
+  ChatPlace,
+  ChatProvider,
+  ChatPull,
+  ChatRow,
+  ChatsState,
+  ClaudeEffort,
+  ClaudeMode,
+  ConversationPart,
+  DetailsState,
+  DiffRow,
+  SessionDetail,
+  ToolKind,
+  TouchedFile,
+} from "./island-chats";
 export type { CursorSample, LevelSample, ThemeStreams } from "./stream";
 export { createRateLimit } from "./stream";
 export type { Feed, Label, Support } from "./label";
 export { live, no, ours, outside, unavailable, yes } from "./label";
-export { readAsk, readCursor, readFind, readIsland, readLevel } from "./check";
+export { readAsk, readChats, readCursor, readDetails, readFind, readIsland, readLevel } from "./check";
 export * from "./bounds";
