@@ -296,9 +296,24 @@
   0%, 100% { filter: brightness(1) saturate(1); }
   50% { filter: brightness(1.3) saturate(1.25); }
 }
+/* Hover fades the colours in; with full motion a press also gives a little. */
 .pk-look[data-motion="full"] .pk-needs-ib,
 .pk-look[data-motion="full"] .pk-needs-review {
-  transition: background-color .15s linear;
+  transition: background-color .18s cubic-bezier(.22, 1, .36, 1), color .18s linear, transform .16s cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-needs-ib:active,
+.pk-look[data-motion="full"] .pk-needs-review:active {
+  transform: scale(.97);
+}
+.pk-look[data-motion="full"] .pk-needs-more > .pk-glass-fill {
+  transition: background-color .18s cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="reduced"] .pk-needs-ib,
+.pk-look[data-motion="reduced"] .pk-needs-review {
+  transition: background-color .18s linear, color .18s linear;
+}
+.pk-look[data-motion="reduced"] .pk-needs-more > .pk-glass-fill {
+  transition: background-color .18s linear;
 }
 
 @media (forced-colors: active) {

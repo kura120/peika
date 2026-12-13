@@ -366,7 +366,7 @@ body {
   box-sizing: border-box;
   width: 16px;
   height: 16px;
-  margin-block-start: 1px;
+  align-self: center;
   border: 1.5px solid var(--text-muted);
   border-radius: 4px;
 }
@@ -480,15 +480,21 @@ body {
 .title:focus { outline: none; }
 .title:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
+/* Hover and focus fade their colours in, with reduced motion too: a fade is not motion. */
+.btn {
+  transition: opacity .18s linear, background-color .18s cubic-bezier(.22, 1, .36, 1), border-color .18s linear, color .18s linear, box-shadow .2s cubic-bezier(.22, 1, .36, 1);
+}
+.tick { transition: background-color .18s cubic-bezier(.22, 1, .36, 1), border-color .18s linear; }
+
 @media (prefers-reduced-motion: no-preference) {
   .btn {
-    transition: opacity .12s linear, background-color .12s cubic-bezier(.22, 1, .36, 1), border-color .12s linear, transform .12s cubic-bezier(.22, 1, .36, 1), box-shadow .16s cubic-bezier(.22, 1, .36, 1);
+    transition: opacity .18s linear, background-color .18s cubic-bezier(.22, 1, .36, 1), border-color .18s linear, color .18s linear, transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .2s cubic-bezier(.22, 1, .36, 1);
   }
   /* Pressing a button gives a little, as in the prototype. */
   .btn:not([aria-disabled="true"]):active { transform: scale(.97); }
   /* A choice lifts a little under the pointer. */
   .btn.option:not([aria-disabled="true"]):hover { transform: translateX(2px); }
-  .tick { transition: background-color .16s cubic-bezier(.22, 1, .36, 1), border-color .16s linear, transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+  .tick { transition: background-color .18s cubic-bezier(.22, 1, .36, 1), border-color .18s linear, transform .22s cubic-bezier(.3, 1.6, .5, 1); }
   .btn.option:active .tick { transform: scale(.85); }
   .tick::after { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1), opacity .12s linear; }
 }
