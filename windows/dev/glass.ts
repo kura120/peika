@@ -484,6 +484,12 @@ function openWindow(id: string): string {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && windowFrame) closeWindow();
 });
+// The window's page says how tall its card is; the frame takes that height (and the line under it that says what was answered).
+window.addEventListener("message", (e) => {
+  const height = (e.data as { peikaRequestHeight?: unknown } | null)?.peikaRequestHeight;
+  if (e.origin !== location.origin || typeof height !== "number" || !windowFrame) return;
+  windowFrame.style.height = `${Math.ceil(height) + 28}px`;
+});
 const itemId = (): string => `dev-${Math.random().toString(36).slice(2, 8)}`;
 /** An agent says it finished or failed: a new waiting item, as the host's would be. */
 const said = (kind: "finished" | "failed", text: string, detail?: string): void => {

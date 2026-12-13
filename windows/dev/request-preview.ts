@@ -145,6 +145,8 @@ function panel(theme: "light" | "dark"): HTMLElement {
     },
     fit: async (height) => {
       frame.style.height = `${height}px`;
+      // On the glass page the frame around it takes this height, as Peika sizes its window.
+      if (query.has("bare")) parent.postMessage({ peikaRequestHeight: height }, location.origin);
       placement += 1;
       view.nudge();
     },
