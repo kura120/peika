@@ -5,18 +5,36 @@
 import type { Api, Head, Pull, Words } from "../src/request/api";
 import { mountRequest } from "../src/request/view";
 
-const ENGLISH: Words = {
+let ENGLISH: Words = {
   allow: "Allow", deny: "Deny", always: "Always", alwaysAllow: "Always allow {rule}", position: "{n} of {total}",
   cut: "Only the first {n} characters are shown", hidden: "Characters you cannot see are marked with their code",
   more: "Scroll to see the rest", announce: "A request is waiting: {summary}", send: "Send",
   chooseOne: "Choose one", chooseMany: "Choose all that apply",
 };
-const ARABIC: Words = {
+let ARABIC: Words = {
   allow: "السماح", deny: "رفض", always: "دائمًا", alwaysAllow: "السماح دائمًا بـ {rule}", position: "{n} من {total}",
   cut: "تظهر أول {n} من الأحرف فقط", hidden: "الأحرف غير المرئية معلَّمة برمزها",
   more: "مرِّر لرؤية الباقي", announce: "طلب في الانتظار: {summary}", send: "إرسال",
   chooseOne: "اختر واحدًا", chooseMany: "اختر كل ما ينطبق",
 };
+
+// The words for what a request may carry beyond today's: its risk, the scope of Always, a note with a no.
+const RISK_EN = {
+  read: { label: "Reads only", tip: "It looks at files; nothing is changed" },
+  edit: { label: "Changes files", tip: "It writes to files in this project" },
+  run: { label: "Runs a command", tip: "A program runs on this computer" },
+  net: { label: "Uses the network", tip: "It reaches a site on the internet" },
+  ask: { label: "A question", tip: "Nothing runs: it only wants an answer" },
+} as const;
+const RISK_AR = {
+  read: { label: "قراءة فقط", tip: "ينظر في الملفات دون تغيير أي شيء" },
+  edit: { label: "يغيّر الملفات", tip: "يكتب في ملفات هذا المشروع" },
+  run: { label: "يشغّل أمرًا", tip: "يعمل برنامج على هذا الحاسوب" },
+  net: { label: "يستخدم الشبكة", tip: "يصل إلى موقع على الإنترنت" },
+  ask: { label: "سؤال", tip: "لا شيء يعمل: يريد جوابًا فقط" },
+} as const;
+ENGLISH = { ...ENGLISH, risk: RISK_EN, scope: "Always covers {scope}", note: { open: "Deny with a note", close: "Deny without a note", label: "A note to the agent, with the no", placeholder: "For example: run only the timetable tests", send: "Deny and send" } };
+ARABIC = { ...ARABIC, risk: RISK_AR, scope: "يشمل «دائمًا» {scope}", note: { open: "رفض مع ملاحظة", close: "رفض دون ملاحظة", label: "ملاحظة للوكيل مع الرفض", placeholder: "مثلًا: شغّل اختبارات الجدول فقط", send: "رفض وإرسال" } };
 
 const base: Head = {
   id: "r-1", kind: "permission", title: "Claude Code wants to run a command", folder: "peika",
@@ -31,6 +49,18 @@ const line = (kind: "added" | "removed", text: string) => ({ kind, text });
 
 const CASES: Record<string, Head> = {
   command: { ...base, always: "Bash(npm run test:*)" },
+  // The fields a request may carry beyond today's: the chip, the scope line, the note box.
+  "glass-run": { ...base, always: "Bash(npm run test:*)", risk: "run", scope: "npm test in peika", canNote: true },
+  "glass-edit": {
+    ...base, tool: "Edit", title: "Claude Code wants to change a file", risk: "edit", canNote: true,
+    what: { text: "C:\\Users\\you\\projects\\peika\\src\\greeting.ts", cut: false },
+    changes: {
+      path: "C:\\Users\\you\\projects\\peika\\src\\greeting.ts", added: 2, removed: 1, isNew: false, cut: false,
+      lines: [line("removed", "  return \"Hello \" + name;"), line("added", "  const who = name.trim();"), line("added", "  return `Hello ${who}`;")],
+    },
+  },
+  "glass-net": { ...base, tool: "WebFetch", title: "Claude Code wants to open a page", risk: "net", what: { text: "https://example.com/docs/api", cut: false } },
+  "glass-read": { ...base, tool: "Read", title: "Claude Code wants to read a file", risk: "read", what: { text: "src/greeting.ts", cut: false } },
   long: { ...base, what: { text: Array.from({ length: 200 }, (_, n) => `echo step ${n} &&`).join(" ").slice(0, 2000), cut: true } },
   hidden: {
     ...base,
@@ -61,7 +91,7 @@ const CASES: Record<string, Head> = {
     what: { text: "{\"pinned\":true,\"tags\":[\"todo\",\"peika\"],\"title\":\"Ship the window\"}", cut: false },
   },
   question: {
-    ...base, kind: "question", tool: "AskUserQuestion", title: "Claude Code has a question for you", what: { text: "", cut: false },
+    ...base, kind: "question", risk: "ask", tool: "AskUserQuestion", title: "Claude Code has a question for you", what: { text: "", cut: false },
     questions: [
       { text: "Where should the new window open?", multi: false, options },
       { text: "Which checks should run before it ships?", multi: true, options: [...options, { label: "Type check", description: "" }] },
@@ -115,6 +145,8 @@ function panel(theme: "light" | "dark"): HTMLElement {
     },
     fit: async (height) => {
       frame.style.height = `${height}px`;
+      // On the glass page the frame around it takes this height, as Peika sizes its window.
+      if (query.has("bare")) parent.postMessage({ peikaRequestHeight: height }, location.origin);
       placement += 1;
       view.nudge();
     },
@@ -144,4 +176,6 @@ for (const [text, change] of [...names.map((name) => [name, { case: name }] as c
   link.setAttribute("aria-current", String(next.toString() === location.href || text === names[first] || (text === "Arabic" && arabic)));
   bar?.append(link);
 }
-document.getElementById("panels")?.append(panel("light"), panel("dark"));
+// The glass window has one look, so one window; ?bare drops the page around it (the glass page shows it this way).
+if (query.has("bare")) document.documentElement.classList.add("bare");
+document.getElementById("panels")?.append(panel("dark"));

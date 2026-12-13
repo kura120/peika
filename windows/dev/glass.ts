@@ -33,6 +33,8 @@ import "../src/shell/bar-home.css";
 import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
+import "../src/shell/bar-needs.css";
+import "../src/shell/notes.css";
 import "./glass.css";
 import { createStandIn, ours, outside, yes, no, type Snapshot, type StandIn, type ThemeHost, type TurnState } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
@@ -87,7 +89,8 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
     },
   };
   // V, Try again: the voice listens again, as the app's microphone would; the sample is the oven sentence.
-  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven") });
+  // Review: Peika's own request window opens (the preview page stands for it); it answers nothing.
+  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onReview: (id) => openWindow(id) });
   syncPanel();
 }
 
@@ -180,7 +183,7 @@ function syncPanel(): void {
   window.clearInterval(meterTimer);
   if (panel.classList.contains("on")) {
     const show = (): void => {
-      meter.textContent = `form ${handle?.rest.form() ?? "-"} · ask ${handle?.voice.face() ?? "-"} · frames ${(handle?.rest.frames() ?? 0) + (handle?.voice.frames() ?? 0)} · loop ${handle?.rest.pending() === true || handle?.voice.pending() === true ? "running" : "still"} · css ${runningCss()}`;
+      meter.textContent = `form ${handle?.rest.form() ?? "-"} · needs ${handle?.needs.shown() === true ? "up" : "no"} · cards ${handle?.notes.shown() ?? 0}+${handle?.notes.more() ?? 0} · ask ${handle?.voice.face() ?? "-"} · frames ${(handle?.rest.frames() ?? 0) + (handle?.voice.frames() ?? 0)} · loop ${handle?.rest.pending() === true || handle?.voice.pending() === true ? "running" : "still"} · css ${runningCss()}`;
     };
     show();
     // Only while the panel is open: closed, the page is as still as the theme.
@@ -450,6 +453,129 @@ devGroup("Listening, Thinking, Done", [
   ["Reduced: Listening", () => (setMotion("reduced"), listening(SENTENCE))],
   ["Reduced: Thinking", () => (setMotion("reduced"), fresh(), stand.controls.setTurn(turnOf({})))],
   ["Reduced: Done", () => (setMotion("reduced"), doneTimer(true))],
+  ["Motion: full again", () => setMotion("full")],
+]);
+
+// ------------------------------------------------------------ Requests and cards
+
+const WINDOW_PAGE = new URL("./request-preview.html", location.href);
+/** Peika's request window, as it comes up under the bar in the app: the real page, in a frame. Esc in it or Close takes it away. */
+let windowFrame: HTMLIFrameElement | null = null;
+/** Tells the theme where the window is, as Peika's host does (the request room). */
+function windowRoom(shown: boolean): void {
+  const count = snap().requests.length;
+  view.hold({ requestRoom: { feed: { state: "live" }, shown, count, notes: [], place: shown ? { edge: "top", align: "center", top: 104, width: 368, height: 520 } : null } });
+}
+function closeWindow(): void {
+  if (windowFrame) windowRoom(false);
+  windowFrame?.remove();
+  windowFrame = null;
+}
+function openWindow(id: string): string {
+  closeWindow();
+  windowFrame = document.createElement("iframe");
+  windowFrame.className = "gl-request";
+  windowFrame.title = "Peika's request window";
+  windowFrame.src = `${WINDOW_PAGE.pathname}?case=glass-run&bare`;
+  document.body.append(windowFrame);
+  windowRoom(true);
+  return `The request window is up for ${id}`;
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && windowFrame) closeWindow();
+});
+// The window's page says how tall its card is; the frame takes that height (and the line under it that says what was answered).
+window.addEventListener("message", (e) => {
+  const height = (e.data as { peikaRequestHeight?: unknown } | null)?.peikaRequestHeight;
+  if (e.origin !== location.origin || typeof height !== "number" || !windowFrame) return;
+  windowFrame.style.height = `${Math.ceil(height) + 28}px`;
+});
+const itemId = (): string => `dev-${Math.random().toString(36).slice(2, 8)}`;
+/** An agent says it finished or failed: a new waiting item, as the host's would be. */
+const said = (kind: "finished" | "failed", text: string, detail?: string): void => {
+  view.hold({ waiting: [...snap().waiting, { id: itemId(), kind, text, ...(detail === undefined ? {} : { detail }), attention: kind === "failed" }] });
+};
+/** A timer that was running ends. */
+const timerEnds = (name: string): void => {
+  const id = itemId();
+  const item = { id, name: ours(name), endsAt: Date.now() + 60_000, total: 60, state: "running" as const };
+  view.hold({ timers: { ...snap().timers, items: [...snap().timers.items, item] } });
+  view.hold({ timers: { ...snap().timers, items: snap().timers.items.map((one) => (one.id === id ? { ...one, state: "done" as const } : one)) } });
+};
+const cards = (): string => `${handle?.notes.shown() ?? 0} showing, ${handle?.notes.more() ?? 0} more`;
+const hover = (on: boolean): string => {
+  frame.querySelector<HTMLElement>(".pk-notes")?.dispatchEvent(new PointerEvent(on ? "pointerenter" : "pointerleave"));
+  return on ? "Held: the time of every card waits" : "Let go: the time runs on";
+};
+
+devGroup("Requests and cards", [
+  ["Needs you", () => (fresh(), waits("Claude Code", "s-peika", "Claude Code wants to run npm test"), "Needs you: Review (Enter), nothing allows")],
+  [
+    "Needs you, two waiting",
+    () => {
+      fresh();
+      view.hold({
+        requests: [
+          { id: "r-peika", sessionId: "s-peika", from: "Claude Code", summary: "Claude Code wants to run npm test", risk: "run", scope: "npm test in peika", canNote: true },
+          { id: "r-web", sessionId: "s-web", from: "Codex", summary: "Codex asks a question", risk: "ask" },
+        ],
+      });
+      return "Two waiting: ‹ 1 of 2 › and “1 more waiting”";
+    },
+  ],
+  ["Needs you, four", () => (fresh(), view.hold({ requests: Array.from({ length: 4 }, (_, n) => ({ id: `r-${n}`, sessionId: "s-web", from: "Codex", summary: `Codex wants to run command ${n + 1}` })) }), "Four waiting: 1 of 4")],
+  ["All answered", () => (view.hold({ requests: [] }), "Nothing waits: the resting bar grows back")],
+  ["Request window", () => openWindow("r-1")],
+  ["Request window: close", () => (closeWindow(), "Closed")],
+  ["Request window, every case (page)", () => (window.open(`${WINDOW_PAGE.pathname}?case=glass-run`, "_blank"), "Every case of the request window, on its own page")],
+]);
+devGroup("Requests and cards", [
+  ["Card: finished", () => (fresh(), said("finished", "api finished", "All 12 tests pass"), cards())],
+  ["Card: failed", () => (fresh(), said("failed", "peika failed", "The build stopped on an error"), cards())],
+  ["Card: timer", () => (fresh(), timerEnds("Oven"), cards())],
+  [
+    "Two from one agent",
+    () => {
+      fresh();
+      said("finished", "peika finished");
+      said("finished", "docs finished");
+      return `One card, “2 from Claude Code”: ${cards()}`;
+    },
+  ],
+  [
+    "Six in a second",
+    () => {
+      fresh();
+      const push = handle?.notes.push;
+      if (push === undefined) return "";
+      const sources: readonly [string, "finished" | "failed" | "timer" | "mail", string][] = [
+        ["Claude Code", "finished", "peika finished"],
+        ["Codex", "failed", "web failed"],
+        ["Gemini CLI", "finished", "api finished"],
+        ["Timers", "timer", "Oven is done"],
+        ["Mail", "mail", "A reply from Sam"],
+        ["Agents", "finished", "docs finished"],
+      ];
+      sources.forEach(([source, kind, title], n) => push({ id: `dev-${n}`, kind, source, from: source, title, open: { kind: "home" } }));
+      return `Six at once: ${cards()}`;
+    },
+  ],
+  ["Hover: paused", () => hover(true)],
+  ["Let go", () => hover(false)],
+  ["Clear", () => (handle?.notes.clear(), cards())],
+]);
+devGroup("Requests and cards", [
+  [
+    "A request over cards",
+    () => {
+      fresh();
+      said("finished", "api finished");
+      view.hold({ requests: [{ id: "r-over", sessionId: "s-web", from: "Codex", summary: "Codex wants to run a command" }] });
+      return "The cards stepped aside: " + cards();
+    },
+  ],
+  ["Quiet, then a card", () => (fresh(), ask({ type: "set-quiet", on: true }), said("finished", "api finished"), `Quiet: nothing drops in (${cards()})`)],
+  ["Reduced: card", () => (setMotion("reduced"), fresh(), said("finished", "api finished"), cards())],
   ["Motion: full again", () => setMotion("full")],
 ]);
 

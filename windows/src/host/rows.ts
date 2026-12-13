@@ -1,7 +1,7 @@
 // What the kernel says, copied by known keys and cut to a size, so that a
 // row from outside never carries more than the contract's own fields.
 
-import { MAX_ID, MAX_LINE, MAX_NAME, MAX_REQUEST_NOTES, type RequestInfo, type SessionRow } from "../contract/index";
+import { MAX_ID, MAX_LINE, MAX_NAME, MAX_REQUEST_NOTES, REQUEST_RISKS, type RequestInfo, type SessionRow } from "../contract/index";
 
 /** Sessions shown at once. */
 export const MAX_SESSIONS = 64;
@@ -38,7 +38,17 @@ export const readRequest = (value: unknown): RequestInfo | null => {
   if (row === null) return null;
   const id = text(row["id"], MAX_ID);
   if (id === "") return null;
-  return { id, sessionId: text(row["sessionId"], MAX_ID), from: text(row["from"], MAX_NAME), summary: text(row["summary"], MAX_LINE) };
+  const risk = REQUEST_RISKS.find((one) => one === row["risk"]);
+  const scope = text(row["scope"], MAX_LINE);
+  return {
+    id,
+    sessionId: text(row["sessionId"], MAX_ID),
+    from: text(row["from"], MAX_NAME),
+    summary: text(row["summary"], MAX_LINE),
+    ...(risk === undefined ? {} : { risk }),
+    ...(scope === "" ? {} : { scope }),
+    ...(row["canNote"] === true ? { canNote: true } : {}),
+  };
 };
 
 const list = <T extends { readonly id: string }>(value: unknown, max: number, read: (one: unknown) => T | null): T[] => {

@@ -17,7 +17,7 @@ export const sample = (now: number = NOW): Snapshot => ({
     { id: "s-peika", title: "peika", agent: { id: "claude-code", name: "Claude Code", color: "#D97757" }, state: "working", detail: "Editing a file" },
     { id: "s-api", title: "api", agent: { id: "gemini-cli", name: "Gemini CLI", color: "#4F8DF7" }, state: "done" },
   ],
-  requests: [{ id: "r-1", sessionId: "s-web", from: "Codex", summary: "Codex wants to run a command" }],
+  requests: [{ id: "r-1", sessionId: "s-web", from: "Codex", summary: "Codex wants to run a command", risk: "run", scope: "npm test in web", canNote: true }],
   waiting: [
     { id: "w-1", kind: "finished", text: "api finished", attention: false },
     { id: "w-2", kind: "watch", text: "CI on #101", detail: "Until it's green or red", attention: false },

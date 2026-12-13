@@ -702,3 +702,60 @@ test("a whole visit calls nothing but the api's own", async () => {
   await env.show(pullOf(null));
   assert.deepEqual([...new Set(env.asked)].sort(), ["answer", "giveBack", "pull"]);
 });
+
+// ── What a request may carry beyond today's (risk, scope, a note) ─────────────
+
+const RISK_WORDS = Object.fromEntries(["read", "edit", "run", "net", "ask"].map((name) => [name, { label: `risk ${name}`, tip: `tip ${name}` }]));
+const GLASS = { ...WORDS, risk: RISK_WORDS, scope: "Always covers {scope}", note: { open: "Deny with a note", close: "Deny without a note", label: "A note to the agent", placeholder: "For example", send: "Deny and send" } };
+
+test("the risk chip is drawn for each risk the request carries, with its words, and never without both", async () => {
+  for (const risk of ["read", "edit", "run", "net", "ask"]) {
+    const env = await shown({ ...HEAD, risk }, { words: GLASS });
+    const chip = env.one("risk");
+    assert.equal(chip.textContent, `risk ${risk}`);
+    assert.equal(chip.getAttribute("title"), `tip ${risk}`);
+    assert.ok(chip.classList.contains(`r-${risk}`));
+  }
+  assert.equal((await shown(HEAD, { words: GLASS })).all("risk").length, 0, "the request says nothing of risk");
+  assert.equal((await shown({ ...HEAD, risk: "run" }, { words: WORDS })).all("risk").length, 0, "the words are not there");
+  assert.equal((await shown({ ...HEAD, risk: "other" }, { words: GLASS })).all("risk").length, 0, "a level it does not know");
+});
+
+test("the scope line is drawn only with a scope, a rule it belongs to, and its words", async () => {
+  const env = await shown({ ...HEAD, always: "Bash(npm test:*)", scope: "npm test in app" }, { words: GLASS });
+  assert.equal(env.one("scope").textContent, "Always covers npm test in app");
+  assert.equal((await shown({ ...HEAD, always: "Bash(npm test:*)" }, { words: GLASS })).all("scope").length, 0);
+  assert.equal((await shown({ ...HEAD, always: "Bash(npm test:*)", scope: "x" }, { words: WORDS })).all("scope").length, 0);
+});
+
+test("a note box is there only when the request can take one, and a plain Deny stays plain", async () => {
+  const plain = await settled({ ...HEAD }, { words: GLASS });
+  assert.equal(plain.all("notebox").length, 0);
+  assert.ok(!plain.buttons().some((b) => b.classList.contains("note")));
+  const env = await settled({ ...HEAD, canNote: true }, { words: GLASS });
+  assert.ok(env.one("notebox").hidden, "closed until the user opens it");
+  click(env, env.named("Deny"));
+  assert.deepEqual(env.sent, [["r-1", { kind: "deny" }]]);
+});
+
+test("a note goes with the no from its own button only; Enter in the field sends nothing", async () => {
+  const env = await settled({ ...HEAD, canNote: true }, { words: GLASS });
+  const toggle = env.buttons().find((b) => b.classList.contains("note"));
+  click(env, toggle);
+  assert.equal(env.one("notebox").hidden, false);
+  assert.deepEqual(env.sent, [], "opening the box answers nothing");
+  const field = env.one("field");
+  field.value = "  only the timetable tests ";
+  key(env, field, "Enter");
+  assert.deepEqual(env.sent, []);
+  click(env, env.named("Deny and send"));
+  assert.deepEqual(env.sent, [["r-1", { kind: "deny", note: "only the timetable tests" }]]);
+});
+
+test("an empty note is a plain no, and nothing allows", async () => {
+  const env = await settled({ ...HEAD, canNote: true }, { words: GLASS });
+  click(env, env.buttons().find((b) => b.classList.contains("note")));
+  click(env, env.named("Deny and send"));
+  assert.deepEqual(env.sent, [["r-1", { kind: "deny" }]]);
+  assert.ok(env.sent.every(([, answer]) => answer.kind !== "allow" && answer.kind !== "always"));
+});

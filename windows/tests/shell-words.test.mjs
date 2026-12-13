@@ -89,6 +89,8 @@ const SAME_AS_ENGLISH = {
   Conversations: { fr: "the same word" },
   Minutes: { fr: "the same word" },
   Questions: { fr: "the same word, as in the app" },
+  Notifications: { fr: "the same word" },
+  Agents: { fr: "the same word, as in the app" },
   Actions: { fr: "the same word" },
   Suggestions: { fr: "the same word" },
   Control: { es: "the same word" },

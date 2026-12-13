@@ -3080,6 +3080,149 @@
    "pt-BR": "Perguntar mais sobre “{text}”",
    "ru": "Уточнить «{text}»",
    "id": "Tanya lanjutan tentang “{text}”"
+  },
+  "Review": {
+   "zh-Hans": "查看",
+   "hi": "समीक्षा करें",
+   "es": "Revisar",
+   "ar": "مراجعة",
+   "fr": "Examiner",
+   "bn": "দেখুন",
+   "pt-BR": "Revisar",
+   "ru": "Посмотреть",
+   "id": "Tinjau"
+  },
+  "1 more waiting": {
+   "zh-Hans": "还有 1 个在等待",
+   "hi": "1 और प्रतीक्षा में",
+   "es": "1 más esperando",
+   "ar": "1 آخر في الانتظار",
+   "fr": "1 autre en attente",
+   "bn": "আরও ১টি অপেক্ষায়",
+   "pt-BR": "1 a mais esperando",
+   "ru": "Ещё 1 ждёт",
+   "id": "1 lagi menunggu"
+  },
+  "{n} more waiting": {
+   "zh-Hans": "还有 {n} 个在等待",
+   "hi": "{n} और प्रतीक्षा में",
+   "es": "{n} más esperando",
+   "ar": "{n} أخرى في الانتظار",
+   "fr": "{n} autres en attente",
+   "bn": "আরও {n}টি অপেক্ষায়",
+   "pt-BR": "{n} a mais esperando",
+   "ru": "Ещё {n} ждут",
+   "id": "{n} lagi menunggu"
+  },
+  "{n} of {total}": {
+   "zh-Hans": "第 {n} 个，共 {total} 个",
+   "hi": "{total} में से {n}",
+   "es": "{n} de {total}",
+   "ar": "{n} من {total}",
+   "fr": "{n} sur {total}",
+   "bn": "{total}-এর মধ্যে {n}",
+   "pt-BR": "{n} de {total}",
+   "ru": "{n} из {total}",
+   "id": "{n} dari {total}"
+  },
+  "The one before": {
+   "zh-Hans": "上一个",
+   "hi": "पिछला",
+   "es": "El anterior",
+   "ar": "السابق",
+   "fr": "Le précédent",
+   "bn": "আগেরটি",
+   "pt-BR": "O anterior",
+   "ru": "Предыдущий",
+   "id": "Sebelumnya"
+  },
+  "The next one": {
+   "zh-Hans": "下一个",
+   "hi": "अगला",
+   "es": "El siguiente",
+   "ar": "التالي",
+   "fr": "Le suivant",
+   "bn": "পরেরটি",
+   "pt-BR": "O próximo",
+   "ru": "Следующий",
+   "id": "Berikutnya"
+  },
+  "Notifications": {
+   "zh-Hans": "通知",
+   "hi": "सूचनाएँ",
+   "es": "Notificaciones",
+   "ar": "الإشعارات",
+   "fr": "Notifications",
+   "bn": "বিজ্ঞপ্তি",
+   "pt-BR": "Notificações",
+   "ru": "Уведомления",
+   "id": "Notifikasi"
+  },
+  "Dismiss": {
+   "zh-Hans": "关闭",
+   "hi": "हटाएँ",
+   "es": "Descartar",
+   "ar": "تجاهل",
+   "fr": "Ignorer",
+   "bn": "বাতিল করুন",
+   "pt-BR": "Dispensar",
+   "ru": "Закрыть",
+   "id": "Tutup"
+  },
+  "now": {
+   "zh-Hans": "刚刚",
+   "hi": "अभी",
+   "es": "ahora",
+   "ar": "الآن",
+   "fr": "à l'instant",
+   "bn": "এইমাত্র",
+   "pt-BR": "agora",
+   "ru": "сейчас",
+   "id": "baru saja"
+  },
+  "+{n} more": {
+   "zh-Hans": "另外 {n} 条",
+   "hi": "+{n} और",
+   "es": "+{n} más",
+   "ar": "+{n} أخرى",
+   "fr": "+{n} de plus",
+   "bn": "+{n}টি আরও",
+   "pt-BR": "+{n} a mais",
+   "ru": "Ещё {n}",
+   "id": "+{n} lagi"
+  },
+  "{n} from {source}": {
+   "zh-Hans": "{source} 的 {n} 条",
+   "hi": "{source} से {n}",
+   "es": "{n} de {source}",
+   "ar": "{n} من {source}",
+   "fr": "{n} de {source}",
+   "bn": "{source} থেকে {n}টি",
+   "pt-BR": "{n} de {source}",
+   "ru": "{n} от {source}",
+   "id": "{n} dari {source}"
+  },
+  "{name} is done": {
+   "zh-Hans": "{name} 已完成",
+   "hi": "{name} पूरा हुआ",
+   "es": "{name} terminó",
+   "ar": "انتهى {name}",
+   "fr": "{name} est terminé",
+   "bn": "{name} শেষ হয়েছে",
+   "pt-BR": "{name} terminou",
+   "ru": "{name}: готово",
+   "id": "{name} selesai"
+  },
+  "Agents": {
+   "zh-Hans": "代理",
+   "hi": "एजेंट्स",
+   "es": "Agentes",
+   "ar": "الوكلاء",
+   "fr": "Agents",
+   "bn": "এজেন্টস",
+   "pt-BR": "Agentes",
+   "ru": "Агенты",
+   "id": "Agen"
   }
  }
 }

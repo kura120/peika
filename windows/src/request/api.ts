@@ -17,7 +17,19 @@ export interface Words {
   readonly send: string;
   readonly chooseOne: string;
   readonly chooseMany: string;
+  /**
+   * Words for what a request may carry beyond today's: its risk, the scope of
+   * "Always", a note with a no. Optional: Rust gives them when it fills the
+   * field they are for, and the window draws that part only when it has both.
+   */
+  readonly risk?: Readonly<Record<Risk, { readonly label: string; readonly tip: string }>>;
+  /** "Always covers {scope}". */
+  readonly scope?: string;
+  readonly note?: { readonly open: string; readonly close: string; readonly label: string; readonly placeholder: string; readonly send: string };
 }
+
+/** How much a request may do, from least to most (the contract's `RequestRisk`). */
+export type Risk = "read" | "edit" | "run" | "net" | "ask";
 
 export interface Changes {
   readonly path: string;
@@ -45,6 +57,12 @@ export interface Head {
   readonly changes: Changes | null;
   readonly always: string | null;
   readonly questions: readonly Question[];
+  /** Left out until Rust says it: the risk chip is drawn only with it. */
+  readonly risk?: Risk;
+  /** What "Always" would cover, in a few words. Left out when the agent offers none. */
+  readonly scope?: string;
+  /** True when a note can go with a no. Left out otherwise. */
+  readonly canNote?: boolean;
 }
 
 export interface Pull {
@@ -65,6 +83,8 @@ export interface Picked {
 
 export type Answer =
   | { readonly kind: "allow" | "deny" | "always" }
+  // A no with a line for the agent: only when the request said it can take one.
+  | { readonly kind: "deny"; readonly note: string }
   | { readonly kind: "answers"; readonly answers: readonly Picked[] };
 
 export interface Api {
