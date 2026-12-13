@@ -1,7 +1,7 @@
 /* Needs you (bar-needs.ts) in the Peika glass look, as the prototype draws it
    (dev/proto/proto.css: the needs bar 620 x 56, its warm edge, Review, the
    queue and the "more waiting" pill). Amber, pink and gold run left to right in
-   the edge (the orb set draws it); the glow breathes four times and stays.
+   the 1 px rim; the glow breathes four times and stays.
    While it shows it is in the resting bar's place. Nothing here answers a
    request: Review only opens Peika's own window. Motion only under
    [data-motion="full"]; reduced shows the same state without moving. */
@@ -36,18 +36,27 @@
   border-radius: 28px;
   pointer-events: auto;
 }
-/* The warm edge is the orb set's own canvas; the plain rim steps aside for it. */
+/* The warm rim of a request: a 1 px inside stroke, amber, pink, gold from left to
+   right. The plain rim steps aside for it. */
 .pk-look .pk-needs::before {
   opacity: 0;
 }
-.pk-look .pk-needs > canvas {
+.pk-look .pk-needs::after {
+  content: "";
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(90deg, rgb(252 186 115 / .9) 0%, rgb(250 112 133 / .7) 50%, rgb(252 217 140 / .9) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
   z-index: 3;
+}
+/* The resting bar's chip does not speak under it: the "more waiting" pill does. */
+.pk-look[data-needs="on"] .pk-rest-chip {
+  visibility: hidden;
 }
 
 /* The orb: a 40 px button round the 30 px sphere, at (21, 8). */
@@ -234,7 +243,7 @@
   0%, 100% { transform: scale(1, 1); }
   50% { transform: scale(1.05, 1.22); }
 }
-.pk-look[data-motion="full"] .pk-needs[data-breathe="on"] > canvas {
+.pk-look[data-motion="full"] .pk-needs[data-breathe="on"]::after {
   animation: pk-needs-edge 1800ms ease-in-out 4;
 }
 @keyframes pk-needs-edge {

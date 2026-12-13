@@ -11,7 +11,7 @@ import { h, type BarWords } from "./bar-dom";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
 import { fill } from "./locale";
-import type { Edge, OrbSet } from "./orb";
+import type { OrbSet } from "./orb";
 import { key as keyCap } from "./glass-parts";
 import { restIcon } from "./rest-icons";
 import { setTip } from "./tip";
@@ -78,8 +78,6 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
   review.type = "button";
   const bar = h("div", "pk-needs pk-rest-glass", h("i", "pk-rest-sh"), h("i", "pk-rest-gl"), h("i", "pk-glass-fill"), dot, text, queue, review);
   bar.setAttribute("role", "group");
-  const edge: Edge = orbs.edge(bar, 28);
-  bar.append(edge.node);
   const morePill = h("button", "pk-needs-more pk-rest-glass", h("i", "pk-glass-fill"));
   morePill.type = "button";
   const moreText = h("span", "pk-needs-more-text");
@@ -149,7 +147,6 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
   own.listen(morePill, "click", () => step(1));
   own.add(() => {
     orb.remove();
-    edge.remove();
     stage.remove();
   });
 
@@ -158,13 +155,11 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
     waiting: () => reads().length > 0,
     refresh() {
       draw();
-      if (shown) edge.set(true);
     },
     show(on) {
       if (on === shown) return;
       shown = on;
       stage.hidden = !on;
-      edge.set(on);
       if (on) {
         draw();
         cue("needs");
