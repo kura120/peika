@@ -53,6 +53,46 @@ const BROWSER_CTRL_KEYS = new Set(["r", "p", "s", "f"]);
 
 let mounted = 0;
 
+/**
+ * The rim light: the point of the card's edge nearest the pointer, and how bright
+ * (1 on the edge, 0 at `reach` px or more), as the theme's own (shell/rim.ts).
+ */
+export function rimPoint(box: { left: number; top: number; width: number; height: number }, p: { x: number; y: number }, reach: number): { x: number; y: number; a: number } {
+  const w = box.width;
+  const h = box.height;
+  let x = p.x - box.left;
+  let y = p.y - box.top;
+  let d: number;
+  if (x >= 0 && x <= w && y >= 0 && y <= h) {
+    d = Math.min(x, w - x, y, h - y);
+    if (d === x) x = 0;
+    else if (d === w - x) x = w;
+    else if (d === y) y = 0;
+    else y = h;
+  } else {
+    const cx = Math.max(0, Math.min(w, x));
+    const cy = Math.max(0, Math.min(h, y));
+    d = Math.hypot(x - cx, y - cy);
+    x = cx;
+    y = cy;
+  }
+  const t = reach > 0 ? Math.max(0, 1 - d / reach) : 0;
+  return { x, y, a: t * t * (3 - 2 * t) };
+}
+
+/** The note button's speech bubble, the prototype's "chat" icon (16 px, a 1.5 px stroke). */
+function chatIcon(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "note-ic");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M3.25 3.75H12.75C13.17 3.75 13.5 4.08 13.5 4.5V10C13.5 10.42 13.17 10.75 12.75 10.75H7.5L4.75 12.9V10.75H3.25C2.83 10.75 2.5 10.42 2.5 10V4.5C2.5 4.08 2.83 3.75 3.25 3.75Z");
+  svg.append(path);
+  return svg;
+}
+
 function el(tag: string, className?: string, ...children: (Node | string)[]): HTMLElement {
   const node = document.createElement(tag);
   if (className !== undefined) node.className = className;
@@ -100,6 +140,10 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
   let hidden: HTMLElement | null = null;
   let marked = false;
   let boxes: HTMLElement[] = [];
+  // A note with a no: only for a request that says it can take one.
+  let noting = false;
+  let noteBox: HTMLElement | null = null;
+  let noteField: HTMLInputElement | null = null;
   let buttons: Button[] = [];
   let pageOff: (() => void)[] = [];
   let cardOff: (() => void)[] = [];
@@ -203,7 +247,7 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
 
   // ── The card ────────────────────────────────────────────────────────────
 
-  function drawHead(head: Head): HTMLElement {
+  function drawHead(head: Head, words: Words): HTMLElement {
     heading = write(el("h1", "title"), head.title);
     heading.setAttribute("id", ids.title);
     heading.setAttribute("tabindex", "-1");
@@ -212,7 +256,18 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
     dot.setAttribute("aria-hidden", "true");
     const line = el("div", "line", dot, heading, position);
     const band = el("header", "band", line);
-    if (head.folder) band.append(write(el("bdi", "folder"), head.folder));
+    const meta = el("div", "meta");
+    if (head.folder) meta.append(write(el("bdi", "folder"), head.folder));
+    // How much it may do: drawn only when the request says, and the words are there.
+    const risk = head.risk === undefined ? undefined : words.risk?.[head.risk];
+    if (head.risk !== undefined && risk !== undefined) {
+      const chip = el("span", `risk r-${head.risk}`, el("span", "risk-dot"), el("span", "risk-label", risk.label));
+      chip.setAttribute("tabindex", "0");
+      chip.setAttribute("role", "note");
+      chip.setAttribute("title", risk.tip);
+      meta.append(chip);
+    }
+    if (meta.childNodes.length > 0) band.append(meta);
     return band;
   }
 
@@ -230,6 +285,8 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
       const rule = writeIn(el("p", "note rule"), words.alwaysAllow, "rule", head.always);
       rule.setAttribute("id", ids.rule);
       parts.push(rule);
+      // What "Always" would cover, in the agent's few words: only when it said.
+      if (head.scope !== undefined && words.scope !== undefined) parts.push(writeIn(el("p", "note scope"), words.scope, "scope", head.scope));
     }
     return parts;
   }
@@ -250,6 +307,34 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
     if (changes.path !== what) section.append(write(el("div", "path"), changes.path));
     if (changes.lines.length > 0 || changes.cut) section.append(counts, list);
     return section;
+  }
+
+  /** A line for the agent, with the no. A button sends it; Enter in the field does not. */
+  function drawNote(head: Head, note: NonNullable<Words["note"]>): HTMLElement {
+    const field = el("input", "field") as HTMLInputElement;
+    field.setAttribute("type", "text");
+    field.setAttribute("spellcheck", "false");
+    field.setAttribute("autocomplete", "off");
+    field.setAttribute("placeholder", note.placeholder);
+    field.setAttribute("aria-label", note.label);
+    const go = button(head.id, "btn deny", (byKey) => {
+      const text = (field.value || "").trim();
+      send(head.id, text === "" ? { kind: "deny" } : { kind: "deny", note: text }, byKey);
+    });
+    go.append(note.send);
+    const box = el("div", "section notebox", el("span", "tool", note.label), el("div", "notein", field, go));
+    box.hidden = !noting;
+    noteBox = box;
+    noteField = field;
+    return box;
+  }
+
+  function showNote(open: boolean): void {
+    noting = open;
+    if (noteBox) noteBox.hidden = !open;
+    for (const one of buttons) if (one.node.classList.contains("note")) one.node.setAttribute("aria-expanded", String(open));
+    if (open) noteField?.focus();
+    measure();
   }
 
   function drawQuestion(id: string, question: Question, count: number, words: Words): HTMLElement[] {
@@ -315,7 +400,16 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
       row.append(node);
       return node;
     };
-    answer("deny", "btn grow", words.deny);
+    answer("deny", "btn grow deny", words.deny);
+    if (head.canNote === true && words.note !== undefined) {
+      const note = words.note;
+      const toggle = button(head.id, "btn note", () => showNote(!noting));
+      toggle.setAttribute("aria-label", note.open);
+      toggle.setAttribute("title", note.open);
+      toggle.setAttribute("aria-expanded", String(noting));
+      toggle.append(chatIcon());
+      row.append(toggle);
+    }
     if (head.always !== null) answer("always", "btn quiet", words.always).setAttribute("aria-describedby", ids.rule);
     answer("allow", "btn primary grow", words.allow);
     return row;
@@ -332,7 +426,7 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
     guard.clear();
 
     const words = pull.words;
-    const band = drawHead(head);
+    const band = drawHead(head, words);
     body = el("div", "body");
     if (head.path) {
       const path = write(el("div", "path"), head.path);
@@ -341,6 +435,9 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
     }
     const question = head.questions[step];
     if (head.kind === "permission") body.append(...drawWhat(head, words));
+    noteBox = null;
+    noteField = null;
+    if (head.kind === "permission" && head.canNote === true && words.note !== undefined) body.append(drawNote(head, words.note));
     else if (question) body.append(...drawQuestion(head.id, question, head.questions.length, words));
     hidden = el("p", "note marks", words.hidden);
     more = el("p", "note more", words.more);
@@ -376,6 +473,9 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
     buttons = [];
     boxes = [];
     heading = body = position = more = hidden = null;
+    noting = false;
+    noteBox = null;
+    noteField = null;
     drawn = null;
     drawnKey = "";
     sent = null;
@@ -391,6 +491,18 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
   function listen(): void {
     const cancel = (event: Event): void => event.preventDefault();
     on(pageOff, page, "pointerup", () => guard.up(null));
+    // The rim light follows the mouse; the brightness fades in CSS (request.css, --la).
+    on<PointerEvent>(pageOff, page, "pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = card.getBoundingClientRect();
+      const at = rimPoint({ left: r.left, top: r.top, width: r.width, height: r.height }, { x: e.clientX, y: e.clientY }, 160);
+      card.style.setProperty("--mx", `${at.x.toFixed(1)}px`);
+      card.style.setProperty("--my", `${at.y.toFixed(1)}px`);
+      card.style.setProperty("--la", at.a.toFixed(3));
+    });
+    on<PointerEvent>(pageOff, page, "pointerout", (e) => {
+      if (e.relatedTarget === null) card.style.setProperty("--la", "0");
+    });
     on(pageOff, page, "pointercancel", () => guard.clear());
     on(pageOff, page, "dragover", cancel);
     on(pageOff, page, "drop", cancel);
@@ -427,6 +539,7 @@ export function mountRequest(root: HTMLElement, api: Api, around: Around = {}): 
       step = 0;
       answers = [];
       ticked.clear();
+      noting = false;
     }
     // An answer that was taken keeps the buttons off until it is another's turn.
     const again = refused && !another;

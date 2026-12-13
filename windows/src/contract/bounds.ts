@@ -17,6 +17,9 @@ export const MAX_CHOICE_LABEL = 120;
 /** A choice's note (Rust MAX_DESCRIPTION). */
 export const MAX_CHOICE_NOTE = 300;
 
+/** The levels of a request's risk, from least to most. */
+export const REQUEST_RISKS = ["read", "edit", "run", "net", "ask"] as const;
+
 /** Uses per light. */
 export const MAX_USES = 8;
 /** Jobs at once. */

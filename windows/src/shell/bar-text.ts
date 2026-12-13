@@ -14,6 +14,25 @@ export const BAR_TEXT = {
   send: "Send",
   settings: "Settings",
   needsYou: "Needs you",
+  // A request waits (bar-needs.ts) and the cards under the bar (notes.ts).
+  needs: {
+    review: "Review",
+    moreOne: "1 more waiting",
+    more: "{n} more waiting",
+    of: "{n} of {total}",
+    before: "The one before",
+    next: "The next one",
+  },
+  notes: {
+    name: "Notifications",
+    dismiss: "Dismiss",
+    now: "now",
+    more: "+{n} more",
+    group: "{n} from {source}",
+    timerDone: "{name} is done",
+    timers: "Timers",
+    agents: "Agents",
+  },
   working: "Working",
   dot: {
     open: "Open the bar",
