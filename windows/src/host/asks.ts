@@ -80,6 +80,7 @@ const refusalFor = (ask: Ask): AskResult => {
     case "set-motion":
     case "set-bar-choice":
     case "set-pref":
+    case "set-hotkey":
       return refuse("This setting is not changed from here yet.");
     case "hide-for":
       return refuse("The window is not driven from here yet.");

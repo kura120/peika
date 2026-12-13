@@ -299,6 +299,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice",
     // The fourth addition (contract-prefs.test.mjs).
     "set-pref", "hide-for",
+    // Settings (contract-settings.test.mjs).
+    "set-hotkey",
     // Listening, Thinking and Done (contract-turn.test.mjs).
     "voice-send", "stop-turn",
     // Home: brings Peika's own request window forward (contract-home.test.mjs).

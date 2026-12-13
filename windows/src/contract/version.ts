@@ -23,3 +23,8 @@ export const CONTRACT_VERSION = 1 as const;
 // voice's level (where the pointer is near the theme's window, or none), the
 // `prefs` area (auto-shrink, the status chip, and until when Peika is hidden),
 // and the asks `set-pref` and `hide-for`.
+
+// Settings adds optional fields to `prefs` (the size, which cards show, quiet
+// hours, the sounds and the hotkeys), more `set-pref` changes and the ask
+// `set-hotkey`. A host that cannot keep them leaves the fields out and refuses
+// the asks with a reason.

@@ -5,6 +5,8 @@ export { createStandIn } from "./standin";
 export type { IslandArea, SampleTurn, StandIn, StandInControls, StandInOptions } from "./standin";
 export type { Ask, AskResult, PrefChange } from "./asks";
 export type { ThemeHost } from "./host";
+export { HOTKEY_DEFAULTS, HOTKEY_FIXED, HOTKEY_IDS, REFUSAL_TEXT, hotkeyRefusal } from "./hotkeys";
+export type { HotkeyId, HotkeyRefusal } from "./hotkeys";
 export type {
   AnswerInfo,
   DriverRow,
@@ -57,7 +59,10 @@ export type {
   LookChoice,
   MusicState,
   Point,
+  NeedsSound,
+  NoteSource,
   PrefsState,
+  QuietHours,
   QuickState,
   Rect,
   TimerItem,

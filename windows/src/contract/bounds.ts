@@ -84,6 +84,19 @@ export const MAX_FIND_PER_SECOND = 10;
 export const MAX_CURSOR_PER_SECOND = 30;
 /** Auto-shrink after, in seconds: never (0), or one of these. */
 export const SHRINK_CHOICES: readonly number[] = [0, 30, 60, 300];
+/** Size, in percent: at least, at most, in steps of, and when not fed. */
+export const SIZE_MIN = 90;
+export const SIZE_MAX = 130;
+export const SIZE_STEP = 5;
+export const SIZE_DEFAULT = 100;
+/** The sources of the cards under the bar, one switch each. */
+export const NOTE_SOURCES = ["finished", "failed", "timer", "mail", "shelf", "peika"] as const;
+/** Quiet hours: none, 10 PM to 7 AM, 11 PM to 8 AM, or the weekends. */
+export const QUIET_HOURS = ["off", "22", "23", "weekends"] as const;
+/** The sound an agent's request makes. */
+export const NEEDS_SOUNDS = ["chime", "knock", "two", "none"] as const;
+/** The interface sounds' volume, in percent, in steps of 5. */
+export const VOLUME_MAX = 100;
 /** The longest Peika may be hidden for, in minutes. */
 export const MAX_HIDE_MINUTES = 1440;
 

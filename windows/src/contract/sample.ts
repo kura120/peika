@@ -372,5 +372,17 @@ export const sample = (now: number = NOW): Snapshot => ({
       { part: "quick", mode: "always", locked: true },
     ],
   },
-  prefs: { feed: live, shrinkAfter: 60, statusChip: "always", hiddenUntil: null, foldAfter: 6 },
+  prefs: {
+    feed: live,
+    shrinkAfter: 60,
+    statusChip: "always",
+    hiddenUntil: null,
+    foldAfter: 6,
+    size: 100,
+    notify: { finished: true, failed: true, timer: true, mail: true, shelf: true, peika: true },
+    quietHours: "off",
+    evenInQuiet: true,
+    sounds: { ui: true, volume: 60, needs: "chime" },
+    hotkeys: { talk: "V", home: "Ctrl+Shift+Space", settings: "Ctrl+,", chats: "", quiet: "Ctrl+Shift+Q", shelf: "", hide: "" },
+  },
 });

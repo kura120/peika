@@ -12,6 +12,7 @@
 
 import type { Snapshot, ThemeHost } from "../contract/index";
 import { buildSuggest, rowsFor } from "./ask-list";
+import type { SectionId } from "./settings-model";
 import { buildMenu } from "./bar-menu";
 import { clockTime } from "./bar-model";
 import { h } from "./bar-dom";
@@ -48,6 +49,8 @@ export interface RestDeps {
   /** The orb was pressed in the full bar. */
   openBar(): void;
   openHome(): void;
+  /** Settings, at a section when one is given. */
+  openSettings(section?: SectionId): void;
   /** What is on show changed: the press areas and the dot's place are told again. */
   changed(): void;
   /** Tests: a clock for the frame loop. */
@@ -167,6 +170,7 @@ export function buildRest(deps: RestDeps): RestView {
     ask: host.ask,
     snap: () => host.snapshot(),
     openHome: () => deps.openHome(),
+    openSettings: () => deps.openSettings(),
     hideForHour: () => {
       ask({ type: "hide-for", minutes: 60 });
       hintUntil = true;
@@ -457,7 +461,7 @@ export function buildRest(deps: RestDeps): RestView {
 
   // ------------------------------------------------------------- the ask
   const refreshAsk = (): void => {
-    const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), done: () => undefined }));
+    const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), openSettings: (section) => deps.openSettings(section), sections: deps.words.set.sections, done: () => undefined }));
     suggest.open(focused() && n > 0);
     render();
   };
@@ -650,7 +654,7 @@ export function buildRest(deps: RestDeps): RestView {
     },
     refresh() {
       if (focused() || suggest.isOpen()) {
-        const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), done: () => undefined }));
+        const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), openSettings: (section) => deps.openSettings(section), sections: deps.words.set.sections, done: () => undefined }));
         suggest.open(focused() && n > 0);
       }
       render();

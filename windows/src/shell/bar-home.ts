@@ -40,6 +40,8 @@ export interface HomeDeps {
   readonly retain: (update: (now: number) => void) => () => void;
   /** A card's "+" and the Talk card listen. Without it they are not there. */
   readonly onTalk?: (() => void) | undefined;
+  /** The gear: Settings opens in the theme. Without it the gear asks Peika to open its own window. */
+  readonly onSettings?: ((section?: "permissions") => void) | undefined;
   /** The Chats button. Without it there is no button. */
   readonly onChats?: (() => void) | undefined;
   /** Something that changes the geometry happened (a list opened). */
@@ -50,8 +52,8 @@ export interface HomeDeps {
 
 export interface HomeView {
   readonly node: HTMLElement;
-  /** The cards surface. */
-  open(): void;
+  /** The cards surface, `delay` ms from now (another window's cards are leaving). */
+  open(delay?: number): void;
   /** The cards leave in the same order backwards; the milliseconds it takes. */
   leave(): number;
   /** The snapshot changed. */
@@ -101,6 +103,7 @@ export function buildHome(deps: HomeDeps): HomeView {
     retain: deps.retain,
     orbs: deps.orbs,
     onTalk: deps.onTalk,
+    onSettings: deps.onSettings,
     shown: () => on,
     changed: deps.changed,
   };
@@ -109,7 +112,7 @@ export function buildHome(deps: HomeDeps): HomeView {
     const button = iconButton({ own }, "chat", words.home.chats, "pk-home-ib pk-hc-reveal", () => chats());
     acts.append(button);
   }
-  const settings = iconButton({ own }, "settings", words.settings, "pk-home-ib pk-hc-reveal", () => send({ memory: deps.memory, ask: (r) => deps.host.ask(r), own }, "home:settings", { type: "open-settings" }, () => undefined));
+  const settings = iconButton({ own }, "settings", words.settings, "pk-home-ib pk-hc-reveal", () => (deps.onSettings ? deps.onSettings() : send({ memory: deps.memory, ask: (r) => deps.host.ask(r), own }, "home:settings", { type: "open-settings" }, () => undefined)));
   acts.append(settings);
   const header = h("div", "pk-home-hd", greet, acts);
 
@@ -257,11 +260,12 @@ export function buildHome(deps: HomeDeps): HomeView {
 
   return {
     node: stage,
-    open() {
+    open(delay = 0) {
       layout();
       refresh();
       timing = timeFor();
       setDelays(timing);
+      if (delay > 0 && !reduced()) timing.items.forEach((el, i) => el.style.setProperty("--d", `${(timing.enter[i] ?? 0) + delay}ms`));
       // The cards are in the page, unseen, before they surface: one read flushes that picture.
       void stage.getBoundingClientRect();
       on = true;

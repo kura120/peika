@@ -41,6 +41,8 @@ import {
 import { dropTarget } from "./bar-controls";
 import { h, labelNode, newMemory, send, type DroppedRow, type PanelContext, type PanelPart } from "./bar-dom";
 import { buildHome, type HomeView } from "./bar-home";
+import { buildSettings, type SettingsView } from "./settings";
+import type { SectionId } from "./settings-model";
 import { awayFromHome } from "./bar-home-model";
 import { clockIcon, moreIcon, noteIcon } from "./bar-icons";
 import { buildFrame, type Frame } from "./bar-panels";
@@ -91,6 +93,8 @@ export interface BarHandle {
   readonly rest: { form(): string } & RestView["dev"];
   /** Home's rim light, for the preview and tests: frames drawn, a frame pending, the cards on show. Zero when Home is not open. */
   readonly home: { frames(): number; pending(): boolean; cards(): number };
+  /** Settings, for the preview and tests: open it (at a section), the section on show, whether a hotkey is being recorded, the search. Frames and a pending frame are in `home`. */
+  readonly settings: { open(section?: SectionId): void; section(): string | null; shown(): boolean; recording(): boolean; query(): string };
   /** One ask (Listening, Thinking, Done), for the preview and tests: its face and foot, its frames, the fold. */
   readonly voice: { face(): string; foot(): string } & AskView["dev"];
   /** Needs you and the cards under the bar, for the preview and tests. */
@@ -182,6 +186,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     inHome: () => size === "home",
     openBar: () => openBar(),
     openHome: () => openHome("dot"),
+    openSettings: (section) => openSettings(section === undefined ? {} : { section }),
     changed: () => publish(),
   });
   const tab = rest.tab;
@@ -274,7 +279,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let home: HomeView | null = null;
   let homeOwn: Disposer | null = null;
   /** Home on its way out: the cards leave, and then it is taken down. */
-  let leaving: { readonly view: HomeView; readonly own: Disposer; readonly stop: () => void } | null = null;
+  let leaving: { readonly view: { readonly node: HTMLElement; readonly dev: { frames(): number; pending(): boolean; cards(): number } }; readonly own: Disposer; readonly stop: () => void } | null = null;
+  /** Settings, opened over the same scrim as Home (settings.ts): `size` stays "home" while it is up. */
+  let settings: SettingsView | null = null;
+  let settingsOwn: Disposer | null = null;
+  let settingsFrom: "home" | "rest" = "rest";
   /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
   let anchorSeen: PanelAnchor | null = null;
   let barTicks: (() => void)[] = [];
@@ -704,6 +713,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   /** Opens Home under the resting bar, which stays on top as the ask line. Focus goes to the bar's field, or stays on the bar's orb. */
   function openHome(focus: "field" | "dot"): void {
+    if (settings) return settingsToHome(focus);
     if (size === "home") {
       if (focus === "field") rest.focusAsk();
       return;
@@ -716,6 +726,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.dataset["size"] = "home";
     rest.sizeChanged();
     syncTicks();
+    mountHome(0, focus);
+  }
+
+  /** Builds Home's page and surfaces it, after `delay` ms when another window's cards are leaving. */
+  function mountHome(delay: number, focus: "field" | "dot"): void {
     const child = own.child();
     homeOwn = child;
     home = buildHome({
@@ -732,11 +747,13 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       retain: (update) => ticker.retain(update),
       onTalk: options.onTalk,
       onChats: options.onChats,
+      onSettings: (section) => openSettings(section === undefined ? {} : { section }),
       changed: () => publish(),
     });
     theme.insertBefore(home.node, restStage);
+    if (delay > 0) home.node.dataset["handoff"] = "true";
     publish();
-    home.open();
+    home.open(delay);
     cue("open");
     if (focus === "field") rest.focusAsk();
     else restDot.focus();
@@ -745,12 +762,101 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   /** Home leaves: the cards go in order, the bar stays, and the page is taken down when they are gone. */
   function closeHome(focus: boolean): void {
+    if (settings) return closeSettingsAway(focus);
     if (!home || !homeOwn) return;
     played.stop();
     const view = home;
     const child = homeOwn;
     home = null;
     homeOwn = null;
+    size = "rest";
+    theme.dataset["size"] = "rest";
+    const ms = view.leave();
+    cue("close");
+    leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
+    rest.sizeChanged();
+    syncTicks();
+    layout();
+    if (focus) restDot.focus();
+    syncVoice();
+  }
+
+  // ---------------------------------------------------------------- Settings
+  /** Settings opens over Home's scrim: Home's cards leave and the first of Settings' comes once they are partly gone. */
+  function openSettings(want: { section?: SectionId } = {}): void {
+    if (settings) {
+      if (want.section !== undefined) settings.show(want.section);
+      return;
+    }
+    const fromHome = size === "home" && home !== null;
+    finishLeaving();
+    let delay = 0;
+    if (fromHome && home && homeOwn) {
+      const view = home;
+      const child = homeOwn;
+      home = null;
+      homeOwn = null;
+      view.node.dataset["handoff"] = "true";
+      const ms = view.leave();
+      leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
+      delay = Math.round(ms * 0.4);
+    } else {
+      closePanel(false);
+      leaveVoice(false);
+      played.stop();
+      size = "home";
+      theme.dataset["size"] = "home";
+      rest.sizeChanged();
+      syncTicks();
+    }
+    settingsFrom = fromHome ? "home" : "rest";
+    const child = own.child();
+    settingsOwn = child;
+    settings = buildSettings({
+      own: child,
+      host,
+      snapshot: snap,
+      words,
+      win: shellWords(locale).window,
+      locale,
+      memory,
+      theme,
+      from: settingsFrom,
+      onHome: () => openHome("dot"),
+      onClose: () => closeHome(true),
+      onWindow: () => void host.ask({ type: "open-settings" }).catch(() => undefined),
+    });
+    theme.insertBefore(settings.node, restStage);
+    if (fromHome) settings.node.dataset["handoff"] = "true";
+    publish();
+    settings.open(delay, want.section);
+    cue("open");
+    restDot.focus();
+  }
+
+  /** Settings leaves and Home comes: the same hand-off backwards. */
+  function settingsToHome(focus: "field" | "dot"): void {
+    if (!settings || !settingsOwn) return;
+    const view = settings;
+    const child = settingsOwn;
+    settings = null;
+    settingsOwn = null;
+    finishLeaving();
+    view.node.dataset["handoff"] = "true";
+    const ms = view.leave();
+    leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
+    mountHome(Math.round(ms * 0.4), focus);
+  }
+
+  /** Settings leaves and so does the window: the bar is at rest again. */
+  function closeSettingsAway(focus: boolean): void {
+    if (!settings || !settingsOwn) return;
+    played.stop();
+    finishLeaving();
+    const view = settings;
+    const child = settingsOwn;
+    settings = null;
+    settingsOwn = null;
     size = "rest";
     theme.dataset["size"] = "rest";
     const ms = view.leave();
@@ -934,7 +1040,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
     const areas =
-      size === "home" && home
+      size === "home" && (home || settings)
         ? pressAreas([{ x: 0, y: 0, width: origin.width, height: origin.height }], room, origin.width)
         : pressAreas(
             voiceHere
@@ -967,6 +1073,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function layout(): void {
     if (size === "home") {
       home?.layout();
+      settings?.layout();
       publish();
       return;
     }
@@ -1041,6 +1148,13 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     }
     if (e.key !== "Escape" || e.isComposing) return;
     const step = escStep({ voice: voice.escStops(), form: size === "home" ? false : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
+    if (settings) {
+      e.preventDefault();
+      played.stop();
+      if (settingsFrom === "home") openHome("dot");
+      else closeSettingsAway(true);
+      return;
+    }
     if (step === "none") return;
     e.preventDefault();
     // A moment that is running stops, and none starts while the step closes something.
@@ -1062,7 +1176,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const origin = theme.getBoundingClientRect();
     const point = { x: e.clientX - origin.left, y: e.clientY - origin.top };
     if (size === "home") {
-      if (home && awayFromHome(point, home.content(), rest.areas().map((el) => areaOf(el, origin)))) closeHome(false);
+      const content = home?.content() ?? settings?.content();
+      if (content && awayFromHome(point, content, rest.areas().map((el) => areaOf(el, origin)))) closeHome(false);
       return;
     }
     const rects = [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])];
@@ -1086,6 +1201,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     syncNeeds();
     if (size === "home") {
       home?.refresh();
+      settings?.refresh();
       publish();
       return;
     }
@@ -1126,9 +1242,16 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     rest: { form: () => rest.form(), ...rest.dev },
     voice: { face: () => voice.face(), foot: () => voice.foot(), ...voice.dev },
     home: {
-      frames: () => (home ?? leaving?.view)?.dev.frames() ?? 0,
-      pending: () => (home ?? leaving?.view)?.dev.pending() ?? false,
-      cards: () => (home ?? leaving?.view)?.dev.cards() ?? 0,
+      frames: () => [home, settings, leaving?.view].reduce((sum, one) => sum + (one?.dev.frames() ?? 0), 0),
+      pending: () => [home, settings, leaving?.view].some((one) => one?.dev.pending() === true),
+      cards: () => [home, settings, leaving?.view].reduce((sum, one) => sum + (one?.dev.cards() ?? 0), 0),
+    },
+    settings: {
+      open: (section) => openSettings(section === undefined ? {} : { section }),
+      section: () => settings?.section() ?? null,
+      shown: () => settings?.shown === true,
+      recording: () => settings?.dev.recording() === true,
+      query: () => settings?.dev.query() ?? "",
     },
     needs: { shown: () => needs.shown(), current: () => needs.current()?.id ?? null, step: (by) => needs.step(by) },
     notes: { shown: () => notes.dev.shown(), more: () => notes.dev.more(), held: () => notes.dev.held(), push: (note) => notes.push(note), clear: () => notes.dev.clear() },

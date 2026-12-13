@@ -12,6 +12,7 @@ import { h } from "./bar-dom";
 import type { Disposer } from "./dispose";
 import { fill } from "./locale";
 import { restIcon, type RestIcon } from "./rest-icons";
+import { SECTIONS, type SectionId } from "./settings-model";
 import type { Words } from "./words";
 
 export type Group = "actions" | "sessions" | "ask";
@@ -127,6 +128,10 @@ export function pick(query: string, rows: readonly Row[]): Hit[] {
 export interface RowActions {
   readonly ask: ThemeHost["ask"];
   openHome(): void;
+  /** Settings, at a section when one is given. */
+  openSettings(section?: SectionId): void;
+  /** The names of its sections; without them only Settings is a row. */
+  readonly sections?: Readonly<Record<SectionId, string>> | undefined;
   /** After a row ran: the input empties and lets go. */
   done(): void;
 }
@@ -157,7 +162,11 @@ export function rowsFor(snap: Snapshot, query: string, words: Words["bar"]["rest
     out.push({ group: "actions", label, icon: music.playing ? "pause" : "play", complete: label, run: run({ type: "music-control", action: "play-pause" }) });
   }
   out.push({ group: "actions", label: w.home, icon: "home", complete: w.home, run: () => act.openHome() });
-  out.push({ group: "actions", label: w.settings, icon: "settings", complete: w.settings, run: run({ type: "open-settings" }) });
+  out.push({ group: "actions", label: w.settings, icon: "settings", complete: w.settings, run: () => act.openSettings() });
+  for (const id of act.sections ? SECTIONS : []) {
+    const label = fill(w.section, { name: act.sections?.[id] ?? id });
+    out.push({ group: "actions", label, icon: "settings", complete: label, run: () => act.openSettings(id) });
+  }
   for (const s of snap.sessions) {
     out.push({ group: "sessions", label: s.title, hint: `${s.agent.name} · ${s.detail ?? s.state}`, dot: s.agent.color, complete: s.title, run: run({ type: "open-session", id: s.id }) });
   }

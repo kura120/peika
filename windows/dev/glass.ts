@@ -30,6 +30,7 @@ import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/settings.css";
 import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
@@ -38,6 +39,7 @@ import "../src/shell/notes.css";
 import "./glass.css";
 import { createStandIn, ours, outside, yes, no, type Snapshot, type StandIn, type ThemeHost, type TurnState } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
+import type { SectionId } from "../src/shell/settings-model";
 import { pickedLocale } from "./lang";
 import { desktop } from "./glass-desktop";
 import { calm, div, heldHost, idle, settled, type HeldHost } from "./stand-kit";
@@ -177,6 +179,66 @@ panel.append(hd, groups, note, status, meter, counted, div("grp gl-dev-count", c
 document.body.append(panel);
 
 let meterTimer = 0;
+// ---- Settings: the sections, the search, the hotkeys and the states.
+const settingsAt = (section?: SectionId, set: (stand: StandIn) => void = calm): void => {
+  fresh(set);
+  handle?.settings.open(section);
+};
+const settingsFromHome = (): void => {
+  homeWith(calm, true);
+  [...frame.querySelectorAll<HTMLElement>(".pk-home-ib")].at(-1)?.click();
+  if (handle?.settings.shown() !== true) handle?.settings.open();
+};
+const settingsSearch = (): void => {
+  settingsAt("general");
+  const input = frame.querySelector<HTMLInputElement>(".pk-set-search");
+  if (!input) return;
+  input.value = "sound";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+};
+const settingsDown = (): void => {
+  fresh(calm);
+  const away = { state: "unavailable" as const, words: ours("Not available in this look yet.") };
+  view.hold({ prefs: { ...snap().prefs, feed: away } });
+  handle?.settings.open("notifications");
+};
+const press = (init: KeyboardEventInit): void => void window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+const record = (init: KeyboardEventInit | null, which = 0): void => {
+  settingsAt("hotkeys");
+  frame.querySelectorAll<HTMLElement>(".pk-set-hk[aria-label*=\"Press to change\"]")[which]?.click();
+  if (init) press(init);
+};
+devGroup("Settings", [
+  ["Open from Home", settingsFromHome],
+  ["Open (the menu's Settings)", () => settingsAt()],
+  ["General", () => settingsAt("general")],
+  ["Appearance", () => settingsAt("appearance")],
+  ["Agents", () => settingsAt("agents")],
+  ["Voice", () => settingsAt("voice")],
+]);
+devGroup("Settings", [
+  ["Permissions", () => settingsAt("permissions")],
+  ["Notifications", () => settingsAt("notifications")],
+  ["Integrations", () => settingsAt("integrations")],
+  ["Hotkeys", () => settingsAt("hotkeys")],
+  ["About", () => settingsAt("about")],
+]);
+devGroup("Settings", [
+  ["Search: sound", settingsSearch],
+  ["Prefs not available", settingsDown],
+  ["Record a hotkey", () => record(null)],
+  ["Press Ctrl+Alt+T", () => record({ key: "t", ctrlKey: true, altKey: true })],
+  ["Press Ctrl+K (refused)", () => record({ key: "k", ctrlKey: true })],
+  ["Press Win+T (refused)", () => record({ key: "t", metaKey: true })],
+  ["Press a bare Enter (refused)", () => record({ key: "Enter" })],
+  ["Press a taken key", () => record({ key: " ", code: "Space", ctrlKey: true, shiftKey: true }, 2)],
+]);
+devGroup("Settings", [
+  ["Reduced: Settings", () => (setMotion("reduced"), settingsAt("appearance"))],
+  ["Motion: full again", () => setMotion("full")],
+  ["Esc", () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))],
+]);
+
 const runningCss = (): number => document.getAnimations().filter((a) => a.playState === "running").length;
 function syncPanel(): void {
   for (const one of sync) one();

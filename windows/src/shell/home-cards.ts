@@ -28,6 +28,8 @@ export interface CardDeps {
   readonly orbs: OrbSet;
   /** The user's click on a card's "+": Peika listens. Without it there is no "+". */
   readonly onTalk?: (() => void) | undefined;
+  /** Settings opens in the theme (at a section); without it the ask goes to Peika. */
+  readonly onSettings?: ((section?: "permissions") => void) | undefined;
   /** Whether Home is on show: the orb draws only then. */
   readonly shown: () => boolean;
   /** Something that changes the press areas happened (a list opened). */
@@ -104,6 +106,8 @@ const failedLine = (deps: CardDeps, prefix: string): HTMLElement | null => {
 
 const pressKey = (deps: CardDeps, key: string, request: Parameters<ThemeHost["ask"]>[0], render: () => void): void =>
   send({ memory: deps.memory, ask: (r) => deps.ask(r), own: deps.own }, key, request, render);
+/** Settings, at its Permissions: in the theme when it can, else Peika's own window. */
+const toSettings = (deps: CardDeps): void => (deps.onSettings ? deps.onSettings("permissions") : pressKey(deps, "home:settings", { type: "open-settings" }, () => undefined));
 
 // ---------------------------------------------------------------- Running
 
@@ -229,7 +233,7 @@ export function buildCapabilities(deps: CardDeps): Card {
   const { words } = deps;
   const shell = cardShell(deps, { cls: "pk-hc-caps", title: words.rest.menu.caps });
   const count = h("span", "pk-hc-count");
-  const settings = iconButton(deps, "shield", words.home.allPermissions, "", () => pressKey(deps, "home:settings", { type: "open-settings" }, () => undefined));
+  const settings = iconButton(deps, "shield", words.home.allPermissions, "", () => toSettings(deps));
   shell.full.append(count, settings);
   const rows = capList(deps.own, (request) => deps.ask(request), words.rest.caps);
   const { more } = capsShown(CAPS.length, CAPS_MAX);
@@ -239,7 +243,7 @@ export function buildCapabilities(deps: CardDeps): Card {
   const extra = h("button", "pk-hc-more", fill(words.home.more, { count: `+${more}` }));
   extra.type = "button";
   extra.hidden = more === 0;
-  deps.own.listen(extra, "click", () => pressKey(deps, "home:settings", { type: "open-settings" }, () => undefined));
+  deps.own.listen(extra, "click", () => toSettings(deps));
   shell.body.append(rows.node, extra);
   return {
     el: shell.el,

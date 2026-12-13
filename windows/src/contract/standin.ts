@@ -3,12 +3,13 @@
 // the real one: snapshots cannot be written to, an ask always resolves, and a
 // request is answered only by a click in Peika's own window (here, `controls`).
 
-import type { Ask, AskResult } from "./asks";
+import type { Ask, AskResult, PrefChange } from "./asks";
 import { LEVEL_BANDS, MAX_CURSOR_PER_SECOND, MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
 import { isVoiceOpen, readAsk, readCursor } from "./check";
+import { HOTKEY_DEFAULTS, HOTKEY_IDS, REFUSAL_TEXT, hotkeyRefusal } from "./hotkeys";
 import type { ThemeHost } from "./host";
 import type { AgentQuestion, Happened, Job, Light, LightId, LightUse, Presence, RequestRoom, ShelfItem } from "./island";
-import type { FindResult, Found, IslandSize, MusicState, Point, Rect, StepState, TimerItem, TurnState, VoiceName, VoiceState } from "./island-more";
+import type { FindResult, Found, IslandSize, PrefsState, MusicState, Point, Rect, StepState, TimerItem, TurnState, VoiceName, VoiceState } from "./island-more";
 import type { Feed, Support } from "./label";
 import { no, ours, outside, yes } from "./label";
 import { sample } from "./sample";
@@ -16,6 +17,32 @@ import type { CursorSample, LevelSample } from "./stream";
 import { createRateLimit } from "./stream";
 import type { SessionRow, Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
+
+/** The preferences with one of them changed. */
+const withPref = (prefs: PrefsState, change: PrefChange): PrefsState => {
+  switch (change.pref) {
+    case "shrinkAfter":
+      return { ...prefs, shrinkAfter: change.value };
+    case "foldAfter":
+      return { ...prefs, foldAfter: change.value };
+    case "statusChip":
+      return { ...prefs, statusChip: change.value };
+    case "size":
+      return { ...prefs, size: change.value };
+    case "notify":
+      return { ...prefs, notify: { ...prefs.notify, [change.source]: change.value } };
+    case "quietHours":
+      return { ...prefs, quietHours: change.value };
+    case "evenInQuiet":
+      return { ...prefs, evenInQuiet: change.value };
+    case "soundsUi":
+      return { ...prefs, sounds: { volume: 60, needs: "chime", ...prefs.sounds, ui: change.value } };
+    case "volume":
+      return { ...prefs, sounds: { ui: true, needs: "chime", ...prefs.sounds, volume: change.value } };
+    case "needsSound":
+      return { ...prefs, sounds: { ui: true, volume: 60, ...prefs.sounds, needs: change.value } };
+  }
+};
 
 /** The eighteen areas of the new island. */
 export type IslandArea =
@@ -749,7 +776,18 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "set-pref": {
         const away = gone(state.prefs.feed);
         if (away !== null) return refuse(away);
-        change({ prefs: request.pref === "shrinkAfter" ? { ...state.prefs, shrinkAfter: request.value } : request.pref === "foldAfter" ? { ...state.prefs, foldAfter: request.value } : { ...state.prefs, statusChip: request.value } });
+        change({ prefs: withPref(state.prefs, request) });
+        return { ok: true };
+      }
+      case "set-hotkey": {
+        const away = gone(state.prefs.feed);
+        if (away !== null) return refuse(away);
+        const why = hotkeyRefusal(request.combo);
+        if (why !== null) return refuse(REFUSAL_TEXT[why]);
+        const have = { ...HOTKEY_DEFAULTS, ...state.prefs.hotkeys };
+        const taken = request.combo === "" ? undefined : HOTKEY_IDS.find((id) => id !== request.id && have[id] === request.combo);
+        if (taken !== undefined) return refuse("Another hotkey has it.");
+        change({ prefs: { ...state.prefs, hotkeys: { ...have, [request.id]: request.combo } } });
         return { ok: true };
       }
       case "hide-for": {

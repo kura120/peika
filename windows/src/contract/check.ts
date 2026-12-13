@@ -5,6 +5,7 @@
 // says so: an unavailable area, a refused Support, "unknown".
 
 import type { Ask } from "./asks";
+import { HOTKEY_IDS, isCombo } from "./hotkeys";
 import {
   MAX_AREAS,
   MAX_BAR,
@@ -36,6 +37,13 @@ import {
   MAX_USES,
   MAX_WORDS,
   SHRINK_CHOICES,
+  NEEDS_SOUNDS,
+  NOTE_SOURCES,
+  QUIET_HOURS,
+  SIZE_MAX,
+  SIZE_MIN,
+  SIZE_STEP,
+  VOLUME_MAX,
   FOLD_DEFAULT,
   FOLD_MAX,
   FOLD_MIN,
@@ -816,6 +824,7 @@ export const readPrefs = (value: unknown): PrefsState => {
   const until = get(box, "hiddenUntil");
   const fold = get(box, "foldAfter");
   return {
+    ...readMorePrefs(box),
     feed,
     // A value Peika does not offer is "never": the bar does not shrink on a number it cannot show.
     shrinkAfter: typeof shrink === "number" && SHRINK_CHOICES.includes(shrink) ? shrink : 0,
@@ -823,6 +832,44 @@ export const readPrefs = (value: unknown): PrefsState => {
     hiddenUntil: typeof until === "number" && Number.isFinite(until) && until > 0 ? until : null,
     foldAfter: isFold(fold) ? fold : FOLD_DEFAULT,
   };
+};
+
+const isSize = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= SIZE_MIN && value <= SIZE_MAX && value % SIZE_STEP === 0;
+const isVolume = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= VOLUME_MAX && value % 5 === 0;
+
+/** What a host may leave out: only what is here, well formed, is kept. */
+const readMorePrefs = (box: Rec | null): Partial<Omit<PrefsState, "feed" | "shrinkAfter" | "statusChip" | "hiddenUntil" | "foldAfter">> => {
+  const out: { -readonly [K in keyof PrefsState]?: PrefsState[K] } = {};
+  const size = get(box, "size");
+  if (isSize(size)) out.size = size;
+  const notify = rec(get(box, "notify"));
+  if (notify !== null) {
+    const kept: Partial<Record<(typeof NOTE_SOURCES)[number], boolean>> = {};
+    for (const source of NOTE_SOURCES) {
+      const one = get(notify, source);
+      if (typeof one === "boolean") kept[source] = one;
+    }
+    out.notify = kept;
+  }
+  const hours = only(get(box, "quietHours"), QUIET_HOURS);
+  if (hours !== null) out.quietHours = hours;
+  const even = get(box, "evenInQuiet");
+  if (typeof even === "boolean") out.evenInQuiet = even;
+  const sounds = rec(get(box, "sounds"));
+  const ui = get(sounds, "ui");
+  const volume = get(sounds, "volume");
+  const needs = only(get(sounds, "needs"), NEEDS_SOUNDS);
+  if (typeof ui === "boolean" && isVolume(volume) && needs !== null) out.sounds = { ui, volume, needs };
+  const keys = rec(get(box, "hotkeys"));
+  if (keys !== null) {
+    const kept: Partial<Record<(typeof HOTKEY_IDS)[number], string>> = {};
+    for (const id of HOTKEY_IDS) {
+      const one = get(keys, id);
+      if (isCombo(one)) kept[id] = one;
+    }
+    out.hotkeys = kept;
+  }
+  return out;
 };
 
 /** Done's fold, in whole seconds from FOLD_MIN to FOLD_MAX. */
@@ -1072,11 +1119,31 @@ export const readAsk = (value: unknown): Ask | null => {
         const v = get(box, "value");
         if (pref === "shrinkAfter") return typeof v === "number" && SHRINK_CHOICES.includes(v) ? { type, pref, value: v } : null;
         if (pref === "foldAfter") return isFold(v) ? { type, pref, value: v } : null;
+        if (pref === "size") return isSize(v) ? { type, pref, value: v } : null;
+        if (pref === "volume") return isVolume(v) ? { type, pref, value: v } : null;
+        if (pref === "evenInQuiet" || pref === "soundsUi") return typeof v === "boolean" ? { type, pref, value: v } : null;
+        if (pref === "quietHours") {
+          const hours = only(v, QUIET_HOURS);
+          return hours === null ? null : { type, pref, value: hours };
+        }
+        if (pref === "needsSound") {
+          const sound = only(v, NEEDS_SOUNDS);
+          return sound === null ? null : { type, pref, value: sound };
+        }
+        if (pref === "notify") {
+          const source = only(get(box, "source"), NOTE_SOURCES);
+          return source !== null && typeof v === "boolean" ? { type, pref, source, value: v } : null;
+        }
         if (pref === "statusChip") {
           const chip = only(v, STATUS_CHIP);
           return chip === null ? null : { type, pref, value: chip };
         }
         return null;
+      }
+      case "set-hotkey": {
+        const id = only(get(box, "id"), HOTKEY_IDS);
+        const combo = get(box, "combo");
+        return id !== null && isCombo(combo) ? { type, id, combo } : null;
       }
       case "hide-for": {
         const minutes = get(box, "minutes");

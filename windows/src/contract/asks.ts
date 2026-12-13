@@ -13,7 +13,8 @@
 // window. It has no default, no timer and no "answer all" form.
 
 import type { LightId } from "./island";
-import type { BarMode, BarPart, IslandSize, Point, Rect } from "./island-more";
+import type { HotkeyId } from "./hotkeys";
+import type { BarMode, BarPart, IslandSize, NeedsSound, NoteSource, Point, QuietHours, Rect } from "./island-more";
 import type { PermissionGroup, PermissionLevel } from "./types";
 
 /** One of Peika's preferences a theme draws by, and its new value. `shrinkAfter` is one of `SHRINK_CHOICES`. */
@@ -21,7 +22,16 @@ export type PrefChange =
   | { readonly pref: "shrinkAfter"; readonly value: number }
   | { readonly pref: "statusChip"; readonly value: "always" | "busy" | "never" }
   // An integer from FOLD_MIN to FOLD_MAX.
-  | { readonly pref: "foldAfter"; readonly value: number };
+  | { readonly pref: "foldAfter"; readonly value: number }
+  // Percent, `SIZE_MIN` to `SIZE_MAX` in steps of `SIZE_STEP`.
+  | { readonly pref: "size"; readonly value: number }
+  | { readonly pref: "notify"; readonly source: NoteSource; readonly value: boolean }
+  | { readonly pref: "quietHours"; readonly value: QuietHours }
+  | { readonly pref: "evenInQuiet"; readonly value: boolean }
+  | { readonly pref: "soundsUi"; readonly value: boolean }
+  // Percent, 0 to `VOLUME_MAX` in steps of 5.
+  | { readonly pref: "volume"; readonly value: number }
+  | { readonly pref: "needsSound"; readonly value: NeedsSound };
 
 export type Ask =
   | { readonly type: "show" }
@@ -87,6 +97,8 @@ export type Ask =
   | { readonly type: "set-bar-choice"; readonly part: BarPart; readonly mode: BarMode }
   // Peika's preferences that a theme draws by (prefs).
   | ({ readonly type: "set-pref" } & PrefChange)
+  // A hotkey's combination ("" for none). The host refuses one Windows keeps, a bare key that answers the screen, Ctrl K, and one another hotkey has; the reason is in the result.
+  | { readonly type: "set-hotkey"; readonly id: HotkeyId; readonly combo: string }
   // Hides Peika for `minutes` (1 to 1440); 0 shows it again. The host hides and keeps the time in `prefs.hiddenUntil`.
   | { readonly type: "hide-for"; readonly minutes: number };
 
