@@ -11,13 +11,15 @@ import type { AgentQuestion, Happened, Job, Light, LightId, LightUse, Presence, 
 import type { FindResult, Found, IslandSize, MusicState, Point, Rect, StepState, TimerItem, TurnState, VoiceName, VoiceState } from "./island-more";
 import type { Feed, Support } from "./label";
 import { no, ours, outside, yes } from "./label";
+import type { ChatRow, ConversationPart, SessionDetail } from "./island-chats";
 import { sample } from "./sample";
+import { sampleAnswer } from "./sample-chats";
 import type { CursorSample, LevelSample } from "./stream";
 import { createRateLimit } from "./stream";
 import type { SessionRow, Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
 
-/** The eighteen areas of the new island. */
+/** The twenty areas of the new island. */
 export type IslandArea =
   | "lights"
   | "jobs"
@@ -36,7 +38,9 @@ export type IslandArea =
   | "turn"
   | "quick"
   | "bar"
-  | "prefs";
+  | "prefs"
+  | "details"
+  | "chats";
 
 /** Only for development pages: it stands for what the user does outside the theme. */
 export interface StandInControls {
@@ -147,6 +151,10 @@ const emptied = (area: IslandArea, feed: Feed, now: Snapshot): Partial<Snapshot>
       return { turn: { ...now.turn, feed, id: null, said: null, steps: [], goesTo: null, answer: null } };
     case "prefs":
       return { prefs: { feed, shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null, foldAfter: 6 } };
+    case "details":
+      return { details: { feed, items: [] } };
+    case "chats":
+      return { chats: { ...now.chats, feed, items: [], providers: [], folders: [], pulls: [] } };
   }
 };
 
@@ -413,10 +421,189 @@ export function createStandIn(options?: StandInOptions): StandIn {
     }
   }
 
+  // ------------------------------------------------- chats and a session's detail
+  /** The timers of answers that stream: one per chat, a step every 110 ms (never a frame). */
+  const chatTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  let chatSeq = 0;
+  const CHUNK_MS = 110;
+
+  /** Replaces one chat and, when it is a running session's, that session's detail with the same parts. */
+  const putChat = (id: string, edit: (row: ChatRow) => ChatRow): void => {
+    const row = state.chats.items.find((one) => one.id === id);
+    if (row === undefined) return;
+    const next = edit(row);
+    const detail = next.sessionId === null ? undefined : state.details.items.find((one) => one.sessionId === next.sessionId);
+    change({
+      chats: { ...state.chats, items: state.chats.items.map((one) => (one.id === id ? next : one)) },
+      ...(detail === undefined
+        ? {}
+        : {
+            details: {
+              ...state.details,
+              items: state.details.items.map((one): SessionDetail =>
+                one === detail
+                  ? { ...one, parts: next.parts, steps: next.parts.flatMap((part) => (part.kind === "tool" ? [{ id: part.id, label: part.label, state: part.live ? ("working" as const) : ("done" as const) }] : [])).slice(-8) }
+                  : one,
+              ),
+            },
+          }),
+    });
+  };
+  const ended = (id: string): void => {
+    const handle = chatTimers.get(id);
+    if (handle !== undefined) clearTimeout(handle);
+    chatTimers.delete(id);
+  };
+  /** Takes a streaming answer where it is: the text so far, no more to come. */
+  const settle = (id: string, note: boolean): void => {
+    ended(id);
+    putChat(id, (row) => ({
+      ...row,
+      busy: false,
+      stop: no("Nothing is being written."),
+      parts: row.parts.map((part): ConversationPart =>
+        part.kind === "agent" && part.streaming
+          ? { ...part, streaming: false, text: outside(part.text.text === "" ? "Stopped." : note ? `${part.text.text}…` : part.text.text) }
+          : part.kind === "tool" && part.live
+            ? { ...part, live: false, ok: false, result: outside("stopped") }
+            : part,
+      ),
+    }));
+  };
+  /** The sample answer to words sent to a chat: a tool call, then text that arrives a few words at a time. */
+  const answer = (id: string, text: string): void => {
+    const row = state.chats.items.find((one) => one.id === id);
+    if (row === undefined) return;
+    const reply = sampleAnswer(text, row.folderId !== null);
+    const n = ++chatSeq;
+    const at = now();
+    const stage = (run: () => void, ms: number): void => {
+      chatTimers.set(id, setTimeout(run, ms));
+    };
+    const stream = (): void => {
+      const part: ConversationPart = { kind: "agent", id: `${id}-a${n}`, text: outside(""), at: now(), who: null, edits: [], streaming: true };
+      putChat(id, (one) => ({ ...one, parts: [...one.parts, part] }));
+      let shown = 0;
+      const step = (): void => {
+        if (shown >= reply.say.length) {
+          chatTimers.delete(id);
+          putChat(id, (one) => ({
+            ...one,
+            busy: false,
+            stop: no("Nothing is being written."),
+            parts: one.parts.map((p) => (p.id === part.id && p.kind === "agent" ? { ...p, streaming: false, edits: reply.edits } : p)),
+          }));
+          return;
+        }
+        const space = reply.say.indexOf(" ", shown + 2);
+        shown += Math.max(1, space < 0 ? reply.say.length - shown : Math.min(space + 1 - shown, 9));
+        const so = reply.say.slice(0, shown);
+        putChat(id, (one) => ({ ...one, parts: one.parts.map((p) => (p.id === part.id && p.kind === "agent" ? { ...p, text: outside(so) } : p)) }));
+        stage(step, CHUNK_MS);
+      };
+      stage(step, CHUNK_MS);
+    };
+    if (reply.tool === null) return stage(stream, 350);
+    stage(() => {
+      const call: ConversationPart = { kind: "tool", id: `${id}-t${n}`, tool: "edit", label: outside(reply.tool?.label ?? ""), result: null, ok: true, output: null, edits: [], at, live: true };
+      putChat(id, (one) => ({ ...one, parts: [...one.parts, call] }));
+      stage(() => {
+        putChat(id, (one) => ({ ...one, parts: one.parts.map((p) => (p.id === call.id && p.kind === "tool" ? { ...p, live: false, result: outside(reply.tool?.result ?? ""), edits: reply.edits } : p)) }));
+        stream();
+      }, 900);
+    }, 350);
+  };
+
   const ask = async (raw: Ask): Promise<AskResult> => {
     const request = readAsk(raw);
     if (request === null) return refuse("Peika does not know that ask.");
     switch (request.type) {
+      case "open-chat":
+        return state.chats.items.some((one) => one.id === request.id) ? { ok: true } : refuse("Peika has no such chat.");
+      case "new-chat": {
+        const away = gone(state.chats.feed);
+        if (away !== null) return refuse(away);
+        if (!state.chats.newChat.ok) return refuse(why(state.chats.newChat));
+        const provider = state.chats.providers.find((one) => one.id === (request.providerId ?? "claude-code")) ?? state.chats.providers[0];
+        if (provider === undefined) return refuse("Peika has no provider to talk to.");
+        const code = provider.place === "agent";
+        const folderId = code ? (request.folderId ?? state.chats.folders[0]?.id ?? null) : null;
+        const first = provider.models[0];
+        if (first === undefined) return refuse("That provider has no model.");
+        const row: ChatRow = {
+          id: `c-new-${++chatSeq}`,
+          title: ours("New chat"),
+          folderId,
+          branch: null,
+          providerId: provider.id,
+          model: first,
+          owner: "peika",
+          sessionId: null,
+          updatedAt: now(),
+          claude: code ? { folderId, effort: "default", mode: "ask" } : null,
+          parts: [],
+          busy: false,
+          send: yes,
+          stop: no("Nothing is being written."),
+        };
+        change({ chats: { ...state.chats, items: [row, ...state.chats.items] } });
+        return { ok: true };
+      }
+      case "send-chat": {
+        const row = state.chats.items.find((one) => one.id === request.id);
+        if (row === undefined) return refuse("Peika has no such chat.");
+        if (!row.send.ok) return refuse(why(row.send));
+        if (row.busy) return refuse("It is still answering.");
+        const words = request.text.trim();
+        if (words === "") return refuse("Nothing to send.");
+        const mine: ConversationPart = { kind: "user", id: `${row.id}-u${++chatSeq}`, text: outside(words), at: now() };
+        putChat(row.id, (one) => ({
+          ...one,
+          title: one.parts.length === 0 && one.title.text === "New chat" ? outside(words.length > 38 ? `${words.slice(0, 36).replace(/\s\S*$/, "")}…` : words) : one.title,
+          updatedAt: now(),
+          busy: true,
+          stop: yes,
+          parts: [...one.parts, mine],
+        }));
+        answer(row.id, words);
+        return { ok: true };
+      }
+      case "stop-chat": {
+        const row = state.chats.items.find((one) => one.id === request.id);
+        if (row === undefined) return refuse("Peika has no such chat.");
+        if (!row.stop.ok) return refuse(why(row.stop));
+        settle(row.id, true);
+        return { ok: true };
+      }
+      case "choose-chat-model": {
+        const row = state.chats.items.find((one) => one.id === request.id);
+        const provider = state.chats.providers.find((one) => one.id === request.providerId);
+        const model = provider?.models.find((one) => one.id === request.modelId);
+        if (row === undefined || provider === undefined || model === undefined) return refuse("Peika has no such model.");
+        if (!row.send.ok || row.sessionId !== null) return refuse(row.sessionId !== null ? "A running session keeps its own model." : why(row.send));
+        const code = provider.place === "agent";
+        // Moving to a model online is the user's own choice in the picker; nothing is sent by it.
+        putChat(row.id, (one) => {
+          const claude = code ? { folderId: one.claude?.folderId ?? state.chats.folders[0]?.id ?? null, effort: request.effort ?? one.claude?.effort ?? "default", mode: request.mode ?? one.claude?.mode ?? "ask" } : null;
+          return { ...one, providerId: provider.id, model, claude, folderId: claude === null ? null : claude.folderId };
+        });
+        return { ok: true };
+      }
+      case "choose-folder": {
+        const row = state.chats.items.find((one) => one.id === request.id);
+        if (row === undefined) return refuse("Peika has no such chat.");
+        if (row.claude === null) return refuse("Only Claude Code works in a folder.");
+        if (request.folderId === undefined && !state.chats.chooseFolder.ok) return refuse(why(state.chats.chooseFolder));
+        // Without a folder id the host's own dialog opens; here the dialog is stood for by one sample folder.
+        const picked = request.folderId === undefined ? "f-picked" : request.folderId;
+        let folders = state.chats.folders;
+        if (request.folderId === undefined && !folders.some((one) => one.id === picked)) folders = [{ id: picked, name: outside("harbour-site"), where: outside("C:\\dev\\harbour-site"), usedAt: now() }, ...folders];
+        else if (!folders.some((one) => one.id === picked)) return refuse("Peika has no such folder.");
+        else folders = folders.map((one) => (one.id === picked ? { ...one, usedAt: now() } : one)).sort((a, b) => b.usedAt - a.usedAt);
+        change({ chats: { ...state.chats, folders } });
+        putChat(row.id, (one) => ({ ...one, folderId: picked, claude: one.claude === null ? null : { ...one.claude, folderId: picked } }));
+        return { ok: true };
+      }
       case "send-words": {
         if (request.to.kind === "session" && !hasSession(request.to.id)) return refuse("Peika has no such session.");
         const question = request.text;
@@ -848,7 +1035,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
     },
     pressAreas: (size) => (areasBySize.get(size) ?? []).map((one) => ({ ...one })),
     dotPlaces: () => (dots === null ? null : { rest: { ...dots.rest }, bar: { ...dots.bar }, home: { ...dots.home } }),
-    liveTimers: () => (levelTimer === null ? 0 : 1) + pendingReplies + scriptTimers.size,
+    liveTimers: () => (levelTimer === null ? 0 : 1) + pendingReplies + scriptTimers.size + chatTimers.size,
   };
 
   /** Read only, from a small fixed list. The query is used for this one match and kept nowhere. */
