@@ -16,6 +16,8 @@ import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
 import "../src/shell/bar-needs.css";
 import "../src/shell/notes.css";
+import "../src/shell/pages.css";
+import "../src/shell/convo.css";
 import "./bar-preview.css";
 import type { RequestInfo, SessionRow } from "../src/contract/index";
 import { createHost } from "../src/host/host";

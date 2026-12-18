@@ -51,6 +51,8 @@ export interface RestDeps {
   openHome(): void;
   /** Settings, at a section when one is given. */
   openSettings(section?: SectionId): void;
+  /** A session in the list opens its detail (without it, it opens where it runs). */
+  openDetail?: ((id: string) => void) | undefined;
   /** What is on show changed: the press areas and the dot's place are told again. */
   changed(): void;
   /** Tests: a clock for the frame loop. */
@@ -461,7 +463,7 @@ export function buildRest(deps: RestDeps): RestView {
 
   // ------------------------------------------------------------- the ask
   const refreshAsk = (): void => {
-    const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), openSettings: (section) => deps.openSettings(section), sections: deps.words.set.sections, done: () => undefined }));
+    const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), openSettings: (section) => deps.openSettings(section), sections: deps.words.set.sections, openDetail: deps.openDetail, done: () => undefined }));
     suggest.open(focused() && n > 0);
     render();
   };
@@ -654,7 +656,7 @@ export function buildRest(deps: RestDeps): RestView {
     },
     refresh() {
       if (focused() || suggest.isOpen()) {
-        const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), openSettings: (section) => deps.openSettings(section), sections: deps.words.set.sections, done: () => undefined }));
+        const n = suggest.update(input.value, rowsFor(snap(), input.value, words, { ask: host.ask, openHome: () => deps.openHome(), openSettings: (section) => deps.openSettings(section), sections: deps.words.set.sections, openDetail: deps.openDetail, done: () => undefined }));
         suggest.open(focused() && n > 0);
       }
       render();

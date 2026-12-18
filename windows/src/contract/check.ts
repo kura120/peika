@@ -52,7 +52,36 @@ import {
   MAX_ANSWER,
   MAX_SAID,
   MAX_STEPS,
+  MAX_CHATS,
+  MAX_DETAILS,
+  MAX_DIFF_LINES,
+  MAX_DIFF_TEXT,
+  MAX_EDITS,
+  MAX_FOLDERS,
+  MAX_MODELS,
+  MAX_PARTS,
+  MAX_PART_TEXT,
+  MAX_PATH,
+  MAX_PROVIDERS,
+  MAX_PULLS,
+  MAX_TOOL_LABEL,
+  MAX_TOOL_OUTPUT,
+  MAX_TOUCHED,
 } from "./bounds";
+import type {
+  ChatClaude,
+  ChatFolder,
+  ChatModel,
+  ChatPull,
+  ChatProvider,
+  ChatRow,
+  ChatsState,
+  ConversationPart,
+  DetailsState,
+  DiffRow,
+  SessionDetail,
+  TouchedFile,
+} from "./island-chats";
 import type {
   BarChoice,
   BarPart,
@@ -128,6 +157,8 @@ export type IslandAreas = Pick<
   | "quick"
   | "bar"
   | "prefs"
+  | "details"
+  | "chats"
 >;
 
 /** A list is walked this far past its bound, so a bad item cannot make the walk long. */
@@ -975,7 +1006,7 @@ export const readCursor = (value: unknown): CursorSample => {
   }
 };
 
-/** The eighteen new areas of a snapshot, read from anything. Never throws. */
+/** The twenty new areas of a snapshot, read from anything. Never throws. */
 export const readIsland = (value: unknown): IslandAreas => {
   const box = rec(value);
   return {
@@ -997,6 +1028,8 @@ export const readIsland = (value: unknown): IslandAreas => {
     quick: readQuick(get(box, "quick")),
     bar: readBar(get(box, "bar")),
     prefs: readPrefs(get(box, "prefs")),
+    details: readDetails(get(box, "details")),
+    chats: readChats(get(box, "chats")),
   };
 };
 
@@ -1110,6 +1143,40 @@ export const readAsk = (value: unknown): Ask | null => {
         const name = get(box, "name");
         if (name === undefined) return { type, minutes };
         return typeof name === "string" && name.length <= MAX_NAME ? { type, minutes, name: clean(name, MAX_NAME) } : null;
+      }
+      case "open-chat":
+      case "stop-chat": {
+        const id = idOf(box, "id");
+        return id === null ? null : { type, id };
+      }
+      case "new-chat": {
+        const providerId = get(box, "providerId");
+        const folderId = get(box, "folderId");
+        if ((providerId !== undefined && !isId(providerId)) || (folderId !== undefined && !isId(folderId))) return null;
+        return { type, ...(providerId === undefined ? {} : { providerId }), ...(folderId === undefined ? {} : { folderId }) };
+      }
+      case "send-chat": {
+        const id = idOf(box, "id");
+        const text = get(box, "text");
+        return id !== null && typeof text === "string" && text.length <= MAX_SENT_WORDS ? { type, id, text } : null;
+      }
+      case "choose-chat-model": {
+        const id = idOf(box, "id");
+        const providerId = idOf(box, "providerId");
+        const modelId = idOf(box, "modelId");
+        if (id === null || providerId === null || modelId === null) return null;
+        const effort = get(box, "effort");
+        const mode = get(box, "mode");
+        const e = effort === undefined ? null : only(effort, EFFORTS);
+        const m = mode === undefined ? null : only(mode, MODES);
+        if ((effort !== undefined && e === null) || (mode !== undefined && m === null)) return null;
+        return { type, id, providerId, modelId, ...(e === null ? {} : { effort: e }), ...(m === null ? {} : { mode: m }) };
+      }
+      case "choose-folder": {
+        const id = idOf(box, "id");
+        const folderId = get(box, "folderId");
+        if (id === null || (folderId !== undefined && !isId(folderId))) return null;
+        return folderId === undefined ? { type, id } : { type, id, folderId };
       }
       case "show-request":
       case "stop-timer":
@@ -1233,4 +1300,283 @@ const readRect = (value: unknown): Rect | null => {
   const width = coord(get(box, "width"), 1);
   const height = coord(get(box, "height"), 1);
   return x !== null && y !== null && width !== null && height !== null ? { x, y, width, height } : null;
+};
+
+// ---- a session's detail and Chats --------------------------------------------
+
+const EFFORTS = ["default", "low", "medium", "high", "max"] as const;
+const MODES = ["ask", "accept-edits", "plan", "auto"] as const;
+const TOOLS = ["read", "edit", "run", "search", "web", "stop", "other"] as const;
+
+/** Text that keeps its lines and tabs (an answer, a diff line, what a tool printed): the rest of the control characters go. */
+const BODY_CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+const cleanBody = (text: string, max: number): string => {
+  let cut = text.slice(0, max + 64);
+  if (cut.length > 0 && isHigh(cut.charCodeAt(cut.length - 1))) cut = cut.slice(0, -1);
+  const read = cut.replace(/\r\n?/g, "\n").replace(BODY_CONTROL, " ").replace(BIDI, "");
+  if (cut.length < text.length) return clip(read + "…", max);
+  return clip(read, max);
+};
+const readBody = (value: unknown, max: number): Label | null => {
+  if (typeof value === "string") return outside(cleanBody(value, max));
+  const box = rec(value);
+  const text = get(box, "text");
+  if (typeof text !== "string") return null;
+  return { text: cleanBody(text, max), source: get(box, "source") === "peika" ? "peika" : "outside" };
+};
+
+/** A path inside a project: an absolute one (a drive, a root, ~) keeps only its last two parts, so no place on the computer reaches a theme. */
+const relPath = (text: string, max: number): string => {
+  const flat = text.replace(/\\/g, "/");
+  const parts = flat.split("/").filter((one) => one !== "" && one !== "." && one !== "..");
+  const absolute = /^([A-Za-z]:|\/|~)/.test(flat);
+  return clean(absolute ? parts.slice(-2).join("/") : parts.join("/"), max);
+};
+
+const count = (value: unknown): number => (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 1_000_000 ? value : 0);
+
+const readDiffRow = (value: unknown): DiffRow | null => {
+  const box = rec(value);
+  const sign = only(get(box, "sign"), ["+", "-", " "] as const);
+  const line = get(box, "line");
+  const text = get(box, "text");
+  if (box === null || sign === null || typeof text !== "string") return null;
+  return { sign, line: typeof line === "number" && Number.isInteger(line) && line >= 0 && line <= 10_000_000 ? line : 0, text: cleanBody(text, MAX_DIFF_TEXT).replace(/\n/g, " ") };
+};
+
+const readTouched = (value: unknown): TouchedFile | null => {
+  const box = rec(value);
+  const raw = get(rec(get(box, "file")), "text") ?? get(box, "file");
+  if (box === null || typeof raw !== "string" || raw === "") return null;
+  const given = get(box, "diff");
+  const diff = items(given, MAX_DIFF_LINES, readDiffRow);
+  return {
+    file: outside(relPath(raw, MAX_PATH)),
+    add: count(get(box, "add")),
+    del: count(get(box, "del")),
+    isNew: flag(get(box, "isNew")),
+    diff,
+    cut: flag(get(box, "cut")) || (Array.isArray(given) && given.length > diff.length),
+  };
+};
+
+const readEdits = (value: unknown, bound = MAX_EDITS): TouchedFile[] => items(value, bound, readTouched);
+
+const readPart = (value: unknown): ConversationPart | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const at = finite(get(box, "at"), 0);
+  if (box === null || !isId(id)) return null;
+  const kind = get(box, "kind");
+  if (kind === "user") {
+    const text = readBody(get(box, "text"), MAX_PART_TEXT);
+    return text === null ? null : { kind, id, text, at };
+  }
+  if (kind === "agent") {
+    return {
+      kind,
+      id,
+      text: readBody(get(box, "text"), MAX_PART_TEXT) ?? outside(""),
+      at,
+      who: readLabel(get(box, "who"), MAX_NAME, true),
+      edits: readEdits(get(box, "edits")),
+      streaming: flag(get(box, "streaming")),
+    };
+  }
+  if (kind === "tool") {
+    const label = readLabel(get(box, "label"), MAX_TOOL_LABEL);
+    if (label === null) return null;
+    return {
+      kind,
+      id,
+      tool: oneOf(get(box, "tool"), TOOLS),
+      label,
+      result: readLabel(get(box, "result"), MAX_TOOL_LABEL),
+      ok: get(box, "ok") !== false,
+      output: readBody(get(box, "output"), MAX_TOOL_OUTPUT),
+      edits: readEdits(get(box, "edits")),
+      at,
+      live: flag(get(box, "live")),
+    };
+  }
+  return null;
+};
+
+/** The newest `MAX_PARTS`, oldest first, each id once. */
+const readParts = (value: unknown): ConversationPart[] => {
+  const seen = new Set<string>();
+  const all: ConversationPart[] = [];
+  try {
+    if (Array.isArray(value)) {
+      // Walk the end of a long list: it is the newest that are kept.
+      const from = Math.max(0, value.length - (MAX_PARTS + MARGIN));
+      for (let at = from; at < value.length; at += 1) {
+        let one: ConversationPart | null = null;
+        try {
+          one = readPart(value[at]);
+        } catch {
+          one = null;
+        }
+        if (one !== null && !seen.has(one.id)) {
+          seen.add(one.id);
+          all.push(one);
+        }
+      }
+    }
+  } catch {
+    return all;
+  }
+  return all.slice(-MAX_PARTS);
+};
+
+const readDetail = (value: unknown): SessionDetail | null => {
+  const box = rec(value);
+  const sessionId = get(box, "sessionId");
+  if (box === null || !isId(sessionId)) return null;
+  const seen = new Set<string>();
+  const steps = items(get(box, "steps"), MAX_STEPS, (one) => {
+    const step = readStep(one);
+    if (step === null || seen.has(step.id)) return null;
+    seen.add(step.id);
+    return step;
+  });
+  const startedAt = get(box, "startedAt");
+  return {
+    sessionId,
+    folder: readLabel(get(box, "folder"), MAX_NAME, true),
+    branch: readLabel(get(box, "branch"), MAX_NAME),
+    model: readLabel(get(box, "model"), MAX_NAME),
+    startedAt: typeof startedAt === "number" && Number.isFinite(startedAt) ? startedAt : 0,
+    steps,
+    touched: readEdits(get(box, "touched"), MAX_TOUCHED),
+    parts: readParts(get(box, "parts")),
+    send: readSupport(get(box, "send")),
+    review: readSupport(get(box, "review")),
+  };
+};
+
+export const readDetails = (value: unknown): DetailsState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  if (feed.state !== "live") return { feed, items: [] };
+  const seen = new Set<string>();
+  return {
+    feed,
+    items: items(get(box, "items"), MAX_DETAILS, (one) => {
+      const detail = readDetail(one);
+      if (detail === null || seen.has(detail.sessionId)) return null;
+      seen.add(detail.sessionId);
+      return detail;
+    }),
+  };
+};
+
+const readModel = (value: unknown): ChatModel | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const name = readLabel(get(box, "name"), MAX_NAME);
+  return box === null || !isId(id) || name === null ? null : { id, name, note: readLabel(get(box, "note"), MAX_NAME) };
+};
+
+const readProvider = (value: unknown): ChatProvider | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const name = readLabel(get(box, "name"), MAX_NAME);
+  if (box === null || !isId(id) || name === null) return null;
+  const seen = new Set<string>();
+  return {
+    id,
+    name,
+    note: readLabel(get(box, "note"), MAX_NAME),
+    place: oneOf(get(box, "place"), ["this-computer", "online", "agent"]),
+    models: items(get(box, "models"), MAX_MODELS, (one) => {
+      const model = readModel(one);
+      if (model === null || seen.has(model.id)) return null;
+      seen.add(model.id);
+      return model;
+    }),
+  };
+};
+
+const readFolder = (value: unknown): ChatFolder | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const name = readLabel(get(box, "name"), MAX_NAME, true);
+  const where = readLabel(get(box, "where"), MAX_PATH);
+  return box === null || !isId(id) || name === null ? null : { id, name, where: where ?? outside(""), usedAt: finite(get(box, "usedAt"), 0) };
+};
+
+const readPull = (value: unknown): ChatPull | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const folderId = get(box, "folderId");
+  const title = readLabel(get(box, "title"), MAX_NAME);
+  if (box === null || !isId(id) || !isId(folderId) || title === null) return null;
+  const n = get(box, "n");
+  return {
+    id,
+    folderId,
+    n: typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null,
+    title,
+    branch: labelOr(get(box, "branch"), MAX_NAME, ""),
+    state: oneOf(get(box, "state"), ["open", "draft", "local"]),
+    checks: only(get(box, "checks"), ["pass", "fail", "run"] as const),
+  };
+};
+
+const readClaude = (value: unknown): ChatClaude | null => {
+  const box = rec(value);
+  if (box === null) return null;
+  return { folderId: maybeId(get(box, "folderId")), effort: oneOf(get(box, "effort"), EFFORTS), mode: oneOf(get(box, "mode"), MODES) };
+};
+
+const readChat = (value: unknown): ChatRow | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const providerId = get(box, "providerId");
+  const title = readLabel(get(box, "title"), MAX_NAME);
+  const model = readModel(get(box, "model"));
+  if (box === null || !isId(id) || !isId(providerId) || title === null || model === null) return null;
+  return {
+    id,
+    title,
+    folderId: maybeId(get(box, "folderId")),
+    branch: readLabel(get(box, "branch"), MAX_NAME),
+    providerId,
+    model,
+    owner: oneOf(get(box, "owner"), ["peika", "terminal", "app"]),
+    sessionId: maybeId(get(box, "sessionId")),
+    updatedAt: finite(get(box, "updatedAt"), 0),
+    claude: readClaude(get(box, "claude")),
+    parts: readParts(get(box, "parts")),
+    busy: flag(get(box, "busy")),
+    send: readSupport(get(box, "send")),
+    stop: readSupport(get(box, "stop")),
+  };
+};
+
+export const readChats = (value: unknown): ChatsState => {
+  const box = rec(value);
+  const feed = feedOf(box);
+  const newChat = readSupport(get(box, "newChat"));
+  const chooseFolder = readSupport(get(box, "chooseFolder"));
+  if (feed.state !== "live") return { feed, items: [], providers: [], folders: [], pulls: [], newChat, chooseFolder };
+  const unique = <T extends { readonly id: string }>(read: (one: unknown) => T | null): ((one: unknown) => T | null) => {
+    const seen = new Set<string>();
+    return (one) => {
+      const got = read(one);
+      if (got === null || seen.has(got.id)) return null;
+      seen.add(got.id);
+      return got;
+    };
+  };
+  return {
+    feed,
+    items: items(get(box, "items"), MAX_CHATS, unique(readChat)),
+    providers: items(get(box, "providers"), MAX_PROVIDERS, unique(readProvider)),
+    folders: items(get(box, "folders"), MAX_FOLDERS, unique(readFolder)),
+    pulls: items(get(box, "pulls"), MAX_PULLS, unique(readPull)),
+    newChat,
+    chooseFolder,
+  };
 };

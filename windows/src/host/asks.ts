@@ -84,6 +84,13 @@ const refusalFor = (ask: Ask): AskResult => {
       return refuse("This setting is not changed from here yet.");
     case "hide-for":
       return refuse("The window is not driven from here yet.");
+    case "open-chat":
+    case "new-chat":
+    case "send-chat":
+    case "choose-chat-model":
+    case "choose-folder":
+    case "stop-chat":
+      return refuse("Chats are not here yet.");
     default:
       return assertClosed(ask);
   }

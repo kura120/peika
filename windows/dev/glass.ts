@@ -36,6 +36,8 @@ import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
 import "../src/shell/bar-needs.css";
 import "../src/shell/notes.css";
+import "../src/shell/pages.css";
+import "../src/shell/convo.css";
 import "./glass.css";
 import { createStandIn, ours, outside, yes, no, type Snapshot, type StandIn, type ThemeHost, type TurnState } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
@@ -92,7 +94,7 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   };
   // V, Try again: the voice listens again, as the app's microphone would; the sample is the oven sentence.
   // Review: Peika's own request window opens (the preview page stands for it); it answers nothing.
-  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onReview: (id) => openWindow(id) });
+  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onChats: () => handle?.openChats(), onReview: (id) => openWindow(id) });
   syncPanel();
 }
 
@@ -458,6 +460,65 @@ devGroup("Home", [
   ["Narrow: how wide", narrow],
   ["Reduced: Home", () => (setMotion("reduced"), homeWith(calm, true))],
   ["Motion: full again", () => setMotion("full")],
+  ["Esc", () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))],
+]);
+
+// ------------------------------------------------------------ A session's detail and Chats
+
+const MD_SAMPLE = [
+  "# A heading",
+  "",
+  "Some **bold**, `inline code`, a [link](https://example.com) and a [bad one](javascript:alert(1)).",
+  "",
+  "- one",
+  "- two, with `code`",
+  "",
+  "1. first",
+  "2. second",
+  "",
+  "```ts",
+  "const total = fares.reduce((sum, f) => sum + f.price, 0);",
+  "```",
+  "",
+  "<script>alert(1)</script>",
+  "",
+  "![an image](https://example.com/a.png)",
+].join("\n");
+const addPart = (text: string): void => {
+  const part = { kind: "agent" as const, id: `md-${Date.now()}`, text: outside(text), at: Date.now(), who: null, edits: [], streaming: false };
+  view.hold({ chats: { ...snap().chats, items: snap().chats.items.map((c) => (c.id === "c-peika" ? { ...c, parts: [...c.parts, part] } : c)) } });
+};
+const detailOf = (id: string, from?: (stand: StandIn) => void): void => {
+  fresh(from ?? calm, true);
+  handle?.openDetail(id);
+};
+const chatsOf = (opts: Parameters<BarHandle["openChats"]>[0] = {}, from?: (stand: StandIn) => void): void => {
+  fresh(from ?? calm, true);
+  handle?.openChats(opts);
+};
+const away = (): { state: "unavailable"; words: ReturnType<typeof ours> } => ({ state: "unavailable" as const, words: ours("Not available in this look yet.") });
+devGroup("Detail and Chats", [
+  ["Detail: Claude Code, Stop and a box", () => detailOf("s-peika")],
+  ["Detail: waiting on a request", () => detailOf("s-web", (s) => { calm(s); s.controls.setSessionState("s-web", "needs-you"); })],
+  ["Detail: Codex (no box, no Stop)", () => detailOf("s-web")],
+  ["Detail: Review changes supported", () => { detailOf("s-peika"); view.hold({ details: { ...snap().details, items: snap().details.items.map((d) => ({ ...d, review: yes })) } }); }],
+  ["Detail: feed unavailable", () => { detailOf("s-peika"); view.hold({ details: { ...snap().details, feed: away() } }); }],
+  ["Detail: open from a Running row", () => { homeWith(calm, true); window.setTimeout(() => frame.querySelector<HTMLElement>(".pk-hc-running .pk-hc-row")?.click(), 700); }],
+]);
+devGroup("Detail and Chats", [
+  ["Chats", () => chatsOf()],
+  ["Chats: a conversation with edits", () => chatsOf({ chat: "c-peika" })],
+  ["Chats: Markdown samples", () => { chatsOf({ chat: "c-peika" }); window.setTimeout(() => addPart(MD_SAMPLE), 600); }],
+  ["Chats: a long line", () => { chatsOf({ chat: "c-peika" }); window.setTimeout(() => addPart(`A long line: ${"x".repeat(900)}`), 600); }],
+  ["Chats: the model picker", () => chatsOf({ chat: "c-peika", picker: true })],
+  ["Chats: a new chat", () => chatsOf({ fresh: {} })],
+  ["Chats: from Claude Code", () => chatsOf({ chat: "c-tiles" })],
+  ["Chats: feed unavailable", () => { chatsOf(); view.hold({ chats: { ...snap().chats, feed: away() } }); }],
+  ["Chats: no new chat or folder dialog", () => { chatsOf(); view.hold({ chats: { ...snap().chats, newChat: no("Not yet."), chooseFolder: no("Not yet.") } }); }],
+]);
+devGroup("Detail and Chats", [
+  ["A reply streams", () => { chatsOf({ chat: "c-peika" }); window.setTimeout(() => ask({ type: "send-chat", id: "c-peika", text: "Add the fares page to the footer, please." }), 700); }],
+  ["Stop the reply", () => ask({ type: "stop-chat", id: "c-peika" })],
   ["Esc", () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))],
 ]);
 

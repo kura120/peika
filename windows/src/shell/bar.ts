@@ -41,7 +41,6 @@ import {
 import { dropTarget } from "./bar-controls";
 import { h, labelNode, newMemory, send, type DroppedRow, type PanelContext, type PanelPart } from "./bar-dom";
 import { buildHome, type HomeView } from "./bar-home";
-import { buildSettings, type SettingsView } from "./settings";
 import type { SectionId } from "./settings-model";
 import { awayFromHome } from "./bar-home-model";
 import { clockIcon, moreIcon, noteIcon } from "./bar-icons";
@@ -59,6 +58,8 @@ import { createOrbSet, orbStateOf } from "./orb";
 import { buildRest, type RestView } from "./bar-rest";
 import { buildNeeds } from "./bar-needs";
 import { createNotes } from "./notes";
+import { createPages } from "./bar-pages";
+import type { ChatsOpts } from "./chats";
 import { mayShow } from "./notes-model";
 import { Disposer } from "./dispose";
 import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-parts";
@@ -91,6 +92,10 @@ export interface BarHandle {
   voiceSlot(): HTMLElement | null;
   /** The bar at rest, for the preview and tests: its form, frames, and the shrink and wake on demand. */
   readonly rest: { form(): string } & RestView["dev"];
+  /** Opens Chats (Home's Chats button asks the page that mounted the bar; it calls this). */
+  openChats(opts?: ChatsOpts): void;
+  /** Opens a session's detail. */
+  openDetail(id: string): void;
   /** Home's rim light, for the preview and tests: frames drawn, a frame pending, the cards on show. Zero when Home is not open. */
   readonly home: { frames(): number; pending(): boolean; cards(): number };
   /** Settings, for the preview and tests: open it (at a section), the section on show, whether a hotkey is being recorded, the search. Frames and a pending frame are in `home`. */
@@ -158,6 +163,60 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let size: Size = "rest";
   /** One ask (Listening, Thinking, Done) is on show in the bar's place: the resting bar has opened into its box. */
   let voiceHere = false;
+  // A session's detail and Chats open in Home's place (bar-pages.ts); the bar only gives them its size and Home.
+  const pages = createPages({
+    own,
+    host,
+    snapshot: () => host.snapshot(),
+    words,
+    memory,
+    now,
+    theme,
+    reduced: () => theme.dataset["motion"] === "reduced",
+    hideTip: () => undefined,
+    locale,
+    win: shellWords(locale).window,
+    openWindow: () => void host.ask({ type: "open-settings" }).catch(() => undefined),
+    hasHome: () => home !== null,
+    leaveHome: () => {
+      if (!home || !homeOwn) return 0;
+      const view = home;
+      const child = homeOwn;
+      home = null;
+      homeOwn = null;
+      view.node.dataset["handoff"] = "true";
+      const ms = view.leave();
+      leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
+      return ms;
+    },
+    showHome: (delay) => {
+      mountHome(delay);
+      publish();
+    },
+    enter: () => {
+      finishLeaving();
+      closePanel(false);
+      leaveVoice(false);
+      played.stop();
+      size = "home";
+      theme.dataset["size"] = "home";
+      rest.sizeChanged();
+      syncTicks();
+    },
+    toRest: (focus) => {
+      played.stop();
+      size = "rest";
+      theme.dataset["size"] = "rest";
+      rest.sizeChanged();
+      syncTicks();
+      layout();
+      if (focus) restDot.focus();
+      syncVoice();
+    },
+    insert: (node) => theme.insertBefore(node, restStage),
+    changed: () => publish(),
+    review: (id) => (options.onReview ? options.onReview(id) : void host.ask({ type: "show-request", id }).then(undefined, () => undefined)),
+  });
   const dotButton = (shown: () => boolean): HTMLButtonElement => {
     const node = h("button", "pk-bar-dot");
     node.type = "button";
@@ -186,7 +245,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     inHome: () => size === "home",
     openBar: () => openBar(),
     openHome: () => openHome("dot"),
-    openSettings: (section) => openSettings(section === undefined ? {} : { section }),
+    openSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
+    openDetail: (id) => pages.openDetail(id),
     changed: () => publish(),
   });
   const tab = rest.tab;
@@ -280,10 +340,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let homeOwn: Disposer | null = null;
   /** Home on its way out: the cards leave, and then it is taken down. */
   let leaving: { readonly view: { readonly node: HTMLElement; readonly dev: { frames(): number; pending(): boolean; cards(): number } }; readonly own: Disposer; readonly stop: () => void } | null = null;
-  /** Settings, opened over the same scrim as Home (settings.ts): `size` stays "home" while it is up. */
-  let settings: SettingsView | null = null;
-  let settingsOwn: Disposer | null = null;
-  let settingsFrom: "home" | "rest" = "rest";
   /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
   let anchorSeen: PanelAnchor | null = null;
   let barTicks: (() => void)[] = [];
@@ -713,8 +769,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   /** Opens Home under the resting bar, which stays on top as the ask line. Focus goes to the bar's field, or stays on the bar's orb. */
   function openHome(focus: "field" | "dot"): void {
-    if (settings) return settingsToHome(focus);
     if (size === "home") {
+      if (!home && pages.active()) pages.toHome();
       if (focus === "field") rest.focusAsk();
       return;
     }
@@ -726,11 +782,16 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.dataset["size"] = "home";
     rest.sizeChanged();
     syncTicks();
-    mountHome(0, focus);
+    mountHome();
+    cue("open");
+    if (focus === "field") rest.focusAsk();
+    else restDot.focus();
+    options.onHome?.();
   }
 
-  /** Builds Home's page and surfaces it, after `delay` ms when another window's cards are leaving. */
-  function mountHome(delay: number, focus: "field" | "dot"): void {
+  /** Builds Home in the theme and surfaces its cards after `delay` ms (a page that was in its place is leaving). */
+  function mountHome(delay = 0): void {
+    finishLeaving();
     const child = own.child();
     homeOwn = child;
     home = buildHome({
@@ -747,116 +808,29 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       retain: (update) => ticker.retain(update),
       onTalk: options.onTalk,
       onChats: options.onChats,
-      onSettings: (section) => openSettings(section === undefined ? {} : { section }),
+      onSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
+      openDetail: (id) => pages.openDetail(id),
       changed: () => publish(),
     });
     theme.insertBefore(home.node, restStage);
-    if (delay > 0) home.node.dataset["handoff"] = "true";
     publish();
+    if (delay > 0) home.node.dataset["hand"] = "true";
+    // The scrim comes at once; only the first card waits for the page that is leaving.
     home.open(delay);
-    cue("open");
-    if (focus === "field") rest.focusAsk();
-    else restDot.focus();
-    options.onHome?.();
   }
 
   /** Home leaves: the cards go in order, the bar stays, and the page is taken down when they are gone. */
   function closeHome(focus: boolean): void {
-    if (settings) return closeSettingsAway(focus);
+    if (pages.active()) {
+      pages.toRest(focus);
+      return;
+    }
     if (!home || !homeOwn) return;
     played.stop();
     const view = home;
     const child = homeOwn;
     home = null;
     homeOwn = null;
-    size = "rest";
-    theme.dataset["size"] = "rest";
-    const ms = view.leave();
-    cue("close");
-    leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
-    rest.sizeChanged();
-    syncTicks();
-    layout();
-    if (focus) restDot.focus();
-    syncVoice();
-  }
-
-  // ---------------------------------------------------------------- Settings
-  /** Settings opens over Home's scrim: Home's cards leave and the first of Settings' comes once they are partly gone. */
-  function openSettings(want: { section?: SectionId } = {}): void {
-    if (settings) {
-      if (want.section !== undefined) settings.show(want.section);
-      return;
-    }
-    const fromHome = size === "home" && home !== null;
-    finishLeaving();
-    let delay = 0;
-    if (fromHome && home && homeOwn) {
-      const view = home;
-      const child = homeOwn;
-      home = null;
-      homeOwn = null;
-      view.node.dataset["handoff"] = "true";
-      const ms = view.leave();
-      leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
-      delay = Math.round(ms * 0.4);
-    } else {
-      closePanel(false);
-      leaveVoice(false);
-      played.stop();
-      size = "home";
-      theme.dataset["size"] = "home";
-      rest.sizeChanged();
-      syncTicks();
-    }
-    settingsFrom = fromHome ? "home" : "rest";
-    const child = own.child();
-    settingsOwn = child;
-    settings = buildSettings({
-      own: child,
-      host,
-      snapshot: snap,
-      words,
-      win: shellWords(locale).window,
-      locale,
-      memory,
-      theme,
-      from: settingsFrom,
-      onHome: () => openHome("dot"),
-      onClose: () => closeHome(true),
-      onWindow: () => void host.ask({ type: "open-settings" }).catch(() => undefined),
-    });
-    theme.insertBefore(settings.node, restStage);
-    if (fromHome) settings.node.dataset["handoff"] = "true";
-    publish();
-    settings.open(delay, want.section);
-    cue("open");
-    restDot.focus();
-  }
-
-  /** Settings leaves and Home comes: the same hand-off backwards. */
-  function settingsToHome(focus: "field" | "dot"): void {
-    if (!settings || !settingsOwn) return;
-    const view = settings;
-    const child = settingsOwn;
-    settings = null;
-    settingsOwn = null;
-    finishLeaving();
-    view.node.dataset["handoff"] = "true";
-    const ms = view.leave();
-    leaving = { view, own: child, stop: own.timeout(() => finishLeaving(), ms + 40) };
-    mountHome(Math.round(ms * 0.4), focus);
-  }
-
-  /** Settings leaves and so does the window: the bar is at rest again. */
-  function closeSettingsAway(focus: boolean): void {
-    if (!settings || !settingsOwn) return;
-    played.stop();
-    finishLeaving();
-    const view = settings;
-    const child = settingsOwn;
-    settings = null;
-    settingsOwn = null;
     size = "rest";
     theme.dataset["size"] = "rest";
     const ms = view.leave();
@@ -921,6 +895,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     words,
     ask: (request) => host.ask(request),
     openHome: () => openHome("dot"),
+    openDetail: (id) => pages.openDetail(id),
     now,
     theme,
     reduced: () => theme.dataset["motion"] === "reduced",
@@ -1040,7 +1015,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
     const areas =
-      size === "home" && (home || settings)
+      size === "home" && (home || pages.active())
         ? pressAreas([{ x: 0, y: 0, width: origin.width, height: origin.height }], room, origin.width)
         : pressAreas(
             voiceHere
@@ -1073,7 +1048,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function layout(): void {
     if (size === "home") {
       home?.layout();
-      settings?.layout();
+      pages.layout();
       publish();
       return;
     }
@@ -1148,13 +1123,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     }
     if (e.key !== "Escape" || e.isComposing) return;
     const step = escStep({ voice: voice.escStops(), form: size === "home" ? false : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
-    if (settings) {
-      e.preventDefault();
-      played.stop();
-      if (settingsFrom === "home") openHome("dot");
-      else closeSettingsAway(true);
-      return;
-    }
     if (step === "none") return;
     e.preventDefault();
     // A moment that is running stops, and none starts while the step closes something.
@@ -1162,7 +1130,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     closingNow = true;
     if (step === "voice") voice.esc();
     else if (step === "form") frame?.view.closeForm();
-    else if (step === "home") closeHome(true);
+    else if (step === "home") (pages.active() ? pages.esc() : closeHome(true));
     else if (step === "panel") closePanel(true);
     else closeBar(true);
     closingNow = false;
@@ -1176,8 +1144,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const origin = theme.getBoundingClientRect();
     const point = { x: e.clientX - origin.left, y: e.clientY - origin.top };
     if (size === "home") {
-      const content = home?.content() ?? settings?.content();
-      if (content && awayFromHome(point, content, rest.areas().map((el) => areaOf(el, origin)))) closeHome(false);
+      const shown = pages.active() ? pages.content() : (home?.content() ?? null);
+      if (shown && awayFromHome(point, shown, rest.areas().map((el) => areaOf(el, origin)))) closeHome(false);
       return;
     }
     const rects = [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])];
@@ -1201,7 +1169,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     syncNeeds();
     if (size === "home") {
       home?.refresh();
-      settings?.refresh();
+      pages.refresh();
       publish();
       return;
     }
@@ -1239,19 +1207,21 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   return {
     dispose: () => own.dispose(),
     voiceSlot: () => null,
+    openChats: (opts) => pages.openChats(opts),
+    openDetail: (id) => pages.openDetail(id),
     rest: { form: () => rest.form(), ...rest.dev },
     voice: { face: () => voice.face(), foot: () => voice.foot(), ...voice.dev },
     home: {
-      frames: () => [home, settings, leaving?.view].reduce((sum, one) => sum + (one?.dev.frames() ?? 0), 0),
-      pending: () => [home, settings, leaving?.view].some((one) => one?.dev.pending() === true),
-      cards: () => [home, settings, leaving?.view].reduce((sum, one) => sum + (one?.dev.cards() ?? 0), 0),
+      frames: () => ((home ?? leaving?.view)?.dev.frames() ?? 0) + pages.dev.frames(),
+      pending: () => ((home ?? leaving?.view)?.dev.pending() ?? false) || pages.dev.pending(),
+      cards: () => ((home ?? leaving?.view)?.dev.cards() ?? 0) + pages.dev.cards(),
     },
     settings: {
-      open: (section) => openSettings(section === undefined ? {} : { section }),
-      section: () => settings?.section() ?? null,
-      shown: () => settings?.shown === true,
-      recording: () => settings?.dev.recording() === true,
-      query: () => settings?.dev.query() ?? "",
+      open: (section) => pages.openSettings(section === undefined ? {} : { section }),
+      section: () => pages.settings()?.section() ?? null,
+      shown: () => pages.settings()?.shown === true,
+      recording: () => pages.settings()?.dev.recording() === true,
+      query: () => pages.settings()?.dev.query() ?? "",
     },
     needs: { shown: () => needs.shown(), current: () => needs.current()?.id ?? null, step: (by) => needs.step(by) },
     notes: { shown: () => notes.dev.shown(), more: () => notes.dev.more(), held: () => notes.dev.held(), push: (note) => notes.push(note), clear: () => notes.dev.clear() },

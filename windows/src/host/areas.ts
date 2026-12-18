@@ -40,4 +40,6 @@ export const unfedAreas = (): UnfedAreas =>
     quick: { feed: unavailable("Peika cannot show these controls yet."), quiet: false, voiceOn: false, voice: no(NOT_YET), mode: "unknown", motion: "unknown", look: "", looks: [] },
     bar: { feed: unavailable("Peika has no choices for the bar yet."), choices: [] },
     prefs: { feed: unavailable("Peika cannot share these preferences yet."), shrinkAfter: 0, statusChip: "unknown", hiddenUntil: null, foldAfter: 6 },
+    details: { feed: unavailable("Peika cannot show what a session does yet."), items: [] },
+    chats: { feed: unavailable("Peika cannot show chats here yet."), items: [], providers: [], folders: [], pulls: [], newChat: no(NOT_YET), chooseFolder: no(NOT_YET) },
   });

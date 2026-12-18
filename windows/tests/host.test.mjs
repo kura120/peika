@@ -59,7 +59,7 @@ test("a snapshot from the host passes the contract's reader, and every other are
   assert.deepEqual(readIsland(snap), {
     lights: snap.lights, jobs: snap.jobs, questions: snap.questions, requestRoom: snap.requestRoom, people: snap.people, happened: snap.happened,
     shelf: snap.shelf, music: snap.music, timers: snap.timers, usage: snap.usage, today: snap.today, conversations: snap.conversations,
-    line: snap.line, voice: snap.voice, turn: snap.turn, quick: snap.quick, bar: snap.bar, prefs: snap.prefs,
+    line: snap.line, voice: snap.voice, turn: snap.turn, quick: snap.quick, bar: snap.bar, prefs: snap.prefs, details: snap.details, chats: snap.chats,
   });
   const areas = readIsland(snap);
   for (const [name, area] of Object.entries(areas)) {
@@ -221,6 +221,7 @@ const SAMPLES = {
   "set-press-areas": { size: "bar", areas: [{ x: 0, y: 0, width: 10, height: 10 }] }, "set-dot-places": { places: { rest: { x: 1, y: 1 }, bar: { x: 1, y: 1 }, home: { x: 1, y: 1 } } },
   "set-quiet": { on: true }, "set-voice": { on: true }, "set-look": { id: "glass" }, "set-mode": { mode: "dark" }, "set-motion": { motion: "reduced" }, "set-bar-choice": { part: "music", mode: "never" },
   "set-pref": { pref: "shrinkAfter", value: 30 }, "set-hotkey": { id: "talk", combo: "Ctrl+Alt+T" }, "hide-for": { minutes: 60 }, "voice-send": {}, "stop-turn": {}, "show-request": { id: "r" },
+  "open-chat": { id: "c" }, "new-chat": {}, "send-chat": { id: "c", text: "hi" }, "choose-chat-model": { id: "c", providerId: "p", modelId: "m" }, "choose-folder": { id: "c" }, "stop-chat": { id: "c" },
 };
 
 test("every ask of the contract is answered with a reason in plain words, and none throws or hangs", async () => {

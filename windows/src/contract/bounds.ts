@@ -114,3 +114,34 @@ export const FOLD_MAX = 15;
 export const FOLD_DEFAULT = 6;
 /** The voice's loudness bands, low to high. */
 export const LEVEL_BANDS = 6;
+
+// ---- a session's detail and Chats ----
+
+/** Sessions with a detail at once. */
+export const MAX_DETAILS = 16;
+/** Chats listed. */
+export const MAX_CHATS = 40;
+/** Parts of one conversation; when more, the oldest are left out. */
+export const MAX_PARTS = 60;
+/** One user message or agent answer, in units; an answer keeps its start. */
+export const MAX_PART_TEXT = 4000;
+/** What a tool printed, in units. */
+export const MAX_TOOL_OUTPUT = 2000;
+/** A tool's label or result, in units. */
+export const MAX_TOOL_LABEL = 160;
+/** Files in one part's edits. */
+export const MAX_EDITS = 8;
+/** Files a session touched. */
+export const MAX_TOUCHED = 24;
+/** Lines of one file's diff. */
+export const MAX_DIFF_LINES = 60;
+/** One line of a diff, in units. */
+export const MAX_DIFF_TEXT = 200;
+/** A project-relative path, in units; an absolute path is cut to its last two parts. */
+export const MAX_PATH = 160;
+/** Providers, and the models of one. */
+export const MAX_PROVIDERS = 8;
+export const MAX_MODELS = 8;
+/** Recent folders, and pull requests listed. */
+export const MAX_FOLDERS = 12;
+export const MAX_PULLS = 16;

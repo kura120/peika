@@ -30,6 +30,7 @@ export interface CardDeps {
   readonly onTalk?: (() => void) | undefined;
   /** Settings opens in the theme (at a section); without it the ask goes to Peika. */
   readonly onSettings?: ((section?: "permissions") => void) | undefined;
+  readonly openDetail?: ((id: string) => void) | undefined;
   /** Whether Home is on show: the orb draws only then. */
   readonly shown: () => boolean;
   /** Something that changes the press areas happened (a list opened). */
@@ -145,6 +146,25 @@ export function buildRunning(deps: CardDeps): Card {
           const stop = iconButton(deps, "stop", fill(words.rest.rows.stop, { name: row.title }), "", () => pressKey(deps, `home:stop:${id}`, { type: "stop-job", id }, render));
           if (deps.memory.pending.has(`home:stop:${id}`)) stop.setAttribute("aria-busy", "true");
           el.append(reg(`stop:${id}`, stop));
+        }
+        const open = deps.openDetail;
+        if (open) {
+          const sid = row.id;
+          // The row opens the session's detail; its own buttons (review, stop) keep their own press.
+          el.classList.add("pk-hc-open");
+          el.tabIndex = 0;
+          el.setAttribute("role", "button");
+          el.setAttribute("aria-label", fill(words.home.openDetail, { name: row.title }));
+          deps.own.listen(el, "click", (event) => {
+            if (!(event.target as HTMLElement).closest("button")) open(sid);
+          });
+          deps.own.listen(el, "keydown", (event) => {
+            const e = event as KeyboardEvent;
+            if ((e.key === "Enter" || e.key === " ") && e.target === el) {
+              e.preventDefault();
+              open(sid);
+            }
+          });
         }
         out.push(el);
       }

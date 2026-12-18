@@ -5,6 +5,7 @@
 
 import { SETTINGS } from "./settings-spec";
 import { live, no, ours, outside, unavailable, yes } from "./label";
+import { sampleChats, sampleDetails } from "./sample-chats";
 import type { Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
 
@@ -398,4 +399,6 @@ export const sample = (now: number = NOW): Snapshot => ({
     },
     hotkeys: { talk: "V", home: "Ctrl+Shift+Space", settings: "Ctrl+,", chats: "", quiet: "Ctrl+Shift+Q", shelf: "", hide: "" },
   },
+  details: sampleDetails(now),
+  chats: sampleChats(now),
 });

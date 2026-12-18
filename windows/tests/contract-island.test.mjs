@@ -270,7 +270,7 @@ const EXAMPLES = {
 test("the accepted ask names are exactly the old eleven and the new ten", () => {
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   // The second part's eighteen asks are checked in contract-island-more.test.mjs.
-  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice", "set-pref", "hide-for", "set-hotkey", "voice-send", "stop-turn", "show-request"];
+  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice", "set-pref", "hide-for", "set-hotkey", "voice-send", "stop-turn", "show-request", "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat"];
   const named = [...new Set([...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]))].filter((name) => !SECOND.includes(name)).sort();
   assert.deepEqual(named, [...OLD, ...NEW].sort());
   assert.equal(NEW.length, 10);
@@ -561,8 +561,9 @@ test("no property name in the sample hints at a secret, a path, a link or a comm
 test("every label is within its bound and free of control characters, and ids are unique per kind", () => {
   const snapshot = sample();
   for (const label of labels(snapshot).map((one) => (typeof one === "string" ? { text: one } : one))) {
-    assert.ok(label.text.length <= 500);
-    assert.ok(!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(label.text));
+    // A conversation keeps its lines and tabs, and is longer (bounds.ts).
+    assert.ok(label.text.length <= 4000);
+    assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(label.text));
   }
   const unique = (ids) => assert.equal(new Set(ids).size, ids.length, ids.join());
   unique(snapshot.jobs.jobs.map((one) => one.id));

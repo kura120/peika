@@ -31,6 +31,8 @@ export interface NotesDeps {
   readonly words: BarWords;
   readonly ask: ThemeHost["ask"];
   readonly openHome: () => void;
+  /** A session's card opens its detail here when this is given; without it, the session opens where it runs. */
+  readonly openDetail?: ((id: string) => void) | undefined;
   readonly now: () => number;
   /** The theme's root: it says whether cards are on show (the chip under the bar steps aside). */
   readonly theme: HTMLElement;
@@ -183,7 +185,8 @@ export function createNotes(deps: NotesDeps): NotesView {
 
   // ---------------------------------------------------------------- a card
   function openNote(note: Note): void {
-    if (note.open.kind === "session") deps.ask({ type: "open-session", id: note.open.id }).then(undefined, () => {});
+    if (note.open.kind === "session" && deps.openDetail) deps.openDetail(note.open.id);
+    else if (note.open.kind === "session") deps.ask({ type: "open-session", id: note.open.id }).then(undefined, () => {});
     else if (note.open.kind === "card") deps.ask({ type: "card-action", id: note.open.id }).then(undefined, () => {});
     else deps.openHome();
   }

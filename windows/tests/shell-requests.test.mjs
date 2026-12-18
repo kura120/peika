@@ -290,19 +290,22 @@ test("cards: a click opens its place; a flick sideways sends it away without ope
   const card = cardsOf(m)[0];
   card.fire("pointerdown", { clientX: 100, button: 0, pointerId: 1, target: card });
   card.fire("pointerup", { clientX: 101 });
-  assert.deepEqual(m.asked.filter((call) => call.type === "open-session"), [{ type: "open-session", id: "s-api" }]);
-  await sleep(LEAVE_MS + 60);
-  said(m, "finished", "peika finished");
-  const flick = cardsOf(m)[0];
+  // A session's card opens its detail in the theme; it asks nothing of the desktop.
+  assert.deepEqual(m.asked.filter((call) => call.type === "open-session"), []);
+  assert.ok(m.bar.home.cards() > 0, "the detail page is on show");
+  m.bar.dispose();
+  const m2 = mount();
+  said(m2, "finished", "peika finished");
+  const flick = cardsOf(m2)[0];
   flick.fire("pointerdown", { clientX: 100, button: 0, pointerId: 1, target: flick });
   flick.fire("pointermove", { clientX: 300 });
   assert.equal(flick.style["--pk-drag"], "200px", "it follows the pointer");
   flick.fire("pointerup", { clientX: 300 });
   assert.equal(flick.dataset.leave, "right");
   assert.equal(flick.style["--pk-drag"], undefined);
-  assert.equal(m.asked.filter((call) => call.type === "open-session").length, 1, "a flick opens nothing");
+  assert.equal(m2.asked.filter((call) => call.type === "open-session").length, 0, "a flick opens nothing");
   await sleep(LEAVE_MS + 60);
-  m.bar.dispose();
+  m2.bar.dispose();
 });
 
 test("cards: the pointer over the stack pauses the time, and leaving starts it again", () => {

@@ -42,6 +42,8 @@ export interface HomeDeps {
   readonly onTalk?: (() => void) | undefined;
   /** The gear: Settings opens in the theme. Without it the gear asks Peika to open its own window. */
   readonly onSettings?: ((section?: "permissions") => void) | undefined;
+  /** A Running row opens its session's detail. Without it the row opens the session where it runs. */
+  readonly openDetail?: ((id: string) => void) | undefined;
   /** The Chats button. Without it there is no button. */
   readonly onChats?: (() => void) | undefined;
   /** Something that changes the geometry happened (a list opened). */
@@ -104,6 +106,7 @@ export function buildHome(deps: HomeDeps): HomeView {
     orbs: deps.orbs,
     onTalk: deps.onTalk,
     onSettings: deps.onSettings,
+    openDetail: deps.openDetail,
     shown: () => on,
     changed: deps.changed,
   };
