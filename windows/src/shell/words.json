@@ -3631,16 +3631,16 @@
    "ru": "Горячие клавиши",
    "id": "Pintasan keyboard"
   },
-  "How long an answer stays before it folds away.": {
-   "zh-Hans": "回答在收起前停留多久。",
-   "hi": "उत्तर हटने से पहले कितनी देर रुकता है।",
-   "es": "Cuánto se queda una respuesta antes de plegarse.",
-   "ar": "المدة التي تبقى فيها الإجابة قبل أن تنطوي.",
-   "fr": "Combien de temps une réponse reste avant de se replier.",
-   "bn": "উত্তর গুটিয়ে যাওয়ার আগে কতক্ষণ থাকে।",
-   "pt-BR": "Quanto tempo uma resposta fica antes de se recolher.",
-   "ru": "Как долго ответ остаётся, прежде чем свернуться.",
-   "id": "Berapa lama jawaban tampil sebelum melipat."
+  "How Peika starts, where it sits, its language and its clock.": {
+   "zh-Hans": "Peika 如何启动、位于何处、它的语言和时钟。",
+   "hi": "Peika कैसे शुरू होता है, कहाँ रहता है, उसकी भाषा और घड़ी।",
+   "es": "Cómo arranca Peika, dónde se coloca, su idioma y su reloj.",
+   "ar": "كيف يبدأ Peika، وأين يستقر، ولغته وساعته.",
+   "fr": "Comment Peika démarre, où il se place, sa langue et son horloge.",
+   "bn": "Peika কীভাবে চালু হয়, কোথায় থাকে, তার ভাষা ও ঘড়ি।",
+   "pt-BR": "Como o Peika inicia, onde fica, seu idioma e seu relógio.",
+   "ru": "Как запускается Peika, где он находится, его язык и часы.",
+   "id": "Cara Peika dimulai, tempatnya, bahasanya, dan jamnya."
   },
   "How Peika looks: its glass, its size, the status under the bar and its small form.": {
    "zh-Hans": "Peika 的外观：玻璃效果、大小、栏下的状态和小形态。",

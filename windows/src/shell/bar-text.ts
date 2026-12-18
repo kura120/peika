@@ -322,7 +322,7 @@ export const BAR_TEXT = {
       about: "About",
     },
     blurbs: {
-      general: "How long an answer stays before it folds away.",
+      general: "How Peika starts, where it sits, its language and its clock.",
       appearance: "How Peika looks: its glass, its size, the status under the bar and its small form.",
       agents: "The coding agents Peika watches, and what it shows of them.",
       voice: "Greeting Peika, the microphone, and how Peika answers out loud.",
