@@ -109,13 +109,15 @@ mod imp {
         // SAFETY: the caller (`set_text`) has the clipboard open on this thread and has just emptied it, as `SetClipboardData`
         // requires. `name` is a `w!` literal, which is a static NUL-terminated string. The block from `global` is ours until
         // `SetClipboardData` takes it (the clipboard then owns it), so it is freed only when that call fails.
-        let format = RegisterClipboardFormatW(name);
-        if format == 0 {
-            return;
-        }
-        if let Ok(memory) = global(&value.to_le_bytes()) {
-            if SetClipboardData(format, Some(HANDLE(memory.0))).is_err() {
-                let _ = GlobalFree(Some(memory));
+        unsafe {
+            let format = RegisterClipboardFormatW(name);
+            if format == 0 {
+                return;
+            }
+            if let Ok(memory) = global(&value.to_le_bytes()) {
+                if SetClipboardData(format, Some(HANDLE(memory.0))).is_err() {
+                    let _ = GlobalFree(Some(memory));
+                }
             }
         }
     }
@@ -303,6 +305,7 @@ $c = New-Object Windows.Forms.Timer; $c.Interval = 20000; $c.Add_Tick({ $f.Close
         let clipboard_after = crate::clipboard::text();
 
         let _ = form.kill();
+        let _ = form.wait();
         let _ = std::fs::remove_dir_all(&dir);
         match user_text {
             Some(old) => {

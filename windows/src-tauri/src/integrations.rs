@@ -456,7 +456,7 @@ fn spawn_github_loops(app: AppHandle) {
 /// One authenticated GraphQL call. Partial errors are logged (as a count) and the
 /// data parsed anyway; only a response without `data` is dropped.
 async fn github_graphql(token: &str, query: &str, what: &str) -> Option<Value> {
-    let Some(http) = client() else { return None };
+    let http = client()?;
     let response = http
         .post("https://api.github.com/graphql")
         .header("Authorization", format!("Bearer {token}"))

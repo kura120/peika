@@ -40,7 +40,7 @@ pub(crate) fn endpoint() -> Result<Url, String> {
         .get_or_init(|| {
             let raw = std::env::var(BASE_URL_VAR).ok().filter(|v| !v.trim().is_empty());
             let resolved = match raw {
-                None => Ok(Url::parse(DEFAULT_ENDPOINT).expect("valid default endpoint")),
+                None => Url::parse(DEFAULT_ENDPOINT).map_err(|e| e.to_string()),
                 Some(raw) => net::anthropic_endpoint(&raw),
             };
             match &resolved {

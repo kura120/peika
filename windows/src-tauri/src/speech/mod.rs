@@ -25,11 +25,17 @@
 
 #[cfg(windows)]
 pub mod capture;
+// dictate, engine, sherpa and vad run only on Windows; elsewhere they are
+// built for their tests alone, hence the dead-code allowances.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub mod dictate;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub mod engine;
 pub mod mic;
 pub mod models;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub mod sherpa;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub mod vad;
 
 /// Why the microphone cannot be read.
