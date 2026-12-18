@@ -177,13 +177,7 @@ pub fn write_down(ear: &Ear, samples: &[f32], names: &[String]) -> Result<String
 /// Straight to the address that was checked: no proxy, and no redirect that
 /// could carry the sound somewhere else.
 fn client(timeout: Duration) -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(timeout.min(Duration::from_secs(5)))
-        .timeout(timeout)
-        .build()
-        .map_err(|e| e.to_string())
+    net::build(&net::Limits::new(timeout).connect(Duration::from_secs(5)), true)
 }
 
 /// A warm-up is on its way: one at a time.
