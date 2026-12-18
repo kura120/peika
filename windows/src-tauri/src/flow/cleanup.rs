@@ -415,8 +415,7 @@ mod tests {
     #[test]
     fn a_provider_the_chat_does_not_have_is_not_asked() {
         let settings = Settings::default();
-        let mut flow = FlowPref::default();
-        flow.cleanup_provider = "claudecode".into();
+        let mut flow = FlowPref { cleanup_provider: "claudecode".into(), ..FlowPref::default() };
         assert!(backend(&settings, &flow).is_err());
         flow.cleanup_provider = "nowhere".into();
         assert!(backend(&settings, &flow).is_err());

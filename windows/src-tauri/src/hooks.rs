@@ -261,11 +261,10 @@ pub fn plan_relay_installed(settings: &Value) -> bool {
 /// and the rest of the user's status line stay as they were.
 fn status_line_after(existing: Option<&Value>, install: bool, previous: Option<&Value>) -> Option<Value> {
     if install {
-        let mut sl = existing.filter(|v| v.is_object()).cloned().unwrap_or_else(|| json!({}));
-        let obj = sl.as_object_mut().expect("an object");
+        let mut obj = existing.and_then(Value::as_object).cloned().unwrap_or_default();
         obj.entry("type").or_insert_with(|| json!("command"));
         obj.insert("command".into(), json!(hook_command("--statusline")));
-        Some(sl)
+        Some(Value::Object(obj))
     } else if existing.is_some_and(status_line_is_ours) {
         previous.cloned()
     } else {
