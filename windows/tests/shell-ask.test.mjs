@@ -17,6 +17,8 @@ const M = await import("../src/shell/bar-voice-model.ts");
 const { mountBar } = await import("../src/shell/bar.ts");
 const { createStandIn, ours, outside, yes, MAX_ANSWER } = await import("../src/contract/index.ts");
 const { shellWords } = await import("../src/shell/words.ts");
+// Every language is drawn below: read them all first (the app reads only the one it shows).
+await (await import("../src/shell/words.ts")).loadAllWords();
 const { BAR_TEXT } = await import("../src/shell/bar-text.ts");
 const { LOCALES } = await import("../src/shell/locale.ts");
 

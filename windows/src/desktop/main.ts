@@ -74,7 +74,6 @@ class DesktopPeika {
   }
 
   async start() {
-    void Sound.preload();
     const info = await Bridge.desktopInfo();
     if (info) this.mode = info.mode;
 

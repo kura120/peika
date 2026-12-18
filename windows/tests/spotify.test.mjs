@@ -17,7 +17,9 @@ import { BotEngine, danceTransform, hexToRGB, stepBodyColor, stepDanceLevel } fr
 import { registerSpotifyHandlers } from "../src/island/spotify.ts";
 import { buildSpotifyCard, buildSpotifyMini, musicAppBadge } from "../src/views/spotify.ts";
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
-import { lookup, setLanguage } from "../src/i18n/i18n.ts";
+import { loadLanguage, lookup, setLanguage } from "../src/i18n/i18n.ts";
+
+await loadLanguage("fr");
 
 installFakeDom();
 

@@ -15,7 +15,7 @@ import { registerCaptureHandlers } from "./island/capture";
 import { registerAwayHandlers } from "./island/away";
 import { SPOTIFY_ID } from "./core/spotify";
 import { Recap } from "./recap/recap";
-import { onLanguageChange, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
+import { loadLanguage, onLanguageChange, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
 
 /** Shows the language Settings asks for ("" = the system's, when Peika has it). */
 function applyLanguage() {
@@ -25,8 +25,6 @@ function applyLanguage() {
 async function main() {
   const root = document.getElementById("root");
   if (!root) return;
-
-  void Sound.preload();
 
   const island = new Island(root);
 
@@ -38,6 +36,8 @@ async function main() {
   // relabel themselves (views/dom.ts) and the views redraw the rest on this
   // sync. Nothing is rebuilt, so tasks, steps and the chat stay as they are.
   onLanguageChange(() => State.notify());
+  // Only the language shown is read; reading it first keeps the first draw out of English.
+  await loadLanguage(resolveLanguage(State.settings.language, systemLanguages()));
   applyLanguage();
   // Rust shows the tray and its errors in the same language as the webview.
   void Bridge.setSystemLanguages(systemLanguages());

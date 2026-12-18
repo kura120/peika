@@ -358,7 +358,8 @@ test("no file in src/shell imports from outside src/shell or the contract's inde
     const text = readFileSync(join(shellDir, file), "utf8");
     assert.ok(!text.includes("innerHTML"), `${file} contains innerHTML`);
     for (const m of text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
-      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index", `${file} imports ${m[1]}`);
+      // virtual:peika-locale/words/<code> is the shell's own words.json, one language of it.
+      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index" || m[1].startsWith("virtual:peika-locale/words/"), `${file} imports ${m[1]}`);
     }
   }
 });

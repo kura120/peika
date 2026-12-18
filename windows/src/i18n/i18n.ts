@@ -11,12 +11,20 @@
 // The Rust side (src-tauri/src/i18n.rs) embeds the same two files and looks up
 // the same way, for the tray menu, notifications and the errors it returns.
 //
+// A window holds only the language it shows: each language is its own module,
+// cut from both tables when imported (scripts/locale-tables.mjs), and is read
+// the first time it is asked for. A window shown in French never parses the
+// other eight. `loadLanguage` reads one ahead of time, so the first draw is
+// already in it.
+//
 // Changing the language never reloads a window: `setLanguage` tells whoever
-// listens (`onLanguageChange`), views/dom.ts relabels the text it was given
-// as `tl(…)`, and the views redraw the rest on their next sync.
+// listens (`onLanguageChange`) once the language is read, views/dom.ts
+// relabels the text it was given as `tl(…)`, and the views redraw the rest on
+// their next sync.
 
-import MAC from "./strings.json";
-import EXTRA from "./extra.json";
+/// <reference path="../shell/locale-modules.d.ts" />
+
+import EN from "virtual:peika-locale/i18n/en";
 
 export const LANGUAGE_CODES = ["en", "zh-Hans", "hi", "es", "ar", "fr", "bn", "pt-BR", "ru", "id"] as const;
 export type Language = (typeof LANGUAGE_CODES)[number];
@@ -37,14 +45,25 @@ export const LANGUAGES: readonly { code: Language; name: string }[] = [
 
 export type Vars = Record<string, string | number>;
 type Plural = Partial<Record<Intl.LDMLPluralRule, string>>;
-type Entry = Partial<Record<Language, string | Plural>>;
-type Table = Record<string, Entry>;
+/** One language's strings, keyed by the English text (extra.json winning over the Mac's table). */
+type Table = Readonly<Record<string, string | Plural>>;
 
-/** extra.json wins over the Mac's table where both have a string. */
-const TABLE: Table = {
-  ...((MAC as { strings: Table }).strings),
-  ...((EXTRA as { strings: Table }).strings),
+/** Literal imports, so the bundler makes one chunk per language. */
+const LOADERS: Record<Exclude<Language, "en">, () => Promise<{ default: Table }>> = {
+  "zh-Hans": () => import("virtual:peika-locale/i18n/zh-Hans"),
+  hi: () => import("virtual:peika-locale/i18n/hi"),
+  es: () => import("virtual:peika-locale/i18n/es"),
+  ar: () => import("virtual:peika-locale/i18n/ar"),
+  fr: () => import("virtual:peika-locale/i18n/fr"),
+  bn: () => import("virtual:peika-locale/i18n/bn"),
+  "pt-BR": () => import("virtual:peika-locale/i18n/pt-BR"),
+  ru: () => import("virtual:peika-locale/i18n/ru"),
+  id: () => import("virtual:peika-locale/i18n/id"),
 };
+
+/** The languages read so far. English is only its plural forms, and always here. */
+const tables = new Map<Language, Table>([["en", EN]]);
+const reading = new Map<Language, Promise<void>>();
 
 let current: Language = "en";
 const listeners = new Set<(lang: Language) => void>();
@@ -94,12 +113,54 @@ export function isRtl(lang: Language = current): boolean {
   return lang === "ar";
 }
 
-/** Switches the language. Returns true when it changed (listeners were told). */
+/** True once `lang`'s strings are read. */
+export function isLanguageLoaded(lang: Language): boolean {
+  return tables.has(lang);
+}
+
+/**
+ * Reads `lang`'s strings, once. Resolves when they are there, or when they
+ * could not be read (that language then shows in English, and the next call
+ * tries again).
+ */
+export function loadLanguage(lang: Language): Promise<void> {
+  if (!isLanguage(lang) || lang === "en" || tables.has(lang)) return Promise.resolve();
+  let pending = reading.get(lang);
+  if (!pending) {
+    pending = LOADERS[lang]()
+      .then((mod) => {
+        tables.set(lang, mod.default);
+      })
+      .catch(() => {
+        /* a language that can't be read shows in English */
+      })
+      .finally(() => reading.delete(lang));
+    reading.set(lang, pending);
+  }
+  return pending;
+}
+
+/** Every language, for the tests and for whatever needs all ten at once. */
+export async function loadAllLanguages(): Promise<void> {
+  await Promise.all(LANGUAGE_CODES.map(loadLanguage));
+}
+
+/**
+ * Switches the language. Returns true when it changed. The listeners are told
+ * at once when the language is already read, else as soon as it is (and only
+ * if it is still the one asked for): `await loadLanguage(lang)` first to have
+ * the switch and the redraw happen together.
+ */
 export function setLanguage(lang: Language): boolean {
   if (!isLanguage(lang) || lang === current) return false;
   current = lang;
   applyDocumentLanguage();
-  for (const listener of [...listeners]) listener(lang);
+  const tell = () => {
+    if (current !== lang) return;
+    for (const listener of [...listeners]) listener(lang);
+  };
+  if (tables.has(lang)) tell();
+  else void loadLanguage(lang).then(tell);
   return true;
 }
 
@@ -139,10 +200,10 @@ function pickPlural(forms: Plural, lang: Language, count: number): string | unde
   return forms[pluralRule(lang, count)] ?? forms.other ?? Object.values(forms)[0];
 }
 
-/** The raw translation of `key` in `lang`, or undefined. */
+/** The raw translation of `key` in `lang`, or undefined (also while `lang` is not read yet). */
 export function lookup(key: string, lang: Language = current): string | Plural | undefined {
   if (lang === "en") return undefined;
-  return TABLE[key]?.[lang];
+  return tables.get(lang)?.[key];
 }
 
 /**
@@ -172,7 +233,7 @@ export function tn(one: string, other: string, count: number, vars?: Vars): stri
   }
   if (typeof found === "string") return interpolate(found, all);
   // English, or a language without this string: the English forms.
-  const englishForms = TABLE[other]?.en;
+  const englishForms = tables.get("en")?.[other];
   if (englishForms && typeof englishForms !== "string") {
     const text = pickPlural(englishForms, "en", count);
     if (text) return interpolate(text, all);
@@ -256,13 +317,14 @@ export function dayMonth(month: number, day: number): string {
   return intl({ month: "short", day: "numeric" }, new Date(Date.UTC(2024, month, day))) ?? `${EN_MONTHS[month] ?? ""} ${day}`;
 }
 
-/** Every key of both tables, for the tests. */
+/** Every key of the languages read so far, for the tests (after `loadAllLanguages()`). */
 export function allKeys(): string[] {
-  return Object.keys(TABLE);
+  const keys = new Set<string>();
+  for (const table of tables.values()) for (const key of Object.keys(table)) keys.add(key);
+  return [...keys];
 }
 
-/** True when `key` has a translation in every language but English. */
+/** True when `key` has a translation in every language but English (after `loadAllLanguages()`). */
 export function isComplete(key: string): boolean {
-  const entry = TABLE[key];
-  return !!entry && LANGUAGE_CODES.every((l) => l === "en" || entry[l] !== undefined);
+  return LANGUAGE_CODES.every((l) => l === "en" || tables.get(l)?.[key] !== undefined);
 }

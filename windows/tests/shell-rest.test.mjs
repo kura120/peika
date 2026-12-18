@@ -21,6 +21,8 @@ const { createLoop } = await import("../src/shell/loop.ts");
 const { cue, CUE_NAMES } = await import("../src/shell/cues.ts");
 const { Disposer } = await import("../src/shell/dispose.ts");
 const { mountBar } = await import("../src/shell/bar.ts");
+// Every language is drawn below: read them all first (the app reads only the one it shows).
+await (await import("../src/shell/words.ts")).loadAllWords();
 const { createStandIn } = await import("../src/contract/index.ts");
 
 const shellDir = fileURLToPath(new URL("../src/shell/", import.meta.url));
