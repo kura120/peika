@@ -6,10 +6,18 @@ import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 import { internals } from "./tauri.mjs";
+import { localeSource, parseLocaleId } from "../scripts/locale-tables.mjs";
 
 // The sources import each other without an extension, which Vite resolves.
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    // One language's strings (scripts/locale-tables.mjs), which Vite makes in
+    // vite.config.ts: handed over as a module of its own.
+    const locale = parseLocaleId(specifier);
+    if (locale) {
+      const source = localeSource(locale.kind, locale.code);
+      return { url: `data:text/javascript,${encodeURIComponent(source)}`, format: "module", shortCircuit: true };
+    }
     const ours = !context.parentURL?.includes("/node_modules/");
     if (ours && specifier.startsWith(".") && !/\.(?:[cm]?[jt]s|json)$/.test(specifier)) {
       return nextResolve(`${specifier}.ts`, context);

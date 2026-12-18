@@ -1,9 +1,11 @@
 // Development pages only: which of the ten languages the theme is drawn in.
 // `?lang=<code>` picks it; the picker changes the address and loads the page
 // again, so every mount starts fresh in the new language. The pages' own
-// captions stay English.
+// captions stay English. The language's words are read before any page that
+// imports this module runs, so the first mount is already in it.
 
 import { LOCALE_NAMES, localeOf, type Locale } from "../src/shell/locale";
+import { loadWords } from "../src/shell/words";
 
 /** The language in the address, English without one. */
 export function pickedLocale(): Locale {
@@ -33,3 +35,5 @@ export function languagePicker(): HTMLElement {
   label.append(text, select);
   return label;
 }
+
+await loadWords(pickedLocale());

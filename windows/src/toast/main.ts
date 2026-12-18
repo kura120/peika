@@ -16,7 +16,7 @@ import { pillColor } from "../core/pill-colors";
 import { pillDefinition } from "../core/pills";
 import { Sound, type SoundName } from "../core/sound";
 import type { Settings } from "../core/state";
-import { Msg, applyDocumentLanguage, resolveLanguage, setLanguage, systemLanguages, tl } from "../i18n/i18n";
+import { Msg, applyDocumentLanguage, language, loadLanguage, resolveLanguage, setLanguage, systemLanguages, tl } from "../i18n/i18n";
 import { ICONS } from "../views/icons";
 import { h, svg } from "../views/dom";
 import {
@@ -103,7 +103,8 @@ class ToastPage {
   async start() {
     const boot = await Bridge.boot();
     if (boot) this.applySettings(boot.settings);
-    void Sound.preload().then(() => Sound.idle());
+    // Only the language shown is read; the toasts waiting since launch come in it.
+    await loadLanguage(language());
 
     // Listening before saying so: nothing sent in between is lost.
     await onEvent<Settings>("settings-changed", (s) => this.applySettings(s));

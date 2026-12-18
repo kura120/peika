@@ -31,7 +31,7 @@ import { mountBand } from "./band";
 import { renderDiff, statusDot } from "./parts";
 import { SEARCH_ENGINES } from "./search";
 import {
-  LANGUAGES, N_, dayMonth, isRtl, onLanguageChange, resolveLanguage, setLanguage, systemLanguages, t, tn,
+  LANGUAGES, N_, dayMonth, isRtl, loadLanguage, onLanguageChange, resolveLanguage, setLanguage, systemLanguages, t, tn,
 } from "../i18n/i18n";
 
 /** Where secrets.rs keeps the keys on this OS. */
@@ -2263,7 +2263,10 @@ async function main() {
     settings = { ...settings, ...boot.settings };
     version = boot.version;
   }
-  setLanguage(resolveLanguage(settings.language, systemLanguages()));
+  // Only the language shown is read; reading it first keeps the first draw out of English.
+  const lang = resolveLanguage(settings.language, systemLanguages());
+  await loadLanguage(lang);
+  setLanguage(lang);
   applyDirection();
   onLanguageChange(() => {
     applyDirection();

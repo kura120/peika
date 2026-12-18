@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import { existsSync, mkdirSync, readdirSync, copyFileSync, createReadStream } from "node:fs";
 import { resolve, join, extname } from "node:path";
+import { LOCALE_SOURCES, localeSource, parseLocaleId } from "./scripts/locale-tables.mjs";
 
 // ───────────────────────────────────────────────────────────────────────────────
 // THE one and only place the shared sound folder is declared.
@@ -42,8 +43,29 @@ function sharedSounds(): Plugin {
   };
 }
 
+/**
+ * `virtual:peika-locale/<kind>/<code>`: one language's strings, cut from the
+ * shared tables (scripts/locale-tables.mjs). Imported with `import()`, each
+ * becomes its own chunk, so a window reads only the language it shows.
+ */
+function localeTables(): Plugin {
+  return {
+    name: "peika-locale-tables",
+    resolveId(id) {
+      return parseLocaleId(id) ? `\0${id}` : null;
+    },
+    load(id) {
+      if (!id.startsWith("\0")) return null;
+      const parsed = parseLocaleId(id.slice(1));
+      if (!parsed) return null;
+      for (const file of LOCALE_SOURCES[parsed.kind as keyof typeof LOCALE_SOURCES]) this.addWatchFile(file);
+      return localeSource(parsed.kind, parsed.code);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [sharedSounds()],
+  plugins: [sharedSounds(), localeTables()],
   clearScreen: false,
   server: {
     port: 1420,
