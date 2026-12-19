@@ -82,6 +82,10 @@ pub fn break_theme() -> bool {
 /// The island's page starts loading: with Plain, the wait for `theme_ready` begins.
 pub fn page_started(app: &AppHandle) {
     let load = LOAD.fetch_add(1, Ordering::AcqRel) + 1;
+    // What the page before drew is gone: its areas (Home's is the whole screen) take no click.
+    if let Some(shared) = app.try_state::<crate::Shared>() {
+        shared.gate.forget_shape();
+    }
     if !plain_now(app) {
         // An older wait, if any, ends with its sender.
         *WAITING.locked() = None;
@@ -153,6 +157,8 @@ pub fn theme_failed(app: AppHandle, webview: Webview) -> Result<(), &'static str
 fn failed(app: &AppHandle, why: &str, reload: bool) {
     FAILED_THIS_RUN.store(true, Ordering::Release);
     let Some(shared) = app.try_state::<crate::Shared>() else { return };
+    // A Plain page that got as far as its bar may have sent areas; Classic never clears them.
+    shared.gate.set_areas(Vec::new());
     let mut back = false;
     let next = settings::update(&shared.settings, |s| {
         let after = after_failure(s.theme_failed_starts);

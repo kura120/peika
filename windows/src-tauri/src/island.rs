@@ -22,18 +22,39 @@ pub const PANEL_H: f64 = 800.0;
 /// Logical size of the invisible strip that wakes the island when it is hidden.
 pub const STRIP_W: f64 = 240.0;
 pub const STRIP_H: f64 = 6.0;
-/// Logical width the Plain theme asks for: room for Home's two sides. Never wider than the screen.
-pub const PLAIN_W: f64 = 1120.0;
 /// The most press areas a theme may send at once; the rest are left out.
 pub const MAX_AREAS: usize = 32;
 
-/// The full window's logical size: Classic's panel, or Plain's room for Home on a screen this wide.
-pub fn panel_size(plain: bool, screen_width: f64) -> (f64, f64) {
-    if plain {
-        (PLAIN_W.min(screen_width.max(STRIP_W)), PANEL_H)
-    } else {
-        (PANEL_W, PANEL_H)
+/// A window's place and size, physical pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Frame {
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+}
+
+/// `lw` by `lh` logical pixels, centred at the top of the screen: Classic's
+/// panel, and the wake strip of both themes.
+fn top_centre(screen: Frame, scale: f64, (lw, lh): (f64, f64)) -> Frame {
+    let w = (lw * scale).round().max(1.0) as u32;
+    let h = (lh * scale).round().max(1.0) as u32;
+    Frame { x: screen.x + (screen.w as i32 - w as i32) / 2, y: screen.y, w, h }
+}
+
+/// Plain's window: the whole work area, so that Home dims the screen and not a
+/// box in the middle of it. It is click-through but on the theme's press areas,
+/// and the taskbar stays usable. One pixel short of a work area that is the
+/// whole screen (the taskbar hides itself), or Windows could take it for a
+/// fullscreen app.
+fn over_work_area(screen: Frame, work: Frame) -> Frame {
+    if work.w == 0 || work.h == 0 {
+        return Frame { h: screen.h.saturating_sub(1).max(1), ..screen };
     }
+    if work == screen {
+        return Frame { h: work.h.saturating_sub(1).max(1), ..work };
+    }
+    work
 }
 
 pub const WINDOW_LABEL: &str = "island";
@@ -41,6 +62,10 @@ pub const WINDOW_LABEL: &str = "island";
 /// Margin around the island that still counts as "on the island", in logical px.
 /// Wider than the macOS 6 pt because a click must never be swallowed.
 const HIT_MARGIN: f64 = 14.0;
+/// Around Plain's press areas, where a file being dragged finds the window. Not
+/// the whole window as in Classic: Plain's covers the screen, and a drag or a
+/// text selection in another app must stay that app's.
+const DROP_MARGIN: f64 = 60.0;
 
 #[derive(Serialize, Clone)]
 pub struct CursorPayload {
@@ -69,13 +94,13 @@ pub struct IslandRect {
 }
 
 impl IslandRect {
-    /// The point is on it, or within the margin around it.
-    fn holds(&self, x: f64, y: f64) -> bool {
+    /// The point is on it, or within `margin` of it.
+    fn holds(&self, x: f64, y: f64, margin: f64) -> bool {
         self.w > 0.0
-            && x >= self.x - HIT_MARGIN
-            && x <= self.x + self.w + HIT_MARGIN
-            && y >= self.y - HIT_MARGIN
-            && y <= self.y + self.h + HIT_MARGIN
+            && x >= self.x - margin
+            && x <= self.x + self.w + margin
+            && y >= self.y - margin
+            && y <= self.y + self.h + margin
     }
 
     /// A rect a theme sent, kept only when every number is finite and it has a size.
@@ -107,6 +132,10 @@ pub struct PollGate {
     pub areas: Mutex<Vec<IslandRect>>,
     /// Mirrors the window flag so we only call into the OS when it changes.
     ignoring: AtomicBool,
+    /// The window is Plain's, over the whole work area (`apply_geometry`).
+    plain: AtomicBool,
+    /// The areas changed: the poll decides again even if the cursor did not move.
+    dirty: AtomicBool,
 }
 
 impl PollGate {
@@ -118,6 +147,8 @@ impl PollGate {
             rect: Mutex::new(IslandRect::default()),
             areas: Mutex::new(Vec::new()),
             ignoring: AtomicBool::new(false),
+            plain: AtomicBool::new(false),
+            dirty: AtomicBool::new(false),
         }
     }
 
@@ -127,11 +158,26 @@ impl PollGate {
 
     pub fn set_areas(&self, areas: Vec<IslandRect>) {
         *self.areas.locked() = areas;
+        self.dirty.store(true, Ordering::Release);
+    }
+
+    /// The page loads again, perhaps in the other theme: nothing is drawn, so nothing takes the mouse.
+    pub fn forget_shape(&self) {
+        self.set_rect(IslandRect::default());
+        self.set_areas(Vec::new());
+    }
+
+    /// Whether a drag in flight finds the window at this point of a window `size` big.
+    fn takes_drag(&self, x: f64, y: f64, size: (f64, f64)) -> bool {
+        if self.plain.load(Ordering::Relaxed) {
+            return self.areas.locked().iter().any(|r| r.holds(x, y, DROP_MARGIN));
+        }
+        x >= 0.0 && x <= size.0 && y >= 0.0 && y <= size.1
     }
 
     /// Whether the window takes the mouse at this point: over the island, or over one of the theme's areas.
     pub fn takes(&self, x: f64, y: f64) -> bool {
-        self.rect.locked().holds(x, y) || self.areas.locked().iter().any(|r| r.holds(x, y))
+        self.rect.locked().holds(x, y, HIT_MARGIN) || self.areas.locked().iter().any(|r| r.holds(x, y, HIT_MARGIN))
     }
 
     /// Forces the next poll tick to re-apply the flag (after a window resize).
@@ -360,15 +406,20 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: bool) {
     let Some(m) = target_monitor(app, pref) else { return };
 
     let scale = m.scale_factor();
-    let mp = *m.position();
-    let ms = *m.size();
-
-    let screen_width = ms.width as f64 / scale;
-    let (lw, lh) = if collapsed { (STRIP_W, STRIP_H) } else { panel_size(crate::theme::plain_now(app), screen_width) };
-    let pw = (lw * scale).round().max(1.0) as u32;
-    let ph = (lh * scale).round().max(1.0) as u32;
-    let x = mp.x + (ms.width as i32 - pw as i32) / 2;
-    let y = mp.y;
+    let screen = Frame { x: m.position().x, y: m.position().y, w: m.size().width, h: m.size().height };
+    let plain = crate::theme::plain_now(app);
+    if let Some(gate) = gate(app) {
+        gate.plain.store(plain, Ordering::Relaxed);
+    }
+    let frame = if collapsed {
+        top_centre(screen, scale, (STRIP_W, STRIP_H))
+    } else if plain {
+        let work = m.work_area();
+        over_work_area(screen, Frame { x: work.position.x, y: work.position.y, w: work.size.width, h: work.size.height })
+    } else {
+        top_centre(screen, scale, (PANEL_W, PANEL_H))
+    };
+    let Frame { x, y, w: pw, h: ph } = frame;
 
     // GTK never sizes a non-resizable window below its natural size (200 px
     // here), so on Linux the 6 px wake strip would stay a 200 px block. tao
@@ -388,15 +439,20 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: bool) {
 
 /// Position, size and scale of the monitor the island lives on. Any change here
 /// means the island has to be placed again.
-fn current_screen_key(app: &AppHandle) -> Option<(i32, i32, u32, u32, u64)> {
+type ScreenKey = (Frame, Frame, u64);
+
+fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
     let pref = app
         .try_state::<crate::Shared>()
         .map(|s| s.settings.locked().screen.clone())
         .unwrap_or_else(|| "primary".into());
     let m = target_monitor(app, &pref)?;
-    let p = m.position();
-    let size = m.size();
-    Some((p.x, p.y, size.width, size.height, m.scale_factor().to_bits()))
+    let (p, size, work) = (m.position(), m.size(), m.work_area());
+    Some((
+        Frame { x: p.x, y: p.y, w: size.width, h: size.height },
+        Frame { x: work.position.x, y: work.position.y, w: work.size.width, h: work.size.height },
+        m.scale_factor().to_bits(),
+    ))
 }
 
 /// Turns the cursor poll on: the supervisor starts it, and starts it again.
@@ -446,7 +502,7 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
     let mut was_down = false;
     // Remembered across wakes so a display change while hidden is noticed the
     // moment the island comes back.
-    let mut last_screen: Option<(i32, i32, u32, u32, u64)> = None;
+    let mut last_screen: Option<ScreenKey> = None;
     // Without a cursor to read (Linux) the loop only watches the display
     // layout, and twice a second is plenty for that: waking at 60 Hz just to
     // find no cursor costs CPU for nothing.
@@ -486,7 +542,8 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
                 Ok(s) => (s.width as f64 / scale, s.height as f64 / scale),
                 Err(_) => (PANEL_W, PANEL_H),
             };
-            if (x - last.0).abs() < 1.0 && (y - last.1).abs() < 1.0 {
+            let moved = (x - last.0).abs() >= 1.0 || (y - last.1).abs() >= 1.0;
+            if !gate.dirty.swap(false, Ordering::AcqRel) && !moved {
                 continue;
             }
             last = (x, y);
@@ -512,11 +569,8 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
             }
             was_down = down;
 
-            let dragging = down
-                && x >= 0.0
-                && x <= size.0
-                && y >= 0.0
-                && y <= size.1;
+            // Plain's window covers the screen, so there only near the bar.
+            let dragging = down && gate.takes_drag(x, y, size);
 
             let accept = on_island || dragging;
             if gate.ignoring.load(Ordering::Relaxed) == accept {
@@ -524,7 +578,10 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
                 let _ = win.set_ignore_cursor_events(!accept);
             }
 
-            let _ = win.emit("cursor", CursorPayload { x, y });
+            // Plain does not follow the cursor, and its window covers the screen.
+            if !gate.plain.load(Ordering::Relaxed) {
+                let _ = win.emit("cursor", CursorPayload { x, y });
+            }
         }
     }
 }
@@ -581,12 +638,36 @@ mod poll_tests {
     use crate::supervisor::{Schedule, State};
 
     #[test]
-    fn plain_is_as_wide_as_home_but_never_wider_than_the_screen() {
-        assert_eq!(panel_size(false, 1920.0), (880.0, 800.0));
-        assert_eq!(panel_size(false, 800.0), (880.0, 800.0));
-        assert_eq!(panel_size(true, 1920.0), (1120.0, 800.0));
-        assert_eq!(panel_size(true, 1024.0), (1024.0, 800.0));
-        assert_eq!(panel_size(true, 0.0), (STRIP_W, 800.0));
+    fn plain_covers_the_work_area_and_classic_keeps_its_panel() {
+        let screen = Frame { x: 1920, y: 0, w: 2560, h: 1440 };
+        assert_eq!(top_centre(screen, 1.0, (PANEL_W, PANEL_H)), Frame { x: 2760, y: 0, w: 880, h: 800 });
+        assert_eq!(top_centre(screen, 1.5, (PANEL_W, PANEL_H)), Frame { x: 2540, y: 0, w: 1320, h: 1200 });
+        let work = Frame { h: 1392, ..screen };
+        assert_eq!(over_work_area(screen, work), work, "the taskbar stays free");
+        assert_eq!(over_work_area(screen, screen), Frame { h: 1439, ..screen }, "never exactly the screen");
+        assert_eq!(over_work_area(screen, Frame { w: 0, h: 0, ..screen }), Frame { h: 1439, ..screen });
+    }
+
+    #[test]
+    fn a_drag_finds_plain_near_its_bar_only_and_classic_anywhere_on_its_panel() {
+        let gate = PollGate::new();
+        let size = (1920.0, 1040.0);
+        assert!(gate.takes_drag(900.0, 700.0, size));
+        assert!(!gate.takes_drag(-1.0, 700.0, size));
+        gate.plain.store(true, Ordering::Relaxed);
+        gate.set_areas(vec![IslandRect { x: 700.0, y: 16.0, w: 500.0, h: 50.0 }]);
+        assert!(gate.takes_drag(700.0, 100.0, size), "near the bar");
+        assert!(!gate.takes_drag(900.0, 700.0, size), "a selection in another app stays its own");
+    }
+
+    #[test]
+    fn a_page_that_loads_again_leaves_no_area_behind() {
+        let gate = PollGate::new();
+        gate.set_rect(IslandRect { x: 0.0, y: 0.0, w: 50.0, h: 10.0 });
+        gate.set_areas(vec![IslandRect { x: 0.0, y: 0.0, w: 1920.0, h: 1040.0 }]);
+        gate.forget_shape();
+        assert!(!gate.takes(10.0, 5.0) && !gate.takes(900.0, 700.0));
+        assert!(gate.dirty.load(Ordering::Acquire), "the poll decides again without a move");
     }
 
     #[test]
