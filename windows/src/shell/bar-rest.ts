@@ -107,6 +107,9 @@ export function buildRest(deps: RestDeps): RestView {
   const ring = h("span", "pk-rest-ring");
   for (const layer of [shadow, glow, fillLayer, ring]) layer.setAttribute("aria-hidden", "true");
 
+  /** The bar's form. Before the orbs: with motion on, making one asks at once which orbs are on show. */
+  let formNow: RestForm = "full";
+
   // The orb: the live one, and the small form's grey one over it (it shows while small).
   let small = false;
   const grey: Orb = orbs.orb(30, () => deps.atRest() && small, "quiet", true);
@@ -202,7 +205,6 @@ export function buildRest(deps: RestDeps): RestView {
   let hintStop: (() => void) | null = null;
   let idleStop: (() => void) | null = null;
   let peekStop: (() => void) | null = null;
-  let formNow: RestForm = "full";
   let morphing: "wake" | "shrink" | null = null;
   let morphStop: (() => void) | null = null;
   let chipHeld = false;

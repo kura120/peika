@@ -60,6 +60,8 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
   const { own, words, orbs, theme } = deps;
   const w = words.needs;
 
+  // Before the orb: with motion on, making one asks at once which orbs are on show.
+  let shown = false;
   const orb = orbs.orb(30, () => shown, "needs", true);
   const dot = h("span", "pk-needs-dot", orb.node);
   const title = h("div", "pk-needs-title");
@@ -88,7 +90,6 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
   const stage = h("div", "pk-needs-stage", bar, morePill);
   stage.hidden = true;
 
-  let shown = false;
   let at = 0;
   let list: readonly RequestInfo[] = [];
   const hasReview = deps.onReview !== undefined;
