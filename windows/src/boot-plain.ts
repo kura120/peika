@@ -7,7 +7,8 @@
 // What it does for the window: the theme's press areas become where the
 // window takes the mouse (the rest is click-through); the window has the
 // keyboard while the bar or Home is open; the tray's Open and Pause, and a
-// change of screen, reach it. When the first snapshot is drawn it tells Rust
+// change of screen, reach it. A request, and a session that finishes or fails,
+// sound (plain-sounds.ts). When the first snapshot is drawn it tells Rust
 // (theme_ready); a start that throws is caught by main.ts, which loads Classic.
 
 import "./shell/glass-tokens.css";
@@ -24,7 +25,10 @@ import "./shell/pages.css";
 import "./shell/convo.css";
 import "./boot-plain.css";
 import { Bridge, onEvent, type BootInfo } from "./core/bridge";
+import { Sound } from "./core/sound";
+import type { Settings } from "./core/state";
 import { createHost, realPort } from "./host/index";
+import { plainSounds, soundPlayer } from "./plain-sounds";
 import { plainWindow } from "./plain-window";
 import { resolveLanguage, systemLanguages } from "./i18n/i18n";
 import { mountBar, type BarHandle } from "./shell/bar";
@@ -80,6 +84,28 @@ export async function start(boot: BootInfo): Promise<void> {
     );
 
     await host.ready();
+    // Light or dark as the quick controls say, on the page's root; Peika glass is dark whatever it says.
+    const mode = (): void => {
+      const now = host.snapshot().quick.mode;
+      if (now === "dark" || now === "light") document.documentElement.dataset["theme"] = now;
+      else delete document.documentElement.dataset["theme"];
+    };
+    mode();
+    let quietWhenBusy = true;
+    const heed = (settings: Settings): void => {
+      Sound.setEnabled(settings.soundEnabled);
+      Sound.setVolume(settings.soundVolume);
+      quietWhenBusy = settings.quietWhenBusy;
+    };
+    heed(boot.settings);
+    const player = soundPlayer();
+    stops.push(
+      host.subscribe(mode),
+      plainSounds(host, { now: () => ({ paused: paused.on, quietWhenBusy }), busy: () => Bridge.userBusy(), play: (name) => player.play(name) }),
+      () => player.dispose(),
+      await onEvent<Settings>("settings-changed", heed),
+      await onEvent<null>("sounds-changed", () => player.reload()),
+    );
     await Bridge.setCollapsed(paused.on);
   } catch (err) {
     dispose();

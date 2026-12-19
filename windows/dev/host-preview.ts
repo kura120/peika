@@ -11,6 +11,7 @@ import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/settings.css";
 import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
@@ -20,8 +21,10 @@ import "../src/shell/pages.css";
 import "../src/shell/convo.css";
 import "./bar-preview.css";
 import type { RequestInfo, SessionRow } from "../src/contract/index";
+import { DEFAULT_SETTINGS, type Settings } from "../src/core/state";
 import { createHost } from "../src/host/host";
 import type { HostPort, RequestsPayload, SessionsPayload } from "../src/host/port";
+import { withChange } from "../src/host/real";
 import { mountBar } from "../src/shell/bar";
 import { languagePicker, pickedLocale } from "./lang";
 
@@ -51,7 +54,17 @@ let readings = 0;
 const sessionsNow = (): SessionsPayload => ({ version: 1, revision: sessionsRevision, sessions: rows });
 const requestsNow = (): RequestsPayload => ({ version: 1, revision: requestsRevision, requests: waits });
 
+/** The settings, kept by this page only. */
+let settings: Settings = { ...DEFAULT_SETTINGS, voice: { ...DEFAULT_SETTINGS.voice, enabled: true } };
+
 const port: HostPort = {
+  settings: {
+    read: async () => settings,
+    save: async (change) => {
+      settings = withChange(settings, change);
+      handlers.get("settings-changed")?.(settings);
+    },
+  },
   sessions: async () => {
     readings += 1;
     return sessionsNow();

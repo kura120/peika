@@ -11,8 +11,8 @@ export interface WindowDrive {
   show(): Promise<boolean>;
   /** The theme goes from the screen until it is shown again. */
   hide(): Promise<boolean>;
-  /** Peika's own window, with its settings. */
-  openSettings(): Promise<boolean>;
+  /** Peika's own window, on one of its pages. */
+  openSettings(page: "general" | "voice"): Promise<boolean>;
   /** Where the theme takes the mouse at this size, in its own logical px. Never throws. */
   pressAreas(size: IslandSize, areas: readonly Rect[]): void;
   /** Where the dot is at each size. Never throws. */
@@ -39,7 +39,7 @@ export const driveAsk = async (drive: WindowDrive, value: unknown): Promise<AskR
       case "hide":
         return done(await drive.hide());
       case "open-settings":
-        return done(await drive.openSettings());
+        return done(await drive.openSettings("general"));
       case "set-press-areas":
         drive.pressAreas(ask.size, ask.areas);
         return OK;

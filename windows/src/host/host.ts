@@ -1,5 +1,5 @@
 // The real `ThemeHost`. It keeps one frozen `Snapshot`, reads the two tables of
-// the kernel once, then follows their events; it never polls. A table whose
+// the kernel and the settings once, then follows their events; it never polls. A table whose
 // revision is not above the last one seen is ignored. What it tells
 // `subscribe` is at most `MAX_CHANGES_PER_SECOND` times a second; the one timer
 // it may hold exists only while a change waits for its turn, and `dispose`
@@ -10,6 +10,8 @@ import {
   MAX_CHANGES_PER_SECOND,
   createRateLimit,
   ours,
+  readAsk,
+  type AskResult,
   type RequestInfo,
   type SessionRow,
   type Snapshot,
@@ -20,6 +22,7 @@ import { unfedAreas } from "./areas";
 import { answerAsk } from "./asks";
 import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
+import { holds, settingsAreas, settingsChange, type SettingsAreas } from "./settings";
 import type { HostPort } from "./port";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
@@ -55,11 +58,20 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   let known: readonly SessionRow[] | null = null;
   const seen = { sessions: Number.NEGATIVE_INFINITY, requests: Number.NEGATIVE_INFINITY };
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed });
+  /** The areas the settings feed; none until they are read. */
+  let kept: Partial<SettingsAreas> = {};
+
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept });
   let snap = build();
 
+  /** The settings as last read, and until when Peika is hidden (kept here only: a restart shows it). */
+  let settings: unknown = null;
+  let settingsKey = "";
+  let hiddenUntil: number | null = null;
+  let unhide: ReturnType<typeof setTimeout> | null = null;
+
   const listeners = new Set<Listener>();
-  let pending: { sessions?: readonly SessionRow[]; requests?: readonly RequestInfo[]; waiting?: readonly WaitingItem[] } = {};
+  let pending: { -readonly [K in keyof Snapshot]?: Snapshot[K] } = {};
   let timer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
   const unfollow: (() => void)[] = [];
@@ -124,9 +136,81 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     changed();
   };
 
-  const follow = async (event: "kernel-sessions" | "kernel-requests"): Promise<void> => {
+  /** The three areas again, told only where they changed. */
+  const refeed = (): void => {
+    const next = deepFreeze(settingsAreas(settings, hiddenUntil));
+    const key = JSON.stringify(next);
+    if (key === settingsKey) return;
+    settingsKey = key;
+    for (const name of ["quick", "bar", "prefs"] as const) {
+      if (kept[name] === undefined || JSON.stringify(kept[name]) !== JSON.stringify(next[name])) Object.assign(pending, { [name]: next[name] });
+    }
+    kept = next;
+    snap = build();
+    changed();
+  };
+
+  const takeSettings = (payload: unknown): void => {
+    if (disposed || payload === null || typeof payload !== "object") return;
+    settings = payload;
+    refeed();
+  };
+
+  /** One change of the settings at a time: each is saved over what the one before left. */
+  let saving: Promise<unknown> = Promise.resolve();
+  const FAILED: AskResult = { ok: false, reason: "Peika could not save this just now." };
+
+  const hideFor = (minutes: number): AskResult => {
+    if (unhide !== null) clearTimeout(unhide);
+    unhide = null;
+    hiddenUntil = minutes === 0 ? null : now() + minutes * 60_000;
+    // The one timer of a hidden Peika: it ends the hour.
+    if (hiddenUntil !== null) {
+      unhide = setTimeout(() => {
+        unhide = null;
+        hiddenUntil = null;
+        refeed();
+      }, minutes * 60_000);
+    }
+    refeed();
+    return { ok: true };
+  };
+
+  /** An ask about a setting, done here; null when it is not one, or when the settings are not fed. */
+  const settingAsk = async (value: unknown): Promise<AskResult | null> => {
+    const keeper = port.settings;
+    if (disposed || keeper === undefined || kept.quick === undefined) return null;
+    const ask = readAsk(value);
+    if (ask === null) return null;
+    if (ask.type === "hide-for") return hideFor(ask.minutes);
+    let change = settingsChange(ask);
+    if (ask.type === "set-voice") {
+      if (ask.on) {
+        if (kept.quick.voiceOn) return { ok: true };
+        // The microphone is given back by the user's own click, in Peika's window.
+        const opened = options.window ? await options.window.openSettings("voice") : false;
+        return opened ? { ok: true, waitingForClick: true } : { ok: false, reason: "Turn the voice on in Peika's own window." };
+      }
+      change = { voiceOff: true };
+    }
+    if (change === null) return null;
+    if ("reason" in change) return { ok: false, reason: change.reason };
+    const saved = change;
+    const done = saving.then(async (): Promise<AskResult> => {
+      await keeper.save(saved);
+      // Read back: what the theme shows is what was kept.
+      const after = await keeper.read();
+      if (after === null || !holds(after, saved)) return FAILED;
+      takeSettings(after);
+      return { ok: true };
+    });
+    saving = done.catch(() => undefined);
+    return done;
+  };
+
+  const follow = async (event: "kernel-sessions" | "kernel-requests" | "settings-changed"): Promise<void> => {
     try {
-      const stop = await port.follow(event, (payload) => take(event === "kernel-sessions" ? "sessions" : "requests", payload));
+      const stop = await port.follow(event, (payload) => (event === "settings-changed" ? takeSettings(payload) : take(event === "kernel-sessions" ? "sessions" : "requests", payload)));
       if (disposed) stop();
       else unfollow.push(stop);
     } catch {
@@ -135,16 +219,19 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   };
 
   const read = async (): Promise<void> => {
-    const [fromSessions, fromRequests] = await Promise.all([
+    const [fromSessions, fromRequests, fromSettings] = await Promise.all([
       port.sessions().catch(() => null),
       port.requests().catch(() => null),
+      port.settings?.read().catch(() => null) ?? null,
     ]);
+    // An event that came while this was read is newer than it.
+    if (settings === null) takeSettings(fromSettings);
     take("sessions", fromSessions);
     take("requests", fromRequests);
   };
 
   // Listen first, then read, so nothing between the two is missed; the revision sorts out the order.
-  const started = Promise.all([follow("kernel-sessions"), follow("kernel-requests")]).then(read).then(
+  const started = Promise.all([follow("kernel-sessions"), follow("kernel-requests"), ...(port.settings ? [follow("settings-changed")] : [])]).then(read).then(
     () => {},
     () => {},
   );
@@ -162,7 +249,8 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     ask: async (ask) => {
       const drive = options.window;
       const driven = drive && !disposed ? await driveAsk(drive, ask) : null;
-      return driven ?? answerAsk(ask);
+      if (driven !== null) return driven;
+      return (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
     },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
     streams: { voiceLevel: () => NOOP, cursor: () => NOOP },
@@ -172,6 +260,8 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       disposed = true;
       if (timer !== null) clearTimeout(timer);
       timer = null;
+      if (unhide !== null) clearTimeout(unhide);
+      unhide = null;
       pending = {};
       listeners.clear();
       for (const stop of unfollow.splice(0)) {

@@ -65,8 +65,8 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }): PlainWi
   return {
     show: () => shown(true),
     hide: () => shown(false),
-    openSettings: async () => {
-      await Bridge.openSettingsWindow();
+    openSettings: async (page) => {
+      await Bridge.openSettingsWindow(page);
       return true;
     },
     pressAreas(at, areas) {
