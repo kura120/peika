@@ -1,9 +1,9 @@
-name: Release (build check)
+name: Release build check (macOS)
 
+# Not worked on for now (see build.yml): run it by hand when the macOS app
+# comes back. It used to run on `v*` tags.
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 # Notarization is done locally with scripts/release.sh.
 # This workflow only verifies the build compiles on a clean machine.

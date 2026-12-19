@@ -1,9 +1,8 @@
 name: Linux
 
 # Builds the Linux app (AppImage, .deb, .rpm) from the same Tauri project as
-# Windows. Triggered by tags like `linux-v0.1.0`, by hand, and by pull requests
-# that touch windows/ or this file (build and test only); the macOS and Windows
-# workflows are untouched.
+# Windows. Triggered by tags like `linux-v0.1.0` and by hand. Pull requests are
+# checked by ci.yml (tests only, Windows and Linux), not here.
 #
 # Two jobs on purpose. `build` runs npm, cargo and the AppImage tooling (which
 # downloads its own helpers) with a read-only token that is not even kept on
@@ -14,13 +13,6 @@ on:
     tags:
       - 'linux-v*'
   workflow_dispatch:
-  # Build and test only. A pull request never uploads artifacts and never
-  # reaches the publish job (see the two gates below), and a fork's token is
-  # read-only anyway.
-  pull_request:
-    paths:
-      - 'windows/**'
-      - '.github/workflows/linux.yml'
 
 permissions:
   contents: read
@@ -61,7 +53,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: windows/package-lock.json
 
