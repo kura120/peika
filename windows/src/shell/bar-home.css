@@ -344,6 +344,8 @@
 /* The Questions card is in a slot that folds: with no question the column closes up. */
 .pk-look .pk-hc-slot {
   display: grid;
+  /* No wider than the column: a long line in the card is cut, not the card widened. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
 }
 .pk-look .pk-hc-slot > .pk-hc {

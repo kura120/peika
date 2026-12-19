@@ -24,7 +24,7 @@ export const unfedAreas = (): UnfedAreas =>
       lights: (["see", "hear", "act"] as const).map((id) => ({ id, feed: unavailable("Peika cannot say yet what uses the screen, the microphone or the hands."), state: "unknown" as const, uses: [], turnOff: no(NOT_YET) })),
     },
     jobs: { feed: unavailable("Peika cannot list running jobs yet."), jobs: [], stopEverything: no(NOT_YET) },
-    questions: { feed: unavailable("A question from an agent is answered in Peika's own window."), questions: [] },
+    questions: { feed: unavailable("Shown in their own window."), questions: [] },
     requestRoom: { feed: unavailable(NOT_YET), shown: false, count: 0, notes: [], place: null },
     people: { feed: unavailable("Peika cannot say yet who is here."), people: [] },
     happened: { feed: unavailable("Peika cannot list what happened yet."), items: [] },
