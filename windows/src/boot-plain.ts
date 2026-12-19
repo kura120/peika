@@ -1,0 +1,91 @@
+// The Plain theme in the island's window: Peika glass (src/shell/) over the
+// real host (src/host/), which reads Peika's tables of sessions and requests.
+// Loaded by main.ts when this run's theme is Plain. Requests are answered in
+// Peika's own request window, never here: this page never says island_ready,
+// so a request that window cannot hold goes to the agent's own prompt.
+//
+// What it does for the window: the theme's press areas become where the
+// window takes the mouse (the rest is click-through); the window has the
+// keyboard while the bar or Home is open; the tray's Open and Pause, and a
+// change of screen, reach it. When the first snapshot is drawn it tells Rust
+// (theme_ready); a start that throws is caught by main.ts, which loads Classic.
+
+import "./shell/glass-tokens.css";
+import "./shell/glass-blocks.css";
+import "./shell/bar.css";
+import "./shell/bar-home.css";
+import "./shell/settings.css";
+import "./shell/bar-rest.css";
+import "./shell/bar-voice.css";
+import "./shell/moments.css";
+import "./shell/bar-needs.css";
+import "./shell/notes.css";
+import "./shell/pages.css";
+import "./shell/convo.css";
+import "./boot-plain.css";
+import { Bridge, onEvent, type BootInfo } from "./core/bridge";
+import { createHost, realPort } from "./host/index";
+import { plainWindow } from "./plain-window";
+import { resolveLanguage, systemLanguages } from "./i18n/i18n";
+import { mountBar, type BarHandle } from "./shell/bar";
+
+/** After the next frame is painted, or at once where there are no frames. */
+const painted = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestAnimationFrame !== "function") {
+      resolve();
+      return;
+    }
+    requestAnimationFrame(() => resolve());
+  });
+
+export async function start(boot: BootInfo): Promise<void> {
+  if (boot.breakTheme) throw new Error("PEIKA_BREAK_THEME=1: the plain theme fails on purpose");
+  const root = document.getElementById("root");
+  if (!root) throw new Error("the island's page has no root");
+  document.documentElement.classList.add("plain");
+  const languages = systemLanguages();
+  const locale = resolveLanguage(boot.settings.language, languages);
+  // Rust shows the tray and its errors in the same language as the webview.
+  void Bridge.setSystemLanguages(languages);
+
+  const paused = { on: (await Bridge.isPaused()) === true };
+  const drive = plainWindow(root, paused);
+  const host = createHost(realPort(), { window: drive });
+  let handle: BarHandle | null = null;
+  const stops: (() => unknown)[] = [];
+  const dispose = (): void => {
+    for (const stop of stops.splice(0)) void Promise.resolve(stop()).catch(() => undefined);
+    handle?.dispose();
+    handle = null;
+    host.dispose();
+    drive.dispose();
+  };
+  try {
+    handle = mountBar(root, host, { locale, onChats: () => handle?.openChats() });
+
+    /** Pause is Rust's switch, as in Classic: paused, the island hides. */
+    const setPaused = async (on: boolean): Promise<void> => {
+      paused.on = on;
+      await Bridge.setPaused(on);
+      await Bridge.setCollapsed(on);
+    };
+    stops.push(
+      await onEvent<string>("tray", (what) => {
+        if (what === "open") void setPaused(false);
+        else if (what === "pause") void setPaused(!paused.on);
+        // Weekly recap and Wardrobe are not in the tray while Plain is on; Settings is Rust's.
+      }),
+      await onEvent<null>("screen-changed", () => void Bridge.reposition()),
+    );
+
+    await host.ready();
+    await Bridge.setCollapsed(paused.on);
+  } catch (err) {
+    dispose();
+    throw err;
+  }
+  window.addEventListener("pagehide", dispose, { once: true });
+  await painted();
+  void Bridge.themeReady();
+}

@@ -1016,6 +1016,7 @@ function generalSection(): HTMLElement {
     "section",
     {},
     h("h2", {}, h("span", { text: t("General") })),
+    themeRows(),
     h("div", { class: "row" },
       h("label", { text: t("Sound") }),
       toggle(settings.soundEnabled, (v) => { settings.soundEnabled = v; void save(); }),
@@ -1066,6 +1067,36 @@ function generalSection(): HTMLElement {
  * system's language when Peika has it (else English), or one of the ten.
  * Both windows and the tray switch in place, without a restart.
  */
+/**
+ * The island's theme, Classic or Plain, first in General. Choosing one loads the
+ * island again (src-tauri/src/theme.rs). The notes under it follow the
+ * settings as they change, also when Rust sets the theme back to Classic.
+ */
+function themeRows(): HTMLElement {
+  const select = h("select", {}) as HTMLSelectElement;
+  select.append(
+    h("option", { value: "classic", text: t("Classic") }),
+    h("option", { value: "plain", text: t("Plain (in progress)") }),
+  );
+  select.addEventListener("change", () => {
+    settings.theme = select.value;
+    void save();
+  });
+  const notes = h("div", {});
+  const draw = () => {
+    const plain = settings.theme === "plain";
+    select.value = plain ? "plain" : "classic";
+    notes.replaceChildren(
+      h("div", { class: "hint", text: t("Plain is Peika glass: a small dot at the top of the screen that opens into the bar and Home. Classic is the island and the cloud. The island reloads when you change it.") }),
+      ...(plain ? [h("div", { class: "hint", text: t("With Plain, the island opens on a click, not on hover, and requests always come up in their own window.") })] : []),
+      ...(settings.themeFailedStarts > 0 ? [h("div", { class: "notice warn", text: t("The plain theme did not start, so Peika went back to Classic.") })] : []),
+    );
+  };
+  draw();
+  declaredViews.push(draw);
+  return h("div", {}, h("div", { class: "row" }, h("label", { text: t("Theme") }), select), notes);
+}
+
 function languageRow(): HTMLElement {
   const select = h("select", {}) as HTMLSelectElement;
   select.append(h("option", { value: "", text: t("System") }));

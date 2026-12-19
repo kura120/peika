@@ -1,6 +1,7 @@
-// The real host of the plain theme. Nothing in the app imports this folder yet.
+// The real host of the plain theme. The island's page imports it when the Plain theme is chosen (src/boot-plain.ts).
 
 export { createHost } from "./host";
 export type { HostOptions, PeikaHost } from "./host";
 export type { HostPort, RequestsPayload, SessionsPayload } from "./port";
 export { realPort } from "./real";
+export type { WindowDrive } from "./drive";

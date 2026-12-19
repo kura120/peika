@@ -287,6 +287,14 @@ export interface Settings {
   awayMinutes: number;
   /** Flow dictation: hold a key anywhere, speak, the words are pasted (core/flow.ts, flow/mod.rs). Off by default. */
   flow: FlowPref;
+  /**
+   * The island's theme: "classic" (the island and the cloud) or "plain" (Peika
+   * glass, src/boot-plain.ts). Anything but "plain" is Classic. Changing it
+   * loads the island's page again (src-tauri/src/theme.rs).
+   */
+  theme: string;
+  /** Plain starts in a row that did not finish; Rust keeps it, and what a page sends back is ignored. */
+  themeFailedStarts: number;
   desktopPeika?: {
     onDesktop: boolean;
     spot: { x: number; y: number; space: string } | null;
@@ -334,6 +342,8 @@ export const DEFAULT_SETTINGS: Settings = {
   cryptoCoins: "BTC, ETH, SOL",
   awayMinutes: 10,
   flow: DEFAULT_FLOW,
+  theme: "classic",
+  themeFailedStarts: 0,
 };
 
 type Listener = () => void;

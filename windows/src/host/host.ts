@@ -18,6 +18,7 @@ import {
 } from "../contract/index";
 import { unfedAreas } from "./areas";
 import { answerAsk } from "./asks";
+import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
 import type { HostPort } from "./port";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
@@ -26,6 +27,8 @@ import { nextWaiting } from "./waiting";
 export interface HostOptions {
   /** The clock, in ms since 1970, for the rate limit; the real one without it. */
   readonly now?: () => number;
+  /** What drives the theme's own window (show, hide, Peika's window, the geometry); without it those asks are refused. */
+  readonly window?: WindowDrive;
 }
 
 export interface PeikaHost extends ThemeHost {
@@ -156,7 +159,11 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
         listeners.delete(listener);
       };
     },
-    ask: async (ask) => answerAsk(ask),
+    ask: async (ask) => {
+      const drive = options.window;
+      const driven = drive && !disposed ? await driveAsk(drive, ask) : null;
+      return driven ?? answerAsk(ask);
+    },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
     streams: { voiceLevel: () => NOOP, cursor: () => NOOP },
     ready: () => started,

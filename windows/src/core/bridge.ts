@@ -75,6 +75,10 @@ export interface BootInfo {
   hookPath: string;
   /** False where the OS has no global cursor (Wayland): see Island.followPageCursor. */
   cursorPoll: boolean;
+  /** The theme this run's island page loads: the setting, unless Plain already failed in this run (src-tauri/src/theme.rs). */
+  theme: "classic" | "plain";
+  /** A debug build started with PEIKA_BREAK_THEME=1: the Plain page fails on purpose. Always false in a release build. */
+  breakTheme: boolean;
 }
 
 /** The bundled engine's parts (src-tauri/src/speech/engine.rs): what hears free speech, and Peika's voice. */
@@ -104,6 +108,13 @@ export const Bridge = {
   focusWindow: (focused: boolean) => call<void>("focus_window", { focused }),
 
   reposition: () => call<void>("reposition"),
+
+  /** The Plain theme's press areas, window-logical [x, y, width, height]: the window takes the mouse there only. */
+  setIslandAreas: (areas: readonly (readonly [number, number, number, number])[]) => call<void>("set_island_areas", { areas }),
+  /** The Plain page drew its first snapshot (src-tauri/src/theme.rs). */
+  themeReady: () => call<void>("theme_ready"),
+  /** The Plain page could not start and loaded Classic itself. */
+  themeFailed: () => call<void>("theme_failed"),
 
   /**
    * Seconds since the keyboard or mouse was last used; null where the system

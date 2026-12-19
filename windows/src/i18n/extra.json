@@ -6779,6 +6779,72 @@
    "pt-BR": "Clique em Enviar para enviar",
    "ru": "Нажмите «Отправить», чтобы отправить",
    "id": "Klik Kirim untuk mengirimnya"
+  },
+  "Theme": {
+   "zh-Hans": "主题",
+   "hi": "थीम",
+   "es": "Tema",
+   "ar": "السمة",
+   "fr": "Thème",
+   "bn": "থিম",
+   "pt-BR": "Tema",
+   "ru": "Тема",
+   "id": "Tema"
+  },
+  "Classic": {
+   "zh-Hans": "经典",
+   "hi": "क्लासिक",
+   "es": "Clásico",
+   "ar": "كلاسيكي",
+   "fr": "Classique",
+   "bn": "ক্লাসিক",
+   "pt-BR": "Clássico",
+   "ru": "Классическая",
+   "id": "Klasik"
+  },
+  "Plain (in progress)": {
+   "zh-Hans": "简洁（开发中）",
+   "hi": "सादा (काम जारी है)",
+   "es": "Sencillo (en curso)",
+   "ar": "بسيط (قيد الإنجاز)",
+   "fr": "Sobre (en cours)",
+   "bn": "সাধারণ (কাজ চলছে)",
+   "pt-BR": "Simples (em andamento)",
+   "ru": "Простая (в работе)",
+   "id": "Polos (sedang dikerjakan)"
+  },
+  "Plain is Peika glass: a small dot at the top of the screen that opens into the bar and Home. Classic is the island and the cloud. The island reloads when you change it.": {
+   "zh-Hans": "简洁即 Peika 玻璃：屏幕顶部的一个小圆点，点开后是栏和主页。经典是岛和云朵。更改后岛会重新加载。",
+   "hi": "सादा Peika ग्लास है: स्क्रीन के ऊपर एक छोटा बिंदु, जो बार और होम में खुलता है। क्लासिक आइलैंड और बादल है। इसे बदलने पर आइलैंड फिर से लोड होता है।",
+   "es": "Sencillo es el cristal de Peika: un pequeño punto en la parte superior de la pantalla que se abre en la barra y en Inicio. Clásico es la isla y la nube. La isla se recarga al cambiarlo.",
+   "ar": "البسيط هو زجاج Peika: نقطة صغيرة أعلى الشاشة تنفتح على الشريط والصفحة الرئيسية. الكلاسيكي هو الجزيرة والسحابة. تُعاد تحميل الجزيرة عند تغييره.",
+   "fr": "Sobre, c'est le verre de Peika : un petit point en haut de l'écran qui s'ouvre sur la barre et l'Accueil. Classique, c'est l'îlot et le nuage. L'îlot se recharge quand vous en changez.",
+   "bn": "সাধারণ হল Peika গ্লাস: স্ক্রিনের ওপরে একটি ছোট বিন্দু, যা বার ও হোমে খোলে। ক্লাসিক হল আইল্যান্ড ও মেঘ। বদলালে আইল্যান্ড আবার লোড হয়।",
+   "pt-BR": "Simples é o vidro do Peika: um pequeno ponto no topo da tela que se abre na barra e no Início. Clássico é a ilha e a nuvem. A ilha recarrega quando você muda.",
+   "ru": "Простая — это стекло Peika: маленькая точка вверху экрана, которая раскрывается в панель и Главную. Классическая — это остров и облако. При смене остров перезагружается.",
+   "id": "Polos adalah kaca Peika: titik kecil di atas layar yang terbuka menjadi bilah dan Beranda. Klasik adalah pulau dan awan. Pulau dimuat ulang saat Anda mengubahnya."
+  },
+  "With Plain, the island opens on a click, not on hover, and requests always come up in their own window.": {
+   "zh-Hans": "使用简洁主题时，岛需点击打开，不会悬停打开，请求始终显示在单独的窗口中。",
+   "hi": "सादा के साथ, आइलैंड क्लिक से खुलता है, होवर से नहीं, और अनुरोध हमेशा अपनी विंडो में आते हैं।",
+   "es": "Con Sencillo, la isla se abre con un clic, no al pasar el cursor, y las solicitudes siempre aparecen en su propia ventana.",
+   "ar": "مع البسيط، تنفتح الجزيرة بنقرة وليس بالتمرير، وتظهر الطلبات دائمًا في نافذتها الخاصة.",
+   "fr": "Avec Sobre, l'îlot s'ouvre d'un clic, pas au survol, et les demandes s'affichent toujours dans leur propre fenêtre.",
+   "bn": "সাধারণ থাকলে আইল্যান্ড ক্লিকে খোলে, হোভারে নয়, আর অনুরোধ সবসময় নিজস্ব উইন্ডোতে আসে।",
+   "pt-BR": "Com Simples, a ilha abre com um clique, não ao passar o mouse, e os pedidos sempre aparecem em uma janela própria.",
+   "ru": "В простой теме остров открывается по щелчку, а не при наведении, и запросы всегда появляются в отдельном окне.",
+   "id": "Dengan Polos, pulau terbuka dengan klik, bukan saat kursor di atasnya, dan permintaan selalu muncul di jendelanya sendiri."
+  },
+  "The plain theme did not start, so Peika went back to Classic.": {
+   "zh-Hans": "简洁主题未能启动，因此 Peika 已切回经典。",
+   "hi": "सादा थीम शुरू नहीं हुई, इसलिए Peika क्लासिक पर लौट आया।",
+   "es": "El tema Sencillo no se inició, así que Peika volvió a Clásico.",
+   "ar": "لم تبدأ السمة البسيطة، لذا عاد Peika إلى الكلاسيكي.",
+   "fr": "Le thème Sobre n'a pas démarré, alors Peika est revenu à Classique.",
+   "bn": "সাধারণ থিম চালু হয়নি, তাই Peika ক্লাসিকে ফিরে গেছে।",
+   "pt-BR": "O tema Simples não iniciou, então o Peika voltou para o Clássico.",
+   "ru": "Простая тема не запустилась, поэтому Peika вернулся к классической.",
+   "id": "Tema Polos tidak berjalan, jadi Peika kembali ke Klasik."
   }
  }
 }

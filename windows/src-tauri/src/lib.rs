@@ -45,6 +45,7 @@ mod startup;
 mod stop;
 mod supervisor;
 mod toast;
+mod theme;
 mod tray;
 mod voice;
 mod web_search;
@@ -84,6 +85,10 @@ pub struct BootInfo {
     /// False where the OS has no global cursor (Wayland): the page then reports
     /// the cursor from its own mouse events.
     cursor_poll: bool,
+    /// The theme this run's island page loads (theme.rs): "classic" or "plain".
+    theme: &'static str,
+    /// A debug build only: the Plain page fails on purpose (`PEIKA_BREAK_THEME=1`).
+    break_theme: bool,
 }
 
 #[tauri::command]
@@ -100,25 +105,30 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
         version: env!("CARGO_PKG_VERSION").to_string(),
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         cursor_poll: platform::CURSOR_POLL,
+        theme: theme::now(&app),
+        break_theme: theme::break_theme(),
     }
 }
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed) = (false, false, false);
+    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed, mut theme_changed) = (false, false, false, false);
     let settings = settings::update(&shared.settings, |current| {
         screen_changed = current.screen != settings.screen;
+        theme_changed = current.plain_theme() != settings.plain_theme();
         autostart_changed = current.autostart != settings.autostart;
         shortcuts_changed = current.shortcuts != settings.shortcuts;
         // Where Peika sits on the desktop is desktop.rs's to say, not a webview's.
         let mut settings = settings;
         settings.desktop_peika = current.desktop_peika.clone();
+        // The count of failed starts is theme.rs's; a theme chosen anew starts from zero.
+        settings.theme_failed_starts = if theme_changed { 0 } else { current.theme_failed_starts };
         // Nor what a newer build wrote that the page does not carry.
         settings.keep_unknown_from(current);
         *current = settings;
     });
     // Read by the kernel without a lock: new requests only.
-    kernel::decisions_host::set_requests_in_window(settings.requests_in_window);
+    kernel::decisions_host::set_requests_in_window(theme::requests_in_window(&settings));
     if autostart_changed {
         let manager = app.autolaunch();
         let result = if settings.autostart { manager.enable() } else { manager.disable() };
@@ -126,7 +136,11 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
             eprintln!("[peika] autostart: {err}");
         }
     }
-    if screen_changed {
+    if theme_changed {
+        // The island's page loads again, in the theme chosen; the window, the tray and requests follow it.
+        theme::chosen(&app);
+        theme::follow(&app, &settings);
+    } else if screen_changed {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         island::apply_geometry(&app, &settings.screen, collapsed);
     }
@@ -174,6 +188,16 @@ fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     island::refresh_click_through(&app, &shared.gate);
     shared.gate.set_active(!collapsed);
     platform::set_pointer_watch(!collapsed);
+}
+
+/// The Plain theme pushes its press areas (window-logical px); Rust decides click-through from them.
+#[tauri::command]
+fn set_island_areas(app: AppHandle, shared: State<Shared>, areas: Vec<[f64; 4]>) {
+    let areas = areas.iter().filter_map(|&[x, y, w, h]| island::IslandRect::sent(x, y, w, h)).take(island::MAX_AREAS).collect();
+    shared.gate.set_areas(areas);
+    if !platform::CURSOR_POLL {
+        island::refresh_click_through(&app, &shared.gate);
+    }
 }
 
 /// The front end pushes the island shape; Rust decides click-through from it.
@@ -1032,7 +1056,7 @@ pub fn run() {
     let loaded = settings::load();
     i18n::set_picked(&loaded.language);
     // Before the relay's pipe is served: the first request already reads it.
-    kernel::decisions_host::set_requests_in_window(loaded.requests_in_window);
+    kernel::decisions_host::set_requests_in_window(theme::requests_in_window(&loaded));
     let gate = Arc::new(PollGate::new());
 
     let mut builder = tauri::Builder::default()
@@ -1074,6 +1098,9 @@ pub fn run() {
             set_system_languages,
             set_collapsed,
             set_island_rect,
+            set_island_areas,
+            theme::theme_ready,
+            theme::theme_failed,
             focus_window,
             reposition,
             idle_seconds,
@@ -1222,6 +1249,7 @@ pub fn run() {
         .on_page_load(|webview, payload| {
             if webview.label() == island::WINDOW_LABEL && matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                 kernel::decisions_host::page_started(webview.app_handle());
+                theme::page_started(webview.app_handle());
             }
         })
         .setup(move |app| {

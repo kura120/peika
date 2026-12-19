@@ -1,0 +1,19 @@
+/* The Plain theme in the island's window (boot-plain.ts): the window is
+   transparent and the theme hangs over all of it, as on the glass page. */
+
+html.plain {
+  color-scheme: dark;
+}
+
+html.plain,
+html.plain body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+html.plain #root {
+  position: fixed;
+  inset: 0;
+}

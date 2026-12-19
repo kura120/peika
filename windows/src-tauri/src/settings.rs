@@ -119,6 +119,14 @@ pub struct Settings {
     /// Flow dictation (flow/mod.rs): hold a key, speak, the words are pasted.
     /// Off until the user turns it on: off means no keyboard hook and no pill.
     pub flow: FlowPref,
+    /// The island's theme: "classic" (the island and the cloud) or "plain"
+    /// (Peika glass, src/boot-plain.ts). Kept as it comes; anything but
+    /// "plain" reads as Classic (`plain_theme`). New and old files: Classic.
+    pub theme: String,
+    /// Plain starts in a row that did not reach `theme_ready` (theme.rs);
+    /// zero again on the first that does. Rust's to keep: what a page sends
+    /// back is ignored, as for `desktop_peika`.
+    pub theme_failed_starts: u32,
     /// Fields this build does not know, written by a newer one.
     #[serde(flatten)]
     pub other: Map<String, Value>,
@@ -334,12 +342,19 @@ impl Default for Settings {
             crypto_coins: "BTC, ETH, SOL".into(),
             away_minutes: 10,
             flow: FlowPref::default(),
+            theme: crate::theme::CLASSIC.into(),
+            theme_failed_starts: 0,
             other: Map::new(),
         }
     }
 }
 
 impl Settings {
+    /// Whether the theme chosen is Plain; any other value is Classic.
+    pub fn plain_theme(&self) -> bool {
+        self.theme == crate::theme::PLAIN
+    }
+
     /// Puts back what a page cannot know: the version and the fields of a newer
     /// build, which the page's copy of the settings does not carry (or drops),
     /// taken from `current`. Nested ones too, `desktop_peika` included.
@@ -768,7 +783,9 @@ mod tests {
   "cryptoCurrency": "EUR",
   "cryptoCoins": "DOGE, ADA",
   "awayMinutes": 25,
-  "flow": { "enabled": true, "key": "RightAlt", "replacements": [["cloud code", "Claude Code"]], "dictionary": ["Supabase", "Peika"], "snippets": [["my address", "12 Rue Pasteur"]], "styles": [["slack", "sentences"]], "keepHistory": true, "cleanup": true, "translateTo": "French", "cleanupProvider": "ollama" }
+  "flow": { "enabled": true, "key": "RightAlt", "replacements": [["cloud code", "Claude Code"]], "dictionary": ["Supabase", "Peika"], "snippets": [["my address", "12 Rue Pasteur"]], "styles": [["slack", "sentences"]], "keepHistory": true, "cleanup": true, "translateTo": "French", "cleanupProvider": "ollama" },
+  "theme": "plain",
+  "themeFailedStarts": 1
 }"##;
 
     /// What `CUSTOM` loads as: the same, plus the `version` a file from before
@@ -1100,6 +1117,21 @@ mod tests {
     }
 
     #[test]
+    fn the_theme_is_classic_unless_the_file_says_plain() {
+        assert!(!Settings::default().plain_theme());
+        let older = parse(&custom_with("theme", None)).unwrap_or_default();
+        assert_eq!(older.theme, "classic");
+        assert!(!older.plain_theme());
+        let plain = parse(&custom_with("theme", Some(json!("plain")))).unwrap_or_default();
+        assert!(plain.plain_theme());
+        for odd in [json!("Plain"), json!("glass"), json!("")] {
+            let loaded = parse(&custom_with("theme", Some(odd.clone()))).unwrap_or_default();
+            assert!(!loaded.plain_theme(), "{odd}");
+        }
+        assert_eq!(Settings::default().theme_failed_starts, 0);
+    }
+
+    #[test]
     fn requests_are_in_their_own_window_unless_the_file_says_otherwise() {
         assert!(Settings::default().requests_in_window);
         // An older file, without the field.
@@ -1382,6 +1414,8 @@ mod tests {
                 "cryptoCoins",
                 "awayMinutes",
                 "flow",
+                "theme",
+                "themeFailedStarts",
             ]
         );
         let _ = std::fs::remove_dir_all(&dir);

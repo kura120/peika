@@ -1,158 +1,18 @@
-// Entry point: boot the bridge, wire the island, start the greeting.
+// Entry point of the island's page: asks which theme this run loads, then
+// loads that start only (boot-choice.ts). Classic is boot-classic.ts, Plain is
+// boot-plain.ts. Choosing another theme in Settings loads the page again
+// (src-tauri/src/theme.rs).
 
-import type { Ask } from "./voice/result";
-import "./style.css";
-import { Bridge, CONSOLE_HOOKS, IS_TAURI, onEvent } from "./core/bridge";
-import { Sound } from "./core/sound";
-import { State, type Settings } from "./core/state";
-import { Island } from "./island/island";
-import { registerHookHandlers } from "./island/hooks";
-import { registerIntegrationHandlers, refreshConfigured } from "./island/integrations";
-import { registerShortcutHandlers } from "./island/shortcuts";
-import { applySpotify, registerSpotifyHandlers } from "./island/spotify";
-import { applyVoice, registerVoiceHandlers, type VoiceEvent } from "./island/voice";
-import { registerCaptureHandlers } from "./island/capture";
-import { registerAwayHandlers } from "./island/away";
-import { SPOTIFY_ID } from "./core/spotify";
-import { Recap } from "./recap/recap";
-import { onLanguageChange, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
+import { Bridge, type BootInfo } from "./core/bridge";
+import { chooseStart } from "./boot-choice";
 
-/** Shows the language Settings asks for ("" = the system's, when Peika has it). */
-function applyLanguage() {
-  setLanguage(resolveLanguage(State.settings.language, systemLanguages()));
-}
-
-async function main() {
-  const root = document.getElementById("root");
-  if (!root) return;
-
-  void Sound.preload();
-
-  const island = new Island(root);
-
-  const boot = await Bridge.boot();
-  if (boot) {
-    State.settings = { ...State.settings, ...boot.settings };
-  }
-  // A language change redraws the island in place: the texts given as tl(…)
-  // relabel themselves (views/dom.ts) and the views redraw the rest on this
-  // sync. Nothing is rebuilt, so tasks, steps and the chat stay as they are.
-  onLanguageChange(() => State.notify());
-  applyLanguage();
-  // Rust shows the tray and its errors in the same language as the webview.
-  void Bridge.setSystemLanguages(systemLanguages());
-  island.applySettings();
-  State.loadIntegrationTasks();
-  if (boot && !boot.cursorPoll) island.followPageCursor();
-  await island.desktop.init();
-
-  await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
-  await onEvent<boolean>("pointer-inside", (inside) => island.setPointerInside(inside));
-
-  /** Pause has to reach Rust too, or the pollers keep calling out. */
-  const setPaused = (on: boolean) => {
-    if (State.paused === on) return;
-    State.paused = on;
-    void Bridge.setPaused(on);
-  };
-
-  await onEvent<string>("tray", (what) => {
-    switch (what) {
-      case "settings":
-        setPaused(false);
-        island.alert("settings");
-        break;
-      case "open":
-        setPaused(false);
-        island.alert(State.resumeView());
-        break;
-      case "recap":
-        setPaused(false);
-        void Recap.open(island);
-        break;
-      case "wardrobe":
-        setPaused(false);
-        island.alert("wardrobe");
-        break;
-      case "pause":
-        setPaused(!State.paused);
-        if (State.paused) island.fsm.forceHidden();
-        else island.reveal();
-        break;
-    }
-  });
-
-  await onEvent<null>("screen-changed", () => void Bridge.reposition());
-
-  // Settings → Reload sounds: read the sounds folder again, and let them hear it.
-  await onEvent<null>("sounds-changed", () => {
-    void Sound.reload().then(() => Sound.play("pop"));
-  });
-
-  // The settings window writes preferences; apply them here without a restart.
-  // The app's own capabilities change a setting or pause Peika the way Settings and the tray do (island/app.ts).
-  island.onVoiceSettings = () => {
-    applyLanguage();
-    island.applySettings();
-    State.loadIntegrationTasks();
-  };
-  // Paused, the island hides; lifted, it is back.
-  island.onPause = (on) => {
-    setPaused(on);
-    if (on) island.fsm.forceHidden();
-    else island.reveal();
-  };
-
-  await onEvent<Settings>("settings-changed", (s) => {
-    const previousMain = State.mainPillId;
-    State.settings = { ...State.settings, ...s };
-    applyLanguage();
-    island.applySettings();
-    State.loadIntegrationTasks();
-    // A new main tool comes to the front, as on macOS.
-    if (State.mainPillId !== previousMain) State.setFocus(State.mainPillId);
-    void refreshConfigured();
-  });
-
-  // Pause is Rust's switch: a page reloaded while paused stays paused.
-  State.paused = (await Bridge.isPaused()) === true;
-  void registerHookHandlers(island);
-  registerIntegrationHandlers(island);
-  registerShortcutHandlers(island, () => setPaused(false));
-  registerSpotifyHandlers(island);
-  registerVoiceHandlers(island);
-  registerCaptureHandlers(island);
-  registerAwayHandlers(island);
-  // Rust may have read Spotify before this page listened: ask once.
-  if (State.settings.activeIntegrations.includes(SPOTIFY_ID)) {
-    void Bridge.spotifyRefresh().then((s) => s && applySpotify(island, s));
-  }
-
-  // Monday recap: app start (greeting over), an agent starting work, waking up.
-  const checkRecap = () => void Recap.check(island);
-  island.onGreetingDone = checkRecap;
-  island.onWake = checkRecap;
-  await onEvent<null>("recap-check", checkRecap);
-
-  island.launch();
-
-  // In a plain browser there is no wake strip behind the cursor: make the whole
-  // page wake the island so the visuals can be checked with `npm run dev`.
-  if (!IS_TAURI) document.addEventListener("click", () => Sound.resume(), { once: true });
-  if (CONSOLE_HOOKS) {
-    // With no Rust to hear anything, or to try a state by hand: what Rust would report can be typed in the
-    // console, e.g. peikaVoice({ phase: "woke", text: "" }), and the
-    // microphone's level with peikaLevel(0.6).
-    Object.assign(window, {
-      peikaVoice: (event: VoiceEvent) => applyVoice(island, event),
-      peikaLevel: (level: number) => island.voiceLevel(level),
-      // A question as Peika would ask it, e.g. peikaAsk({ kind: "choice", question: "Which account?",
-      // options: [{ id: "a", label: "Work" }, { id: "b", label: "Home" }] }), and the gray card: peikaWorking("Opening Spotify…").
-      peikaAsk: (ask: Ask) => island.voicePreviewAsk(ask),
-      peikaAskKey: (key: string) => island.voiceAskKey(key),
-      peikaWorking: (line: string | null) => island.voicePreviewWorking(line),
-    });
-  }
-}
-
-void main();
+void chooseStart<BootInfo>({
+  boot: () => Bridge.boot(),
+  classic: () => import("./boot-classic"),
+  plain: () => import("./boot-plain"),
+  clear: () => {
+    document.getElementById("root")?.replaceChildren();
+    document.documentElement.classList.remove("plain");
+  },
+  failed: () => Bridge.themeFailed(),
+});

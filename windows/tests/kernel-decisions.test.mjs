@@ -22,7 +22,8 @@ const HOST = `${RUST}/kernel/decisions_host.rs`;
 const QUEUE = `${RUST}/kernel/requests.rs`;
 const LIB = `${RUST}/lib.rs`;
 const HOOKS = "src/island/hooks.ts";
-const MAIN = "src/main.ts";
+/** The Classic start (main.ts was it before the Plain theme). */
+const MAIN = "src/boot-classic.ts";
 
 const withoutComments = (text) => text.replace(/^\s*\/\/.*$/gm, "");
 /** The code before the tests, without comments. */
@@ -199,10 +200,14 @@ test("the setting is one atomic: written at start and on save, read by `admit` a
   assert.doesNotMatch(admit, /\bsettings\b|\bShared\b/);
   const lib = code(read(LIB));
   assert.deepEqual(writersOf(lib, /\bset_requests_in_window\(/).toSorted(), ["run", "save_settings"]);
-  assert.match(block(lib, "pub fn run()"), /kernel::decisions_host::set_requests_in_window\(loaded\.requests_in_window\);/);
-  assert.match(block(lib, "fn save_settings("), /kernel::decisions_host::set_requests_in_window\(settings\.requests_in_window\);/);
+  // The setting, or on while the Plain theme is chosen (theme.rs: Plain has no card to fall back to).
+  assert.match(block(lib, "pub fn run()"), /kernel::decisions_host::set_requests_in_window\(theme::requests_in_window\(&loaded\)\);/);
+  assert.match(block(lib, "fn save_settings("), /kernel::decisions_host::set_requests_in_window\(theme::requests_in_window\(&settings\)\);/);
+  const theme = code(read(`${RUST}/theme.rs`));
+  assert.deepEqual(writersOf(theme, /\bset_requests_in_window\(/), ["follow"]);
+  assert.match(block(theme, "pub fn requests_in_window("), /^\{\s*settings\.requests_in_window \|\| settings\.plain_theme\(\)\s*\}$/);
   const writers = list(RUST, ".rs").filter((file) => /\bset_requests_in_window\(/.test(code(read(file))));
-  assert.deepEqual(writers.toSorted(), [HOST, LIB].toSorted());
+  assert.deepEqual(writers.toSorted(), [HOST, LIB, `${RUST}/theme.rs`].toSorted());
 });
 
 test("nothing in the kernel unwraps or expects", () => {

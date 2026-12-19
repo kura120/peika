@@ -22,6 +22,19 @@ pub const PANEL_H: f64 = 800.0;
 /// Logical size of the invisible strip that wakes the island when it is hidden.
 pub const STRIP_W: f64 = 240.0;
 pub const STRIP_H: f64 = 6.0;
+/// Logical width the Plain theme asks for: room for Home's two sides. Never wider than the screen.
+pub const PLAIN_W: f64 = 1120.0;
+/// The most press areas a theme may send at once; the rest are left out.
+pub const MAX_AREAS: usize = 32;
+
+/// The full window's logical size: Classic's panel, or Plain's room for Home on a screen this wide.
+pub fn panel_size(plain: bool, screen_width: f64) -> (f64, f64) {
+    if plain {
+        (PLAIN_W.min(screen_width.max(STRIP_W)), PANEL_H)
+    } else {
+        (PANEL_W, PANEL_H)
+    }
+}
 
 pub const WINDOW_LABEL: &str = "island";
 
@@ -47,12 +60,41 @@ pub struct ScreenInfo {
 /// The island shape in window-logical coordinates, pushed by the front end.
 /// The poll thread owns the click-through decision so it lands in the same 16 ms
 /// tick as the cursor read — an IPC round trip here loses clicks.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct IslandRect {
     pub x: f64,
     pub y: f64,
     pub w: f64,
     pub h: f64,
+}
+
+impl IslandRect {
+    /// The point is on it, or within the margin around it.
+    fn holds(&self, x: f64, y: f64) -> bool {
+        self.w > 0.0
+            && x >= self.x - HIT_MARGIN
+            && x <= self.x + self.w + HIT_MARGIN
+            && y >= self.y - HIT_MARGIN
+            && y <= self.y + self.h + HIT_MARGIN
+    }
+
+    /// A rect a theme sent, kept only when every number is finite and it has a size.
+    pub fn sent(x: f64, y: f64, w: f64, h: f64) -> Option<Self> {
+        ([x, y, w, h].iter().all(|n| n.is_finite()) && w > 0.0 && h > 0.0).then_some(Self { x, y, w, h })
+    }
+}
+
+/// The smallest rect around all of them; None for none.
+fn around(rects: &[IslandRect]) -> Option<IslandRect> {
+    let first = rects.first()?;
+    let (mut x0, mut y0, mut x1, mut y1) = (first.x, first.y, first.x + first.w, first.y + first.h);
+    for r in &rects[1..] {
+        x0 = x0.min(r.x);
+        y0 = y0.min(r.y);
+        x1 = x1.max(r.x + r.w);
+        y1 = y1.max(r.y + r.h);
+    }
+    Some(IslandRect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
 }
 
 /// Wakes / parks the cursor poll thread so a hidden island costs literally nothing.
@@ -61,6 +103,8 @@ pub struct PollGate {
     cv: Condvar,
     pub collapsed: AtomicBool,
     pub rect: Mutex<IslandRect>,
+    /// The Plain theme's press areas (its dot, its bar, a panel), in window-logical px; empty in Classic.
+    pub areas: Mutex<Vec<IslandRect>>,
     /// Mirrors the window flag so we only call into the OS when it changes.
     ignoring: AtomicBool,
 }
@@ -72,12 +116,22 @@ impl PollGate {
             cv: Condvar::new(),
             collapsed: AtomicBool::new(true),
             rect: Mutex::new(IslandRect::default()),
+            areas: Mutex::new(Vec::new()),
             ignoring: AtomicBool::new(false),
         }
     }
 
     pub fn set_rect(&self, rect: IslandRect) {
         *self.rect.locked() = rect;
+    }
+
+    pub fn set_areas(&self, areas: Vec<IslandRect>) {
+        *self.areas.locked() = areas;
+    }
+
+    /// Whether the window takes the mouse at this point: over the island, or over one of the theme's areas.
+    pub fn takes(&self, x: f64, y: f64) -> bool {
+        self.rect.locked().holds(x, y) || self.areas.locked().iter().any(|r| r.holds(x, y))
     }
 
     /// Forces the next poll tick to re-apply the flag (after a window resize).
@@ -309,7 +363,8 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: bool) {
     let mp = *m.position();
     let ms = *m.size();
 
-    let (lw, lh) = if collapsed { (STRIP_W, STRIP_H) } else { (PANEL_W, PANEL_H) };
+    let screen_width = ms.width as f64 / scale;
+    let (lw, lh) = if collapsed { (STRIP_W, STRIP_H) } else { panel_size(crate::theme::plain_now(app), screen_width) };
     let pw = (lw * scale).round().max(1.0) as u32;
     let ph = (lh * scale).round().max(1.0) as u32;
     let x = mp.x + (ms.width as i32 - pw as i32) / 2;
@@ -439,12 +494,7 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
             // Click-through: the window only takes the mouse over the island
             // shape. A small entry margin means the flag is already off by the
             // time a moving cursor reaches a button.
-            let r = *gate.rect.locked();
-            let on_island = r.w > 0.0
-                && x >= r.x - HIT_MARGIN
-                && x <= r.x + r.w + HIT_MARGIN
-                && y >= r.y - HIT_MARGIN
-                && y <= r.y + r.h + HIT_MARGIN;
+            let on_island = gate.takes(x, y);
 
             // A file being dragged has to be able to find us. WS_EX_TRANSPARENT
             // — what click-through is on Windows — hides the window from
@@ -497,7 +547,11 @@ pub fn refresh_click_through(app: &AppHandle, gate: &PollGate) {
         // meant for whatever sits under the top of the screen.
         Some((0.0, 0.0, STRIP_W, STRIP_H))
     } else {
-        let r = *gate.rect.locked();
+        // Classic's island, else around the Plain theme's areas (one region only here).
+        let mut r = *gate.rect.locked();
+        if r.w <= 0.0 {
+            r = around(&gate.areas.locked()).unwrap_or_default();
+        }
         if r.w <= 0.0 {
             // Nothing drawn yet: nothing takes the mouse.
             Some((0.0, 0.0, 0.0, 0.0))
@@ -525,6 +579,43 @@ mod poll_tests {
 
     use crate::supervisor::testing::{until, Supervised};
     use crate::supervisor::{Schedule, State};
+
+    #[test]
+    fn plain_is_as_wide_as_home_but_never_wider_than_the_screen() {
+        assert_eq!(panel_size(false, 1920.0), (880.0, 800.0));
+        assert_eq!(panel_size(false, 800.0), (880.0, 800.0));
+        assert_eq!(panel_size(true, 1920.0), (1120.0, 800.0));
+        assert_eq!(panel_size(true, 1024.0), (1024.0, 800.0));
+        assert_eq!(panel_size(true, 0.0), (STRIP_W, 800.0));
+    }
+
+    #[test]
+    fn the_window_takes_the_mouse_over_any_area_and_nowhere_else() {
+        let gate = PollGate::new();
+        assert!(!gate.takes(10.0, 10.0), "nothing drawn yet");
+        gate.set_areas(vec![IslandRect { x: 500.0, y: 0.0, w: 20.0, h: 20.0 }, IslandRect { x: 300.0, y: 100.0, w: 400.0, h: 50.0 }]);
+        assert!(gate.takes(510.0, 10.0));
+        assert!(gate.takes(310.0, 120.0));
+        assert!(gate.takes(500.0 - HIT_MARGIN, 0.0), "the margin counts");
+        assert!(!gate.takes(100.0, 10.0), "beside the dot the click goes below");
+        assert!(!gate.takes(510.0, 400.0));
+        gate.set_areas(Vec::new());
+        assert!(!gate.takes(510.0, 10.0));
+        gate.set_rect(IslandRect { x: 0.0, y: 0.0, w: 50.0, h: 10.0 });
+        assert!(gate.takes(10.0, 5.0), "Classic's island still counts");
+    }
+
+    #[test]
+    fn a_sent_area_must_be_finite_and_have_a_size() {
+        assert!(IslandRect::sent(1.0, 2.0, 3.0, 4.0).is_some());
+        assert!(IslandRect::sent(f64::NAN, 2.0, 3.0, 4.0).is_none());
+        assert!(IslandRect::sent(1.0, 2.0, f64::INFINITY, 4.0).is_none());
+        assert!(IslandRect::sent(1.0, 2.0, 0.0, 4.0).is_none());
+        assert!(IslandRect::sent(1.0, 2.0, 3.0, -4.0).is_none());
+        let both = [IslandRect { x: 10.0, y: 0.0, w: 10.0, h: 10.0 }, IslandRect { x: 0.0, y: 20.0, w: 5.0, h: 5.0 }];
+        assert_eq!(around(&both), Some(IslandRect { x: 0.0, y: 0.0, w: 20.0, h: 25.0 }));
+        assert_eq!(around(&[]), None);
+    }
 
     #[test]
     fn released_the_next_tick_decides_click_through_again() {

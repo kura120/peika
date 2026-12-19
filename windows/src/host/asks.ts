@@ -24,7 +24,7 @@ export const answerAsk = (value: unknown): AskResult => {
 
 const refusalFor = (ask: Ask): AskResult => {
   switch (ask.type) {
-    // Part b does these three; until then they say so.
+    // Done by the page's window drive (drive.ts); without one, they say so.
     case "show":
     case "hide":
     case "open-settings":
