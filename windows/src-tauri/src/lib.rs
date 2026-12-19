@@ -518,7 +518,7 @@ fn conversations_list() -> Vec<conversations::Summary> {
 /// A saved conversation to read, for the island's Chats: the chat stays on the
 /// one it is on, and nothing is written. The island's window only.
 #[tauri::command(async)]
-fn conversation_read(webview: tauri::Webview, id: String) -> Result<conversations::Saved, String> {
+fn conversation_read(webview: tauri::Webview, id: String) -> Result<conversations::Shown, String> {
     if webview.label() != island::WINDOW_LABEL {
         return Err("not allowed".to_string());
     }
@@ -534,6 +534,21 @@ async fn repo_pulls(shared: State<'_, Shared>) -> Result<repo_pulls::Pulls, Stri
         return Err(i18n::t("The folder picked for Claude Code is gone. Pick another one above the chat box."));
     }
     tauri::async_runtime::spawn_blocking(move || repo_pulls::read(&dir)).await.map_err(|e| e.to_string())?
+}
+
+/// The same for the folder a conversation works in, found from its id: a page
+/// never names a folder to run git in.
+#[tauri::command]
+async fn conversation_pulls(webview: tauri::Webview, id: String) -> Result<repo_pulls::Pulls, String> {
+    if webview.label() != island::WINDOW_LABEL {
+        return Err("not allowed".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = conversations::dir_of(&id).map(std::path::PathBuf::from).filter(|dir| dir.is_absolute() && dir.is_dir());
+        dir.map_or_else(|| Ok(repo_pulls::Pulls::default()), |dir| repo_pulls::read(&dir))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// The models a provider offers, for the picker in the chat view. Only asked
@@ -1150,6 +1165,7 @@ pub fn run() {
             kernel::chat_host::conversation_open,
             kernel::chat_host::conversation_delete,
             repo_pulls,
+            conversation_pulls,
             pick_folder,
             clipboard_text,
             ingest_file,

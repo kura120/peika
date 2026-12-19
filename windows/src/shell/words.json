@@ -5853,17 +5853,6 @@
    "ru": "Открыть в терминале",
    "id": "Buka di terminal"
   },
-  "Open a terminal in this session's folder": {
-   "zh-Hans": "在此会话的文件夹中打开终端",
-   "hi": "इस सत्र के फ़ोल्डर में टर्मिनल खोलें",
-   "es": "Abre un terminal en la carpeta de esta sesión",
-   "ar": "افتح طرفية في مجلد هذه الجلسة",
-   "fr": "Ouvre un terminal dans le dossier de cette session",
-   "bn": "এই সেশনের ফোল্ডারে একটি টার্মিনাল খুলুন",
-   "pt-BR": "Abre um terminal na pasta desta sessão",
-   "ru": "Открыть терминал в папке этой сессии",
-   "id": "Buka terminal di folder sesi ini"
-  },
   "live": {
    "zh-Hans": "进行中",
    "hi": "लाइव",
@@ -6831,6 +6820,50 @@
    "pt-BR": "Abrir {name}",
    "ru": "Открыть {name}",
    "id": "Buka {name}"
+  },
+  "Bring this session's window forward": {
+   "zh-Hans": "将此会话的窗口置于最前",
+   "hi": "इस सत्र की विंडो सामने लाएँ",
+   "es": "Traer al frente la ventana de esta sesión",
+   "ar": "إحضار نافذة هذه الجلسة إلى المقدمة",
+   "fr": "Mettre la fenêtre de cette session au premier plan",
+   "bn": "এই সেশনের উইন্ডো সামনে আনুন",
+   "pt-BR": "Trazer a janela desta sessão para a frente",
+   "ru": "Вывести окно этого сеанса на передний план",
+   "id": "Tampilkan jendela sesi ini di depan"
+  },
+  "Delete “{title}”": {
+   "zh-Hans": "删除“{title}”",
+   "hi": "“{title}” हटाएँ",
+   "es": "Eliminar «{title}»",
+   "ar": "حذف «{title}»",
+   "fr": "Supprimer « {title} »",
+   "bn": "“{title}” মুছুন",
+   "pt-BR": "Excluir “{title}”",
+   "ru": "Удалить «{title}»",
+   "id": "Hapus “{title}”"
+  },
+  "Deleted “{title}”.": {
+   "zh-Hans": "已删除“{title}”。",
+   "hi": "“{title}” हटा दी गई।",
+   "es": "Se eliminó «{title}».",
+   "ar": "تم حذف «{title}».",
+   "fr": "« {title} » supprimé.",
+   "bn": "“{title}” মুছে ফেলা হয়েছে।",
+   "pt-BR": "“{title}” excluída.",
+   "ru": "«{title}» удалён.",
+   "id": "“{title}” dihapus."
+  },
+  "Start a new chat to ask another one": {
+   "zh-Hans": "要询问其他提供方，请新建聊天",
+   "hi": "किसी और से पूछने के लिए नई चैट शुरू करें",
+   "es": "Empieza un chat nuevo para preguntar a otro",
+   "ar": "ابدأ محادثة جديدة لتسأل مزودًا آخر",
+   "fr": "Commence une nouvelle discussion pour en interroger un autre",
+   "bn": "অন্য কাউকে জিজ্ঞাসা করতে নতুন চ্যাট শুরু করুন",
+   "pt-BR": "Comece um novo chat para perguntar a outro",
+   "ru": "Начните новый чат, чтобы спросить другого",
+   "id": "Mulai obrolan baru untuk bertanya ke yang lain"
   }
  }
 }

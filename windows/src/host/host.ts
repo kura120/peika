@@ -134,6 +134,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
         // A session that ended may be a conversation to go on with.
         void chat?.relist();
       }
+      chat?.sessionsChanged();
     } else {
       requests = deepFreeze(readRequests(list));
       pending.requests = requests;
@@ -225,8 +226,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     ? hostChat({
         port: port.chat,
         settings: () => settings,
+        sessions: () => sessions,
         now,
         choose: async (choice) => (await save({ chat: choice })).ok,
+        chooseClaude: async (claude) => (await save({ claude })).ok,
         tell: (areas) => {
           if (disposed) return;
           const change = deepFreeze({ ...areas });

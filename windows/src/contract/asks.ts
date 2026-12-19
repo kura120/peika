@@ -91,11 +91,19 @@ export type Ask =
   | { readonly type: "stop-turn" }
   // Chats. None of them answers a request; `send-chat` goes to the chat's own provider, and only a send the user chose.
   | { readonly type: "open-chat"; readonly id: string }
+  // Chats closed: nothing of the open one needs to be read again.
+  | { readonly type: "leave-chats" }
+  // Asks a provider for its models, when the user picks it; they come in `providers`.
+  | { readonly type: "list-models"; readonly providerId: string }
+  // Forgets one Peika keeps. An agent's own is the agent's to delete.
+  | { readonly type: "delete-chat"; readonly id: string }
+  // Opens a pull request of `pulls` in the browser.
+  | { readonly type: "open-pull"; readonly id: string }
   | { readonly type: "new-chat"; readonly providerId?: string; readonly folderId?: string }
   | { readonly type: "send-chat"; readonly id: string; readonly text: string }
   // A provider and one of its models; for Claude Code also its effort and what it may do.
   | { readonly type: "choose-chat-model"; readonly id: string; readonly providerId: string; readonly modelId: string; readonly effort?: ClaudeEffort; readonly mode?: ClaudeMode }
-  // A recent folder by id, or without one the host's own folder dialog (the user picks there).
+  // A recent folder by id, "none" to work in no folder, or without one the host's own folder dialog (the user picks there).
   | { readonly type: "choose-folder"; readonly id: string; readonly folderId?: string }
   | { readonly type: "stop-chat"; readonly id: string }
   // Geometry in the theme's own window, logical pixels. Never the request window.

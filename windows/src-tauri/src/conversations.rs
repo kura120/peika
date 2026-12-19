@@ -86,6 +86,21 @@ pub struct Summary {
     pub updated: u64,
     /// Held in Claude Code only: Peika has no record of its own to delete.
     pub external: bool,
+    /// The model it was last with; empty when only its session knows.
+    pub model: String,
+    /// Its Claude Code session, when it has one.
+    pub session: String,
+    /// What that session was started from (claude_sessions::Found), for one held in Claude Code.
+    pub entry: String,
+}
+
+/// A conversation to show, and what its Claude Code session is and does.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Shown {
+    #[serde(flatten)]
+    pub saved: Saved,
+    pub detail: Option<claude_sessions::Detail>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -261,6 +276,9 @@ fn merged(store: &Store, sessions: Vec<claude_sessions::Found>) -> Vec<Summary> 
         dir: s.dir,
         updated: s.updated,
         external: true,
+        model: String::new(),
+        session: s.session,
+        entry: s.entry,
     }));
     rows.sort_by_key(|row| std::cmp::Reverse(row.updated));
     rows
@@ -305,6 +323,9 @@ fn summaries(store: &Store) -> Vec<Summary> {
             dir: c.dir.clone(),
             updated: c.updated,
             external: false,
+            model: c.model.clone(),
+            session: c.handle.clone().unwrap_or_default(),
+            entry: String::new(),
         })
         .collect();
     rows.sort_by_key(|row| std::cmp::Reverse(row.updated));
@@ -312,28 +333,46 @@ fn summaries(store: &Store) -> Vec<Summary> {
 }
 
 /// A saved conversation as it now stands, to show: nothing is opened or written.
-pub(crate) fn read(id: &str) -> Result<Saved, String> {
+pub(crate) fn read(id: &str) -> Result<Shown, String> {
+    let mut detail = None;
+    let mut session = |handle: &str| {
+        let mut read = claude_sessions::read(handle);
+        detail = read.as_mut().map(|t| std::mem::take(&mut t.detail));
+        read
+    };
     let saved = {
         let _file = FILE.locked();
         load(&path()).conversations.into_iter().find(|c| c.id == id && supports(&c.provider))
     };
     let saved = match saved {
         Some(saved) if saved.provider == claude_code::ID => {
-            let session = saved.handle.as_deref().and_then(claude_sessions::read);
-            Some(caught_up(saved, session))
+            let read = saved.handle.as_deref().and_then(&mut session);
+            Some(caught_up(saved, read))
         }
         Some(saved) => Some(saved),
         // Not one of Peika's (yet): a session of Claude Code's own.
-        None => id.strip_prefix(CLAUDE_PREFIX).and_then(claude_sessions::read).map(|t| from_session(id, t)),
+        None => id.strip_prefix(CLAUDE_PREFIX).and_then(&mut session).map(|t| from_session(id, t)),
     }
     .ok_or_else(|| crate::i18n::t("This conversation is gone."))?;
-    Ok(saved)
+    Ok(Shown { saved, detail })
+}
+
+/// The folder a conversation works in; None for a plain chat, or one that is gone.
+pub(crate) fn dir_of(id: &str) -> Option<String> {
+    let dir = match id.strip_prefix(CLAUDE_PREFIX) {
+        Some(session) => claude_sessions::dir_of(session)?,
+        None => {
+            let _file = FILE.locked();
+            load(&path()).conversations.into_iter().find(|c| c.id == id)?.dir
+        }
+    };
+    (!dir.trim().is_empty()).then_some(dir)
 }
 
 /// Opens a saved conversation: the chat carries on from it, and the island
 /// gets it back to show.
 pub(crate) fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
-    let saved = read(id)?;
+    let saved = read(id)?.saved;
     match native_for(&saved) {
         Some(native) => chat.restore(&saved.id, Some(&saved.provider), native, saved.turns.clone()),
         None => chat.restore(&saved.id, None, Vec::new(), saved.turns.clone()),
@@ -447,8 +486,9 @@ mod tests {
 
     fn session(id: &str, updated: u64, turns: Vec<Value>) -> claude_sessions::Transcript {
         claude_sessions::Transcript {
-            found: claude_sessions::Found { session: id.into(), title: "From the terminal".into(), dir: "/work".into(), updated },
+            found: claude_sessions::Found { session: id.into(), title: "From the terminal".into(), dir: "/work".into(), updated, entry: "cli".into() },
             turns,
+            detail: claude_sessions::Detail::default(),
         }
     }
 

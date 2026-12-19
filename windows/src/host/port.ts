@@ -4,7 +4,7 @@
 // save the settings a theme draws by, and send a question to the chat, and that
 // is all.
 
-import type { RequestInfo, SessionRow } from "../contract/index";
+import type { DiffRow, RequestInfo, SessionRow } from "../contract/index";
 
 /** The kernel's table of sessions, as `kernel_sessions` and the event `kernel-sessions` give it. */
 export interface SessionsPayload {
@@ -40,6 +40,15 @@ export interface SettingsChange {
   readonly voiceOff?: true;
   /** Who answers the chat from now on. */
   readonly chat?: ChatChoice;
+  /** Claude Code's own options, as the settings write them. */
+  readonly claude?: ClaudeChoice;
+}
+
+/** An empty `dir` is no folder; an empty `effort` leaves it to Claude Code. */
+export interface ClaudeChoice {
+  readonly dir?: string;
+  readonly effort?: string;
+  readonly mode?: string;
 }
 
 /** Who a saved conversation was with, and where it works (a folder, or empty). */
@@ -49,16 +58,64 @@ export interface ChatChoice {
   readonly dir: string;
 }
 
+/** A change to a file: its full path, the counts, and its changed lines with the ones around them. */
+export interface FileChange {
+  readonly path: string;
+  readonly add: number;
+  readonly del: number;
+  readonly isNew: boolean;
+  readonly rows: readonly DiffRow[];
+  /** There is more than `rows` shows. */
+  readonly cut: boolean;
+}
+
 /** A saved conversation, opened. */
 export interface SavedChat extends ChatChoice {
   readonly title: string;
-  readonly turns: readonly { readonly role: string; readonly content: string }[];
+  readonly turns: readonly { readonly role: string; readonly content: string; readonly changes?: readonly FileChange[] }[];
 }
+
+/** A tool an agent used. Times are in ms since 1970; `ended` is null while it runs. */
+export interface SessionStep {
+  readonly id: string;
+  readonly tool: string;
+  readonly what: string;
+  readonly at: number;
+  readonly ended: number | null;
+  readonly failed: boolean;
+}
+
+/** What a conversation's agent session is and does. */
+export interface SessionFacts {
+  readonly session: string;
+  readonly branch: string;
+  readonly model: string;
+  readonly startedAt: number;
+  /** The last ones, oldest first. */
+  readonly steps: readonly SessionStep[];
+  /** Oldest first; `step` is the step that made it. */
+  readonly changes: readonly (FileChange & { readonly step: string })[];
+}
+
+export interface ReadChat extends SavedChat {
+  readonly facts: SessionFacts | null;
+}
+
+/** The pull requests of a conversation's folder, and its branches without one. */
+export interface Pulls {
+  readonly remote: readonly { readonly number: number; readonly title: string; readonly branch: string; readonly url: string; readonly draft: boolean }[];
+  readonly local: readonly { readonly branch: string; readonly pushed: boolean; readonly current: boolean }[];
+}
+
+/** An answer as it comes: the whole text so far, or a file changed on the way. */
+export type LiveAnswer = { readonly text: string } | { readonly change: FileChange };
 
 /** The chat, through Peika's guarded commands. */
 export interface ChatPort {
   /** One question to whoever the settings say; the whole answer. Rejects with the reason, in words. */
-  send(text: string): Promise<{ readonly text: string }>;
+  send(text: string): Promise<{ readonly text: string; readonly conversationId?: string | null }>;
+  /** Follows the answer that is being written. Resolves to the function that stops following. */
+  live(handler: (part: LiveAnswer) => void): Promise<() => void>;
   /** Ends a Claude Code answer under way. */
   stop(): Promise<void>;
   /** The next question starts a new conversation. */
@@ -66,9 +123,21 @@ export interface ChatPort {
   /** The saved conversations, newest first; null when the app did not answer. */
   conversations(): Promise<unknown>;
   /** A saved conversation to read: nothing is opened, sent or changed. Rejects with the reason. */
-  read(id: string): Promise<SavedChat>;
+  read(id: string): Promise<ReadChat>;
   /** The chat carries on from a saved one. Rejects with the reason. */
   open(id: string): Promise<SavedChat>;
+  /** Forgets a conversation Peika keeps. */
+  remove(id: string): Promise<void>;
+  /** The models a provider offers. Rejects with the reason. */
+  models(provider: string): Promise<readonly { readonly id: string; readonly label: string }[]>;
+  /** For the folder of this conversation. Rejects with the reason. */
+  pulls(id: string): Promise<Pulls>;
+  /** Windows' own folder dialog; null when the user chose none. */
+  pickFolder(): Promise<string | null>;
+  /** Brings forward the window a session runs in, or opens its folder. */
+  openSession(session: string, dir: string | null): Promise<boolean>;
+  /** Opens a web address in the browser. */
+  openUrl(url: string): Promise<void>;
   /** The user's click on a toast Peika draws itself: true for that click only. */
   confirm(title: string, change: string, action: string): Promise<boolean>;
 }

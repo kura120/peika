@@ -85,6 +85,10 @@ const refusalFor = (ask: Ask): AskResult => {
     case "hide-for":
       return refuse("The window is not driven from here yet.");
     case "open-chat":
+    case "leave-chats":
+    case "list-models":
+    case "delete-chat":
+    case "open-pull":
     case "new-chat":
     case "send-chat":
     case "choose-chat-model":

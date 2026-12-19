@@ -250,8 +250,10 @@ export const Bridge = {
   conversationsList: () => call<ConversationSummary[]>("conversations_list"),
   /** Opens a saved conversation: the Rust side carries on from it. */
   /** A saved conversation to read; the chat stays on its own. */
-  conversationRead: (id: string) => callOrThrow<SavedConversation>("conversation_read", { id }),
+  conversationRead: (id: string) => callOrThrow<ShownConversation>("conversation_read", { id }),
   conversationOpen: (id: string) => callOrThrow<SavedConversation>("conversation_open", { id }),
+  /** The same list for the folder a conversation works in, found from its id. */
+  conversationPulls: (id: string) => callOrThrow<RepoPulls>("conversation_pulls", { id }),
   conversationDelete: (id: string) => call<void>("conversation_delete", { id }),
   /** The pull requests of the folder Claude Code works in (git and the GitHub CLI). */
   repoPulls: () => callOrThrow<RepoPulls>("repo_pulls"),
@@ -535,6 +537,12 @@ export interface ConversationSummary {
   updated: number;
   /** A session of Claude Code's own (a terminal, the Claude app): Peika has no record to delete. */
   external?: boolean;
+  /** The model it was last with; empty when only its session knows. */
+  model?: string;
+  /** Its Claude Code session, when it has one. */
+  session?: string;
+  /** What that session was started from: `cli`, `claude-desktop`, … */
+  entry?: string;
 }
 
 /** repo_pulls.rs: the open pull requests on GitHub, and the local branches without one. */
@@ -556,6 +564,23 @@ export interface SavedConversation extends ConversationSummary {
   model: string;
   /** An answer during which Claude Code edited files carries them (core/diff.ts, diffOfSaved). */
   turns: { role: string; content: string; edits?: SavedEdit[] }[];
+}
+
+/** What a Claude Code session is and does (claude_sessions.rs, Detail). Times are as its transcript writes them. */
+export interface SessionDetailRaw {
+  session: string;
+  branch: string;
+  model: string;
+  started: string;
+  /** Its last tool calls, oldest first; `ended` is empty while one runs. */
+  steps: { id: string; tool: string; what: string; at: string; ended: string; failed: boolean }[];
+  /** The edits that went through, oldest first, each with its step's id. */
+  files: (SavedEdit & { step: string })[];
+}
+
+/** A conversation to show: `conversation_read`. */
+export interface ShownConversation extends SavedConversation {
+  detail: SessionDetailRaw | null;
 }
 
 export interface LocalServer {

@@ -597,6 +597,19 @@ export function createStandIn(options?: StandInOptions): StandIn {
         answer(row.id, words);
         return { ok: true };
       }
+      case "leave-chats":
+        return { ok: true };
+      case "list-models":
+        return state.chats.providers.some((one) => one.id === request.providerId) ? { ok: true } : refuse("Peika has no such provider.");
+      case "open-pull":
+        return state.chats.pulls.some((one) => one.id === request.id && one.n !== null) ? { ok: true } : refuse("This branch has no pull request yet.");
+      case "delete-chat": {
+        const row = state.chats.items.find((one) => one.id === request.id);
+        if (row === undefined) return refuse("Peika has no such chat.");
+        if (row.owner !== "peika" || row.sessionId !== null || row.busy) return refuse("Claude Code keeps this one.");
+        change({ chats: { ...state.chats, items: state.chats.items.filter((one) => one.id !== row.id) } });
+        return { ok: true };
+      }
       case "stop-chat": {
         const row = state.chats.items.find((one) => one.id === request.id);
         if (row === undefined) return refuse("Peika has no such chat.");
@@ -623,6 +636,10 @@ export function createStandIn(options?: StandInOptions): StandIn {
         if (row === undefined) return refuse("Peika has no such chat.");
         if (row.claude === null) return refuse("Only Claude Code works in a folder.");
         if (request.folderId === undefined && !state.chats.chooseFolder.ok) return refuse(why(state.chats.chooseFolder));
+        if (request.folderId === "none") {
+          putChat(row.id, (one) => ({ ...one, folderId: null, claude: one.claude === null ? null : { ...one.claude, folderId: null } }));
+          return { ok: true };
+        }
         // Without a folder id the host's own dialog opens; here the dialog is stood for by one sample folder.
         const picked = request.folderId === undefined ? "f-picked" : request.folderId;
         let folders = state.chats.folders;

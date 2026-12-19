@@ -116,6 +116,10 @@ export function holds(settings: unknown, change: SettingsChange): boolean {
   const all = box(settings);
   const plain = box(all["plain"]);
   if (change.chat && all["chatProvider"] !== change.chat.provider) return false;
+  const claude = change.claude ?? {};
+  if (claude.dir !== undefined && all["claudeCodeDir"] !== claude.dir) return false;
+  if (claude.effort !== undefined && all["claudeCodeEffort"] !== claude.effort) return false;
+  if (claude.mode !== undefined && all["claudeCodeMode"] !== claude.mode) return false;
   if (change.voiceOff && box(all["voice"])["enabled"] !== false) return false;
   return Object.entries(change.plain ?? {}).every(([key, value]) =>
     key === "bar" ? Object.entries(box(value)).every(([part, mode]) => box(plain["bar"])[part] === mode) : plain[key] === value,

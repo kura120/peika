@@ -209,6 +209,10 @@ test("the box sends only with Enter or a press of its button, never on its own",
   m.bar.dispose();
 });
 
+const wide = (root, width) => {
+  for (const node of walk(root)) if (node.classList.contains("pk-look")) node.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: 900, width, height: 900 });
+};
+
 test("Chats lists every chat; a chat from Claude Code says so and has no way to delete it here", () => {
   const m = mount();
   m.bar.openChats({ chat: "c-peika" });
@@ -216,8 +220,55 @@ test("Chats lists every chat; a chat from Claude Code says so and has no way to 
   assert.ok(rows.length >= 4, "the chats are listed");
   const text = walk(m.root).map((e) => e.textContent ?? "").join("|");
   assert.ok(text.includes("from terminal"));
-  assert.equal(walk(m.root).filter((e) => e.classList.contains("pk-ch-del")).length, 0, "nothing deletes a conversation");
+  const kept = m.view.host.snapshot().chats.items.filter((c) => c.owner !== "peika" || c.sessionId !== null);
+  assert.ok(kept.length > 0);
+  for (const c of kept) {
+    const row = withClass(m.root, "pk-ch-roww").find((r) => r.textContent.includes(c.title.text));
+    if (row) assert.equal(withClass(row, "pk-ch-del").length, 0, c.title.text);
+  }
   m.bar.dispose();
+});
+
+test("a deleted chat leaves the list, comes back with Undo, and is forgotten when Chats closes", async () => {
+  const m = mount();
+  m.bar.openChats({ chat: "c-peika" });
+  const deletes = () => realAsks(m.asked).filter((a) => a.type === "delete-chat").length;
+  const count = () => withClass(m.root, "pk-ch-row").length;
+  const before = count();
+  withClass(m.root, "pk-ch-del")[0].fire("click", {});
+  assert.equal(count(), before - 1);
+  assert.equal(deletes(), 0, "not yet: it can come back");
+  withClass(m.root, "pk-ch-undob")[0].fire("click", {});
+  assert.equal(count(), before);
+  withClass(m.root, "pk-ch-del")[0].fire("click", {});
+  withClass(m.root, "pk-pib").find((b) => b.getAttribute("aria-label")?.startsWith("Close")).fire("click", {});
+  assert.equal(deletes(), 1, "Chats closed: it is over");
+  assert.ok(realAsks(m.asked).some((a) => a.type === "leave-chats"));
+  await sleep(20);
+  m.bar.dispose();
+  leaks.assertNone("after dispose");
+});
+
+test("the session shows by itself beside an agent's conversation, and its button only where it has no room", () => {
+  const m = mount();
+  wide(m.root, 1500);
+  m.bar.openChats({ chat: "c-peika" });
+  const column = () => withClass(m.root, "pk-ch-session")[0];
+  assert.ok(shown(column()));
+  assert.ok(withClass(column(), "pk-d-step").length > 0 && withClass(column(), "pk-epill").length > 0, "its steps and its files");
+  assert.ok(!shown(withClass(m.root, "pk-ch-sess")[0]), "no button: it is there");
+  const plain = m.view.host.snapshot().chats;
+  const other = plain.items.find((c) => plain.providers.find((p) => p.id === c.providerId)?.place !== "agent");
+  withClass(m.root, "pk-ch-row").find((r) => r.textContent.includes(other.title.text)).fire("click", {});
+  assert.ok(!shown(column()), "a chat without an agent has no session");
+  m.bar.dispose();
+
+  const n = mount();
+  wide(n.root, 900);
+  n.bar.openChats({ chat: "c-peika" });
+  assert.ok(!shown(withClass(n.root, "pk-ch-session")[0]));
+  assert.ok(shown(withClass(n.root, "pk-ch-sess")[0]));
+  n.bar.dispose();
 });
 
 test("a chat sends send-chat, and a reply that streams is drawn per notice and leaves nothing running once it is in", async () => {
@@ -264,7 +315,7 @@ test("Esc goes back one level at a time: the page, then Home or rest", () => {
 
 // ------------------------------------------------------- the source
 
-const FILES = ["detail.ts", "chats.ts", "convo.ts", "folders.ts", "markdown.ts", "page.ts", "bar-pages.ts", "agent-mark.ts", "convo-icons.ts"];
+const FILES = ["detail.ts", "chats.ts", "convo.ts", "folders.ts", "markdown.ts", "page.ts", "bar-pages.ts", "agent-mark.ts", "convo-icons.ts", "session-cards.ts"];
 test("the new files name none of the banned sinks", () => {
   for (const file of FILES) {
     const code = read(`../src/shell/${file}`).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");

@@ -1044,6 +1044,13 @@
   flex-direction: column;
   gap: 2px;
   margin: 0 -4px 2px;
+  max-height: 236px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--look-scroll) transparent;
+}
+.pk-look .pk-pk-models > * {
+  flex: none;
 }
 .pk-look .pk-pk-model {
   display: flex;
@@ -1221,6 +1228,56 @@
 }
 .pk-look .pk-fd-when {
   flex: none;
+}
+
+/* Chats with the session at its right: the conversation takes what is left. */
+.pk-look .pk-chats .pk-ch-main {
+  max-width: none;
+}
+.pk-look .pk-ch-session {
+  flex-shrink: 0;
+}
+.pk-look .pk-ch-roww.deletable .pk-ch-row {
+  padding-inline-end: 40px;
+}
+.pk-look .pk-pib.pk-ch-del {
+  position: absolute;
+  inset-inline-end: 8px;
+  opacity: 0;
+}
+.pk-look .pk-ch-roww:hover .pk-pib.pk-ch-del,
+.pk-look .pk-pib.pk-ch-del:focus-visible {
+  opacity: 1;
+}
+.pk-look .pk-ch-undo {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / .05);
+  flex: none;
+}
+.pk-look .pk-ch-undo.on {
+  display: flex;
+}
+.pk-look .pk-ch-undo > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-ch-undob {
+  flex: none;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--look-live);
+}
+.pk-look .pk-ch-undob:hover {
+  background: rgb(255 255 255 / .08);
 }
 
 /* ------------------------------------------------------------ narrow */

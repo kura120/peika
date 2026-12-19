@@ -222,6 +222,7 @@ const SAMPLES = {
   "set-quiet": { on: true }, "set-voice": { on: true }, "set-look": { id: "glass" }, "set-mode": { mode: "dark" }, "set-motion": { motion: "reduced" }, "set-bar-choice": { part: "music", mode: "never" },
   "set-pref": { pref: "shrinkAfter", value: 30 }, "set-hotkey": { id: "talk", combo: "Ctrl+Alt+T" }, "hide-for": { minutes: 60 }, "voice-send": {}, "stop-turn": {}, "show-request": { id: "r" },
   "open-chat": { id: "c" }, "new-chat": {}, "send-chat": { id: "c", text: "hi" }, "choose-chat-model": { id: "c", providerId: "p", modelId: "m" }, "choose-folder": { id: "c" }, "stop-chat": { id: "c" },
+  "leave-chats": {}, "list-models": { providerId: "p" }, "delete-chat": { id: "c" }, "open-pull": { id: "p" },
 };
 
 test("every ask of the contract is answered with a reason in plain words, and none throws or hangs", async () => {
@@ -335,7 +336,7 @@ const reachesHost = (file, specifier) => {
   return target === HOST_DIR || target.startsWith(HOST_DIR + sep);
 };
 
-test("shell/ never imports host/, and host/ imports only the contract, the bridge and itself", () => {
+test("shell/ never imports host/, and host/ imports only the contract, the bridge (with its diffs) and itself", () => {
   assert.deepEqual([...'import x from "../host/host"'.matchAll(IMPORT)].map((m) => m[1]), ["../host/host"], "the check sees a made-up sample");
   assert.ok(reachesHost(join(ROOT, "src/shell/bar.ts"), "../host/host") && reachesHost(join(ROOT, "src/shell/bar.ts"), "../host"), "and resolves a made-up import");
   assert.ok(!reachesHost(join(ROOT, "src/contract/index.ts"), "./host"), "the contract's own host.ts is not this folder");
@@ -346,7 +347,7 @@ test("shell/ never imports host/, and host/ imports only the contract, the bridg
   }
   for (const file of files("src/host", /\.ts$/)) {
     for (const m of readFileSync(file, "utf8").matchAll(IMPORT)) {
-      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index" || (m[1] === "../core/bridge" && file.endsWith("real.ts")), `${file} imports ${m[1]}`);
+      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index" || (["../core/bridge", "../core/diff"].includes(m[1]) && file.endsWith("real.ts")), `${file} imports ${m[1]}`);
     }
   }
 });

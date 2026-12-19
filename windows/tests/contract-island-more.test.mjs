@@ -306,7 +306,7 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     // Home: brings Peika's own request window forward (contract-home.test.mjs).
     "show-request",
     // A session's detail and Chats (contract-chats.test.mjs).
-    "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat",
+    "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat", "leave-chats", "list-models", "delete-chat", "open-pull",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);

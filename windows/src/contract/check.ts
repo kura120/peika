@@ -1142,7 +1142,15 @@ export const readAsk = (value: unknown): Ask | null => {
         if (name === undefined) return { type, minutes };
         return typeof name === "string" && name.length <= MAX_NAME ? { type, minutes, name: clean(name, MAX_NAME) } : null;
       }
+      case "leave-chats":
+        return { type };
+      case "list-models": {
+        const providerId = idOf(box, "providerId");
+        return providerId === null ? null : { type, providerId };
+      }
       case "open-chat":
+      case "delete-chat":
+      case "open-pull":
       case "stop-chat": {
         const id = idOf(box, "id");
         return id === null ? null : { type, id };
