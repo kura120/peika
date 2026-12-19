@@ -16,7 +16,7 @@ import type { SectionId } from "./settings-model";
 import { buildMenu } from "./bar-menu";
 import { clockTime } from "./bar-model";
 import { h } from "./bar-dom";
-import { MORPH_VARS, SHRINK_MS, WAKE_MS, idleLeft, mayShrink, morphVars, restForm, shrinkFrame, smallOrb, smallShape, wakeFrame, type RestForm } from "./bar-small";
+import { ASKED_MS, MORPH_VARS, ORB_SMALL, SHRINK_MS, SMALL, TURN_BACK_MS, WAKE_MS, idleLeft, mayShrink, morphVars, restForm, shrinkFrame, smallOrb, smallShape, turnBack, wakeFrame, type MorphFrame, type RestForm } from "./bar-small";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
 import { fill } from "./locale";
@@ -189,8 +189,11 @@ export function buildRest(deps: RestDeps): RestView {
     },
     toggled: (open) => {
       menuOpen = open;
+      if (!open) overMenu = false;
       tips.hide();
       render();
+      // The menu kept a peek open: it folds now, unless the pointer is on the bar.
+      if (!open && peek) foldPeekLater();
     },
   });
 
@@ -205,7 +208,15 @@ export function buildRest(deps: RestDeps): RestView {
   let hintStop: (() => void) | null = null;
   let idleStop: (() => void) | null = null;
   let peekStop: (() => void) | null = null;
+  /** The pointer is on the menu or its flyout: the bar over them is in use. */
+  let overMenu = false;
   let morphing: "wake" | "shrink" | null = null;
+  /** The morph's small end is Quiet's dot (its box, and the count of who waits). */
+  let morphQuiet = false;
+  /** The moment on show, so a morph that turns back starts from it. */
+  let shownFrame: MorphFrame | null = null;
+  let drawnOnce = false;
+  let wasQuiet: boolean | null = null;
   let morphStop: (() => void) | null = null;
   let chipHeld = false;
   let wakeHold: number | null = null;
@@ -314,23 +325,29 @@ export function buildRest(deps: RestDeps): RestView {
     grey.wake(0, 1);
     deps.live.wake(0, 1);
     morphing = null;
+    shownFrame = null;
+    chipHeld = false;
     then?.();
     void tab.offsetWidth;
     delete tab.dataset["snap"];
   };
 
-  function morph(dir: "wake" | "shrink", done: () => void): void {
+  function morph(dir: "wake" | "shrink", withQuiet: boolean, ms: number, done: () => void): void {
+    const from = shownFrame;
     morphStop?.();
     const running = runningOf(snap());
-    const smallBox = smallShape(running);
-    const orbAt = smallOrb(running);
+    const smallBox = withQuiet ? SMALL : smallShape(running);
+    const orbAt = withQuiet ? ORB_SMALL : smallOrb(running);
     rim.reset();
     morphing = dir;
+    morphQuiet = withQuiet;
     tab.dataset["morph"] = dir;
     if (dir === "wake") chipHeld = true;
     const total = dir === "wake" ? WAKE_MS : SHRINK_MS;
+    const moment = dir === "wake" ? wakeFrame : shrinkFrame;
     const frame = (t: number): void => {
-      const f = dir === "wake" ? wakeFrame(t) : shrinkFrame(t);
+      const f = from ? turnBack(from, moment(total), t / total) : moment(t);
+      shownFrame = f;
       for (const [name, value] of Object.entries(morphVars(f, smallBox, orbAt))) tab.style.setProperty(name, value);
       if (dir === "wake") tab.dataset["lit"] = "true";
       // The live orb shows as the colour comes back; it swirls in under a soft glow.
@@ -350,7 +367,7 @@ export function buildRest(deps: RestDeps): RestView {
     }
     let over = false;
     const stop = loop.tween(
-      total,
+      from ? Math.min(ms, TURN_BACK_MS) : ms,
       (u) => frame(u * total),
       linear,
       () => {
@@ -375,6 +392,19 @@ export function buildRest(deps: RestDeps): RestView {
     node.dataset["form"] = next;
   }
 
+  /** Quiet's dot, on or off. Where a morph takes over from it or ends in it, it changes at once: the two are the same picture. */
+  function setQuietDot(on: boolean): void {
+    quietDot.tabIndex = on ? 0 : -1;
+    if (on === (quietDot.dataset["on"] === "true")) return;
+    const held = morphing !== null || tab.dataset["snap"] === "true";
+    if (held) quietDot.dataset["snap"] = "true";
+    if (on) quietDot.dataset["on"] = "true";
+    else delete quietDot.dataset["on"];
+    if (!held) return;
+    void quietDot.offsetWidth;
+    delete quietDot.dataset["snap"];
+  }
+
   function render(): void {
     const s = snap();
     const atRest = deps.atRest();
@@ -386,23 +416,25 @@ export function buildRest(deps: RestDeps): RestView {
     }
     // Home is the bar's company: it never wears the small form while Home is open.
     if (deps.inHome()) shrunk = false;
-    const next = restForm({ quiet, hidden, shrunk, peek });
+    // Quiet turned on from the menu: the bar stays while the menu is in use, then folds.
+    if (quiet && wasQuiet === false && menuOpen) peek = true;
+    if (!quiet && !hidden) peek = false;
+    wasQuiet = quiet;
+    // Under Home the bar stays in Quiet too (its orb dims); it folds to the dot as Home closes.
+    const next = restForm({ quiet: quiet && !deps.inHome(), hidden, shrunk, peek });
     const was = formNow;
     formNow = next;
     if (next !== was) {
-      const canMorph = atRest && motionFull();
-      if (was === "small" && next === "full" && canMorph) {
+      // The first picture is drawn as it is; a change between two small forms only fades.
+      const canMorph = drawnOnce && atRest && motionFull();
+      const withQuiet = was === "quiet" || next === "quiet";
+      const asked = withQuiet || hidden;
+      if (next === "full" && canMorph) {
         setForm("full");
-        morph("wake", () => {
-          chipHeld = false;
-          render();
-        });
-        cue("open");
-      } else if (was === "full" && next === "small" && canMorph) {
-        morph("shrink", () => {
-          setForm("small");
-          deps.changed();
-        });
+        morph("wake", withQuiet, asked ? ASKED_MS : WAKE_MS, render);
+        if (!withQuiet) cue("open");
+      } else if (was === "full" && canMorph) {
+        morph("shrink", withQuiet, asked ? ASKED_MS : SHRINK_MS, render);
       } else {
         morphStop?.();
         setForm(next);
@@ -413,12 +445,15 @@ export function buildRest(deps: RestDeps): RestView {
         suggest.open(false);
       }
     } else if (morphing === null) setForm(next);
+    drawnOnce = true;
 
     // The count beside the small orb, Quiet's count, the small form's names.
     const running = runningOf(s);
-    count.textContent = running > 0 ? String(running) : "";
-    tab.dataset["count"] = String(running > 0);
     const waiting = waitingOf(s);
+    // On the way to Quiet's dot and back the count is the dot's: who waits.
+    const beside = morphing !== null && morphQuiet ? (waiting?.n ?? 0) : running;
+    count.textContent = beside > 0 ? String(beside) : "";
+    tab.dataset["count"] = String(running > 0);
     quietCount.textContent = waiting ? String(waiting.n) : "";
     quietDot.setAttribute("aria-label", waiting ? fill(words.quietDot, { n: waiting.n }) : deps.words.name);
     if (formNow === "small") setTip(dot, words.wake);
@@ -441,15 +476,13 @@ export function buildRest(deps: RestDeps): RestView {
     chip.tabIndex = chipOn ? 0 : -1;
 
     // Hidden: a word where the bar was, for a few seconds.
-    const hintOn = atRest && hidden && hintUntil;
+    const hintOn = atRest && hidden && hintUntil && formNow !== "full" && morphing === null;
     hintText.textContent = s.prefs.hiddenUntil === null ? "" : fill(words.hidden, { time: clockTime(s.prefs.hiddenUntil, deps.locale) });
     if (hintOn) hint.dataset["on"] = "true";
     else delete hint.dataset["on"];
     undo.tabIndex = hintOn ? 0 : -1;
 
-    if (atRest && formNow === "quiet") quietDot.dataset["on"] = "true";
-    else delete quietDot.dataset["on"];
-    quietDot.tabIndex = atRest && formNow === "quiet" ? 0 : -1;
+    setQuietDot(atRest && formNow === "quiet" && morphing === null);
 
     const typeable = atRest && formNow === "full";
     input.tabIndex = typeable ? 0 : -1;
@@ -526,20 +559,36 @@ export function buildRest(deps: RestDeps): RestView {
     peekStop?.();
     peekStop = own.timeout(() => {
       peekStop = null;
-      if (focused() || hovered) return;
+      // A menu opened from the keys has no pointer on it: it is in use until it closes.
+      if (focused() || hovered || overMenu || menu.byKeys()) return;
       peek = false;
       render();
     }, PEEK_FOLD_MS);
   };
+  const keepPeek = (): void => {
+    peekStop?.();
+    peekStop = null;
+  };
+  // The menu hangs under the bar with a gap between them, which the fold's wait covers.
+  for (const part of [menu.node, menu.fly]) {
+    own.listen(part, "pointerenter", () => {
+      overMenu = true;
+      keepPeek();
+    });
+    own.listen(part, "pointerleave", () => {
+      overMenu = false;
+      if (peek) foldPeekLater();
+    });
+  }
   own.listen(tab, "pointerenter", () => {
     hovered = true;
     idleStop?.();
     idleStop = null;
-    peekStop?.();
-    peekStop = null;
-    if (formNow !== "small") return;
-    // The small form opens under the pointer: a shrunk bar for good, a hidden one for a peek.
-    if (isHidden(snap())) {
+    keepPeek();
+    // Still folding into Quiet's dot: it turns back.
+    if (formNow !== "small" && !(formNow === "quiet" && morphing !== null)) return;
+    // The small form opens under the pointer: a shrunk bar for good, a hidden or quiet one for a peek.
+    if (isHidden(snap()) || isQuiet(snap())) {
       peek = true;
       render();
     } else wake();
@@ -652,7 +701,7 @@ export function buildRest(deps: RestDeps): RestView {
     areas() {
       if (!deps.atRest()) return [];
       const list: HTMLElement[] = [];
-      if (formNow !== "quiet") list.push(tab);
+      if (formNow !== "quiet" || morphing !== null) list.push(tab);
       for (const el of [chip, hint, suggest.node, menu.node, menu.fly, quietDot]) if (el.dataset["on"] === "true") list.push(el);
       return list;
     },

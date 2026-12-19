@@ -176,10 +176,14 @@ test("cues are named and make no sound yet", () => {
 function setup({ locale = "en", patch } = {}) {
   const standIn = createStandIn();
   const calls = [];
+  const listeners = [];
   const host = {
     version: standIn.version,
     snapshot: () => ({ ...standIn.snapshot(), ...(patch ?? {}) }),
-    subscribe: (l) => standIn.subscribe(l),
+    subscribe: (l) => {
+      listeners.push(l);
+      return standIn.subscribe(l);
+    },
     ask: (r) => {
       calls.push(r);
       return standIn.ask(r);
@@ -199,7 +203,9 @@ function setup({ locale = "en", patch } = {}) {
     input.fire("input");
   };
   const key = (k, init = {}) => input.fire("keydown", { key: k, ...init });
-  return { standIn, calls, bar, theme, input, type, key };
+  /** The snapshot changed (`patch` was written to). */
+  const tell = () => listeners.forEach((l) => l());
+  return { standIn, calls, bar, theme, input, type, key, tell };
 }
 
 test("at rest: the pill you type in, Ask Peika anything, Ctrl K; mounting asks nothing", () => {
@@ -293,6 +299,69 @@ test("the small form: shrinking keeps the orb as a button that wakes it; Quiet's
     assert.equal(byClass(q.theme, "pk-rest-quiet")[0].dataset.on, "true");
     q.bar.dispose();
   });
+});
+
+const wait = (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms));
+const quietSnap = (quiet) => ({ ...createStandIn().snapshot().quick, quiet });
+
+test("Quiet from the menu: the bar and the menu stay while the pointer is on the menu, and fold once it leaves", async () => {
+  const patch = { requests: [], quick: quietSnap(false) };
+  const s = setup({ patch });
+  const tab = byClass(s.theme, "pk-rest-bar")[0];
+  const menu = byClass(s.theme, "pk-menu")[0];
+  const dot = byClass(s.theme, "pk-rest-quiet")[0];
+  tab.fire("pointerenter");
+  byClass(s.theme, "pk-rest-more")[0].fire("click", { detail: 1 });
+  tab.fire("pointerleave");
+  menu.fire("pointerenter");
+  patch.quick = quietSnap(true);
+  s.tell();
+  await wait(700);
+  assert.equal(s.bar.rest.form(), "full", "held by the pointer on the menu");
+  assert.equal(menu.dataset.on, "true");
+  // Over the gap to the flyout and on it: still in use.
+  const fly = byClass(s.theme, "pk-fly")[0];
+  menu.fire("pointerleave");
+  fly.fire("pointerenter");
+  await wait(700);
+  assert.equal(s.bar.rest.form(), "full", "held by the pointer on the flyout");
+  fly.fire("pointerleave");
+  await wait(600);
+  assert.equal(s.bar.rest.form(), "quiet");
+  assert.equal(menu.dataset.on, undefined, "the menu goes with the bar");
+  await wait(700);
+  assert.equal(tab.dataset.form, "gone");
+  assert.equal(tab.dataset.morph, undefined);
+  assert.equal(dot.dataset.on, "true");
+  assert.equal(s.bar.rest.pending(), false, "nothing runs once it is folded");
+  s.bar.dispose();
+});
+
+test("Quiet folds the bar into its dot and back by the morph; the dot shows only where the morph ends", async () => {
+  const patch = { requests: [], quick: quietSnap(false) };
+  const s = setup({ patch });
+  const tab = byClass(s.theme, "pk-rest-bar")[0];
+  const dot = byClass(s.theme, "pk-rest-quiet")[0];
+  patch.quick = quietSnap(true);
+  s.tell();
+  assert.equal(s.bar.rest.form(), "quiet");
+  assert.deepEqual([tab.dataset.morph, dot.dataset.on], ["shrink", undefined], "the bar draws in; no second dot over it");
+  await wait(200);
+  // Turned back midway.
+  patch.quick = quietSnap(false);
+  s.tell();
+  assert.deepEqual([s.bar.rest.form(), tab.dataset.form, tab.dataset.morph], ["full", "full", "wake"]);
+  await wait(700);
+  assert.deepEqual([tab.dataset.morph, dot.dataset.on, s.bar.rest.pending()], [undefined, undefined, false]);
+  s.bar.dispose();
+});
+
+test("a morph turned back starts from the moment on show and ends where it should", () => {
+  const from = S.shrinkFrame(200);
+  const end = S.wakeFrame(S.WAKE_MS);
+  assert.deepEqual(S.turnBack(from, end, 0), from);
+  assert.deepEqual(S.turnBack(from, end, 1), end);
+  assert.ok(S.turnBack(from, end, 0.5).grow > from.grow);
 });
 
 test("an agent's question at rest: the chip says who waits; the bar has no warm edge and its orb is not warm", () => {

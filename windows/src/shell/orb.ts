@@ -5,7 +5,7 @@
 //   - one frame loop, through the theme's Disposer like the voice's, runs only
 //     while an orb that is on show is Listening or Thinking, the page is
 //     visible and motion is allowed; in every other state no timer and no
-//     frame is pending;
+//     frame is pending, once the fade into or out of Quiet (DIM_MS) is over;
 //   - the voice's loudness is listened to only while the rings are drawn.
 // Dispose stops all of it.
 
@@ -13,6 +13,7 @@ import type { Snapshot, ThemeStreams } from "../contract/index";
 import { needsYou } from "./bar-model";
 import { h } from "./bar-dom";
 import type { Disposer } from "./dispose";
+import { easeInOut } from "./loop";
 import { drawEdge, drawOrb, ORB_SPREAD, type OrbState } from "./orb-draw";
 
 export type { OrbState } from "./orb-draw";
@@ -35,6 +36,10 @@ export function orbStateOf(snap: Pick<Snapshot, "voice" | "quick" | "jobs" | "qu
   if (snap.quick.feed.state === "live" && snap.quick.quiet) return "quiet";
   return "resting";
 }
+
+/** Into Quiet and out of it the orb dims and lights up: one picture fades into the other. */
+const DIM_MS = 450;
+const dims = (from: OrbState, to: OrbState): boolean => (from === "quiet" || to === "quiet") && !moves(from) && !moves(to);
 
 const moves = (state: OrbState): boolean => state === "listening" || state === "thinking";
 
@@ -109,6 +114,8 @@ interface Entry {
   /** The wake's turn and glow, while it plays. */
   turn: number;
   glow: number;
+  /** While it dims: what was on the canvas, the picture it fades into, and when it began (null until the first frame). */
+  fade: { readonly from: HTMLCanvasElement; readonly to: HTMLCanvasElement; start: number | null } | null;
 }
 
 export function createOrbSet(deps: OrbDeps): OrbSet {
@@ -156,6 +163,8 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     }
   };
 
+  const keyOf = (e: Entry, scale: number, calm: boolean): string => `${e.orb.size}|${scale}|${e.state}|${calm}|${e.turn}|${e.glow}`;
+
   /** Draws the picture again only if what it shows is not what is on the canvas. */
   const paint = (e: Entry, force = false): void => {
     if (!e.ctx) return;
@@ -163,10 +172,61 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     const calm = reduced();
     sizeCanvas(e, scale);
     // A moving picture is drawn by the loop; a still one is kept while nothing it shows has changed.
-    const key = `${e.orb.size}|${scale}|${e.state}|${calm}|${e.turn}|${e.glow}`;
+    const key = keyOf(e, scale, calm);
     if (!force && key === e.drawn) return;
     e.drawn = key;
+    e.fade = null;
     drawOrb(e.ctx, frameOf(e, scale, calm));
+  };
+
+  /** Gives an orb its next state: at once, or fading when it goes into Quiet or out of it. */
+  const change = (e: Entry, next: OrbState): void => {
+    const was = e.state;
+    e.state = next;
+    if (!e.ctx || !dims(was, next) || stopped || mine.disposed || hidden() || reduced() || !e.shown()) {
+      paint(e);
+      return;
+    }
+    const scale = scaleNow();
+    sizeCanvas(e, scale);
+    const from = canvasOf("");
+    const to = canvasOf("");
+    if (!from.ctx || !to.ctx) {
+      paint(e);
+      return;
+    }
+    for (const one of [from.node, to.node]) {
+      one.width = e.orb.canvas.width;
+      one.height = e.orb.canvas.height;
+    }
+    // What is on the canvas now, even halfway through another fade: nothing jumps.
+    from.ctx.drawImage(e.orb.canvas, 0, 0);
+    drawOrb(to.ctx, frameOf(e, scale, false));
+    e.drawn = keyOf(e, scale, false);
+    e.fade = { from: from.node, to: to.node, start: null };
+  };
+
+  /** One moment of a fade; the last one is the plain picture. */
+  const dim = (e: Entry, at: number): void => {
+    if (!e.fade || !e.ctx) return;
+    e.fade.start ??= at;
+    const u = (at - e.fade.start) / DIM_MS;
+    if (u >= 1) {
+      paint(e, true);
+      return;
+    }
+    const m = easeInOut(Math.max(0, u));
+    const c = e.ctx;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, e.orb.canvas.width, e.orb.canvas.height);
+    // Added up, the two parts make one whole: the orb never thins out halfway.
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = 1 - m;
+    c.drawImage(e.fade.from, 0, 0);
+    c.globalAlpha = m;
+    c.drawImage(e.fade.to, 0, 0);
+    c.restore();
   };
 
   const paintEdge = (edge: { readonly node: HTMLCanvasElement; readonly plate: HTMLElement; readonly radius: number; readonly ctx: CanvasRenderingContext2D | null; drawn: string; on: boolean }): void => {
@@ -184,8 +244,9 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   };
 
   const live = (): Entry[] => [...entries].filter((e) => e.ctx !== null && e.shown() && moves(e.state));
-  /** The loop is wanted: something on show moves, the page is seen, and motion is allowed. */
-  const wantLoop = (): boolean => !stopped && !mine.disposed && !hidden() && !reduced() && live().length > 0;
+  const fading = (): Entry[] => [...entries].filter((e) => e.fade !== null && e.shown());
+  /** The loop is wanted: something on show moves or dims, the page is seen, and motion is allowed. */
+  const wantLoop = (): boolean => !stopped && !mine.disposed && !hidden() && !reduced() && (live().length > 0 || fading().length > 0);
   const wantStream = (): boolean => wantLoop() && live().some((e) => e.state === "listening");
 
   function tick(): void {
@@ -196,6 +257,12 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
       return;
     }
     const at = clock();
+    for (const e of fading()) dim(e, at);
+    if (live().length === 0) {
+      last = null;
+      run();
+      return;
+    }
     if (last !== null && at - last < GAP_MS) {
       ask();
       return;
@@ -222,6 +289,9 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   /** Starts and stops what the state needs: the frame loop and the loudness. Nothing else is ever running. */
   function run(): void {
     if (mine.disposed) return;
+    // A fade nobody can see, or with motion off, is over.
+    const still = stopped || hidden() || reduced();
+    for (const e of entries) if (e.fade && (still || !e.shown())) paint(e, true);
     if (wantLoop()) ask();
     else if (cancelFrame) {
       cancelFrame();
@@ -268,8 +338,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
           state: () => entry.state,
           set(next) {
             if (next === entry.state) return;
-            entry.state = next;
-            paint(entry);
+            change(entry, next);
             run();
           },
           wake(turn, glow) {
@@ -290,6 +359,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
         view,
         turn: 0,
         glow: 1,
+        fade: null,
       };
       entries.add(entry);
       paint(entry);
@@ -320,8 +390,7 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
       for (const e of entries) {
         const shows = e.view(state);
         if (e.state === shows || e.fixed) continue;
-        e.state = shows;
-        paint(e);
+        change(e, shows);
       }
       for (const edge of edges) {
         edge.on = state === "needs";

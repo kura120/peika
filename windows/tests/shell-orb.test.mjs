@@ -250,8 +250,76 @@ test("it draws once at the start and once on a change of state; the same state d
   assert.equal(clears(), 1);
   s.set.set("needs");
   assert.equal(clears(), 2);
-  s.set.set("quiet");
+  s.set.set("resting");
   assert.equal(clears(), 3);
+  idle(s);
+  s.own.dispose();
+});
+
+/** Runs the frames that wait, to the end of a fade. */
+const settle = (s) => {
+  let frames = 0;
+  while (queue.size > 0 && frames < 100) {
+    s.run(16);
+    frames += 1;
+  }
+  return frames;
+};
+const draws = (ctx) => ctx.calls.filter((c) => c[0] === "drawImage").length;
+
+test("into Quiet and out of it the orb dims: one picture fades into the other, then no frame waits", () => {
+  queue.clear();
+  const s = setup();
+  const ctx = s.ctxs[0];
+  for (const state of ["quiet", "resting"]) {
+    ctx.calls.length = 0;
+    s.set.set(state);
+    assert.equal(queue.size, 1, `${state}: a fade has begun`);
+    assert.equal(count(ctx, "clearRect"), 0, "what was there stays until the first frame");
+    const frames = settle(s);
+    assert.ok(frames > 20 && frames < 40, `about half a second: ${frames} frames`);
+    const alphas = ctx.calls.filter((c) => c[0] === "set" && c[1] === "globalAlpha").map((c) => c[2]).slice(0, (frames - 1) * 2);
+    for (let i = 0; i < alphas.length; i += 2) assert.ok(Math.abs(alphas[i] + alphas[i + 1] - 1) < 1e-9, "the two parts make one whole");
+    const fresh = alphas.filter((_, i) => i % 2 === 1);
+    assert.deepEqual([...fresh].sort((a, b) => a - b), fresh, "it only goes one way");
+    const after = ctx.calls.slice(ctx.calls.findLastIndex((c) => c[0] === "clearRect"));
+    assert.equal(after.some((c) => c[0] === "drawImage"), false, "it ends on the plain picture");
+    idle(s);
+    assert.equal(s.set.loopOn(), false);
+  }
+  s.own.dispose();
+});
+
+test("turned back halfway, the fade starts from what is on the canvas", () => {
+  queue.clear();
+  const s = setup();
+  s.set.set("quiet");
+  for (let i = 0; i < 10; i += 1) s.run(16);
+  const made = s.ctxs.length;
+  s.set.set("resting");
+  assert.equal(draws(s.ctxs[made]), 1, "the canvas as it is now is what it fades from");
+  settle(s);
+  idle(s);
+  s.own.dispose();
+});
+
+test("the dimming is at once with reduced motion, off screen or on a hidden page; a page hidden midway ends it", () => {
+  for (const how of ["reduced", "off", "page"]) {
+    queue.clear();
+    const s = setup(how === "reduced" ? { motion: "reduced" } : {});
+    if (how === "off") s.shown.value = false;
+    if (how === "page") s.hide(true);
+    s.set.set("quiet");
+    assert.equal(draws(s.ctxs[0]), 0, how);
+    assert.equal(count(s.ctxs[0], "clearRect"), 2, how);
+    idle(s);
+    s.own.dispose();
+  }
+  queue.clear();
+  const s = setup();
+  s.set.set("quiet");
+  s.run(16);
+  s.hide(true);
   idle(s);
   s.own.dispose();
 });
@@ -263,6 +331,7 @@ test("resting, needs you and quiet leave no timer and no frame pending", () => {
     s.set.set(state);
     s.set.refresh();
     s.set.motionChanged();
+    settle(s);
     idle(s);
     assert.equal(s.set.loopOn(), false);
   }

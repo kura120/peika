@@ -30,6 +30,8 @@ export interface Menu {
   open(anchor: HTMLElement, byKey: boolean): void;
   close(focusBack?: boolean): void;
   isOpen(): boolean;
+  /** Open, and opened from the keys: no pointer needs to be on it. */
+  byKeys(): boolean;
   flyOpen(): boolean;
   /** Redraws the switches and the summary from the snapshot. */
   sync(): void;
@@ -227,6 +229,7 @@ export function buildMenu(own: Disposer, words: Words["bar"]["rest"], id: string
     },
     close,
     isOpen: () => open,
+    byKeys: () => open && node.dataset["keys"] === "true",
     flyOpen: () => flyOn,
     sync,
     items: () => [...buttons],

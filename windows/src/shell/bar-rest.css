@@ -249,6 +249,9 @@
 .pk-look .pk-rest-more:hover {
   background: rgb(255 255 255 / .15);
 }
+.pk-look .pk-rest-more[aria-expanded="true"] {
+  background: rgb(255 255 255 / .18);
+}
 .pk-look .pk-rest-more:active {
   background: rgb(255 255 255 / .06);
   transform: scale(.92);
@@ -333,6 +336,7 @@
    see-through as the dot is (--bo); the words come last (--bp); the count
    fades (--bn); the orb rides the growing start (--ox, --oy, --os) and its
    colour comes back (--oc). One tween sets them; no transition runs meanwhile. */
+.pk-look .pk-rest-quiet[data-snap],
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]),
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]) * {
   transition: none !important;
@@ -524,7 +528,7 @@
 }
 .pk-look .pk-sugg[data-on="true"],
 .pk-look .pk-menu[data-on="true"],
-.pk-look .pk-fly[data-on="true"] {
+.pk-look .pk-fly.pk-fly[data-on="true"] {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -631,8 +635,12 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-6px) scale(.985);
-  transform-origin: 100% 0;
+  /* It grows out of "···", whose middle is 14 px in from the menu's end. */
+  transform: translateY(-4px) scale(.92);
+  transform-origin: calc(100% - 14px) -22px;
+}
+.pk-look[dir="rtl"] .pk-menu {
+  transform-origin: 14px -22px;
 }
 .pk-look .pk-menu > .pk-glass-fill {
   background: rgb(23 23 43 / .82);
@@ -756,8 +764,13 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateX(6px) scale(.985);
-  transform-origin: 100% 0;
+  /* Out of its row in the menu. */
+  transform: translateX(8px) scale(.95);
+  transform-origin: 100% 28px;
+}
+.pk-look[dir="rtl"] .pk-fly {
+  transform: translateX(-8px) scale(.95);
+  transform-origin: 0 28px;
 }
 .pk-look .pk-fly > .pk-glass-fill {
   background: rgb(23 23 43 / .86);
@@ -938,11 +951,18 @@
 .pk-look[data-motion="full"] .pk-rest-quiet[data-on="true"] {
   transition: opacity 240ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
 }
-.pk-look[data-motion="full"] :is(.pk-sugg, .pk-menu, .pk-fly) {
+.pk-look[data-motion="full"] .pk-sugg {
   transition: opacity 130ms cubic-bezier(.22, 1, .36, 1), transform 130ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 130ms;
 }
-.pk-look[data-motion="full"] :is(.pk-sugg, .pk-menu, .pk-fly)[data-on="true"] {
+.pk-look[data-motion="full"] .pk-sugg[data-on="true"] {
   transition: opacity 180ms cubic-bezier(.22, 1, .36, 1), transform 180ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
+}
+/* The menu and its flyout are seen at once and settle after; they leave quicker than they come. */
+.pk-look[data-motion="full"] :is(.pk-menu, .pk-fly) {
+  transition: opacity 100ms linear, transform 120ms cubic-bezier(.4, 0, 1, 1), visibility 0s linear 120ms;
+}
+.pk-look[data-motion="full"] :is(.pk-menu, .pk-fly)[data-on="true"] {
+  transition: opacity 80ms linear, transform 220ms cubic-bezier(.2, 1.25, .35, 1), visibility 0s;
 }
 .pk-look[data-motion="full"] .pk-menu-caps > svg:last-child {
   transition: transform 140ms cubic-bezier(.22, 1, .36, 1);

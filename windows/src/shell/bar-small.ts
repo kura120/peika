@@ -94,11 +94,17 @@ export const smallOrb = (running: number): OrbPlace => (running > 0 ? ORB_SMALL 
 
 export const WAKE_MS = 640;
 export const SHRINK_MS = 520;
+/** Quiet and a hide play the same two morphs a little quicker: someone asked for them, or waits under the pointer. */
+export const ASKED_MS = 420;
+/** Turning back in the middle of a morph. */
+export const TURN_BACK_MS = 260;
 
 const seg = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const easeOut = (t: number): number => 1 - Math.pow(1 - t, 3);
 const easeOut4 = (t: number): number => 1 - Math.pow(1 - t, 4);
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Gentler in the middle than easeInOut: the glass draws in 450 px, and a steep middle reads as a jump. */
+const soft = (t: number): number => (1 - Math.cos(Math.PI * t)) / 2;
 
 /** One moment of the morph, each from 0 to 1 except the twirl (radians). */
 export interface MorphFrame {
@@ -139,12 +145,27 @@ export function wakeFrame(t: number): MorphFrame {
 export function shrinkFrame(t: number): MorphFrame {
   return {
     words: 1 - easeOut(seg(t, 0, 130)),
-    grow: 1 - easeInOut(seg(t, 70, 380)),
-    colour: 1 - easeInOut(seg(t, 260, SHRINK_MS)),
+    grow: 1 - soft(seg(t, 40, 400)),
+    colour: 1 - soft(seg(t, 200, SHRINK_MS)),
     count: easeOut(seg(t, 380, SHRINK_MS)),
     light: 0,
     glow: 0,
     twirl: 0,
+  };
+}
+
+/** A morph turned back: from the moment on show straight to the end, `u` from 0 to 1, so nothing jumps. */
+export function turnBack(from: MorphFrame, to: MorphFrame, u: number): MorphFrame {
+  const e = easeOut(Math.max(0, Math.min(1, u)));
+  const mix = (a: number, b: number): number => a + (b - a) * e;
+  return {
+    grow: mix(from.grow, to.grow),
+    colour: mix(from.colour, to.colour),
+    words: mix(from.words, to.words),
+    light: mix(from.light, to.light),
+    glow: mix(from.glow, to.glow),
+    twirl: mix(from.twirl, to.twirl),
+    count: mix(from.count, to.count),
   };
 }
 
