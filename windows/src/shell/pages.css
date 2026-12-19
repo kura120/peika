@@ -133,7 +133,9 @@
 .pk-look .pk-num { font-variant-numeric: tabular-nums; }
 .pk-look .pk-bad { color: var(--look-failed); }
 .pk-look .pk-work { color: var(--look-live); }
-.pk-look .pk-kbd {
+/* A page's own small key (Esc on its Home button). Scoped to pages: unscoped,
+   it came after bar-rest.css and turned the resting bar's Ctrl K small too. */
+.pk-look .pk-pg .pk-kbd {
   display: inline-flex;
   align-items: center;
   height: 14px;

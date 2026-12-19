@@ -84,6 +84,8 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   if (motion !== "follow") void stand.ask({ type: "set-motion", motion });
   set(stand);
   view = heldHost(stand, asking ? {} : { patch: settled });
+  // Settings → Size zooms the page on the desktop (glass-desktop.ts).
+  stand.subscribe(() => desk?.changed());
   // The shell's press areas reach the desktop side as they reach a real host.
   const host: ThemeHost = {
     ...view.host,
@@ -837,6 +839,7 @@ devGroup("Page", [
 const desk = desktop({
   theme,
   panel,
+  size: () => stand.snapshot().prefs.size ?? 100,
   cursor: (p) => {
     const box = frame.getBoundingClientRect();
     stand.controls.cursorAt(p === null ? null : { x: p.x - box.left, y: p.y - box.top });
@@ -847,4 +850,6 @@ if (startTheme === "light" || startTheme === "dark") root.dataset["theme"] = sta
 if (params.get("text") === "200") root.style.fontSize = "200%";
 // Open from the start in a browser tab; on the desktop it would cover a corner of the screen.
 if (params.get("dev") === "1" || (params.get("dev") !== "0" && desk === null)) panel.classList.add("on");
+// On the desktop the theme mounts once the page has its zoom, so it starts at its own size.
+await desk?.ready;
 fresh();
