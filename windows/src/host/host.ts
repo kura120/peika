@@ -225,6 +225,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     ? hostChat({
         port: port.chat,
         settings: () => settings,
+        now,
         choose: async (choice) => (await save({ chat: choice })).ok,
         tell: (areas) => {
           if (disposed) return;

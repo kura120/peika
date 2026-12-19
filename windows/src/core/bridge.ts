@@ -249,6 +249,8 @@ export const Bridge = {
   /** The saved conversations, newest first. */
   conversationsList: () => call<ConversationSummary[]>("conversations_list"),
   /** Opens a saved conversation: the Rust side carries on from it. */
+  /** A saved conversation to read; the chat stays on its own. */
+  conversationRead: (id: string) => callOrThrow<SavedConversation>("conversation_read", { id }),
   conversationOpen: (id: string) => callOrThrow<SavedConversation>("conversation_open", { id }),
   conversationDelete: (id: string) => call<void>("conversation_delete", { id }),
   /** The pull requests of the folder Claude Code works in (git and the GitHub CLI). */

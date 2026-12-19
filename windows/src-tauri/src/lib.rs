@@ -515,6 +515,16 @@ fn conversations_list() -> Vec<conversations::Summary> {
     conversations::list()
 }
 
+/// A saved conversation to read, for the island's Chats: the chat stays on the
+/// one it is on, and nothing is written. The island's window only.
+#[tauri::command(async)]
+fn conversation_read(webview: tauri::Webview, id: String) -> Result<conversations::Saved, String> {
+    if webview.label() != island::WINDOW_LABEL {
+        return Err("not allowed".to_string());
+    }
+    conversations::read(&id)
+}
+
 /// The pull requests of the folder Claude Code works in: the open ones on
 /// GitHub and the local branches without one. Asked only when the list opens.
 #[tauri::command]
@@ -1136,6 +1146,7 @@ pub fn run() {
             kernel::chat_host::chat_reset,
             kernel::chat_host::chat_stop,
             conversations_list,
+            conversation_read,
             kernel::chat_host::conversation_open,
             kernel::chat_host::conversation_delete,
             repo_pulls,

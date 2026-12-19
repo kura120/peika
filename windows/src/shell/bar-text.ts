@@ -205,6 +205,7 @@ export const BAR_TEXT = {
     followUp: "Ask a follow-up",
     copy: "Copy",
     copied: "Copied",
+    close: "Close",
     undo: "Undo",
     allTimers: "All timers",
     timerLeft: "{left} · ends at {time}",

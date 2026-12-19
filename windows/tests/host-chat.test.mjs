@@ -44,6 +44,11 @@ async function open({ settings = {}, rows = ROWS, click = true, broken = false }
       stop: async () => void did.push(["stop"]),
       reset: async () => void did.push(["reset"]),
       conversations: async () => (did.push(["list"]), rows),
+      read: async (id) => {
+        did.push(["read", id]);
+        if (id === "claude:b2") throw new Error("This conversation is gone.");
+        return SAVED;
+      },
       open: async (id) => (did.push(["open", id]), SAVED),
       confirm: async (title, change, action) => (did.push(["confirm", title, change, action]), click),
     },
@@ -57,7 +62,7 @@ async function open({ settings = {}, rows = ROWS, click = true, broken = false }
 
 const contractHolds = (snap) => {
   const read = readIsland(snap);
-  for (const name of ["line", "conversations", "turn"]) assert.deepEqual(read[name], snap[name], name);
+  for (const name of ["line", "conversations", "turn", "chats"]) assert.deepEqual(read[name], snap[name], name);
 };
 
 test("at rest nothing is sent: the areas are fed, and no timer runs", async () => {
@@ -171,6 +176,67 @@ test("Go on opens the conversation with who it was with, where it worked, and sh
   contractHolds(snap);
   assert.equal((await host.ask({ type: "go-on", id: "nope" })).ok, false);
   host.dispose();
+});
+
+test("Chats lists the saved conversations by folder; opening one only reads it", async () => {
+  const { host, did, sent, kept } = await open();
+  let { chats } = host.snapshot();
+  assert.equal(chats.feed.state, "live");
+  assert.deepEqual(chats.items.map((c) => [c.id, c.parts.length, c.owner]), [["claude:b2", 0, "unknown"], ["a1", 0, "peika"]]);
+  assert.deepEqual(chats.folders.map((f) => [f.name.text, f.where.text]), [["web", "C:/dev/web"]]);
+  assert.deepEqual([chats.items[0].folderId, chats.items[1].folderId], [null, chats.folders[0].id]);
+  contractHolds(host.snapshot());
+  const before = structuredClone(kept.now);
+  assert.deepEqual(await host.ask({ type: "open-chat", id: "a1" }), { ok: true });
+  chats = host.snapshot().chats;
+  assert.deepEqual(chats.items[1].parts.map((p) => [p.kind, p.text.text, p.text.source]), [["user", "How much?", "outside"], ["agent", "Two\npounds.", "outside"]]);
+  assert.ok(!did.some(([what]) => ["open", "reset", "confirm"].includes(what)) && sent().length === 0);
+  assert.deepEqual(kept.now, before, "who answers stays");
+  assert.deepEqual(await host.ask({ type: "open-chat", id: "claude:b2" }), { ok: false, reason: "This conversation is gone." });
+  assert.equal((await host.ask({ type: "open-chat", id: "nope" })).ok, false);
+  contractHolds(host.snapshot());
+  host.dispose();
+});
+
+test("a question typed in Chats goes on in that conversation, shows there and not over the bar", async () => {
+  const { host, did, sent, waits, say } = await open();
+  await host.ask({ type: "open-chat", id: "a1" });
+  assert.equal((await host.ask({ type: "send-chat", id: "a1", text: "  " })).ok, false);
+  assert.equal(sent().length, 0);
+  assert.deepEqual(await host.ask({ type: "send-chat", id: "a1", text: "And two?" }), { ok: true });
+  assert.deepEqual(did.filter(([what]) => what === "open" || what === "send"), [["open", "a1"], ["send", "And two?"]], "opened first, then sent");
+  const row = () => host.snapshot().chats.items.find((c) => c.id === "a1");
+  assert.deepEqual([row().busy, row().parts.at(-2).text.text, row().parts.at(-1).streaming], [true, "And two?", true]);
+  assert.equal(host.snapshot().turn.id, null);
+  contractHolds(host.snapshot());
+  assert.equal((await say("Meanwhile")).ok, false, "one at a time, wherever it is asked");
+  assert.equal((await host.ask({ type: "stop-turn" })).ok, false, "the bar's Stop is not this one's");
+  waits[0].answer("Four.");
+  await settle();
+  assert.deepEqual([row().busy, row().parts.length, row().parts.at(-1).text.text], [false, 4, "Four."]);
+  contractHolds(host.snapshot());
+  await host.ask({ type: "send-chat", id: "a1", text: "Five?" });
+  waits[1].fail("No API key.");
+  await settle();
+  assert.deepEqual([row().parts.at(-1).who.text, row().parts.at(-1).text.text], ["Peika", "No API key."], "a failure is Peika's line");
+  await host.ask({ type: "send-chat", id: "a1", text: "Six?" });
+  assert.deepEqual(await host.ask({ type: "stop-chat", id: "a1" }), { ok: true });
+  assert.ok(did.some(([what]) => what === "stop"));
+  assert.deepEqual([row().busy, row().parts.at(-1).text.text], [false, "Six?"]);
+  waits[2].answer("Late");
+  await settle();
+  assert.equal(row().parts.at(-1).text.text, "Six?", "a stopped answer is not shown");
+  host.dispose();
+});
+
+test("from this computer, a question in an online conversation waits for the click, and without it nothing goes", async () => {
+  for (const click of [true, false]) {
+    const { host, sent } = await open({ settings: { chatProvider: "ollama" }, click });
+    assert.deepEqual(await host.ask({ type: "send-chat", id: "a1", text: "Hello" }), { ok: true, waitingForClick: true });
+    await settle();
+    assert.equal(sent().length, click ? 1 : 0);
+    host.dispose();
+  }
 });
 
 test("from this computer to an online one, Go on waits for the click, and without it nothing opens", async () => {

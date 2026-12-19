@@ -12,7 +12,7 @@
 // can take a message; a streamed answer arrives as the host sends it, drawn per
 // notice and never per frame.
 
-import type { ChatClaude, ChatProvider, ChatRow, ClaudeEffort, ClaudeMode, Snapshot, ThemeHost } from "../contract/index";
+import type { AskResult, ChatClaude, ChatProvider, ChatRow, ClaudeEffort, ClaudeMode, Snapshot, ThemeHost } from "../contract/index";
 import { h, labelNode, send, type BarWords, type Memory } from "./bar-dom";
 import { agentMarkOf } from "./agent-mark";
 import { agoOf, buildComposer, buildHistory, edgeFade, type ConvoDeps } from "./convo";
@@ -74,6 +74,8 @@ export function buildChats(deps: ChatsDeps): ChatsView {
   let pendingAsk: string | null = null;
 
   const rows = (): readonly ChatRow[] => (snap().chats.feed.state === "live" ? snap().chats.items : []);
+  /** Its words may not be here yet: a new chat's title is Peika's own, a saved one's is not. */
+  const saved = (c: ChatRow): boolean => c.title.source === "outside";
   const chat = (): ChatRow | undefined => rows().find((c) => c.id === cur);
   const providers = (): readonly ChatProvider[] => snap().chats.providers;
   const providerOf = (c: ChatRow): ChatProvider | undefined => providers().find((p) => p.id === c.providerId);
@@ -131,7 +133,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
     const groups = new Map<string, ChatRow[]>();
     // A new chat that has not said anything is not in the list until it does (the open one aside).
     for (const c of [...rows()].sort((a, b) => b.updatedAt - a.updatedAt)) {
-      if (!hit(c) || (c.parts.length === 0 && c.id !== cur)) continue;
+      if (!hit(c) || (c.parts.length === 0 && !saved(c) && c.id !== cur)) continue;
       const k = folderName(c.folderId) ?? "";
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k)?.push(c);
@@ -213,6 +215,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
   let ffield: FolderField | null = null;
   const locked = (c: ChatRow): string | null =>
     c.sessionId !== null ? fill(w.lockedSession, { name: c.title.text, agent: nameOf(c) }) : c.owner === "terminal" || c.owner === "app" ? w.lockedKept : null;
+  let why = "";
   const pickerOpen = (): boolean => picker.classList.contains("on");
 
   const seg = <T extends string>(label: string, values: readonly T[], names: Readonly<Record<T, string>>, get: () => T, set: (v: T) => void): HTMLElement => {
@@ -305,8 +308,11 @@ export function buildChats(deps: ChatsDeps): ChatsView {
     const p = providerOf(c);
     pickMark.replaceChildren(agentMarkOf(nameOf(c), 16));
     pickName.textContent = p?.place === "this-computer" ? `${w.thisComputer} · ${c.model.name.text}` : `${nameOf(c)} · ${c.model.name.text}`;
+    // Nothing to pick from: the model is chosen in Peika's own window.
+    pickBtn.hidden = !providers().some((one) => one.models.length > 0);
     const o = c.claude;
-    optLine.textContent =
+    if (why !== "") optLine.textContent = why;
+    else optLine.textContent =
       p?.place === "agent" && o && c.sessionId === null
         ? [folderName(o.folderId) ?? w.chatOnly, fill(w.optLine, { effort: words.chats.chats.efforts[o.effort === "unknown" ? "default" : o.effort].toLowerCase() }), o.folderId ? words.chats.chats.modes[o.mode === "unknown" ? "ask" : o.mode] : null].filter(Boolean).join(" · ")
         : "";
@@ -379,9 +385,30 @@ export function buildChats(deps: ChatsDeps): ChatsView {
     const c = chat();
     if (!c) return;
     const folder = folderName(c.folderId);
+    if (saved(c)) {
+      // Its words are being read, or could not be.
+      empty.replaceChildren(...(loadFailed === "" ? [] : [span("pk-r12 pk-c2", loadFailed)]));
+      return;
+    }
     empty.replaceChildren(agentMarkOf(nameOf(c), 40), span("pk-sb16 pk-c1", w.startTitle), span("pk-r12 pk-c2", providerOf(c)?.place === "agent" && folder ? fill(w.startFolder, { folder }) : w.startPick));
   }
   let shownId = "";
+  let shownEmpty = false;
+  let loaded = "";
+  let loadFailed = "";
+  /** Asks for a conversation's words: the app keeps only the open one's. */
+  function load(id: string): void {
+    loaded = id;
+    loadFailed = "";
+    ask({ type: "open-chat", id }).then(
+      (result) => {
+        if (result.ok || own.disposed || cur !== id) return;
+        loadFailed = result.reason;
+        drawEmpty();
+      },
+      () => undefined,
+    );
+  }
   function drawConvo(): void {
     const c = chat();
     if (!c) {
@@ -390,6 +417,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
       return;
     }
     main.hidden = false;
+    if (c.parts.length === 0 && saved(c) && loaded !== c.id) load(c.id);
     drawHead();
     drawEmpty();
     if (shownId !== c.id) {
@@ -397,7 +425,9 @@ export function buildChats(deps: ChatsDeps): ChatsView {
       if (shownId !== "") main.dataset["swap"] = main.dataset["swap"] === "a" ? "b" : "a";
       shownId = c.id;
       hist.show(c.parts, nameOf(c), empty);
-    } else hist.update(c.parts);
+    } else if (shownEmpty && saved(c) && c.parts.length > 0) hist.show(c.parts, nameOf(c), empty);
+    else hist.update(c.parts);
+    shownEmpty = c.parts.length === 0;
     composer.busy(c.busy);
     composer.enable(c.send.ok, w.cannotSend);
     if (c.send.ok) composer.setPlaceholder(c.parts.length ? fill(w.continueWith, { name: nameOf(c) }) : w.askAnything);
@@ -412,6 +442,8 @@ export function buildChats(deps: ChatsDeps): ChatsView {
     closePicker();
     ffield?.close();
     cur = id;
+    why = "";
+    load(id);
     drawList();
     drawConvo();
     if (focus && page.shown) composer.focus();
@@ -424,7 +456,16 @@ export function buildChats(deps: ChatsDeps): ChatsView {
   }
   function sendText(text: string): void {
     const c = chat();
-    if (c) send({ memory: deps.memory, ask, own }, `chats:send:${c.id}`, { type: "send-chat", id: c.id, text }, () => undefined);
+    if (!c) return;
+    why = "";
+    send({ memory: deps.memory, ask: (request) => ask(request).then((result) => (heard(c.id, text, result), result)), own }, `chats:send:${c.id}`, { type: "send-chat", id: c.id, text }, () => undefined);
+  }
+  /** A question that did not go comes back to the box, with the reason beside it. */
+  function heard(id: string, text: string, result: AskResult): void {
+    if (own.disposed || cur !== id) return;
+    why = !result.ok ? result.reason : result.waitingForClick === true ? words.running.confirm : "";
+    if (!result.ok && (composer.input.value ?? "") === "") composer.input.value = text;
+    syncPick();
   }
 
   const grid = h("div", "pk-pg-grid pk-ch-grid", side, main);
@@ -477,7 +518,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
         newChat(opts.fresh.providerId);
       } else if (opts.chat && rows().some((c) => c.id === opts.chat)) {
         cur = opts.chat;
-        fire({ type: "open-chat", id: opts.chat });
+        load(opts.chat);
       }
       updateAll();
       if (opts.picker) own.timeout(openPicker, 0);

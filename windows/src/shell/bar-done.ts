@@ -1,6 +1,8 @@
-// Done (9:430): one line that says what was done, the answer (or the timer it
-// started, with its ring), Copy, Ask a follow-up, Undo when there is one, and
-// a fold that takes the box away after `prefs.foldAfter` seconds. The fold is
+// Done (9:430, its answer laid out again since): what you asked, small, on the
+// first line; under it, in a card of its own, who answered and the answer, the
+// brightest and largest text of the box (or the timer it started, with its
+// ring); Copy, Ask a follow-up, Undo when there is one; Close, which shows its
+// key (Esc, taken by the bar); and a fold that takes the box away after `prefs.foldAfter` seconds. The fold is
 // held while the pointer is over the box or the keyboard's focus is in it, and
 // runs on from where it stood. It is one timeout and one CSS animation that
 // pauses with it; the line "Folds away in N s" and a timer's time move with the
@@ -30,6 +32,8 @@ export interface DoneDeps {
   readonly uid: number;
   /** The fold ran out: the box folds away. */
   readonly fold: () => void;
+  /** Close: the box goes now, as with Esc. */
+  readonly close: () => void;
   /** Ask a follow-up: the box folds and the bar takes the question. */
   readonly followUp: (about: string) => void;
   /** All timers: Home. */
@@ -64,10 +68,18 @@ export function buildDone(deps: DoneDeps): DoneView {
   const timerLeft = h("div", "pk-done-left");
   const timerStop = h("button", "pk-ask-ib pk-done-stop", restIcon("stop"));
   timerStop.type = "button";
-  const icon = h("span", "pk-done-icon");
+  const by = h("span", "pk-done-by");
   const title = h("q", "pk-done-title");
+  const asked = h("div", "pk-done-asked", by, title);
+  const icon = h("span", "pk-done-icon");
+  icon.setAttribute("aria-hidden", "true");
+  const whoText = h("span", "pk-done-whot");
+  const who = h("div", "pk-done-who", icon, whoText);
   const sub = h("div", "pk-done-sub");
-  const card = h("div", "pk-done-card", ring.svg, timerName, timerLeft, timerStop, icon, title, sub);
+  const card = h("div", "pk-done-card", ring.svg, timerName, timerLeft, timerStop, who, sub);
+  const closeButton = h("button", "pk-ask-btn pk-lbtn pk-done-close", v.close, h("kbd", "pk-kbd pk-kbd-sm", "Esc"));
+  closeButton.type = "button";
+  closeButton.setAttribute("aria-keyshortcuts", "Escape");
   const pill = (text: string): HTMLButtonElement => {
     const button = h("button", "pk-ask-btn", text);
     button.type = "button";
@@ -82,7 +94,7 @@ export function buildDone(deps: DoneDeps): DoneView {
   const fillBar = h("i", "pk-done-fill");
   const track = h("div", "pk-done-track", fillBar);
   track.setAttribute("aria-hidden", "true");
-  const node = h("div", "pk-ask-pane pk-done", head, card, acts, foldText, track);
+  const node = h("div", "pk-ask-pane pk-done", head, asked, closeButton, card, acts, foldText, track);
   node.dataset["pane"] = "done";
 
   let answer: TurnAnswer | null = null;
@@ -194,6 +206,7 @@ export function buildDone(deps: DoneDeps): DoneView {
       deps.ask({ type: "undo", entryId: answer.undo }).then(undefined, () => {});
     }
   });
+  own.listen(closeButton, "click", () => deps.close());
   own.listen(timersButton, "click", () => deps.openHome());
   own.listen(followButton, "click", () => deps.followUp(said));
   own.listen(timerStop, "click", () => {
@@ -208,16 +221,25 @@ export function buildDone(deps: DoneDeps): DoneView {
       said = turn.feed.state === "live" && turn.said !== null ? turn.said.text.text : "";
       const timerId = answer?.timerId ?? null;
       timer = timerId === null || snap.timers.feed.state !== "live" ? null : (snap.timers.items.find((one) => one.id === timerId) ?? null);
-      head.textContent = answer?.line.text ?? "";
+      const line = answer?.line.text ?? "";
+      const text = answer !== null && answer.text.text !== line ? answer.text.text : "";
+      const question = timer === null && said !== "";
+      head.textContent = line;
+      head.hidden = question;
+      asked.hidden = !question;
       node.dataset["kind"] = timer !== null ? "timer" : "answer";
-      // The timer: its ring, name and time, and Stop. The answer: who answered, the question and the answer.
+      node.dataset["failed"] = String(turn.steps.some((step) => step.state === "failed"));
+      // The timer: its ring, name and time, and Stop. The answer: the question on the first line, then who answered over the answer.
       timerName.textContent = timer?.name.text ?? "";
       if (timer !== null) setTip(timerStop, fill(v.stopTimer, { name: timer.name.text }));
       const away = turn.feed.state === "live" && turn.goesTo !== null && turn.goesTo.kind !== "here";
-      icon.replaceChildren(restIcon(away ? "chat" : "sparkle", 20));
+      icon.replaceChildren(restIcon(away ? "chat" : "sparkle", 14));
+      by.textContent = turn.said?.by === "voice" ? v.youSaid : turn.said?.by === "typed" ? v.youTyped : v.youAsked;
       title.textContent = said;
-      title.hidden = said === "";
-      drawText(answer !== null && answer.text.text !== answer.line.text ? answer.text.text : "");
+      // With no text of its own, Peika's line is the answer.
+      who.hidden = !question || text === "";
+      whoText.textContent = line;
+      drawText(text !== "" ? text : question ? line : "");
       undoButton.hidden = !answer?.undo;
       timersButton.hidden = timer === null;
       followButton.hidden = timer !== null || said === "";

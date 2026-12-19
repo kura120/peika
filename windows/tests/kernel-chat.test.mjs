@@ -226,7 +226,10 @@ test("no page but the island's names the five", () => {
   assert.equal(read(PLAIN_PORT).match(/\bBridge\.chatSend\(/g)?.length, 1);
   assert.match(read(PLAIN_PORT), /send: \(text\) => Bridge\.chatSend\(text, null\),/);
   const host = read("src/host/chat.ts");
-  assert.equal(host.match(/\bport\s*\.send\(/g)?.length, 1);
+  // Twice: what is typed in the bar, and in Chats.
+  assert.equal(host.match(/\bport\s*\.send\(words\)/g)?.length, 2);
+  assert.equal(host.match(/\bport\s*\.send\(/g)?.length, 2);
+  assert.equal(host.match(/\bsendChat\(ask\.id, ask\.text\)/g)?.length, 1);
   assert.equal(host.match(/\bsend\(ask\.text\)/g)?.length, 1);
   assert.equal(read("src/views/chat.ts").match(/\bBridge\.chatSend\(/g)?.length, 1);
   assert.match(block(read("src/views/chat.ts"), "async function submit()"), /\bBridge\.chatSend\(query, context\)/);
@@ -241,6 +244,16 @@ test("no page but the island's names the five", () => {
   assert.match(bridge, /"conversation_delete", \{ id \}\)/);
   assert.match(bridge, /call<void>\("chat_reset"\)/);
   assert.match(bridge, /call<void>\("chat_stop"\)/);
+});
+
+test("reading a saved conversation opens, sends and writes nothing, and is the island's alone", () => {
+  const command = block(code(read(LIB)), "fn conversation_read(");
+  assert.match(command, /^\{\s*if webview\.label\(\) != island::WINDOW_LABEL \{\s*return Err\("not allowed"\.to_string\(\)\);\s*\}\s*conversations::read\(&id\)\s*\}$/);
+  const body = block(code(read(`${RUST}/conversations.rs`)), "pub(crate) fn read(id: &str)");
+  assert.ok(body.includes("load(&path())"));
+  assert.doesNotMatch(body, /\bwrite\(|\bupsert\(|restore|detach/);
+  const pages = list("src", ".ts").filter((file) => /\bconversation_read\b|\bconversationRead\b/.test(read(file)));
+  assert.deepEqual(pages.toSorted(), [BRIDGE_FILE, PLAIN_PORT].toSorted());
 });
 
 test("voice still sends only after its click", () => {

@@ -178,9 +178,9 @@ export const foldResume = (fold: Fold, now: number): Fold => (fold.since === nul
 export const foldSeconds = (fold: Fold, now: number): number => Math.max(1, Math.ceil(foldLeft(fold, now) / 1000));
 /** A long answer's card grows by whole lines of 17 px, up to this many past the first. */
 export const MORE_LINES = 12;
-export const LINE_PX = 17;
+export const LINE_PX = 21;
 /** About how many letters a line of the card takes. */
-const LINE_CHARS = 72;
+const LINE_CHARS = 70;
 /** How many px Done grows for an answer that takes more than its one line; 0 for one that fits. */
 export function moreFor(text: string): number {
   const lines = text.split("\n").reduce((sum, line) => sum + (line.trim() === "" ? 0.5 : Math.ceil(line.length / LINE_CHARS)), 0);

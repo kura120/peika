@@ -311,9 +311,8 @@ fn summaries(store: &Store) -> Vec<Summary> {
     rows
 }
 
-/// Opens a saved conversation: the chat carries on from it, and the island
-/// gets it back to show.
-pub(crate) fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
+/// A saved conversation as it now stands, to show: nothing is opened or written.
+pub(crate) fn read(id: &str) -> Result<Saved, String> {
     let saved = {
         let _file = FILE.locked();
         load(&path()).conversations.into_iter().find(|c| c.id == id && supports(&c.provider))
@@ -328,6 +327,13 @@ pub(crate) fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
         None => id.strip_prefix(CLAUDE_PREFIX).and_then(claude_sessions::read).map(|t| from_session(id, t)),
     }
     .ok_or_else(|| crate::i18n::t("This conversation is gone."))?;
+    Ok(saved)
+}
+
+/// Opens a saved conversation: the chat carries on from it, and the island
+/// gets it back to show.
+pub(crate) fn open(chat: &Chat, id: &str) -> Result<Saved, String> {
+    let saved = read(id)?;
     match native_for(&saved) {
         Some(native) => chat.restore(&saved.id, Some(&saved.provider), native, saved.turns.clone()),
         None => chat.restore(&saved.id, None, Vec::new(), saved.turns.clone()),

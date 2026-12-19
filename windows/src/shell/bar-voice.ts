@@ -149,6 +149,7 @@ export function createAsk(deps: AskDeps): AskView {
     ask: deps.ask,
     uid: deps.uid,
     fold: () => foldNow(),
+    close: () => foldNow(),
     followUp: (about) => {
       deps.followUp(about);
       foldNow();

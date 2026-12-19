@@ -143,5 +143,5 @@ export const MAX_PATH = 160;
 export const MAX_PROVIDERS = 8;
 export const MAX_MODELS = 8;
 /** Recent folders, and pull requests listed. */
-export const MAX_FOLDERS = 12;
+export const MAX_FOLDERS = 40;
 export const MAX_PULLS = 16;

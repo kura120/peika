@@ -60,6 +60,9 @@
   --pk-h: calc(212px + var(--pk-more, 0px));
   --pk-r: 30px;
 }
+.pk-look .pk-ask[data-face="done"] > .pk-glass-fill {
+  background: rgb(23 23 43 / .93);
+}
 /* The shadow and the glow reach outside the glass: the box clips its panes, not its layers. */
 .pk-look .pk-ask > .pk-rest-sh,
 .pk-look .pk-ask > .pk-rest-gl {
@@ -461,13 +464,38 @@
 .pk-look .pk-done-head {
   position: absolute;
   inset-block-start: 24px;
-  inset-inline-start: 67px;
-  width: 510px;
+  inset-inline: 67px 136px;
   font: 600 1rem/22px var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* What was asked: quiet, so the answer under it is what is read first. */
+.pk-look .pk-done-asked {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline: 67px 136px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  color: var(--look-muted);
+  font: 500 .8125rem/22px var(--look-font-ui);
+  white-space: nowrap;
+}
+.pk-look .pk-done-by {
+  flex: none;
+}
+.pk-look .pk-done-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  quotes: auto;
+}
+.pk-look .pk-done-close {
+  position: absolute;
+  inset-block-start: 21px;
+  inset-inline-end: 23px;
 }
 .pk-look .pk-done-card {
   position: absolute;
@@ -476,7 +504,8 @@
   width: 554px;
   height: calc(70px + var(--pk-more, 0px));
   border-radius: 16px;
-  background: rgb(255 255 255 / .06);
+  /* Nearly solid: the window behind must not be read through the answer. */
+  background: rgb(38 36 68 / .96);
 }
 .pk-look .pk-done-card::after {
   content: "";
@@ -521,45 +550,56 @@
   inset-block-start: 21px;
   inset-inline-start: 512px;
 }
-.pk-look .pk-done-icon {
+/* The answer: who it is from, small, then its text, the largest and brightest of the box. */
+.pk-look .pk-done-who {
   position: absolute;
-  inset-block-start: 17px;
-  inset-inline-start: 23px;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  inset-block-start: 12px;
+  inset-inline: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(196 187 255);
+  font: 600 .75rem/16px var(--look-font-ui);
+}
+.pk-look .pk-done-who[hidden],
+.pk-look .pk-done-asked[hidden],
+.pk-look .pk-done-head[hidden] {
+  display: none;
+}
+.pk-look .pk-done[data-failed="true"] .pk-done-who {
+  color: var(--look-failed);
+}
+.pk-look .pk-done-icon {
+  flex: none;
   display: grid;
   place-items: center;
-  background: rgb(139 124 255 / .16);
-  color: rgb(196 187 255);
+  width: 14px;
+  height: 14px;
 }
-.pk-look .pk-done-title {
+.pk-look .pk-done-whot {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-done-sub {
   position: absolute;
-  inset-block-start: 17px;
-  inset-inline-start: 75px;
-  width: 460px;
-  font: 600 .875rem/normal var(--look-font-ui);
+  inset-block-start: 33px;
+  inset-inline: 18px;
+  font: 400 .9375rem/21px var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  quotes: auto;
 }
-.pk-look .pk-done-sub {
-  position: absolute;
-  inset-block-start: 37px;
-  inset-inline-start: 75px;
-  width: 460px;
-  font: 400 .75rem/normal var(--look-font-ui);
-  color: var(--look-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* No line above it: it stands in the middle of the card. */
+.pk-look .pk-done-who[hidden] + .pk-done-sub {
+  inset-block-start: 24px;
 }
 /* An answer of more than a line: the card grows with it (--pk-more, bar-done.ts), then the text scrolls. */
 .pk-look .pk-done[data-long="true"] .pk-done-sub {
-  inset-block-start: 40px;
-  height: calc(18px + var(--pk-more, 0px));
+  inset-block-start: 33px;
+  height: calc(27px + var(--pk-more, 0px));
   white-space: normal;
   overflow: hidden auto;
   overflow-wrap: anywhere;
@@ -568,7 +608,7 @@
   text-overflow: clip;
 }
 .pk-look .pk-done[data-long="true"] .pk-done-sub .pk-md {
-  font: 400 .75rem/17px var(--look-font-ui);
+  font: 400 .9375rem/21px var(--look-font-ui);
   color: var(--look-text);
 }
 .pk-look .pk-done-sub:focus-visible {
@@ -576,7 +616,7 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
-.pk-look .pk-done[data-kind="timer"] :is(.pk-done-icon, .pk-done-title, .pk-done-sub),
+.pk-look .pk-done[data-kind="timer"] :is(.pk-done-who, .pk-done-sub),
 .pk-look .pk-done[data-kind="answer"] :is(.pk-ask-ring, .pk-done-name, .pk-done-left, .pk-done-stop) {
   display: none;
 }
@@ -703,7 +743,8 @@
   animation: pk-tick-pop 420ms cubic-bezier(.3, 1.32, .5, 1) both;
 }
 /* Done arrives: the line sweeps in, then the card rises, then the actions and the fold. */
-.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-head {
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-head,
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-asked {
   animation: pk-sweep-in 520ms cubic-bezier(.22, 1, .36, 1) both;
 }
 .pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-card {

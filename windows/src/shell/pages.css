@@ -934,6 +934,9 @@
 }
 
 /* The model picker: its button in the box, and its glass above it. */
+.pk-look .pk-pk-btn[hidden] {
+  display: none;
+}
 .pk-look .pk-pk-btn {
   display: inline-flex;
   align-items: center;

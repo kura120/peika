@@ -262,6 +262,33 @@ test("done: Undo is one undo with its id; Copy writes the answer on the click on
   }
 });
 
+test("done: the question is the quiet line and the answer the card's; Close and Esc each close it, and ask nothing", async () => {
+  const s = setup();
+  for (const [at, close] of [() => byClass(s.box(), "pk-done-close")[0].fire("click"), () => s.key("Escape")].entries()) {
+    s.controls.setTurn(ANSWER({ id: `t-close-${at}` }));
+    await flush();
+    assert.equal(s.face(), "done");
+    const one = (name) => byClass(s.box(), name)[0];
+    assert.equal(one("pk-done-asked").textContent, "You typedWhat changed in the summer site today?");
+    assert.equal(one("pk-done-who").textContent, "Here's what I found.");
+    assert.equal(one("pk-done-sub").textContent, "Three pages changed.");
+    assert.equal(one("pk-done-head").hidden, true);
+    assert.equal(one("pk-done-close").textContent, "CloseEsc", "the key is on the button");
+    close();
+    await wait(400);
+    assert.equal(s.box(), undefined, "gone at once, not at the fold's end");
+  }
+  assert.deepEqual(real(s.calls), []);
+  // Only Peika's line: it is the answer. Nothing asked: it is the first line.
+  s.controls.setTurn(ANSWER({ id: "t-line", answer: { line: ours("Done."), text: outside(""), undo: null, timerId: null } }));
+  await flush();
+  assert.deepEqual([byClass(s.box(), "pk-done-who")[0].hidden, byClass(s.box(), "pk-done-sub")[0].textContent], [true, "Done."]);
+  s.controls.setTurn(ANSWER({ id: "t-failed", steps: [{ id: "a", label: ours("Read it"), state: "failed" }] }));
+  await flush();
+  assert.equal(byClass(s.box(), "pk-done")[0].dataset["failed"], "true");
+  s.bar.dispose();
+});
+
 test("done: a long answer grows the box by whole lines, draws its Markdown as text, scrolls by keyboard and stays long enough to read", async () => {
   assert.equal(M.moreFor("Yes."), 0);
   assert.equal(M.moreFor("a\nb"), 2 * M.LINE_PX);

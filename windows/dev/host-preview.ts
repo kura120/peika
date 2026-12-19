@@ -80,6 +80,7 @@ const chat: ChatPort = {
     { id: "a1", title: "The fares table", provider: "claudecode", dir: "C:/dev/web", updated: Math.floor(Date.now() / 1000) - 3600 },
     { id: "claude:b2", title: "Summer pages, with a title that is rather long for one row of the card", provider: "claudecode", dir: "C:/dev/web", updated: Math.floor(Date.now() / 1000) - 90000, external: true },
   ],
+  read: async (id) => ({ title: id, provider: "claudecode", model: "", dir: "C:/dev/web", turns: [{ role: "user", content: `What do the fares cost? (${id})` }, { role: "assistant", content: LONG }, { role: "user", content: "And on Sundays?" }, { role: "assistant", content: "The same: there is **one table**." }] }),
   open: async (id) => ({ title: id, provider: "claudecode", model: "claude-sonnet-5-5", dir: "C:/dev/web", turns: [{ role: "user", content: "What do the fares cost?" }, { role: "assistant", content: LONG }] }),
   confirm: async (title, change) => window.confirm(`${title}\n${change}`),
 };
@@ -133,7 +134,7 @@ const readout = div("bv-readout");
 const lines = div("bv-readout");
 const answers = div("bv-readout");
 
-const bar = mountBar(frame, host, { locale });
+const bar = mountBar(frame, host, { locale, onChats: () => bar.openChats() });
 
 const set = (id: string, state: SessionRow["state"]): void => {
   rows = rows.map((one) => (one.id === id ? { ...one, state } : one));

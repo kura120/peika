@@ -65,6 +65,8 @@ export interface ChatPort {
   reset(): Promise<void>;
   /** The saved conversations, newest first; null when the app did not answer. */
   conversations(): Promise<unknown>;
+  /** A saved conversation to read: nothing is opened, sent or changed. Rejects with the reason. */
+  read(id: string): Promise<SavedChat>;
   /** The chat carries on from a saved one. Rejects with the reason. */
   open(id: string): Promise<SavedChat>;
   /** The user's click on a toast Peika draws itself: true for that click only. */

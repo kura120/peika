@@ -40,6 +40,7 @@ export const realPort = (): HostPort => ({
     stop: async () => void (await Bridge.chatStop()),
     reset: async () => void (await Bridge.chatReset()),
     conversations: () => Bridge.conversationsList(),
+    read: (id) => Bridge.conversationRead(id),
     open: (id) => Bridge.conversationOpen(id),
     confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
   },
