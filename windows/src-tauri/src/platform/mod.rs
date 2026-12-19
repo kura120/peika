@@ -30,6 +30,21 @@ pub struct LocalTime {
     pub second: u32,
 }
 
+/// Peika could not start: says why in the log, on stderr and, on Windows,
+/// where the app has no console, in a message box, rather than vanishing.
+pub fn start_failed(why: &str) {
+    crate::log::line(format!("start failed: {why}"));
+    eprintln!("Peika could not start: {why}");
+    #[cfg(windows)]
+    {
+        use ::windows::core::{w, HSTRING};
+        use ::windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let text = HSTRING::from(format!("Peika could not start.\n\n{why}"));
+        // SAFETY: no owner window; `text` and the `w!` title are NUL-terminated wide strings that outlive the call.
+        unsafe { MessageBoxW(None, &text, w!("Peika"), MB_OK | MB_ICONERROR) };
+    }
+}
+
 /// The user's home directory, where `.claude/settings.json` lives.
 pub fn home_dir() -> PathBuf {
     std::env::var_os(HOME_VAR)

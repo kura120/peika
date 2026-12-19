@@ -172,7 +172,7 @@ pub fn tidy(text: &str, style: Style) -> String {
     let lines: Vec<String> = text
         .trim()
         .split('\n')
-        .map(|line| without_fillers(line))
+        .map(without_fillers)
         .filter(|line| !line.is_empty())
         .collect();
     let last = lines.len().saturating_sub(1);

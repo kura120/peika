@@ -2061,8 +2061,7 @@ mod pipe_tests {
     }
 
     fn served(client: &mut File) -> bool {
-        client.write_all(b"{}\n").unwrap();
-        reads(client).is_some_and(|said| &said == b"served\n")
+        client.write_all(b"{}\n").is_ok() && reads(client).is_some_and(|said| &said == b"served\n")
     }
 
     #[test]

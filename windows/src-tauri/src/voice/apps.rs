@@ -152,7 +152,7 @@ pub fn find<'a>(said: &str, apps: &'a [App]) -> Option<&'a App> {
     }
 }
 
-//// By letters alone three in ten may be wrong, no more: "photoshop" is not Photos.
+/// By letters alone three in ten may be wrong, no more: "photoshop" is not Photos.
 const BY_LETTERS: f32 = 0.7;
 /// By sound one in four: "this squad" (`tskt`) is near Discord (`tskrt`).
 const BY_SOUND: f32 = 0.75;

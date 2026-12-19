@@ -87,38 +87,42 @@ pub fn pipe_server_is_same_user(handle: HANDLE) -> bool {
 }
 
 /// The user SID behind a process handle. `process` is borrowed, never closed.
+///
+/// # Safety
+/// `process` must be a valid process handle with `PROCESS_QUERY_LIMITED_INFORMATION`.
 unsafe fn token_sid(process: HANDLE) -> Option<String> {
     let mut token = HANDLE::default();
-    OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
+    // SAFETY: the caller guarantees `process` is valid; `token` is a local the call fills.
+    unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) }.ok()?;
 
     // First call sizes the buffer, second fills it.
     let mut needed = 0u32;
-    let _ = GetTokenInformation(token, TokenUser, None, 0, &mut needed);
+    // SAFETY: `token` was just opened with TOKEN_QUERY; with no buffer the call only writes `needed`.
+    let _ = unsafe { GetTokenInformation(token, TokenUser, None, 0, &mut needed) };
     if needed == 0 {
-        let _ = CloseHandle(token);
+        // SAFETY: `token` is ours and closed once.
+        let _ = unsafe { CloseHandle(token) };
         return None;
     }
     let mut buf = vec![0u64; (needed as usize).div_ceil(8)];
-    let ok = GetTokenInformation(
-        token,
-        TokenUser,
-        Some(buf.as_mut_ptr().cast()),
-        needed,
-        &mut needed,
-    )
-    .is_ok();
-    let _ = CloseHandle(token);
+    // SAFETY: `buf` holds at least `needed` bytes and lives across the call; `token` is still open.
+    let ok = unsafe { GetTokenInformation(token, TokenUser, Some(buf.as_mut_ptr().cast()), needed, &mut needed) }.is_ok();
+    // SAFETY: `token` is ours and closed once, after its last use.
+    let _ = unsafe { CloseHandle(token) };
     if !ok {
         return None;
     }
 
     // SAFETY: the call succeeded, so `buf`, which holds at least the bytes it asked for and is aligned for `TOKEN_USER` (no more
     // than 8, which a test checks), starts with one. Its SID points into `buf`, which outlives its use.
-    let user = &*(buf.as_ptr() as *const TOKEN_USER);
+    let user = unsafe { &*(buf.as_ptr() as *const TOKEN_USER) };
     let mut text = PWSTR::null();
-    ConvertSidToStringSidW(user.User.Sid, &mut text).ok()?;
-    let sid = text.to_string().ok();
-    let _ = LocalFree(Some(HLOCAL(text.0 as *mut _)));
+    // SAFETY: `user.User.Sid` points into `buf`, still alive; `text` is a local the call fills with a LocalAlloc'd string.
+    unsafe { ConvertSidToStringSidW(user.User.Sid, &mut text) }.ok()?;
+    // SAFETY: the call succeeded, so `text` is a NUL-terminated wide string, read before it is freed.
+    let sid = unsafe { text.to_string() }.ok();
+    // SAFETY: `text` came from ConvertSidToStringSidW, which says to free it with LocalFree, once.
+    let _ = unsafe { LocalFree(Some(HLOCAL(text.0 as *mut _))) };
     sid
 }
 

@@ -25,6 +25,7 @@ const MARKER: &str = "peika-hook";
 /// The shell an agent runs its hook commands through on Windows. On Linux every
 /// agent uses `sh` (or bash), so there is only one way to quote.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[allow(clippy::enum_variant_names)] // PowerShell is its name.
 pub enum Shell {
     /// Git Bash on Windows (Claude Code), `sh` on Linux.
     Sh,

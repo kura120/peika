@@ -70,6 +70,7 @@ use crate::island::WINDOW_LABEL;
 use crate::lock::MutexExt;
 use crate::settings::{Settings, VoicePref};
 
+#[cfg_attr(not(windows), allow(dead_code))]
 mod apps;
 pub mod ask_keys;
 pub mod brain;
@@ -85,6 +86,7 @@ pub mod speak;
 // Nothing uses the fingerprints yet: the measurement only.
 #[allow(dead_code)]
 mod speaker;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod session;
 mod waiting;
 
@@ -122,6 +124,7 @@ const MODEL_WAIT: Duration = Duration::from_secs(15);
 #[derive(Debug)]
 pub enum Unavailable {
     /// No English speech recogniser installed.
+    #[cfg_attr(not(windows), allow(dead_code))]
     NoRecogniser,
     /// No microphone, or Windows refuses it to desktop apps.
     Microphone,
@@ -508,6 +511,7 @@ fn file_name(path: &str) -> &str {
 /// - the title is the app's (`titled`), or
 /// - the program's name without `.exe` is the app's name or its first word of
 ///   four letters or more.
+///
 /// Many Store apps run inside `ApplicationFrameHost.exe` and their id is not a
 /// file: for those only the title can say, and nothing more is tried.
 #[cfg_attr(not(windows), allow(dead_code))]

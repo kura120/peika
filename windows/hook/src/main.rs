@@ -61,6 +61,11 @@ const MAX_DIFF_FIELD_LEN: usize = 256 * 1024;
 /// For all edit strings of one event together, so the line stays well under the
 /// 1 MiB the app reads from the pipe even once JSON-escaped.
 const MAX_DIFF_TOTAL: usize = 512 * 1024;
+/// Most read from stdin. Far above any real event (the big fields are dropped
+/// or cut above), it only stops an endless or runaway input from growing the
+/// hook's memory without bound. Past it the JSON is cut short, fails to parse,
+/// and the agent gets its "no opinion" at once.
+pub(crate) const MAX_INPUT: u64 = 16 * 1024 * 1024;
 
 #[cfg(windows)]
 mod win;
@@ -114,7 +119,7 @@ fn main() {
     }
     let args = args();
     let mut raw = Vec::new();
-    let _ = std::io::stdin().read_to_end(&mut raw);
+    let _ = std::io::stdin().take(MAX_INPUT).read_to_end(&mut raw);
     let env = |key: &str| std::env::var(key).ok();
     let cwd = std::env::current_dir().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
 
