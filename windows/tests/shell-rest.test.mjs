@@ -417,3 +417,20 @@ test("the new files: no timer, frame, markup or storage by name; style only thro
     assert.ok(/data-motion|prefers-reduced-motion|data-morph/.test(rule) || /@media \(prefers-reduced-motion/.test(before.slice(before.lastIndexOf("@media"))), `a transition outside the motion rules: ${rule.trim().slice(0, 60)}`);
   }
 });
+
+test("the rows: an agent is offered words only when Peika can write to it; New chat only after an answer, and each is one ask", async () => {
+  const { rowsFor } = await import("../src/shell/ask-list.ts");
+  const { BAR_TEXT } = await import("../src/shell/bar-text.ts");
+  const snap = createStandIn().snapshot();
+  const asked = [];
+  const act = { ask: async (request) => (asked.push(request), { ok: true }), openHome() {}, openSettings() {}, done() {} };
+  const rows = (patch) => rowsFor({ ...snap, ...patch }, "hello", BAR_TEXT.rest, act);
+  const working = { id: "w", title: "web", agent: { id: "claude-code", name: "Claude Code", color: "#D97757" }, state: "working" };
+  const agent = (patch) => rows({ sessions: [working], ...patch }).some((row) => row.always === "agent");
+  assert.equal(agent({ details: { feed: { state: "live" }, items: [] } }), true);
+  assert.equal(agent({ details: { feed: { state: "live" }, items: [{ sessionId: "w", send: { ok: false } }] } }), false);
+  assert.equal(agent({ details: { feed: { state: "unavailable" }, items: [] } }), false);
+  assert.equal(rows({ answer: null }).some((row) => row.label === "New chat"), false);
+  rows({ answer: { id: "a", question: "q", text: "t" } }).find((row) => row.label === "New chat").run();
+  assert.deepEqual(asked, [{ type: "new-chat" }]);
+});

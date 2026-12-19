@@ -20,10 +20,11 @@ import {
 } from "../contract/index";
 import { unfedAreas } from "./areas";
 import { answerAsk } from "./asks";
+import { hostChat, type ChatAreas, type HostChat } from "./chat";
 import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
 import { holds, settingsAreas, settingsChange, type SettingsAreas } from "./settings";
-import type { HostPort } from "./port";
+import type { HostPort, SettingsChange } from "./port";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
 
@@ -61,7 +62,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   /** The areas the settings feed; none until they are read. */
   let kept: Partial<SettingsAreas> = {};
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept });
+  /** The areas the chat feeds; none without its port. */
+  let talk: Partial<ChatAreas> = {};
+
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk });
   let snap = build();
 
   /** The settings as last read, and until when Peika is hidden (kept here only: a restart shows it). */
@@ -127,6 +131,8 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       if (!sameIds(waiting, next)) {
         waiting = next;
         pending.waiting = next;
+        // A session that ended may be a conversation to go on with.
+        void chat?.relist();
       }
     } else {
       requests = deepFreeze(readRequests(list));
@@ -154,6 +160,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     if (disposed || payload === null || typeof payload !== "object") return;
     settings = payload;
     refeed();
+    chat?.settingsChanged();
   };
 
   /** One change of the settings at a time: each is saved over what the one before left. */
@@ -195,7 +202,13 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     }
     if (change === null) return null;
     if ("reason" in change) return { ok: false, reason: change.reason };
-    const saved = change;
+    return save(change);
+  };
+
+  /** Saves a change after the ones before it, and reads it back. */
+  const save = (saved: SettingsChange): Promise<AskResult> => {
+    const keeper = port.settings;
+    if (keeper === undefined) return Promise.resolve(FAILED);
     const done = saving.then(async (): Promise<AskResult> => {
       await keeper.save(saved);
       // Read back: what the theme shows is what was kept.
@@ -206,6 +219,32 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     });
     saving = done.catch(() => undefined);
     return done;
+  };
+
+  const chat: HostChat | null = port.chat
+    ? hostChat({
+        port: port.chat,
+        settings: () => settings,
+        choose: async (choice) => (await save({ chat: choice })).ok,
+        tell: (areas) => {
+          if (disposed) return;
+          const change = deepFreeze({ ...areas });
+          talk = { ...talk, ...change };
+          Object.assign(pending, change);
+          snap = build();
+          changed();
+        },
+      })
+    : null;
+  if (chat !== null) {
+    talk = deepFreeze({ ...chat.areas() });
+    snap = build();
+  }
+
+  const chatAsk = async (value: unknown): Promise<AskResult | null> => {
+    if (chat === null || disposed) return null;
+    const ask = readAsk(value);
+    return ask === null ? null : chat.ask(ask);
   };
 
   const follow = async (event: "kernel-sessions" | "kernel-requests" | "settings-changed"): Promise<void> => {
@@ -228,6 +267,8 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     if (settings === null) takeSettings(fromSettings);
     take("sessions", fromSessions);
     take("requests", fromRequests);
+    // Not waited for: it reads files, and the bar need not wait to be drawn.
+    void chat?.relist();
   };
 
   // Listen first, then read, so nothing between the two is missed; the revision sorts out the order.
@@ -250,7 +291,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       const drive = options.window;
       const driven = drive && !disposed ? await driveAsk(drive, ask) : null;
       if (driven !== null) return driven;
-      return (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
+      return (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
     },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
     streams: { voiceLevel: () => NOOP, cursor: () => NOOP },
@@ -262,6 +303,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       timer = null;
       if (unhide !== null) clearTimeout(unhide);
       unhide = null;
+      chat?.dispose();
       pending = {};
       listeners.clear();
       for (const stop of unfollow.splice(0)) {

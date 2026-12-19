@@ -198,7 +198,7 @@ test("only the island and the bridge name the turn's end and the confirmation", 
   const pages = [...list("src", ".ts"), ...list("src", ".html"), ...list("src", ".js")];
   const naming = (form) => pages.filter((file) => form.test(read(file))).toSorted();
   assert.deepEqual(naming(/\bvoice_turn_end\b|\bvoiceTurnEnd\b/), ["src/core/bridge.ts", "src/island/voice.ts"]);
-  assert.deepEqual(naming(/\bconfirm_ask\b|\bconfirmAsk\b/), ["src/core/bridge.ts", "src/island/app.ts"]);
+  assert.deepEqual(naming(/\bconfirm_ask\b|\bconfirmAsk\b/), ["src/core/bridge.ts", "src/host/real.ts", "src/island/app.ts"]);
   assert.match(read("src/core/bridge.ts"), /voiceTurnEnd: \(turn: number\) => call<void>\("voice_turn_end", \{ turn \}\),/);
   // No page begins a turn: there is no command for it.
   assert.equal(having(/\bfn voice_turn_begin\b|#\[tauri::command\]\s*pub fn begin\b/).length, 0);

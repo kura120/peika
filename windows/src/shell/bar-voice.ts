@@ -390,7 +390,7 @@ export function createAsk(deps: AskDeps): AskView {
     if (face !== was || (face === "listening" && foot !== wasFoot)) {
       if (face === "listening" && foot !== "miss" && (was !== "listening" || wasFoot === "miss")) cue("listenStart");
       else if (face === "thinking" && was === "listening") cue("send");
-      else if (face === "done") cue("done");
+      else if (face === "done") cue(s.turn.steps.some((step) => step.state === "failed") ? "error" : "done");
       else if (face === "rest" && was === "listening") cue("listenStop");
     }
     if (face === "rest") {
@@ -425,7 +425,10 @@ export function createAsk(deps: AskDeps): AskView {
       drawSend(voice, deps.now());
     }
     if (face === "thinking") thinking.show(s, was === "thinking" || !entering);
-    if (face === "done") done.show(s, was !== "done" || entering);
+    if (face === "done") {
+      done.show(s, was !== "done" || entering);
+      box.style.setProperty("--pk-more", `${done.more()}px`);
+    }
     orbs.refresh();
     syncLevel();
     deps.changed();

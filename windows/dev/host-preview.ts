@@ -23,7 +23,7 @@ import "./bar-preview.css";
 import type { RequestInfo, SessionRow } from "../src/contract/index";
 import { DEFAULT_SETTINGS, type Settings } from "../src/core/state";
 import { createHost } from "../src/host/host";
-import type { HostPort, RequestsPayload, SessionsPayload } from "../src/host/port";
+import type { ChatPort, HostPort, RequestsPayload, SessionsPayload } from "../src/host/port";
 import { withChange } from "../src/host/real";
 import { mountBar } from "../src/shell/bar";
 import { languagePicker, pickedLocale } from "./lang";
@@ -57,7 +57,35 @@ const requestsNow = (): RequestsPayload => ({ version: 1, revision: requestsRevi
 /** The settings, kept by this page only. */
 let settings: Settings = { ...DEFAULT_SETTINGS, voice: { ...DEFAULT_SETTINGS.voice, enabled: true } };
 
+/** The fake chat: nothing is sent anywhere. The question picks the answer ("long", "fail", "click" for the toast). */
+const LONG = `Here is **what changed** in the fares page:\n\n- The table reads from \`fares.ts\`\n- Prices are *per zone*, as the council lists them\n- A missing price shows a dash\n\n\`\`\`ts\nexport const fare = (zone: number) => TABLE[zone] ?? null;\n\`\`\`\n\n${"The rest of this answer goes on for a while so that it has to scroll. ".repeat(40)}`;
+let answerNow: (() => void) | null = null;
+const chat: ChatPort = {
+  send: (text) =>
+    new Promise((resolve, reject) => {
+      const end = (): void => {
+        answerNow = null;
+        if (/fail/i.test(text)) reject(new Error("No API key — add it in Settings."));
+        else resolve({ text: /long/i.test(text) ? LONG : "Forty-two, as it was yesterday." });
+      };
+      const timer = window.setTimeout(end, 2500);
+      answerNow = () => {
+        window.clearTimeout(timer);
+        reject(new Error("Stopped."));
+      };
+    }),
+  stop: async () => answerNow?.(),
+  reset: async () => {},
+  conversations: async () => [
+    { id: "a1", title: "The fares table", provider: "claudecode", dir: "C:/dev/web", updated: Math.floor(Date.now() / 1000) - 3600 },
+    { id: "claude:b2", title: "Summer pages, with a title that is rather long for one row of the card", provider: "claudecode", dir: "C:/dev/web", updated: Math.floor(Date.now() / 1000) - 90000, external: true },
+  ],
+  open: async (id) => ({ title: id, provider: "claudecode", model: "claude-sonnet-5-5", dir: "C:/dev/web", turns: [{ role: "user", content: "What do the fares cost?" }, { role: "assistant", content: LONG }] }),
+  confirm: async (title, change) => window.confirm(`${title}\n${change}`),
+};
+
 const port: HostPort = {
+  chat,
   settings: {
     read: async () => settings,
     save: async (change) => {

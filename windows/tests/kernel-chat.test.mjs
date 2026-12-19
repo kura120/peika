@@ -211,15 +211,23 @@ test("the guard holds nothing over a wait, and logs fixed lines only", () => {
   assert.match(block(guard, "impl Drop for Running<'_> {"), /fetch_sub\(1/);
 });
 
+const PLAIN_PORT = "src/host/real.ts";
+
 test("no page but the island's names the five", () => {
   const pages = [...list("src", ".ts"), ...list("src", ".html"), ...list("src", ".js")];
   const said = Object.fromEntries(pages.map((file) => [file, namesIn(read(file))]).filter(([, names]) => names.length));
-  assert.deepEqual(Object.keys(said).toSorted(), [BRIDGE_FILE, ...ISLAND_PAGES].toSorted());
+  // The Plain theme is the island's window too: its real port is the one file of it that names them.
+  assert.deepEqual(Object.keys(said).toSorted(), [BRIDGE_FILE, PLAIN_PORT, ...ISLAND_PAGES].toSorted());
   // The command strings are the bridge's alone.
   assert.deepEqual(said[BRIDGE_FILE].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
-  for (const file of ISLAND_PAGES) assert.ok(said[file].every((name) => BRIDGE.includes(name)), file);
-  // The send is the chat view's, from `submit` only.
-  assert.deepEqual(Object.entries(said).filter(([, names]) => names.includes("chatSend")).map(([file]) => file).toSorted(), [BRIDGE_FILE, "src/views/chat.ts"].toSorted());
+  for (const file of [PLAIN_PORT, ...ISLAND_PAGES]) assert.ok(said[file].every((name) => BRIDGE.includes(name)), file);
+  // The send is the chat view's, from `submit` only, and the Plain port's: words only, asked for once, by the `send-words` ask.
+  assert.deepEqual(Object.entries(said).filter(([, names]) => names.includes("chatSend")).map(([file]) => file).toSorted(), [BRIDGE_FILE, PLAIN_PORT, "src/views/chat.ts"].toSorted());
+  assert.equal(read(PLAIN_PORT).match(/\bBridge\.chatSend\(/g)?.length, 1);
+  assert.match(read(PLAIN_PORT), /send: \(text\) => Bridge\.chatSend\(text, null\),/);
+  const host = read("src/host/chat.ts");
+  assert.equal(host.match(/\bport\s*\.send\(/g)?.length, 1);
+  assert.equal(host.match(/\bsend\(ask\.text\)/g)?.length, 1);
   assert.equal(read("src/views/chat.ts").match(/\bBridge\.chatSend\(/g)?.length, 1);
   assert.match(block(read("src/views/chat.ts"), "async function submit()"), /\bBridge\.chatSend\(query, context\)/);
   for (const folder of ["settings", "peika", "pill", "capture", "request", "toast"]) {

@@ -739,9 +739,6 @@ const readSending = (value: unknown): VoiceState["sending"] => {
   return time(since) && time(until) && until > since ? { since, until } : null;
 };
 
-/** Cut to `max` units, keeping the start: an answer is read from its beginning. */
-const readText = (value: unknown, max: number): Label | null => readLabel(value, max);
-
 const STEP_STATES = ["waiting", "working", "done", "failed"] as const;
 
 const readStep = (value: unknown): TurnStep | null => {
@@ -764,7 +761,8 @@ const readGoesTo = (value: unknown): GoesTo | null => {
 const readAnswer = (value: unknown): TurnAnswer | null => {
   const box = rec(value);
   const line = readLabel(get(box, "line"), MAX_LINE);
-  const text = readText(get(box, "text"), MAX_ANSWER);
+  // Cut keeping the start, its lines kept: an answer is read from its beginning.
+  const text = readBody(get(box, "text"), MAX_ANSWER);
   if (box === null || line === null || text === null) return null;
   return { line, text, undo: maybeId(get(box, "undo")), timerId: maybeId(get(box, "timerId")) };
 };

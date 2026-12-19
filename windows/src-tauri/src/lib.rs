@@ -508,8 +508,9 @@ async fn codex_plan_usage() -> Option<serde_json::Value> {
 
 // ── Chat, files and secrets ───────────────────────────────────────────────────
 
-/// The saved conversations, newest first, for the list in the chat view.
-#[tauri::command]
+/// The saved conversations, newest first, for the list in the chat view. Off
+/// the main thread: it reads the start of many files, and Plain asks at its start.
+#[tauri::command(async)]
 fn conversations_list() -> Vec<conversations::Summary> {
     conversations::list()
 }

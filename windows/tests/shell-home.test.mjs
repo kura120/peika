@@ -357,3 +357,27 @@ test("Home's sources: no timer, no frame, no markup writer, no style attribute, 
   assert.ok(!answers.includes("answer-question"), "Home never answers");
   assert.ok(!/answer-request|answer-permission/.test(answers));
 });
+
+test("the conversations card opens its list in place; Go on is one go-on, and a click to wait for is said", async () => {
+  const s = setup();
+  s.openHome();
+  const card = byClass(s.stage(), "pk-hc-conversations")[0];
+  const button = byClass(card, "pk-hc-lrow").find((e) => e.tagName === "BUTTON");
+  assert.equal(button.getAttribute("aria-expanded"), "false");
+  button.fire("click");
+  assert.equal(button.getAttribute("aria-expanded"), "true");
+  const go = byClass(card, "pk-hc-goon");
+  assert.ok(go.length >= 2);
+  const held = s.standIn.snapshot().conversations.items.findIndex((one) => !one.goOn.ok);
+  assert.equal(go[held].disabled, true, "one that cannot go on from here");
+  assert.equal(real(s.calls).length, 0, "opening the list asks nothing");
+  go[0].fire("click");
+  await wait(5);
+  assert.deepEqual(real(s.calls).map((c) => c.type), ["go-on"]);
+  s.bar.dispose();
+  const away = setup({ patch: (snap) => ({ conversations: { feed: { state: "unavailable", words: ours("Not here.") }, items: snap.conversations.items } }) });
+  away.openHome();
+  assert.ok(textOf(byClass(away.stage(), "pk-hc-conversations")[0]).includes("Not here."));
+  assert.equal(byClass(away.stage(), "pk-hc-goon").length, 0);
+  away.bar.dispose();
+});

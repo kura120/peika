@@ -172,9 +172,13 @@ export function rowsFor(snap: Snapshot, query: string, words: Words["bar"]["rest
   for (const s of snap.sessions) {
     out.push({ group: "sessions", label: s.title, hint: `${s.agent.name} · ${s.detail ?? s.state}`, dot: s.agent.color, complete: s.title, run: act.openDetail ? () => act.openDetail?.(s.id) : run({ type: "open-session", id: s.id }) });
   }
+  // After an answer the next question goes on in the same conversation: this starts another.
+  if (snap.line.feed.state === "live" && snap.answer !== null) out.push({ group: "actions", label: w.newChat, icon: "chat", complete: w.newChat, run: run({ type: "new-chat" }) });
   const text = query.trim();
   // The agent at work most recently: words to it go to its session, as a reply would.
-  const working = snap.sessions.find((s) => s.state === "working") ?? snap.sessions.find((s) => s.state === "needs-you");
+  // Not one Peika cannot write to: with no detail of it at all, it cannot.
+  const takes = (id: string): boolean => snap.details.feed.state === "live" && snap.details.items.find((one) => one.sessionId === id)?.send.ok !== false;
+  const working = [...snap.sessions.filter((s) => s.state === "working"), ...snap.sessions.filter((s) => s.state === "needs-you")].find((s) => takes(s.id));
   if (working) {
     out.push({ group: "ask", label: fill(w.askAgent, { agent: working.agent.name, text }), icon: "chat", dot: working.agent.color, always: "agent", complete: text, run: run({ type: "send-words", text, to: { kind: "session", id: working.id } }) });
   }

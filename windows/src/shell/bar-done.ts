@@ -11,11 +11,12 @@ import type { Snapshot, ThemeHost, TimerItem, TurnAnswer } from "../contract/ind
 import { clockTime, formatLeft } from "./bar-model";
 import type { Ticker } from "./bar-ticker";
 import { h, type BarWords } from "./bar-dom";
-import { foldHold, foldLeft, foldResume, foldScale, foldSeconds, foldStart, ringLength, type Fold } from "./bar-voice-model";
+import { foldFor, foldHold, foldLeft, foldResume, foldScale, foldSeconds, foldStart, moreFor, ringLength, type Fold } from "./bar-voice-model";
 import { timerRing } from "./bar-voice-draw";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
 import { fill } from "./locale";
+import { renderMarkdown } from "./markdown";
 import { restIcon } from "./rest-icons";
 import { setTip } from "./tip";
 
@@ -41,6 +42,8 @@ export interface DoneView {
   readonly node: HTMLElement;
   /** Draws the answer of the turn. `entering`: the pane has just come, so the fold starts. */
   show(snap: Snapshot, entering: boolean): void;
+  /** How many px the box grows for the answer on show. */
+  more(): number;
   /** The pointer is over the box, or the keyboard's focus is in it: the fold waits. */
   hold(by: "hover" | "focus", on: boolean): void;
   /** The pane left: the fold, the ticker and Copy's word stop. */
@@ -108,6 +111,25 @@ export function buildDone(deps: DoneDeps): DoneView {
     ring.arc.setAttribute("stroke-dasharray", `${ringLength(Math.max(0, timer.endsAt - at) / Math.max(1, timer.total * 1000)).toFixed(2)} 100`);
   };
 
+  /** The answer: one line, or, when it takes more, its Markdown in a card that grows and then scrolls. */
+  let drawn = "";
+  let more = 0;
+  const drawText = (text: string): void => {
+    if (text === drawn) return;
+    drawn = text;
+    more = moreFor(text);
+    node.dataset["long"] = String(more > 0);
+    sub.scrollTop = 0;
+    if (more === 0) {
+      sub.textContent = text;
+      sub.removeAttribute("tabindex");
+      return;
+    }
+    // The keyboard scrolls it too.
+    sub.tabIndex = 0;
+    sub.replaceChildren(renderMarkdown(text, { cutNote: "…", copyButton: () => h("span"), linkTip: (link, href) => setTip(link, href, false) }));
+  };
+
   const tick = (at: number): void => {
     drawFold(at);
     drawTimer(at);
@@ -153,7 +175,8 @@ export function buildDone(deps: DoneDeps): DoneView {
 
   own.listen(copyButton, "click", () => {
     if (answer === null) return;
-    const text = answer.text.text === answer.line.text ? answer.line.text : `${answer.line.text} ${answer.text.text}`;
+    // The answer itself; the line above it is Peika's own, and is copied only when there is nothing else.
+    const text = answer.text.text === "" ? answer.line.text : answer.text.text;
     const shown = (): void => {
       copyButton.textContent = v.copied;
       copied?.();
@@ -194,14 +217,15 @@ export function buildDone(deps: DoneDeps): DoneView {
       icon.replaceChildren(restIcon(away ? "chat" : "sparkle", 20));
       title.textContent = said;
       title.hidden = said === "";
-      sub.textContent = answer !== null && answer.text.text !== answer.line.text ? answer.text.text : "";
+      drawText(answer !== null && answer.text.text !== answer.line.text ? answer.text.text : "");
       undoButton.hidden = !answer?.undo;
       timersButton.hidden = timer === null;
       followButton.hidden = timer !== null || said === "";
       copyButton.hidden = timer !== null;
-      if (entering && answer !== null) start(snap.prefs.feed.state === "live" ? snap.prefs.foldAfter : 6);
+      if (entering && answer !== null) start(foldFor(snap.prefs.feed.state === "live" ? snap.prefs.foldAfter : 6, sub.hidden ? "" : drawn));
       else tick(now());
     },
+    more: () => more,
     hold(by, on) {
       if (held[by] === on) return;
       const was = isHeld();

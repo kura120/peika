@@ -249,7 +249,7 @@ test("done: Undo is one undo with its id; Copy writes the answer on the click on
     await flush();
     assert.equal(written.length, 1);
     const now = s.standIn.snapshot().turn.answer;
-    assert.equal(written[0], `${now.line.text} ${now.text.text}`, "the line and the answer as the snapshot has them (the contract bounds them)");
+    assert.equal(written[0], now.text.text, "the answer as the snapshot has it (the contract bounds it), without Peika's own line");
     assert.ok(byText(s.box(), "Copied"), "says Copied");
     s.controls.setTurn(ANSWER());
     await flush();
@@ -260,6 +260,27 @@ test("done: Undo is one undo with its id; Copy writes the answer on the click on
     if (had) Object.defineProperty(globalThis, "navigator", had);
     else delete globalThis.navigator;
   }
+});
+
+test("done: a long answer grows the box by whole lines, draws its Markdown as text, scrolls by keyboard and stays long enough to read", async () => {
+  assert.equal(M.moreFor("Yes."), 0);
+  assert.equal(M.moreFor("a\nb"), 2 * M.LINE_PX);
+  assert.equal(M.moreFor("word ".repeat(2000)), M.MORE_LINES * M.LINE_PX);
+  assert.equal(M.foldFor(6, "Yes."), 6);
+  assert.equal(M.foldFor(6, "word ".repeat(80)), 23);
+  assert.equal(M.foldFor(6, "word ".repeat(2000)), 60);
+  const s = setup();
+  s.controls.setTurn(ANSWER({ answer: { line: ours("Claude Code answered"), text: outside(`**Two** things:\n- <img src=x>\n- ${"word ".repeat(60)}`), undo: null, timerId: null } }));
+  await flush();
+  const sub = byClass(s.box(), "pk-done-sub")[0];
+  assert.equal(byClass(s.box(), "pk-done")[0].dataset["long"], "true");
+  assert.notEqual(s.box().style.getPropertyValue("--pk-more"), "0px");
+  assert.equal(sub.tabIndex, 0);
+  assert.ok(sub.textContent.includes("<img src=x>") && !sub.textContent.includes("**"), "text only");
+  s.controls.setTurn(ANSWER({ id: "t-short" }));
+  await flush();
+  assert.equal(s.box().style.getPropertyValue("--pk-more"), "0px");
+  s.bar.dispose();
 });
 
 test("done folds after fold-after with one timeout; a hover holds it and letting go resumes; then no frame and no timer", async () => {

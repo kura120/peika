@@ -480,6 +480,7 @@ export const BAR_TEXT = {
       settings: "Settings",
       section: "{name} settings",
       askPeika: "Ask Peika: {text}",
+      newChat: "New chat",
       askAgent: "Ask {agent}: {text}",
     },
     menu: {

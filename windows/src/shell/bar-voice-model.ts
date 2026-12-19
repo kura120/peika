@@ -176,6 +176,18 @@ export const foldHold = (fold: Fold, now: number): Fold => (fold.since === null 
 export const foldResume = (fold: Fold, now: number): Fold => (fold.since === null ? { ...fold, since: now } : fold);
 /** The seconds the line says: never 0 while it is on show. */
 export const foldSeconds = (fold: Fold, now: number): number => Math.max(1, Math.ceil(foldLeft(fold, now) / 1000));
+/** A long answer's card grows by whole lines of 17 px, up to this many past the first. */
+export const MORE_LINES = 12;
+export const LINE_PX = 17;
+/** About how many letters a line of the card takes. */
+const LINE_CHARS = 72;
+/** How many px Done grows for an answer that takes more than its one line; 0 for one that fits. */
+export function moreFor(text: string): number {
+  const lines = text.split("\n").reduce((sum, line) => sum + (line.trim() === "" ? 0.5 : Math.ceil(line.length / LINE_CHARS)), 0);
+  return lines <= 1 ? 0 : LINE_PX * Math.min(MORE_LINES, Math.ceil(lines));
+}
+/** How long Done stays, in seconds: as long as chosen, or as long as a long answer takes to read (about four words a second), a minute at most. */
+export const foldFor = (chosen: number, text: string): number => Math.max(chosen, moreFor(text) === 0 ? 0 : Math.min(60, 3 + Math.ceil(splitWords(text).length / 4)));
 /** The track's fill (9:454): from 200 of 554 px to all of it, as a scale. */
 export const FOLD_TRACK = 554;
 export const FOLD_FROM = 200;

@@ -115,6 +115,7 @@ export function settingsChange(ask: Ask): SettingsChange | { readonly reason: st
 export function holds(settings: unknown, change: SettingsChange): boolean {
   const all = box(settings);
   const plain = box(all["plain"]);
+  if (change.chat && all["chatProvider"] !== change.chat.provider) return false;
   if (change.voiceOff && box(all["voice"])["enabled"] !== false) return false;
   return Object.entries(change.plain ?? {}).every(([key, value]) =>
     key === "bar" ? Object.entries(box(value)).every(([part, mode]) => box(plain["bar"])[part] === mode) : plain[key] === value,

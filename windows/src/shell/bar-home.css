@@ -166,6 +166,7 @@
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-caps {
   order: 1;
 }
+.pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-conversations,
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-home-col > .pk-hc-happened {
   order: 2;
 }
@@ -843,6 +844,24 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.pk-look .pk-hc-conversations .pk-hc-note-row {
+  min-height: 44px;
+}
+.pk-look .pk-hc-conversations .pk-hc-txt .pk-hc-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-hc-goon {
+  flex: none;
+  margin: 0;
+  background: rgb(255 255 255 / .06);
+}
+.pk-look .pk-hc-goon:disabled {
+  opacity: .5;
+  cursor: default;
 }
 
 /* The bar under Home keeps "···" and Ctrl K as when it is hovered. */

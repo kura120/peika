@@ -16,6 +16,7 @@ import { fillNodes, h, send, type BarWords, type Memory } from "./bar-dom";
 import { greetingOf, greetingParts, homeLayout, homeTiming, homeTop, hourOf, surfaceOrder, type HomeLayout } from "./bar-home-model";
 import type { Disposer } from "./dispose";
 import { buildCapabilities, buildQuestions, buildRunning, buildTalk, iconButton, type Card, type CardDeps } from "./home-cards";
+import { buildConversations } from "./home-card-conversations";
 import { buildLinks, buildMusic, buildPlan, buildTimers, buildToday } from "./home-cards-day";
 import { fill, type Locale } from "./locale";
 import { createLoop, type Loop } from "./loop";
@@ -128,13 +129,14 @@ export function buildHome(deps: HomeDeps): HomeView {
   const plan = buildPlan(cardDeps);
   const timers = buildTimers(cardDeps);
   const music = buildMusic(cardDeps);
+  const conversations = buildConversations(cardDeps);
   const happened = buildLinks(cardDeps, ["happened"]);
   const shelf = buildLinks(cardDeps, ["shelf"]);
-  const cards: Card[] = [running, questions, plan, shelf, talk, caps, happened, today, timers, music];
+  const cards: Card[] = [running, questions, plan, shelf, talk, caps, conversations, happened, today, timers, music];
   // One section a column: your work (agents, their questions, the plan, the files you put aside),
   // Peika itself (talking to it, what it may do, what it did), and your own day.
   const colL = h("div", "pk-home-col pk-home-col-l", running.el, questions.el, plan.el, shelf.el);
-  const colC = h("div", "pk-home-col pk-home-col-c", talk.el, caps.el, happened.el);
+  const colC = h("div", "pk-home-col pk-home-col-c", talk.el, caps.el, conversations.el, happened.el);
   const colR = h("div", "pk-home-col pk-home-col-r", today.el, timers.el, music.el);
   const grid = h("div", "pk-home-grid", colL, colC, colR);
   body.append(header, grid);

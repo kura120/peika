@@ -2,7 +2,7 @@
 // Both commands refuse a window that is not a shell, and say so by giving null.
 
 import { Bridge, onEvent, type BootInfo } from "../core/bridge";
-import type { HostPort, SettingsChange } from "./port";
+import type { ChatChoice, HostPort, SettingsChange } from "./port";
 
 type Settings = BootInfo["settings"];
 
@@ -13,6 +13,14 @@ export const withChange = (settings: Settings, change: SettingsChange): Settings
   ...settings,
   ...(change.plain ? { plain: { ...settings.plain, ...change.plain, bar: { ...settings.plain.bar, ...change.plain.bar } } } : {}),
   ...(change.voiceOff ? { voice: { ...settings.voice, enabled: false } } : {}),
+  ...(change.chat ? withAnswerer(settings, change.chat) : {}),
+});
+
+/** Who answers: the model is kept where the settings keep that provider's; only Claude Code works in a folder. */
+const withAnswerer = (settings: Settings, { provider, model, dir }: ChatChoice): Partial<Settings> => ({
+  chatProvider: provider as Settings["chatProvider"],
+  ...(model === "" ? {} : provider === "anthropic" ? { model } : { chatModels: { ...settings.chatModels, [provider]: model } }),
+  ...(provider === "claudecode" ? { claudeCodeDir: dir } : {}),
 });
 
 export const realPort = (): HostPort => ({
@@ -25,6 +33,15 @@ export const realPort = (): HostPort => ({
       const now = await readSettings();
       if (now !== null) await Bridge.saveSettings(withChange(now, change));
     },
+  },
+  chat: {
+    // Words only: no file and no window goes with them from here.
+    send: (text) => Bridge.chatSend(text, null),
+    stop: async () => void (await Bridge.chatStop()),
+    reset: async () => void (await Bridge.chatReset()),
+    conversations: () => Bridge.conversationsList(),
+    open: (id) => Bridge.conversationOpen(id),
+    confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
   },
   follow: async (event, handler) => {
     const off: () => unknown = await onEvent<unknown>(event, handler);

@@ -57,7 +57,7 @@
 }
 .pk-look .pk-ask[data-face="done"] {
   --pk-w: 600px;
-  --pk-h: 212px;
+  --pk-h: calc(212px + var(--pk-more, 0px));
   --pk-r: 30px;
 }
 /* The shadow and the glow reach outside the glass: the box clips its panes, not its layers. */
@@ -86,7 +86,7 @@
 }
 .pk-look .pk-ask-pane[data-pane="done"] {
   width: 600px;
-  height: 212px;
+  height: calc(212px + var(--pk-more, 0px));
 }
 .pk-look .pk-ask-orb {
   position: absolute;
@@ -474,7 +474,7 @@
   inset-block-start: 65px;
   inset-inline-start: 23px;
   width: 554px;
-  height: 70px;
+  height: calc(70px + var(--pk-more, 0px));
   border-radius: 16px;
   background: rgb(255 255 255 / .06);
 }
@@ -556,20 +556,40 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* An answer of more than a line: the card grows with it (--pk-more, bar-done.ts), then the text scrolls. */
+.pk-look .pk-done[data-long="true"] .pk-done-sub {
+  inset-block-start: 40px;
+  height: calc(18px + var(--pk-more, 0px));
+  white-space: normal;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  text-overflow: clip;
+}
+.pk-look .pk-done[data-long="true"] .pk-done-sub .pk-md {
+  font: 400 .75rem/17px var(--look-font-ui);
+  color: var(--look-text);
+}
+.pk-look .pk-done-sub:focus-visible {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
 .pk-look .pk-done[data-kind="timer"] :is(.pk-done-icon, .pk-done-title, .pk-done-sub),
 .pk-look .pk-done[data-kind="answer"] :is(.pk-ask-ring, .pk-done-name, .pk-done-left, .pk-done-stop) {
   display: none;
 }
 .pk-look .pk-done-acts {
   position: absolute;
-  inset-block-start: 149px;
+  inset-block-start: calc(149px + var(--pk-more, 0px));
   inset-inline-start: 23px;
   display: flex;
   gap: 8px;
 }
 .pk-look .pk-done-fold {
   position: absolute;
-  inset-block-start: 155px;
+  inset-block-start: calc(155px + var(--pk-more, 0px));
   inset-inline-end: 23px;
   font: 400 .75rem/normal var(--look-font-ui);
   color: var(--look-muted);
@@ -578,7 +598,7 @@
 }
 .pk-look .pk-done-track {
   position: absolute;
-  inset-block-start: 190px;
+  inset-block-start: calc(190px + var(--pk-more, 0px));
   inset-inline-start: 23px;
   width: 554px;
   height: 3px;
