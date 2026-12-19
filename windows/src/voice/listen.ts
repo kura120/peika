@@ -1,15 +1,15 @@
-// "OK Peika" → the island (src-tauri/src/voice/mod.rs). Rust owns the
-// microphone and the recogniser; one `voice` event tells the island what was
+// "OK Peika" → the page (src-tauri/src/voice/mod.rs). Rust owns the
+// microphone and the recogniser; one `voice` event tells the page what was
 // heard. What a sentence means and what is done for it is worked out in three
-// tiers (voice/turn.ts) over what the app declared it can do (island/app.ts).
+// tiers (voice/turn.ts) over what the app declared it can do (voice/app.ts).
 
 import { Bridge, onEvent, type CapabilityCallEvent } from "../core/bridge";
 import type { Registry } from "../core/capabilities/types";
 import { State } from "../core/state";
 import { language, t } from "../i18n/i18n";
-import { heardWith } from "../voice/resolve";
-import type { VoiceResult } from "../voice/result";
-import { VoiceTurns } from "../voice/turn";
+import { heardWith } from "./resolve";
+import type { VoiceResult } from "./result";
+import { VoiceTurns } from "./turn";
 
 /** How long a result stays on screen before the island goes back. */
 export const RESULT_SHOWN_MS = 2000;

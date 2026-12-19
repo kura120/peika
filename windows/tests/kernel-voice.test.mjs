@@ -194,11 +194,11 @@ test("a turn begins in Rust, for a sentence Rust heard, and a page only ends its
   for (const name of ["voice_turn_end", "confirm_ask"]) assert.equal(lib.match(new RegExp(`kernel::voice_host::${name},`, "g"))?.length, 1, name);
 });
 
-test("only the island and the bridge name the turn's end and the confirmation", () => {
+test("only voice and the bridge name the turn's end and the confirmation", () => {
   const pages = [...list("src", ".ts"), ...list("src", ".html"), ...list("src", ".js")];
   const naming = (form) => pages.filter((file) => form.test(read(file))).toSorted();
-  assert.deepEqual(naming(/\bvoice_turn_end\b|\bvoiceTurnEnd\b/), ["src/core/bridge.ts", "src/island/voice.ts"]);
-  assert.deepEqual(naming(/\bconfirm_ask\b|\bconfirmAsk\b/), ["src/core/bridge.ts", "src/host/real.ts", "src/island/app.ts"]);
+  assert.deepEqual(naming(/\bvoice_turn_end\b|\bvoiceTurnEnd\b/), ["src/core/bridge.ts", "src/voice/listen.ts"]);
+  assert.deepEqual(naming(/\bconfirm_ask\b|\bconfirmAsk\b/), ["src/core/bridge.ts", "src/host/real.ts", "src/voice/app.ts"]);
   assert.match(read("src/core/bridge.ts"), /voiceTurnEnd: \(turn: number\) => call<void>\("voice_turn_end", \{ turn \}\),/);
   // No page begins a turn: there is no command for it.
   assert.equal(having(/\bfn voice_turn_begin\b|#\[tauri::command\]\s*pub fn begin\b/).length, 0);

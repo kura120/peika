@@ -315,9 +315,12 @@ test("voice cannot allow", () => {
   assert.deepEqual(calls(answers), ["approvalAnswer(pending.requestId, answers)"]);
   assert.match(answers, /if \(!pending\?\.questions\) return false;/);
   // These two are what the abilities reach.
-  const app = read("src/island/app.ts");
-  assert.match(app, /declinePermission: \(\) => island\.declineWaiting\(\),/);
-  assert.match(app, /answerAgentQuestion: \(answers\) => island\.answerWaiting\(answers\),/);
+  const app = read("src/voice/app.ts");
+  assert.match(app, /declinePermission: \(\) => ask\.declinePermission\(\),/);
+  assert.match(app, /answerAgentQuestion: \(answers\) => ask\.answerAgentQuestion\(answers\),/);
+  const ports = read("src/island/voice-ports.ts");
+  assert.match(ports, /declinePermission: \(\) => island\.declineWaiting\(\),/);
+  assert.match(ports, /answerAgentQuestion: \(answers\) => island\.answerWaiting\(answers\),/);
   const abilities = list("src/capabilities", ".ts").flatMap((file) => [...read(file).matchAll(/\bname: "([a-z_]+)"/g)].map(([, name]) => name));
   assert.ok(abilities.includes("decline_permission") && abilities.includes("answer_agent_question"));
   const allowing = abilities.filter((name) => name.split("_").some((part) => /^(?:approve|allow|accept|always|grant)$/.test(part)));

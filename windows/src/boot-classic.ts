@@ -11,7 +11,7 @@ import { registerHookHandlers } from "./island/hooks";
 import { registerIntegrationHandlers, refreshConfigured } from "./island/integrations";
 import { registerShortcutHandlers } from "./island/shortcuts";
 import { applySpotify, registerSpotifyHandlers } from "./island/spotify";
-import { applyVoice, registerVoiceHandlers, type VoiceEvent } from "./island/voice";
+import { applyVoice, registerVoiceHandlers, type VoiceEvent } from "./voice/listen";
 import { registerCaptureHandlers } from "./island/capture";
 import { registerAwayHandlers } from "./island/away";
 import { SPOTIFY_ID } from "./core/spotify";
@@ -91,7 +91,7 @@ export async function start(): Promise<void> {
   });
 
   // The settings window writes preferences; apply them here without a restart.
-  // The app's own capabilities change a setting or pause Peika the way Settings and the tray do (island/app.ts).
+  // The app's own capabilities change a setting or pause Peika the way Settings and the tray do (voice/app.ts).
   island.onVoiceSettings = () => {
     applyLanguage();
     island.applySettings();
@@ -121,7 +121,7 @@ export async function start(): Promise<void> {
   registerIntegrationHandlers(island);
   registerShortcutHandlers(island, () => setPaused(false));
   registerSpotifyHandlers(island);
-  registerVoiceHandlers(island);
+  registerVoiceHandlers(island.voice);
   registerCaptureHandlers(island);
   registerAwayHandlers(island);
   // Rust may have read Spotify before this page listened: ask once.
@@ -145,13 +145,13 @@ export async function start(): Promise<void> {
     // console, e.g. peikaVoice({ phase: "woke", text: "" }), and the
     // microphone's level with peikaLevel(0.6).
     Object.assign(window, {
-      peikaVoice: (event: VoiceEvent) => applyVoice(island, event),
-      peikaLevel: (level: number) => island.voiceLevel(level),
+      peikaVoice: (event: VoiceEvent) => applyVoice(island.voice, event),
+      peikaLevel: (level: number) => island.voice.voiceLevel(level),
       // A question as Peika would ask it, e.g. peikaAsk({ kind: "choice", question: "Which account?",
       // options: [{ id: "a", label: "Work" }, { id: "b", label: "Home" }] }), and the gray card: peikaWorking("Opening Spotify…").
-      peikaAsk: (ask: Ask) => island.voicePreviewAsk(ask),
-      peikaAskKey: (key: string) => island.voiceAskKey(key),
-      peikaWorking: (line: string | null) => island.voicePreviewWorking(line),
+      peikaAsk: (ask: Ask) => island.voice.previewAsk(ask),
+      peikaAskKey: (key: string) => island.voice.voiceAskKey(key),
+      peikaWorking: (line: string | null) => island.voice.previewWorking(line),
     });
   }
 }

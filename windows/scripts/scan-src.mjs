@@ -33,7 +33,7 @@ export const ALLOW = [
   { file: "src/views/usage.ts", names: ["localStorage"], reason: "the last usage numbers shown, so the view is not empty at launch" },
   { file: "src/core/bridge.ts", names: ["as unknown as"], reason: "the WebView2 object that only Windows puts on window" },
   { file: "src/core/github.ts", names: ["as unknown as"], reason: "the GitHub answer is checked by hand just above" },
-  { file: "src/island/app.ts", names: ["as unknown as"], reason: "settings rebuilt from stored JSON that was checked just above" },
+  { file: "src/voice/app.ts", names: ["as unknown as"], reason: "settings rebuilt from stored JSON that was checked just above" },
 ];
 
 // Each banned name and the pattern that finds it. `\b` keeps `retrieval(` from

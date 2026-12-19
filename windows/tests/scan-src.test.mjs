@@ -89,9 +89,9 @@ test("the allow list holds what exists today and a reason for each", () => {
     "src/core/github.ts as unknown as",
     "src/core/sound.ts as unknown as",
     "src/core/sound.ts fetch(",
-    "src/island/app.ts as unknown as",
     "src/views/chat.ts localStorage",
     "src/views/usage.ts localStorage",
+    "src/voice/app.ts as unknown as",
   ]);
   for (const entry of ALLOW) assert.ok(entry.reason.length > 10, entry.file);
 });

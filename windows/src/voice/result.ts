@@ -1,7 +1,7 @@
 // What a capability gives back, and how Peika asks. Every capability returns
 // a ToolResult: what really happened, in a line for the card and in words a
 // model can reason on. Nothing here does anything; the executor runs the
-// capabilities (core/capabilities/registry.ts) and island/voice.ts shows the
+// capabilities (core/capabilities/registry.ts) and the page shows the
 // states.
 //
 // A VoiceResult is what a whole turn ends in (voice/turn.ts); a ToolResult is
@@ -11,6 +11,12 @@
 export interface VoiceResult {
   outcome: "success" | "failure";
   message: string;
+}
+
+/** The first sentence of a text: what Peika says of a longer answer. */
+export function firstSentence(text: string): string {
+  const end = text.search(/[.!?](\s|$)/);
+  return (end < 0 ? text : text.slice(0, end + 1)).trim();
 }
 
 export type ToolStatus =

@@ -34,19 +34,11 @@ import type { ViewCommand } from "./shortcuts";
 import { DRAG_THRESHOLD } from "../peika/desktop-logic";
 import { interruptedAfter, isPlace } from "./restore";
 import { showNextCard } from "./hooks";
-import {
-  RESULT_SHOWN_MS, SPEECH_WAITED_MS, VOICE_PATIENCE_MS, createTurns, sayResult, stopSpeaking, wakeBlocked, willSpeak,
-} from "./voice";
-import { keyAnswer, keysFor } from "../voice/asking";
-import type { Answer, Ask, VoiceResult } from "../voice/result";
-import type { Heard } from "../voice/turn";
+import { islandVoicePorts } from "./voice-ports";
+import { VoiceRuntime } from "../voice/runtime";
 import { askRoom, resultRoom } from "../views/ask";
-import { firstSentence, showWebAnswer } from "../views/voice-cards";
-import type { WebFound } from "../views/websearch";
 import { installContextMenu, type ContextMenu, type Rect } from "../views/menu";
-import { createAppRegistry } from "./app";
 import { askAboutCapture, closeCapture, pasteCapture } from "./capture";
-import type { ScreenContext } from "../core/capabilities/types";
 import type { OutfitSelection } from "../peika/wardrobe";
 
 const BOT_OVERHANG = 40;
@@ -148,16 +140,36 @@ export class Island {
   private botHoverStart = { x: 0, y: 0 };
 
   private confusedRecovery: number | null = null;
-  private voiceTimer: number | null = null;
   /**
-   * Everything Peika lets its assistant see and do, declared on this island
-   * (island/app.ts): made once, and the only way anything it asks for runs.
+   * Voice, which stands on its own (voice/runtime.ts): the abilities, the turns
+   * and the life of a command. The island only gives it these moves.
    */
-  readonly registry = createAppRegistry({
+  readonly voice = new VoiceRuntime(islandVoicePorts({
+    listening: () => this.fsm.state === "listening",
+    wake: () => this.fsm.voiceWoke(),
+    finished: () => this.fsm.voiceFinished(),
+    setView: (view) => this.setView(view),
+    alert: (view) => this.alert(view),
+    peek: () => {
+      if (State.mode === "hidden") this.revealSilently();
+    },
+    screen: (view) => this.views.get(view)?.screen?.(),
+    resultFace: (result) => this.engine.triggerEmote(result.outcome === "success" ? "happy" : "surprised"),
+    ears: (on) => {
+      if (on) this.engine.enterListening();
+      else this.engine.exitListening();
+    },
+    words: (some) => {
+      this.engine.listeningHasWords = some;
+    },
+    // Straight to the element: no redraw of the island, no frame of its own.
+    level: (level) => this.listenGlow.style.setProperty("--level", String(level)),
+    asked: (up) => {
+      this.animateGeometry(!up);
+      State.notify();
+      if (up) this.ensureRunning();
+    },
     desktop: () => this.desktop,
-    place: () => this.voicePlace(),
-    goTo: (view, after) => this.voiceGoTo(view, after),
-    showWaitingCard: () => this.showWaitingCard(),
     declineWaiting: () => this.declineWaiting(),
     answerWaiting: (answers) => this.answerWaiting(answers),
     prefillChat: (message) => {
@@ -168,18 +180,7 @@ export class Island {
     wearOutfit: (selection) => this.wearOutfit(selection),
     settingsChanged: () => this.onVoiceSettings?.(),
     setPaused: (paused) => this.onPause?.(paused),
-    screen: () => this.voiceScreen(),
-    webSearched: (query, results) => {
-      // Kept for the card of the turn that searched; a search nobody asked out loud has its own card.
-      if (this.voiceBusy) this.voiceWeb = { query, results };
-    },
-  });
-  /** What a sentence means and what is done for it, in three tiers (voice/turn.ts). */
-  private turns = createTurns(this.registry);
-  /** The embedding model the capabilities were last ranked with. */
-  private voiceRankedWith = "";
-  /** Counts the sentences being understood: an answer that comes for an earlier one is dropped. */
-  private voiceTurn = 0;
+  }));
   private prevViewBeforeConfused: IslandViewName = "overview";
   /** The chat is on screen and the island has taken the keyboard for it. */
   private chatHasKeyboard = false;
@@ -292,14 +293,10 @@ export class Island {
   // ── DOM ─────────────────────────────────────────────────────────────────────
 
   private build() {
-    // A question from a turn goes up in the listening view, and comes down when answered.
-    this.turns.onAsk = (ask) => this.voiceAsked(ask);
     const actions: ViewActions = {
       setView: (v) => this.setView(v),
-      voiceAnswer: (answer) => this.voiceAnswer(answer),
-      voiceDraft: (value) => {
-        State.voice = { ...State.voice, draft: value };
-      },
+      voiceAnswer: (answer) => this.voice.answer(answer),
+      voiceDraft: (value) => this.voice.draft(value),
       voiceField: () => void Bridge.focusWindow(true),
       cancelDrop: () => this.discardDrop(),
       collapse: () => this.collapse(),
@@ -394,7 +391,7 @@ export class Island {
       capturePaste: () => void pasteCapture(this),
       captureClose: () => closeCapture(this),
       // A card's own button asks for an ability as the interface; a `confirm` ability is still confirmed.
-      capability: (call) => this.registry.execute(call, { origin: "ui", ask: async () => ({ kind: "dropped" }), working: () => {} }),
+      capability: (call) => this.voice.registry.execute(call, { origin: "ui", ask: async () => ({ kind: "dropped" }), working: () => {} }),
       previewOutfit: (outfit) => {
         State.wardrobePreview = outfit;
         State.notify();
@@ -467,7 +464,7 @@ export class Island {
     this.fsm.onTransition = (from, to) => {
       // The greeting is over, however it ended: back to his desktop spot.
       if (from === "peika" && to !== "peika") this.desktop.launch();
-      if (from === "listening") this.leftListening();
+      if (from === "listening") this.voice.left();
       switch (to) {
         case "hidden":
           this.setMode("hidden");
@@ -647,161 +644,12 @@ export class Island {
     this.alert("wardrobe");
   }
 
-  // ── Voice (island/voice.ts) ─────────────────────────────────────────────────
-
-  /** The wake phrase, or the "Talk to Peika" shortcut. */
-  voiceWoke() {
-    if (wakeBlocked(State.paused)) {
-      void Bridge.voiceCancel();
-      return;
-    }
-    this.clearVoiceTimer();
-    // A question is on screen and Peika listens for its answer: the turn that asked goes on.
-    if (State.voice.ask && this.fsm.state === "listening" && State.view === "listening") {
-      stopSpeaking();
-      State.voice = { ...State.voice, text: "" };
-      this.engine.enterListening();
-      State.notify();
-      return;
-    }
-    // Whatever was still being worked out is no longer waited for.
-    this.voiceTurn += 1;
-    // The embedding model gets ready while the sentence is said.
-    this.turns.warm();
-    // Spoken to: he stops talking and listens.
-    stopSpeaking();
-    State.voice = { text: "", question: "" };
-    this.engine.listeningHasWords = false;
-    if (this.fsm.state === "listening") {
-      // Said again over a result: the card gives way (VoiceWakeFilter).
-      if (State.view !== "listening") this.setView("listening");
-      this.engine.enterListening();
-    } else {
-      // What was on screen, for "this" and "that one": a card that waits stays where it is, under the listening view.
-      const open = State.mode === "expanded";
-      this.voiceFrom = { view: open ? State.view : State.resumeView(), open };
-      this.fsm.voiceWoke();
-    }
-    State.notify();
-  }
-
-  /** Words so far, or the whole sentence (`final`), which is then acted on. */
-  voiceHeard(text: string, final: boolean, sure?: readonly number[]) {
-    if (this.fsm.state !== "listening" || State.view !== "listening") return;
-    State.voice = { ...State.voice, text };
-    this.engine.listeningHasWords = text !== "";
-    State.notify();
-    if (!final) return;
-    // The answer to a question on screen is not a new turn: the one that asked goes on.
-    if (State.voice.ask) void this.voiceAskHeard(text);
-    else void this.voiceUnderstand(text, { wake: true, sure });
-  }
-
-  /** Something was heard and it was not words. */
-  voiceMissed() {
-    if (this.fsm.state !== "listening" || State.view !== "listening") return;
-    // The question on screen is still there, and still listened for.
-    if (State.voice.ask) return void Bridge.voiceTalk();
-    this.voiceResult({ outcome: "failure", message: t("Command not recognised") });
-  }
-
-  /**
-   * After a command, another may follow without the wake phrase: the view
-   * closes as usual, and Peika keeps his listening look until that time is over.
-   */
-  voiceFollowing(on: boolean) {
-    State.voiceFollowing = on;
-    if (on) {
-      this.engine.enterListening();
-      if (State.mode === "hidden") this.revealSilently();
-    } else if (this.fsm.state !== "listening") {
-      this.engine.exitListening();
-    } else if (this.voiceHeardFollow && !this.voiceBusy && State.view === "listening" && !State.voice.text) {
-      // The listening view came back for a voice that was no sentence after all: it closes again.
-      this.fsm.voiceFinished();
-    }
-    this.voiceHeardFollow = false;
-    State.notify();
-  }
-
-  /** The listening view came back for a voice in the follow-up time, and its sentence is still to come. */
-  private voiceHeardFollow = false;
-
-  /**
-   * A voice started in the follow-up time: the listening view comes back at
-   * once, so it is plain that Peika hears and is writing it down — not only
-   * once the sentence is in and the model has answered.
-   */
-  voiceHearing() {
-    if (wakeBlocked(State.paused) || this.voiceBusy) return;
-    if (this.fsm.state === "listening" && State.view === "listening") return;
-    this.voiceWoke();
-    this.voiceHeardFollow = this.fsm.state === "listening";
-  }
-
-  /**
-   * A sentence said in that time. Typing, a cough or a word to someone else is
-   * cut out as a sentence too: whether it was for Peika is decided on this
-   * computer (voice/rank.ts `directed`), and nothing shows unless it was.
-   */
-  voiceAgain(said: string, sure?: readonly number[]) {
-    if (wakeBlocked(State.paused)) return;
-    // The wake phrase was said meanwhile: that sentence is the one being heard —
-    // unless the listening view only came back for this very sentence (`voiceHearing`).
-    if (this.fsm.state === "listening" && !this.voiceHeardFollow) return;
-    this.voiceHeardFollow = false;
-    void this.voiceUnderstand(said, { wake: false, sure });
-  }
-
-  /** How loud the microphone hears, 0…1: the glow under the island moves with it. */
-  voiceLevel(level: number) {
-    // Straight to the element: no redraw of the island, no frame of its own.
-    this.listenGlow.style.setProperty("--level", String(Math.max(0, Math.min(1, level || 0))));
-  }
-
-  /** A cloud model asked for a capability through its endpoint (voice/turn.ts `cloudCall`). */
-  voiceCapabilityCall(name: string, args: unknown): Promise<string> {
-    return this.turns.cloudCall(name, args);
-  }
-
-  // ── What the app's capabilities need of the island (island/app.ts) ──────────
+  // ── What voice asks of the island (island/voice-ports.ts) ────────────────────
 
   /** Set by main.ts: applies a settings change the way one from the Settings window is applied. */
   onVoiceSettings: (() => void) | null = null;
   /** Set by main.ts: the tray's Pause (the island hides), and its way back. */
   onPause: ((paused: boolean) => void) | null = null;
-
-  /** A turn is being worked out: what it asks to show waits for its end. */
-  private voiceBusy = false;
-  /** The view a turn asked for, shown when it ends. */
-  private voiceNext: { view: IslandViewName; after?: () => void } | null = null;
-  /** Where the island was when it started listening. */
-  private voiceFrom: { view: IslandViewName; open: boolean } | null = null;
-  /** The web search a turn made, for its card. */
-  private voiceWeb: { query: string; results: readonly WebFound[] } | null = null;
-
-  /** The view under the listening one — or the one a turn has just asked for — and whether the island is open on it. */
-  private voicePlace(): { view: IslandViewName; open: boolean } {
-    if (this.voiceNext) return { view: this.voiceNext.view, open: true };
-    if (this.fsm.state === "listening" && this.voiceFrom) return this.voiceFrom;
-    return { view: State.view, open: State.mode === "expanded" };
-  }
-
-  /** Opens the island on a view: when the turn that asked ends, or at once when none runs. */
-  private voiceGoTo(view: IslandViewName, after?: () => void) {
-    if (this.voiceBusy) {
-      this.voiceNext = { view, after };
-      return;
-    }
-    this.alert(view);
-    after?.();
-  }
-
-  /** What the view under the listening one shows, as it says itself (island/screen.ts). */
-  private voiceScreen(): ScreenContext | null {
-    const { view } = this.voicePlace();
-    return { view, subjects: [], ...this.views.get(view)?.screen?.() };
-  }
 
   /** Keeps an outfit, as a click in the wardrobe does. */
   private wearOutfit(selection: OutfitSelection) {
@@ -827,206 +675,6 @@ export class Island {
     return true;
   }
 
-  // ── A question on screen (voice/result.ts `Ask`, views/ask.ts) ───────────────
-
-  /** How long a question waits for its answer before it is dropped. */
-  private static readonly ASK_WAITS_MS = 45_000;
-  private voiceAskTimer: number | null = null;
-  /** Arms or stops the wait for the turn's answer (`voiceUnderstand`). */
-  private voicePatience: { pause(): void; resume(ms?: number): void } | null = null;
-
-  /** A turn put a question up (`ask`), or it was answered or dropped (null). */
-  private voiceAsked(ask: Ask | null) {
-    if (this.voiceAskTimer != null) window.clearTimeout(this.voiceAskTimer);
-    this.voiceAskTimer = null;
-    const keys = keysFor(ask);
-    void Bridge.voiceAskKeys(keys.numbers, keys.enter);
-    if (!ask) {
-      // Answered: the turn goes on, and is waited for again.
-      const asked = State.voice.ask != null;
-      State.voice = { ...State.voice, ask: null, draft: "", question: "", text: "", thinking: asked };
-      this.voicePatience?.resume();
-      this.animateGeometry(true);
-      State.notify();
-      return;
-    }
-    if (this.fsm.state !== "listening" || State.view !== "listening") {
-      // Nobody is looking at a listening island: the question is for nobody.
-      this.turns.answer({ kind: "dropped" });
-      return;
-    }
-    this.voicePatience?.pause();
-    State.voice = { text: "", question: ask.question, thinking: false, ask, draft: ask.kind === "text" ? (ask.value ?? "") : "" };
-    this.engine.listeningHasWords = false;
-    sayResult({ outcome: "success", message: ask.question });
-    // Listened for without the wake phrase; a click or its key answers as well.
-    void Bridge.voiceTalk();
-    this.voiceAskTimer = window.setTimeout(() => this.voiceAnswer({ kind: "dropped" }), Island.ASK_WAITS_MS);
-    this.animateGeometry(false);
-    State.notify();
-    this.ensureRunning();
-  }
-
-  /** The answer to the question on screen, by a click or a key. */
-  voiceAnswer(answer: Answer) {
-    this.turns.answer(answer);
-  }
-
-  /** Ctrl+Shift+number, or Ctrl+Shift+Enter for the text field. */
-  voiceAskKey(key: string) {
-    const ask = State.voice.ask;
-    if (!ask) return;
-    const answer = keyAnswer(ask, key, State.voice.draft ?? "");
-    if (answer) this.voiceAnswer(answer);
-  }
-
-  /**
-   * What was said while a question is on screen: words for its field, taken
-   * as they are, or — for a choice or a yes/no — whatever the local model
-   * reads of it (voice/turn.ts `answerSaid`). Never a guard's click.
-   */
-  private async voiceAskHeard(said: string) {
-    const ask = State.voice.ask;
-    const heard = await this.turns.answerSaid(said, State.voice.draft ?? "");
-    // Answered, by this or by a click meanwhile: the question is gone.
-    if (heard.is === "answer" || State.voice.ask !== ask) return;
-    State.voice = { ...State.voice, text: "", ...(heard.is === "draft" ? { draft: heard.value } : {}) };
-    State.notify();
-    // Still asked: still listened for.
-    void Bridge.voiceTalk();
-  }
-
-  /** For the browser preview (main.ts `peikaAsk`): a question with no turn behind it. */
-  voicePreviewAsk(ask: Ask) {
-    this.voiceWoke();
-    void this.turns.askUser(ask).then((answer) => {
-      console.log("[peika] answered", answer);
-      // Another question asked over this one dropped it: that one is on screen now.
-      if (this.fsm.state === "listening" && !this.turns.asked) this.fsm.voiceFinished();
-    });
-  }
-
-  /** For the browser preview (main.ts `peikaWorking`): the gray card with a line, or back to listening. */
-  voicePreviewWorking(line: string | null) {
-    if (this.fsm.state !== "listening") this.voiceWoke();
-    State.voice = { ...State.voice, thinking: line != null, working: line ?? undefined };
-    State.notify();
-  }
-
-  /** Nothing was said: back to where the island was. */
-  voiceCancelled() {
-    // A question on screen waits on: it is answered by a click or a key as well, and listened for again.
-    if (State.voice.ask && this.fsm.state === "listening" && State.view === "listening") return void Bridge.voiceTalk();
-    this.fsm.voiceFinished();
-  }
-
-  /**
-   * One sentence through the three tiers (voice/turn.ts). Whatever has to be
-   * waited for shows "Thinking…" at once, and is waited for a few seconds at
-   * most: then the card says so, and whatever answer comes later is for
-   * nobody. A sentence said without the wake phrase shows nothing until it is
-   * taken as said to Peika.
-   */
-  private async voiceUnderstand(said: string, heard: { wake: boolean; sure?: readonly number[] } = { wake: true }) {
-    let turn = heard.wake ? ++this.voiceTurn : -1;
-    const here = () => turn === this.voiceTurn && this.fsm.state === "listening" && State.view === "listening";
-    let late = false;
-    let patience: number | null = null;
-    // Waited for a few seconds — but not while a question is on screen: that wait is the user's.
-    const wait = {
-      pause: () => {
-        if (patience != null) window.clearTimeout(patience);
-        patience = null;
-      },
-      resume: (ms = VOICE_PATIENCE_MS) => {
-        wait.pause();
-        patience = window.setTimeout(() => {
-          if (!here()) return;
-          late = true;
-          State.voice = { ...State.voice, thinking: false };
-          this.voiceResult({ outcome: "failure", message: t("That took too long. Say it again.") });
-        }, ms);
-      },
-    };
-    const taken = () => {
-      if (!heard.wake) {
-        // Without the wake phrase: the island opens on it now, and another sentence may follow.
-        void Bridge.voiceFollowed();
-        this.voiceWoke();
-        if (this.fsm.state !== "listening") return;
-        turn = this.voiceTurn;
-        State.voice = { ...State.voice, text: said };
-      }
-      this.voiceBusy = true;
-      this.voiceNext = null;
-      this.voiceWeb = null;
-      this.voicePatience = wait;
-      wait.resume();
-    };
-    /** The longest wait a step asked for: once the cloud model works, every step after it is waited for as long. */
-    let longest = VOICE_PATIENCE_MS;
-    const showing = (line: string | undefined, ms?: number) => {
-      if (!here()) return;
-      // Each step is waited for in its own right — and a cloud turn is not cut short by a capability it runs.
-      longest = Math.max(longest, ms ?? 0);
-      wait.resume(longest);
-      if (State.voice.thinking && State.voice.working === line) return;
-      State.voice = { ...State.voice, thinking: true, working: line };
-      State.notify();
-    };
-    let came: Heard | null = null;
-    try {
-      came = await this.turns.hear(said, { wake: heard.wake, sure: heard.sure, taken, waiting: showing, working: showing, wanted: () => !late && here() });
-    } finally {
-      wait.pause();
-      if (this.voicePatience === wait) this.voicePatience = null;
-      if (turn === this.voiceTurn) this.voiceBusy = false;
-    }
-    const next = this.voiceNext;
-    const web = this.voiceWeb;
-    if (turn === this.voiceTurn) {
-      this.voiceNext = null;
-      this.voiceWeb = null;
-    }
-    // Not for Peika, or the island moved on meanwhile: the answer is for nobody.
-    if (!came?.taken || late || !here()) return;
-    State.voice = { ...State.voice, thinking: false };
-    const result = came.result;
-    // Said in place of an answer, and a request of its own: heard now, as one.
-    if (came.next) {
-      State.voice = { ...State.voice, text: came.next };
-      State.notify();
-      return void this.voiceUnderstand(came.next);
-    }
-    // A view was asked for: it comes up now, in place of the result card.
-    if (next && result?.outcome !== "failure") {
-      if (result) sayResult(result);
-      this.alert(next.view);
-      next.after?.();
-      return;
-    }
-    // A web search that was read: its card, with where the answer comes from.
-    if (web && web.results.length && result?.outcome === "success") {
-      sayResult({ outcome: "success", message: firstSentence(result.message) });
-      this.alert("webAnswer");
-      showWebAnswer(web.query, web.results, result.message);
-      return;
-    }
-    if (result) return this.voiceResult(result);
-    // Asked for nothing: the view closes, and nothing more is listened for.
-    if (came.rest) void Bridge.voiceRest();
-    this.fsm.voiceFinished();
-  }
-
-  /** The waiting card, up and unanswered. */
-  private showWaitingCard(): boolean {
-    const pending = State.pendingApproval;
-    if (!pending) return false;
-    State.setFocus(pending.pillId);
-    this.voiceGoTo(pending.questions ? "question" : "approval");
-    return true;
-  }
-
   /**
    * Declines the waiting permission, as a click on Deny does. Never a
    * question, never an Allow. The kernel asks for the user's click first
@@ -1041,47 +689,6 @@ export class Island {
     // The next request in line is left on the card for a click, never answered by voice.
     if (State.pendingApproval?.requestId === pending.requestId && !State.endApproval(pending.requestId)) this.fsm.pinned = false;
     return true;
-  }
-
-  private voiceResult(result: VoiceResult) {
-    sayResult(result);
-    State.voiceResult = result;
-    if (!State.voiceFollowing) this.engine.exitListening();
-    this.engine.triggerEmote(result.outcome === "success" ? "happy" : "surprised");
-    this.setView("voiceResult");
-    // Read at about fifteen characters a second, and never under two seconds. When Peika says it out
-    // loud the card stays until he has finished (`voiceSpoken`): what is on screen is what is being said.
-    const reading = Math.max(RESULT_SHOWN_MS, Math.min(12_000, result.message.length * 65));
-    this.voiceEndsIn(willSpeak(result) ? Math.max(reading, SPEECH_WAITED_MS) : reading);
-  }
-
-  /** Peika started saying the answer (`ms` long), or finished: the card stays for it, then a moment more. */
-  voiceSpoken(ms: number | null) {
-    if (this.fsm.state !== "listening" || State.view !== "voiceResult") return;
-    this.voiceEndsIn(ms == null ? 600 : ms + 600);
-  }
-
-  private voiceEndsIn(ms: number) {
-    this.clearVoiceTimer();
-    this.voiceTimer = window.setTimeout(() => {
-      this.voiceTimer = null;
-      this.fsm.voiceFinished();
-    }, ms);
-  }
-
-  private clearVoiceTimer() {
-    if (this.voiceTimer != null) window.clearTimeout(this.voiceTimer);
-    this.voiceTimer = null;
-  }
-
-  /** The island is no longer on the listening view, however that happened. */
-  private leftListening() {
-    this.clearVoiceTimer();
-    // A question nobody can see any more is dropped, and its keys let go of.
-    this.turns.answer({ kind: "dropped" });
-    if (!State.voiceFollowing) this.engine.exitListening();
-    // Rust stops waiting for a command; it has nothing to stop when it ended this itself.
-    void Bridge.voiceCancel();
   }
 
   /** An alert stopped waiting for an answer: let the island auto-close again. */
@@ -2048,14 +1655,7 @@ export class Island {
     Sound.setVolume(State.settings.soundVolume);
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
     this.fsm.openOnHover = State.settings.openOnHover;
-    // Voice turned off: what was said is not kept for when it comes back on.
-    if (!State.settings.voice.enabled) this.turns.forget();
-    // Another embedding model: the capabilities are ranked again, with it.
-    const { brain, embedModel } = State.settings.voice;
-    if (`${brain}\n${embedModel}` !== this.voiceRankedWith) {
-      this.voiceRankedWith = `${brain}\n${embedModel}`;
-      this.turns.resync();
-    }
+    this.voice.settingsChanged();
     State.notify();
   }
 

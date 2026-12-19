@@ -1,11 +1,11 @@
 // "OK Peika": the island's listening state (src/island/fsm.ts), when a wake
-// phrase is ignored and what each report from Rust does (src/island/voice.ts).
+// phrase is ignored and what each report from Rust does (src/voice/listen.ts).
 // The session itself is tested in Rust (src-tauri/src/voice/session.rs).
 
 import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { IslandStateMachine } from "../src/island/fsm.ts";
-import { applyVoice, brainHere, decodeSpeech, serverOffWords, speechGain, wakeBlocked } from "../src/island/voice.ts";
+import { applyVoice, brainHere, decodeSpeech, serverOffWords, speechGain, wakeBlocked } from "../src/voice/listen.ts";
 import { VIEW_LAYOUTS, islandSize } from "../src/core/layout.ts";
 import { isCard, isPlace } from "../src/island/restore.ts";
 import { SHORTCUTS, activeKeys } from "../src/core/shortcuts.ts";

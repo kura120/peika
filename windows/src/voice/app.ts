@@ -1,5 +1,6 @@
 // The app behind the declarations (capabilities/host.ts): each method here
-// does what a click in Peika would do, on the real island. The capabilities
+// does what a click in Peika would do, in the theme on screen, which it reaches
+// through voice's ports (voice/ports.ts) and knows no view of. The capabilities
 // reach the app through this and nothing else; the registry they are declared
 // on is made here, once, with its guard — a click on a toast — and the lines
 // the executor shows.
@@ -12,10 +13,8 @@ import type { AppHost, ChatModel, Option } from "../capabilities/host";
 import { createRegistry, type Words } from "../core/capabilities/registry";
 import type { GuardHost, Registry, ScreenContext } from "../core/capabilities/types";
 import { Bridge, onEvent, type VoiceStatus } from "../core/bridge";
-import { lastTextStep } from "../core/diff";
-import type { IslandViewName } from "../core/layout";
 import {
-  MAX_DECLARED, availablePills, chooseMainPill, pillDefinition, sanitizeDeclared, slotsUsed, takesSlot,
+  MAX_DECLARED, availablePills, chooseMainPill, sanitizeDeclared, slotsUsed, takesSlot,
 } from "../core/pills";
 import { activeModel, providerDef, visibleProviders, withModel } from "../core/providers";
 import { searchUrl } from "../core/search";
@@ -23,52 +22,13 @@ import { Sound } from "../core/sound";
 import { SPOTIFY_ID, Spotify, spotifyPosition } from "../core/spotify";
 import { State, type Settings } from "../core/state";
 import { LANGUAGES, t } from "../i18n/i18n";
-import { OUTFIT_KEYS, OUTFIT_SELECTIONS, parseOutfit, type OutfitSelection } from "../peika/wardrobe";
+import { OUTFIT_KEYS, OUTFIT_SELECTIONS, parseOutfit } from "../peika/wardrobe";
 import { Recap } from "../recap/recap";
 import { formatDuration } from "../recap/summary";
 import { askToast, showToast } from "../toast/api";
-import { ChatControls } from "../views/chat";
-import type { DesktopLink } from "./desktop";
-
-const CLAUDE_DESKTOP_ID = "agent_claude-desktop";
-
-/** The island's views a capability may ask for, by the name `show_view` takes (capabilities/views.ts). */
-const VIEW_OF: Readonly<Record<string, IslandViewName>> = { chat: "prompt", wardrobe: "wardrobe", recap: "recap" };
-
-/** What the host needs of the island itself. */
-export interface IslandPorts {
-  /** Peika on the desktop. */
-  desktop(): DesktopLink;
-  /** The island's view under the listening one, and whether the island was open on it. */
-  place(): { view: IslandViewName; open: boolean };
-  /**
-   * Opens the island on a view — when the turn that asked for it ends, so the
-   * listening view is not pulled from under it; at once when no turn runs.
-   * `after`: what to do once it is up.
-   */
-  goTo(view: IslandViewName, after?: () => void): void;
-  /** Brings the waiting card up, answering nothing. */
-  showWaitingCard(): boolean;
-  /** Declines the waiting permission, as a click on Deny does. False when nothing was declined (the kernel's click not given). */
-  declineWaiting(): boolean | Promise<boolean>;
-  /** Answers the waiting question, as a click on its card does. False as `declineWaiting`. */
-  answerWaiting(answers: Record<string, string | string[]>): boolean | Promise<boolean>;
-  /** Writes this in the chat's field, unsent. False when the chat has no field to write in. */
-  prefillChat(message: string): boolean;
-  /** Keeps an outfit, as a click in the wardrobe does. */
-  wearOutfit(selection: OutfitSelection): void;
-  /** The settings changed under the island: it follows, as it does for the Settings window. */
-  settingsChanged(): void;
-  /** The tray's Pause, and its way back. */
-  setPaused(paused: boolean): void;
-  /** What the view on screen shows. */
-  screen(): ScreenContext | null;
-  /** A web search came back: its card may show it when the turn ends. */
-  webSearched(query: string, results: readonly { title: string; url: string; snippet: string }[]): void;
-}
+import type { TurnPorts, VoicePorts } from "./ports";
 
 const declared = () => sanitizeDeclared(State.settings, State.os);
-const pillName = (id: string) => pillDefinition(id)?.name ?? id;
 
 /** A setting by its path: "soundEnabled", "voice.followUp". */
 export function readSetting(settings: Settings, key: string): unknown {
@@ -124,7 +84,7 @@ function stopTimer(): boolean {
   return true;
 }
 
-export function createAppHost(island: IslandPorts): AppHost {
+export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts): AppHost {
   const save = () => void Bridge.saveSettings(State.settings);
 
   // Voice is on in Settings and yet nothing listens: it stopped working.
@@ -138,7 +98,7 @@ export function createAppHost(island: IslandPorts): AppHost {
   const setSetting = async (key: string, value: unknown) => {
     State.settings = withSetting(State.settings, key, value);
     await Bridge.saveSettings(State.settings);
-    island.settingsChanged();
+    tell.settingsChanged();
     State.notify();
     return readSetting(State.settings, key) === value;
   };
@@ -193,44 +153,21 @@ export function createAppHost(island: IslandPorts): AppHost {
     },
 
     // ── Sessions ──
-    sessions: () =>
-      State.tasks
-        .filter((task) => !task.isIntegration && (task.state !== "idle" || task.steps.length > 0))
-        .map((task) => ({
-          id: task.id,
-          name: pillName(task.id),
-          state: task.state,
-          doing: (task.finalLine || lastTextStep(task.steps) || "").slice(0, 120),
-        })),
-    openSession(id) {
-      const task = State.tasks.find((x) => x.id === id);
-      if (!task) return false;
-      State.setFocus(id);
-      if (id === CLAUDE_DESKTOP_ID) void Bridge.openClaudeDesktop();
-      else void Bridge.openSession(task.sessionId ?? null, task.sessionCwd ?? null);
-      return true;
-    },
-    sessionOutput(id, lines) {
-      const task = State.tasks.find((x) => x.id === id);
-      if (!task) return [];
-      const steps = task.steps.filter((step) => lastTextStep([step]) !== undefined);
-      return [...steps, ...(task.finalLine ? [task.finalLine] : [])].slice(-Math.max(1, lines));
-    },
+    sessions: () => ask.sessions(),
+    openSession: (id) => ask.openSession(id),
+    sessionOutput: (id, lines) => ask.sessionOutput(id, lines),
 
     // ── The card that waits ──
-    permission() {
-      const pending = State.pendingApproval;
-      if (!pending || pending.questions) return null;
-      return { agent: pillName(pending.pillId), request: `${pending.tool}: ${pending.command}` };
+    permission: () => ask.permission(),
+    agentQuestion: () => ask.agentQuestion(),
+    showWaitingCard() {
+      const place = show.waiting();
+      if (place === null) return false;
+      turn.goTo(place);
+      return true;
     },
-    agentQuestion() {
-      const pending = State.pendingApproval;
-      if (!pending?.questions) return null;
-      return { agent: pillName(pending.pillId), questions: pending.questions };
-    },
-    showWaitingCard: () => island.showWaitingCard(),
-    declinePermission: () => island.declineWaiting(),
-    answerAgentQuestion: (answers) => island.answerWaiting(answers),
+    declinePermission: () => ask.declinePermission(),
+    answerAgentQuestion: (answers) => ask.answerAgentQuestion(answers),
 
     // ── Timer ──
     timer: () => (timer ? { label: timer.label, minutesLeft: Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 60_000)) } : null),
@@ -267,18 +204,16 @@ export function createAppHost(island: IslandPorts): AppHost {
 
     // ── Views ──
     currentView() {
-      const { view, open } = island.place();
-      const named = Object.entries(VIEW_OF).find(([, own]) => own === view)?.[0];
-      return { view: named ?? (view === "empty" ? "overview" : view), open };
+      const { view, open } = turn.place();
+      return { view: show.nameOf(view), open };
     },
     showView(view) {
-      if (State.paused || State.pendingApproval) return false;
+      if (!show.free()) return false;
       if (view === "settings") {
         void Bridge.openSettingsWindow();
         return true;
       }
-      if (view === "recap") island.goTo("recap", () => void Recap.load().then(() => State.notify()));
-      else island.goTo(VIEW_OF[view] ?? State.defaultView());
+      turn.goTo(show.placeOf(view), view === "recap" ? () => void Recap.load().then(() => State.notify()) : undefined);
       return true;
     },
 
@@ -305,24 +240,21 @@ export function createAppHost(island: IslandPorts): AppHost {
       return {
         provider: provider.id,
         model: activeModel(State.settings),
-        busy: ChatControls.busy(),
-        draft: ChatControls.draft(),
-        conversationId: State.conversationId,
-        messages: State.chatHistory.length,
+        ...ask.chat(),
       };
     },
     prepareChat(message) {
-      if (State.paused || State.pendingApproval) return false;
+      if (!show.free()) return false;
       // In its field at once, so that it reads back; the chat itself comes up when the turn ends.
-      if (!island.prefillChat(message)) return false;
-      island.goTo("prompt");
+      if (!ask.prefillChat(message)) return false;
+      turn.goTo(show.placeOf("chat"));
       return true;
     },
-    sendChat: async () => ChatControls.send(),
-    stopChat: () => ChatControls.stop(),
+    sendChat: async () => ask.sendChat(),
+    stopChat: () => ask.stopChat(),
     async resetChat() {
-      if (!ChatControls.startNew()) return false;
-      island.goTo("prompt");
+      if (!ask.newChat()) return false;
+      turn.goTo(show.placeOf("chat"));
       return true;
     },
     async chatModels() {
@@ -356,8 +288,8 @@ export function createAppHost(island: IslandPorts): AppHost {
     },
     conversations: async () => ((await Bridge.conversationsList()) ?? []).map(({ id, title, dir, updated }) => ({ id, title, dir, updated })),
     async openConversation(id) {
-      if (!(await ChatControls.open(id))) return false;
-      island.goTo("prompt");
+      if (!(await ask.openChat(id))) return false;
+      turn.goTo(show.placeOf("chat"));
       return true;
     },
 
@@ -367,7 +299,7 @@ export function createAppHost(island: IslandPorts): AppHost {
     wearOutfit(id) {
       const selection = OUTFIT_SELECTIONS.find((o) => o === id);
       if (!selection) return false;
-      island.wearOutfit(selection);
+      tell.outfit(selection);
       return parseOutfit(State.settings.peikaOutfit) === selection;
     },
 
@@ -406,16 +338,16 @@ export function createAppHost(island: IslandPorts): AppHost {
     },
 
     // ── Peika on the desktop ──
-    peika: () => ({ supported: island.desktop().supported, onDesktop: State.peikaOnDesktop, asleep: asleep && State.peikaOnDesktop }),
+    peika: () => ({ supported: ask.desktop().supported, onDesktop: State.peikaOnDesktop, asleep: asleep && State.peikaOnDesktop }),
     async peikaFlyOut() {
-      const { supported, controller } = island.desktop();
+      const { supported, controller } = ask.desktop();
       // The desktop shortcut's own way out; in flight or away for an alert, nothing.
       if (!supported || controller.phase !== "home") return false;
       await controller.flyOutOrHome();
       return State.peikaOnDesktop;
     },
     async peikaFlyHome() {
-      await island.desktop().controller.flyHome();
+      await ask.desktop().controller.flyHome();
       asleep = false;
       return !State.peikaOnDesktop;
     },
@@ -427,19 +359,10 @@ export function createAppHost(island: IslandPorts): AppHost {
     },
 
     // ── Services ──
-    services: () =>
-      State.tasks
-        .filter((task) => task.isIntegration && pillDefinition(task.id)?.category === "service")
-        .map((task) => ({ id: task.id, name: pillName(task.id), line: (lastTextStep(task.steps) ?? "").slice(0, 160) })),
-    serviceInfo(id) {
-      const task = State.tasks.find((x) => x.id === id);
-      if (!task) return [];
-      return [task.finalLine, ...task.steps.slice(-5)]
-        .filter((line): line is string => typeof line === "string" && line.trim() !== "" && lastTextStep([line]) !== undefined)
-        .map((line) => line.slice(0, 160));
-    },
+    services: () => ask.services(),
+    serviceInfo: (id) => ask.serviceInfo(id),
     async refreshService(id) {
-      if (State.paused || !State.integrations[id]?.configured) return false;
+      if (ask.paused() || !State.integrations[id]?.configured) return false;
       await Bridge.refreshIntegration(id);
       return true;
     },
@@ -450,7 +373,7 @@ export function createAppHost(island: IslandPorts): AppHost {
       if (!State.settings.voice.webAnswers) return { error: "Answering from the web is turned off in Settings. open_web_search shows the results in the browser instead." };
       try {
         const results = await Bridge.webSearch(query);
-        island.webSearched(query, results);
+        turn.webSearched(query, results);
         return { results };
       } catch (error) {
         return { error: String(error instanceof Error ? error.message : error).replace(/^Error:\s*/, "") };
@@ -473,17 +396,17 @@ export function createAppHost(island: IslandPorts): AppHost {
         if (answer === "yes") void setSetting("voice.enabled", true);
       });
     },
-    paused: () => State.paused,
-    setPaused: (paused) => island.setPaused(paused),
+    paused: () => ask.paused(),
+    setPaused: (paused) => tell.paused(paused),
     quit: () => void Bridge.quit(),
     notify: (title, text) => void showToast({ kind: "info", title, text: text || undefined }),
   };
 }
 
 /** The registry of the running app: every capability declared, behind the guard. Made once. */
-export function createAppRegistry(island: IslandPorts): Registry {
+export function createAppRegistry(ports: VoicePorts, turn: TurnPorts, screen: () => ScreenContext | null): Registry {
   const registry = createRegistry({ guard: guardHost, words: registryWords });
-  registerApp(registry, createAppHost(island));
-  registry.screen(() => island.screen());
+  registerApp(registry, createAppHost(ports, turn));
+  registry.screen(screen);
   return registry;
 }

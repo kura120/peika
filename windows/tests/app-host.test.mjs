@@ -1,11 +1,13 @@
-// The app behind the declarations (src/island/app.ts): the real host on the
+// The app behind the declarations (src/voice/app.ts): the real host on the
 // app's own state, with Rust stood in for (tests/tauri.mjs). No island is
-// built: what the host needs of it is given as plain functions.
+// built: Classic's ports (src/island/voice-ports.ts) are given its moves as plain
+// functions, and the turn is stood in for.
 
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { calls, emit, sent } from "./tauri.mjs";
-import { createAppHost, createAppRegistry, guardHost, readSetting, registryWords, withSetting } from "../src/island/app.ts";
+import { createAppHost as hostOver, createAppRegistry, guardHost, readSetting, registryWords, withSetting } from "../src/voice/app.ts";
+import { islandVoicePorts } from "../src/island/voice-ports.ts";
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
 import { SETTINGS } from "../src/capabilities/settings.ts";
 import { searchUrl } from "../src/core/search.ts";
@@ -17,11 +19,8 @@ let paused;
 function ports(over = {}) {
   went = [];
   paused = [];
-  return {
+  return islandVoicePorts({
     desktop: () => ({ supported: false, controller: { phase: "home", flyOutOrHome: async () => {}, flyHome: async () => {} } }),
-    place: () => ({ view: State.view, open: State.mode === "expanded" }),
-    goTo: (view) => went.push(view),
-    showWaitingCard: () => State.pendingApproval != null,
     declineWaiting: () => {
       const waiting = State.pendingApproval != null;
       State.pendingApproval = null;
@@ -37,11 +36,22 @@ function ports(over = {}) {
       paused.push(on);
       State.paused = on;
     },
-    screen: () => ({ view: State.view, subjects: [] }),
-    webSearched: () => {},
+    screen: () => ({ subjects: [] }),
     ...over,
-  };
+  });
 }
+
+/** The turn that asks, when none runs: a view comes up at once. */
+const turn = {
+  place: () => ({ view: State.view, open: State.mode === "expanded" }),
+  goTo: (view, after) => {
+    went.push(view);
+    after?.();
+  },
+  webSearched: () => {},
+};
+
+const createAppHost = (over) => hostOver(over, turn);
 
 beforeEach(() => {
   calls.length = 0;
@@ -153,7 +163,7 @@ test("a web search that cannot be made says why, and opening one uses the engine
 });
 
 test("the registry of the app: every capability declared, and the screen is the island's", async () => {
-  const registry = createAppRegistry(ports({ screen: () => ({ view: "prompt", subjects: [{ kind: "chat_model", id: "ollama/x", label: "x" }] }) }));
+  const registry = createAppRegistry(ports(), turn, () => ({ view: "prompt", subjects: [{ kind: "chat_model", id: "ollama/x", label: "x" }] }));
   assert.ok(registry.all().length >= 64);
   for (const name of ["pause_music", "show_view", "set_setting", "decline_permission", "undo", "more_tools", "escalate", "nothing"]) assert.ok(registry.get(name), name);
   // Approving a permission is nowhere: the one name for it only brings the card up, free, and asks nothing of Rust.

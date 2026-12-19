@@ -274,9 +274,10 @@ test("voice still sends only after its click", () => {
   assert.match(registry, /\nconst confirmedByKernel = \(capability: Capability, origin: Origin\) =>\s*capability\.confirmedBy === "kernel" && \(origin === "local" \|\| origin === "cloud"\);/);
   assert.ok(registry.indexOf('if (tier === "confirm")') < registry.indexOf("await capability.run(args, context)"));
   // The island's yes is the click on a toast Rust shows, and its send is the chat view's own.
-  const app = read("src/island/app.ts");
+  const app = read("src/voice/app.ts");
   assert.match(app, /confirm: \(\{ title, change, action \}\) => Bridge\.confirmAsk\(title, change, action\),/);
   assert.match(read(BRIDGE_FILE), /\bconfirmAsk: async \(title: string, change: string, action: string\) =>\s*\(await call<boolean>\("confirm_ask", \{ title, change, action \}\)\) === true,/);
-  assert.match(app, /\bsendChat: async \(\) => ChatControls\.send\(\),/);
+  assert.match(app, /\bsendChat: async \(\) => ask\.sendChat\(\),/);
+  assert.match(read("src/island/voice-ports.ts"), /\bsendChat: \(\) => ChatControls\.send\(\),/);
   assert.match(block(read("src/views/chat.ts"), "ChatControls.send = () =>"), /\bvoid submit\(\);/);
 });

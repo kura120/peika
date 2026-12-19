@@ -726,7 +726,7 @@ function buildPulls(onChange: () => void): PullList {
 // ── View ──────────────────────────────────────────────────────────────────────
 
 /**
- * The chat as the app's capabilities reach it (island/app.ts): what its field
+ * The chat as the app's capabilities reach it (island/voice-ports.ts): what its field
  * and its buttons do, no more. Filled in when the view is built.
  */
 export const ChatControls = {

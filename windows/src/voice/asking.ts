@@ -4,7 +4,7 @@
 // as they are, and a choice or a yes/no is read by the local model
 // (voice/turn.ts `answerSaid`).
 //
-// Pure: a key in, an answer out. island.ts shows the question and passes on
+// Pure: a key in, an answer out. voice/runtime.ts puts the question up and passes on
 // clicks and keys; voice/turn.ts holds whoever is waiting for the answer.
 
 import type { Answer, Ask } from "./result";
