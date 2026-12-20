@@ -66,6 +66,7 @@ import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-pa
 import { dirOf, fill, localeOf } from "./locale";
 import type { Note } from "./notes-model";
 import { shellWords } from "./words";
+import { setTip } from "./tip";
 
 export interface BarOptions {
   /** A language tag; English without one. */
@@ -94,6 +95,10 @@ export interface BarHandle {
   readonly rest: { form(): string } & RestView["dev"];
   /** Opens Chats (Home's Chats button asks the page that mounted the bar; it calls this). */
   openChats(opts?: ChatsOpts): void;
+  /** The window is put away (paused): nothing of the bar moves until it is back. */
+  setAway(on: boolean): void;
+  /** Opens the wide bar with its panels. Nothing on screen does: the orb opens Home. For the development pages and the tests. */
+  openBar(): void;
   /** Opens Home, as a click on the dot does. */
   openHome(): void;
   /** What is on show: the bar at rest or open, Home, or the page in Home's place. */
@@ -165,7 +170,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   theme.dir = dir;
 
   // Peika's orb is the dot: one set draws every orb of this theme and owns the one loop they share.
-  const orbs = createOrbSet({ own, streams: host.streams, theme });
+  /** The window is put away (paused): no orb moves, the voice box's neither. */
+  let away = false;
+  const orbs = createOrbSet({ own, streams: host.streams, theme, hidden: () => away || document.visibilityState === "hidden" });
   let size: Size = "rest";
   /** One ask (Listening, Thinking, Done) is on show in the bar's place: the resting bar has opened into its box. */
   let voiceHere = false;
@@ -229,11 +236,13 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     node.append(orbs.orb(30, shown).node);
     return node;
   };
+  /** The orb at rest lives while the bar is there in full: not in the small form, Quiet, or under a request. */
+  let orbAlive = (): boolean => false;
   const restDot = h("button", "pk-bar-dot");
   restDot.type = "button";
   // At rest something waiting shows in the status chip only, as in the
   // design: the orb keeps its own colours (the warm look is a request's).
-  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && !voiceHere, undefined, false, (state) => (state === "needs" ? "resting" : state));
+  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && !voiceHere, undefined, false, (state) => (state === "needs" ? "resting" : state), () => orbAlive());
   restDot.append(restOrb.node);
   // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
   const rest = buildRest({
@@ -249,7 +258,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     uid,
     atRest: () => (size === "rest" || size === "home") && !voiceHere,
     inHome: () => size === "home",
-    openBar: () => openBar(),
+    openBar: () => (size === "home" ? closeHome(true) : openHome("dot")),
     openHome: () => openHome("dot"),
     openSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
     openDetail: (id) => pages.openDetail(id),
@@ -612,7 +621,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       (["music", "timers", "usage", "today", "happened", "shelf"] as const).map((id) => [extraLabel(id, s), extraNeed(id, s)]),
       soonestTimer(s.timers.items) === null ? null : [soonestTimer(s.timers.items)?.state, soonestTimer(s.timers.items)?.endsAt],
     ]);
-    setLabel(restDot, held ? words.dot.openNeed : words.dot.open);
+    labelDot();
     setLabel(barDot, held ? words.dot.homeNeed : words.dot.home);
     if (!force && key === viewKey) return false;
     viewKey = key;
@@ -748,11 +757,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   function openBar(): void {
     if (size === "bar") return;
-    // The orb in Home's bar takes Home away: the bar stays as it is.
-    if (size === "home") {
-      closeHome(true);
-      return;
-    }
     size = "bar";
     theme.dataset["size"] = "bar";
     rest.sizeChanged();
@@ -889,8 +893,15 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     rtl,
   });
   theme.append(needs.stage);
+  orbAlive = () => rest.form() === "full" && !needs.shown();
   own.listen(theme, "animationend", (e) => {
     if ((e as AnimationEvent).animationName === "pk-needs-back") delete theme.dataset["needsBack"];
+    if ((e as AnimationEvent).animationName === "pk-said-on") delete theme.dataset["voiceBack"];
+    if (e.target === voice.stage) publish();
+  });
+  // The box has its size only when it has finished growing: what can be pressed is told again then.
+  own.listen(theme, "transitionend", (e) => {
+    if (e.target === voice.stage) publish();
   });
   const quietNow = (): boolean => snap().quick.feed.state === "live" && snap().quick.quiet;
   const hiddenNow = (): boolean => snap().prefs.feed.state === "live" && (snap().prefs.hiddenUntil ?? 0) > now();
@@ -931,11 +942,20 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     notes.sync();
   }
 
+  /** The resting orb says what a click does: the small form's wakes the bar (bar-rest.ts names that one). */
+  function labelDot(): void {
+    if (rest.form() === "small") return;
+    const s = snap();
+    const held = s.requestRoom.feed.state === "live" && s.requestRoom.count > 0;
+    setTip(restDot, size === "home" ? words.dot.homeClose : held ? words.dot.homeNeed : words.dot.home);
+  }
+
   /** The box leaves; the resting bar is there again (with the caret in it for a follow-up). */
   function leaveVoice(focus: boolean): void {
     if (!voiceHere) return;
     voiceHere = false;
     delete theme.dataset["voice"];
+    theme.dataset["voiceBack"] = "on";
     voice.stage.remove();
     rest.sizeChanged();
     const follow = followAfter;
@@ -958,8 +978,16 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       played.stop();
       size = "rest";
       theme.dataset["size"] = "rest";
+      // The box grows out of the bar in the form it has now; a small one is wider with its count.
+      const full = rest.form() === "full";
+      voice.stage.dataset["grow"] = full ? "full" : "small";
+      const counted = tab.dataset["count"] === "true";
+      voice.stage.style.setProperty("--pk-from-w", counted ? "50px" : "30px");
+      voice.stage.style.setProperty("--pk-from-x", counted ? "-4px" : "-5px");
+      theme.dataset["voiceFrom"] = full ? "full" : "small";
       voiceHere = true;
       theme.dataset["voice"] = "on";
+      delete theme.dataset["voiceBack"];
       theme.append(voice.stage);
       rest.sizeChanged();
       syncTicks();
@@ -1017,6 +1045,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** Tells Peika the geometry, only what changed. */
   function publish(): void {
     syncNeeds();
+    labelDot();
     orbs.refresh();
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
@@ -1064,7 +1093,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   // ------------------------------------------------------------- events
-  own.listen(restDot, "click", openBar);
   own.listen(barDot, "click", () => openHome("dot"));
   own.listen(restDot, "focus", () => setTab("dot"));
   own.listen(moreButton, "click", () => toggle("bar", "more", null));
@@ -1214,6 +1242,12 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     dispose: () => own.dispose(),
     voiceSlot: () => null,
     openChats: (opts) => pages.openChats(opts),
+    setAway(on) {
+      if (on === away) return;
+      away = on;
+      orbs.refresh();
+    },
+    openBar,
     openHome: () => openHome("dot"),
     at: () => (size === "home" ? (pages.kind() ?? "home") : size),
     draft: pages.draft,

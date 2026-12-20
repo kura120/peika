@@ -352,6 +352,8 @@ test("listening runs one frame loop and listens to the loudness; leaving the sta
   s.set.set("thinking");
   assert.deepEqual([queue.size, s.listeners.size], [1, 0], "thinking has a loop and no loudness");
   s.set.set("resting");
+  const last = settle(s);
+  assert.ok(last > 20 && last < 40, `it sinks back in about 0.4 s: ${last} frames`);
   idle(s);
   s.own.dispose();
 });
@@ -500,9 +502,73 @@ test("an orb with its own view of the state: the bar at rest stays resting while
   assert.equal(calm.state(), "listening", "the other states pass through");
   calm.remove();
   s.set.set("resting");
-  s.run();
+  settle(s);
   idle(s);
   s.own.dispose();
+});
+
+test("into Listening the rings grow out of the sphere, with no jump; turned back halfway they sink from where they are", () => {
+  queue.clear();
+  const s = setup();
+  const ctx = s.ctxs[0];
+  const ring = () => {
+    const after = ctx.calls.slice(ctx.calls.findLastIndex((c) => c[0] === "clearRect"));
+    const at = after.findLastIndex((c) => c[0] === "stroke");
+    return at < 0 ? null : after.slice(0, at).filter((c) => c[0] === "arc").at(-1)[3];
+  };
+  s.set.set("listening");
+  const seen = [];
+  for (let i = 0; i < 20; i += 1) {
+    s.run(16);
+    seen.push(ring() ?? 15);
+  }
+  assert.ok(seen[0] < 16, "from the edge of the sphere");
+  assert.ok(seen.at(-1) > 24, String(seen.at(-1)));
+  for (let i = 1; i < seen.length; i += 1) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 2.5, "smoothly");
+  s.set.set("resting");
+  s.run(16);
+  assert.ok(Math.abs((ring() ?? 15) - seen.at(-1)) < 2.5, "no jump back");
+  settle(s);
+  assert.equal(ring(), null);
+  idle(s);
+  s.own.dispose();
+});
+
+test("the bar's own orb lives at rest: one timer at a time, its colours drift; hidden, dimmed, off or reduced it stops", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  queue.clear();
+  const s = setup();
+  const on = { value: true };
+  const orb = s.set.orb(30, () => true, undefined, false, undefined, () => on.value);
+  const ctx = s.ctxs.at(-1);
+  const pictures = () => count(ctx, "clearRect");
+  const after = (ms) => {
+    const before = pictures();
+    for (let at = 0; at < ms; at += 42) t.mock.timers.tick(42);
+    return pictures() - before;
+  };
+  const live = after(1000);
+  assert.ok(live >= 22 && live <= 25, `about 24 a second: ${live}`);
+  assert.equal(queue.size, 0, "no frame, only the timer");
+  assert.equal(count(s.ctxs[0], "clearRect"), 1, "the others stay still");
+  on.value = false;
+  assert.ok(after(500) <= 1);
+  on.value = true;
+  s.set.refresh();
+  assert.ok(after(500) > 9, "and goes on when it is seen again");
+  s.hide(true);
+  assert.equal(after(500), 0);
+  s.hide(false);
+  assert.ok(after(500) > 9);
+  s.theme.dataset.motion = "reduced";
+  s.set.motionChanged();
+  assert.ok(after(500) <= 1);
+  delete s.theme.dataset.motion;
+  orb.set("quiet");
+  settle(s);
+  assert.equal(after(500), 0);
+  s.own.dispose();
+  assert.equal(after(500), 0);
 });
 
 test("no leaks: every listener, timer and frame of a set is gone with it", () => {

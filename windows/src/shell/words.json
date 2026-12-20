@@ -1013,28 +1013,6 @@
    "ru": "Снимок экрана",
    "id": "Gambar layar"
   },
-  "Open the bar": {
-   "zh-Hans": "打开栏",
-   "hi": "बार खोलें",
-   "es": "Abrir la barra",
-   "ar": "فتح الشريط",
-   "fr": "Ouvrir la barre",
-   "bn": "বার খুলুন",
-   "pt-BR": "Abrir a barra",
-   "ru": "Открыть панель",
-   "id": "Buka bilah"
-  },
-  "Open the bar. Something needs you": {
-   "zh-Hans": "打开栏。有事需要你",
-   "hi": "बार खोलें। कुछ आपका इंतज़ार कर रहा है",
-   "es": "Abrir la barra. Algo te necesita",
-   "ar": "فتح الشريط. هناك ما يحتاج إليك",
-   "fr": "Ouvrir la barre. Quelque chose a besoin de toi",
-   "bn": "বার খুলুন। কিছু একটার আপনাকে দরকার",
-   "pt-BR": "Abrir a barra. Algo precisa de você",
-   "ru": "Открыть панель. Что-то ждёт вас",
-   "id": "Buka bilah. Ada yang perlu Anda"
-  },
   "Open Home": {
    "zh-Hans": "打开主页",
    "hi": "होम खोलें",
@@ -1056,6 +1034,17 @@
    "pt-BR": "Abrir o Início. Algo precisa de você",
    "ru": "Открыть главную. Что-то ждёт вас",
    "id": "Buka Beranda. Ada yang perlu Anda"
+  },
+  "Close Home": {
+   "zh-Hans": "关闭主页",
+   "hi": "होम बंद करें",
+   "es": "Cerrar Inicio",
+   "ar": "إغلاق الرئيسية",
+   "fr": "Fermer l'accueil",
+   "bn": "হোম বন্ধ করুন",
+   "pt-BR": "Fechar o Início",
+   "ru": "Закрыть главную",
+   "id": "Tutup Beranda"
   },
   "Who's here": {
    "zh-Hans": "谁在这里",

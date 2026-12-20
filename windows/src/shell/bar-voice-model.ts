@@ -13,14 +13,14 @@ export type Face = "rest" | "listening" | "question" | "thinking" | "done";
 /** The foot of Listening: listening, the pause before it sends, or nothing heard. */
 export type Foot = "listen" | "send" | "miss";
 
-/** Each face's box, from the prototype's BOX: width, height, radius. Rest is the pill it grows from. */
+/** Each face's box: width, height, radius. All are as wide as the pill at rest, which grows downwards into them. */
 export const BOX: Readonly<Record<Face, readonly [number, number, number]>> = {
   rest: [500, 52, 28],
-  listening: [640, 311, 30],
-  // Its height is its answers' (bar-question.ts); this is two of them.
-  question: [640, 230, 30],
-  thinking: [640, 266, 30],
-  done: [600, 212, 30],
+  listening: [500, 136, 30],
+  // Thinking has four steps here and is lower with fewer. A question's height is its answers' (bar-question.ts); this is two of them.
+  question: [500, 230, 30],
+  thinking: [500, 265, 30],
+  done: [500, 212, 30],
 };
 
 export interface AskLocal {
@@ -188,7 +188,7 @@ export const foldSeconds = (fold: Fold, now: number): number => Math.max(1, Math
 export const MORE_LINES = 12;
 export const LINE_PX = 21;
 /** About how many letters a line of the card takes. */
-const LINE_CHARS = 70;
+const LINE_CHARS = 54;
 /** How many px Done grows for an answer that takes more than its one line; 0 for one that fits. */
 export function moreFor(text: string): number {
   const lines = text.split("\n").reduce((sum, line) => sum + (line.trim() === "" ? 0.5 : Math.ceil(line.length / LINE_CHARS)), 0);

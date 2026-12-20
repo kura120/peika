@@ -26,7 +26,7 @@ export interface PlainWindow extends WindowDrive {
  * they change, so the areas of every size are kept and the ones of the size on
  * show are sent, again when the size changes (the theme's `data-size`).
  */
-export function plainWindow(root: HTMLElement, paused: { on: boolean }): PlainWindow {
+export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (on: boolean) => void = () => undefined): PlainWindow {
   const bySize = new Map<IslandSize, readonly Rect[]>();
   let sent = "";
   let open = false;
@@ -59,6 +59,7 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }): PlainWi
       paused.on = false;
       await Bridge.setPaused(false);
     }
+    away(!on);
     await Bridge.setCollapsed(!on);
     return true;
   };

@@ -57,11 +57,12 @@ export async function start(boot: BootInfo): Promise<void> {
   void Bridge.setSystemLanguages(languages);
 
   const paused = { on: (await Bridge.isPaused()) === true };
-  const drive = plainWindow(root, paused);
   let handle: BarHandle | null = null;
+  const drive = plainWindow(root, paused, (on) => handle?.setAway(on));
   /** Pause is Rust's switch, as in Classic: paused, the island hides. */
   const setPaused = async (on: boolean): Promise<void> => {
     paused.on = on;
+    handle?.setAway(on);
     await Bridge.setPaused(on);
     await Bridge.setCollapsed(on);
   };
@@ -78,6 +79,7 @@ export async function start(boot: BootInfo): Promise<void> {
   };
   try {
     handle = mountBar(root, host, { locale, onChats: () => handle?.openChats(), onTalk: () => voice.talk() });
+    handle.setAway(paused.on);
 
     stops.push(
       await onEvent<string>("tray", (what) => {

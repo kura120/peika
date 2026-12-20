@@ -377,7 +377,7 @@ test("the bar: the start-up plays once on the first snapshot, the opening plays 
   assert.ok(!restDot.classList.contains("pk-moment-start"));
 
   // Opening the bar plays the pass; a request in the open bar blooms the bar's dot.
-  restDot.fire("click");
+  bar.openBar();
   const barDot = withClass(theme, "pk-bar-dot").find((node) => node !== restDot);
   assert.equal(restDot.className, "pk-bar-dot pk-rest-dot", "opening the bar stopped what was running at rest");
   const room = standIn.snapshot().requestRoom;

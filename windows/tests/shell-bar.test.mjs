@@ -95,7 +95,7 @@ function setup({ locale = "en", ask, patch, dir, later = false } = {}) {
   const bar = mountBar(root, host, { locale, onHome: () => homes.push(1), ...(dir ? { dir } : {}) });
   const theme = root.children[0];
   const toolbar = byRole(theme, "toolbar")[0];
-  const open = () => byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
+  const open = () => bar.openBar();
   const item = (label) => byLabel(toolbar, label);
   return { root, theme, toolbar, bar, host, standIn, calls, homes, open, item, controls: standIn.controls };
 }
@@ -279,14 +279,28 @@ test("the structure: roles, one tab stop, the items in order, nothing drawn for 
   assert.equal(textOf(field), "Ask, find or doCtrl K");
   assert.equal(field.listeners.get("keydown"), undefined, "and binds no key of its own");
   assert.equal(document.listeners.get("keydown").length, 1, "the only key listener of the document is the one for Esc and Ctrl K");
-  assert.equal(byLabel(s.theme, "Open the bar. Something needs you").tagName, "BUTTON", "the rest dot");
+  assert.equal(byClass(s.theme, "pk-rest-dot")[0].getAttribute("aria-label"), "Open Home. Something needs you", "the rest dot");
   for (const word of ["Music", "Timers", "Plan used", "Today", "What happened", "Shelf", "Quick controls"]) assert.ok(!textOf(s.theme).includes(word), word);
   assert.equal(items[1].getAttribute("aria-controls") !== null, true);
   assert.equal(items[2].getAttribute("aria-expanded"), "false");
   s.bar.dispose();
 });
 
-test("the dot: at rest it opens the bar; in the bar it opens Home, tells onHome once and sends nothing else", () => {
+test("the orb at rest opens Home, never the wide bar; a second click takes Home away", () => {
+  const s = setup();
+  const orb = byClass(s.theme, "pk-rest-dot")[0];
+  orb.fire("click");
+  assert.equal(s.theme.dataset.size, "home");
+  assert.equal(s.homes.length, 1);
+  assert.equal(orb.getAttribute("aria-label"), "Close Home");
+  orb.fire("click");
+  assert.equal(orb.getAttribute("aria-label"), "Open Home. Something needs you");
+  assert.notEqual(s.theme.dataset.size, "bar");
+  assert.equal(s.theme.dataset.size, "rest");
+  s.bar.dispose();
+});
+
+test("the wide bar, when it is opened: its dot opens Home, tells onHome once and sends nothing else", () => {
   const s = setup();
   assert.equal(s.theme.dataset.size, "rest");
   const before = s.calls.length;
@@ -369,7 +383,7 @@ test("Esc steps one at a time; a press elsewhere only closes; a press on a plate
   assert.equal(document.activeElement, s.item(RUNNING_LABEL), "to the item");
   document.fire("keydown", { key: "Escape", target: s.item(RUNNING_LABEL) });
   assert.equal(s.theme.dataset.size, "rest", "then the bar");
-  assert.equal(document.activeElement, byLabel(s.theme, "Open the bar. Something needs you"), "to the dot");
+  assert.equal(document.activeElement, byClass(s.theme, "pk-rest-dot")[0], "to the dot");
   const calls = s.calls.length;
   document.fire("keydown", { key: "Escape", target: document.body });
   assert.equal(s.theme.dataset.size, "rest", "nothing open: nothing to close");
@@ -792,7 +806,7 @@ test("in the ten languages: lang, dir, and every label is the table's text", asy
       translate("Your bar", code),
     ], code);
     assert.equal(textOf(byClass(s.toolbar, "pk-bar-ask-text")[0]), translate("Ask, find or do", code));
-    assert.equal(byLabel(s.theme, translate("Open the bar. Something needs you", code)).tagName, "BUTTON");
+    assert.equal(byClass(s.theme, "pk-rest-dot")[0].getAttribute("aria-label"), translate("Open Home. Something needs you", code));
     s.open();
     const panel = openPanel(s, labels[2]);
     assert.equal(panel.getAttribute("aria-label"), translate("What's running", code));
@@ -897,7 +911,7 @@ test("nothing is left after dispose: no listener, no timer, no frame, no node", 
     const theme = root.children[0];
     await flush();
     const open = (label) => byLabel(theme, label).fire("click");
-    byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
+    bar.openBar();
     for (const label of [RUNNING_LABEL, WHO_LABEL, "Seeing: In use", "Your bar"]) open(label);
     standIn.controls.addJob({ ...SAMPLE.jobs.jobs[0], id: "j-more" });
     await standIn.ask({ type: "stop-job", id: "j-more" });

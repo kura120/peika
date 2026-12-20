@@ -84,7 +84,7 @@ export interface AskView {
 }
 
 /** The box folds back into the bar (the prototype's fold of a big change). */
-const FOLD_MS = 260;
+const FOLD_MS = 340;
 const LEVEL_UP = 18;
 const LEVEL_DOWN = 70;
 const BAND_UP = 22;
@@ -115,9 +115,9 @@ export function createAsk(deps: AskDeps): AskView {
   let voiceBefore: VoiceState | null = null;
 
   // ------------------------------------------------------------- Listening
-  // The orbs are the prototype's (ORB in proto/main.ts): a box of 112, 44 and 32 px round a sphere half as wide.
-  const orbL = orbs.orb(56, () => mounted && face === "listening", "listening", true);
-  const orbButton = h("button", "pk-ask-orb pk-ask-orb-l", orbL.node);
+  // One orb for every face: it stands where the bar's stands, and moves and grows with the box (bar-voice.css).
+  const orb = orbs.orb(40, () => mounted, "resting", true, undefined, () => folding === null);
+  const orbButton = h("button", "pk-ask-orb", orb.node);
   orbButton.type = "button";
   const line = h("div", "pk-said-line");
   const said = h("div", "pk-said", line);
@@ -139,7 +139,7 @@ export function createAsk(deps: AskDeps): AskView {
   const missHint = h("span", "pk-lfoot-hint", v.orPress);
   const missKey = h("kbd", "pk-kbd", "Esc");
   const footMiss = h("div", "pk-lfoot pk-lfoot-miss", tryAgain, missHint, missKey);
-  const listening = h("div", "pk-ask-pane pk-listen", orbButton, said, missText, wave.svg, footListen, footSend, footMiss);
+  const listening = h("div", "pk-ask-pane pk-listen", said, missText, wave.svg, footListen, footSend, footMiss);
   listening.dataset["pane"] = "listening";
 
   /** Said "OK Peika", the box is up while another app has the keyboard: its keys are named only when they reach it. */
@@ -153,12 +153,8 @@ export function createAsk(deps: AskDeps): AskView {
   own.listen(window, "blur", syncKeys);
 
   // ------------------------------------------------------------- Question, Thinking, Done
-  const orbQ = orbs.orb(22, () => mounted && face === "question", "listening", true);
   const question = buildQuestion({ own, words, ask: deps.ask, cancel: () => tell({ type: "voice-stop" }) });
-  question.node.prepend(h("span", "pk-ask-orb pk-ask-orb-q", orbQ.node));
   const thinking = buildThinking({ own, words, loop, stop: () => stopTurn() });
-  const orbT = orbs.orb(22, () => mounted && face === "thinking", "thinking", true);
-  thinking.node.prepend(h("span", "pk-ask-orb pk-ask-orb-t", orbT.node));
   const done = buildDone({
     own,
     words,
@@ -179,14 +175,9 @@ export function createAsk(deps: AskDeps): AskView {
     },
     reduced,
   });
-  const orbD = orbs.orb(16, () => mounted && face === "done", "resting", true);
-  done.node.prepend(h("span", "pk-ask-orb pk-ask-orb-d", orbD.node));
-  box.append(listening, question.node, thinking.node, done.node);
+  box.append(orbButton, listening, question.node, thinking.node, done.node);
   own.add(() => {
-    orbL.remove();
-    orbQ.remove();
-    orbT.remove();
-    orbD.remove();
+    orb.remove();
     box.remove();
   });
 
@@ -360,6 +351,12 @@ export function createAsk(deps: AskDeps): AskView {
   function foldAway(): void {
     if (!mounted || folding !== null) return;
     box.dataset["face"] = "rest";
+    // In Quiet, or hidden for an hour, what waits under it is the small dot, not the pill.
+    const s = deps.snapshot();
+    const small = (s.quick.feed.state === "live" && s.quick.quiet) || (s.prefs.feed.state === "live" && (s.prefs.hiddenUntil ?? 0) > deps.now());
+    box.dataset["back"] = small ? "small" : "full";
+    orbButton.inert = true;
+    orb.set("resting");
     for (const pane of Object.values(panes)) pane.dataset["on"] = "false";
     question.leave();
     thinking.leave();
@@ -449,18 +446,25 @@ export function createAsk(deps: AskDeps): AskView {
       if (changed && !on && name === "done") done.leave();
     }
     if (face === "listening") {
-      orbL.set(foot === "miss" ? "resting" : "listening");
       setTip(orbButton, foot === "miss" ? v.tryAgain : v.stopListening);
       tryAgain.hidden = deps.onTalk === undefined;
       drawWords(foot === "miss" ? { ...voice, words: null } : voice);
       drawSend(voice, deps.now());
     }
     syncKeys();
+    // It listens, thinks, or speaks: its rings are out for the first and the last.
+    const speaks = voice.feed.state === "live" && voice.state === "speaking";
+    orb.set(face === "thinking" ? "thinking" : (face === "listening" && foot !== "miss") || face === "question" || speaks ? "listening" : "resting");
+    // Only in Listening is it a button (stop, or try again).
+    orbButton.inert = face !== "listening";
     if (face === "question") {
       question.show(s);
       box.style.setProperty("--pk-q-h", `${question.height()}px`);
     }
-    if (face === "thinking") thinking.show(s, was === "thinking" || !entering);
+    if (face === "thinking") {
+      thinking.show(s, was === "thinking" || !entering);
+      box.style.setProperty("--pk-t-h", `${thinking.height()}px`);
+    }
     if (face === "done") {
       done.show(s, was !== "done" || entering);
       box.style.setProperty("--pk-more", `${done.more()}px`);
@@ -536,7 +540,7 @@ export function createAsk(deps: AskDeps): AskView {
       const active = typeof document !== "undefined" ? document.activeElement : null;
       return active !== null && box.contains(active);
     },
-    dot: () => (face === "question" ? orbQ.node : face === "thinking" ? orbT.node : face === "done" ? orbD.node : orbL.node),
+    dot: () => orb.node,
     dev: {
       frames: () => loop.frames(),
       pending: () => loop.running(),

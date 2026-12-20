@@ -23,6 +23,21 @@ export interface OrbFrame {
   readonly turn?: number;
   /** Waking: a factor on the glow's strength. */
   readonly glowScale?: number;
+  /** Part of the way from one state to another (`mixPose`); without it, the state's own. */
+  readonly pose?: OrbPose;
+  /** Its life at rest: how large the sphere is, and where the middle of its colours has drifted (in radii). */
+  readonly breath?: number;
+  readonly driftX?: number;
+  readonly driftY?: number;
+}
+
+/** What a state looks like, as numbers that can be mixed: its colours, its rings and its arc. */
+export interface OrbPose {
+  readonly look: Look;
+  /** 0 to 1: how far the two rings have come out of the sphere. */
+  readonly rings: number;
+  /** 0 to 1: how much of the arc is there. */
+  readonly arc: number;
 }
 
 /** The canvas is this many times the sphere, so the glow, rings and arc reach outside it (the glow's blur is 22 to 30 px on a 30 px sphere). */
@@ -49,7 +64,7 @@ interface Shadow {
   readonly y: number;
   readonly blur: number;
 }
-interface Look {
+export interface Look {
   /** The sphere's colours around it, from 3 o'clock turning clockwise, closed on itself. */
   readonly stops: readonly Stop[];
   /** How far the gradient is turned back (Figma's gradient transform). */
@@ -81,6 +96,31 @@ function lookOf(state: OrbState): Look {
   }
 }
 
+export const poseOf = (state: OrbState): OrbPose => ({ look: lookOf(state), rings: state === "listening" ? 1 : 0, arc: state === "thinking" ? 1 : 0 });
+
+const mix = (a: number, b: number, m: number): number => a + (b - a) * m;
+const mixHex = (a: string, b: string, m: number): string =>
+  `#${[1, 3, 5].map((at) => Math.round(mix(parseInt(a.slice(at, at + 2), 16), parseInt(b.slice(at, at + 2), 16), m)).toString(16).padStart(2, "0")).join("")}`;
+
+/** The pose `m` of the way from one to the other. Two looks with different numbers of colours are not mixed: the second is taken. */
+export function mixPose(a: OrbPose, b: OrbPose, m: number): OrbPose {
+  const rings = mix(a.rings, b.rings, m);
+  const arc = mix(a.arc, b.arc, m);
+  const from = a.look;
+  const to = b.look;
+  if (from.stops.length !== to.stops.length || from.glow === null || to.glow === null) return { look: to, rings, arc };
+  return {
+    look: {
+      stops: to.stops.map(([hex, at], i) => [mixHex(from.stops[i]?.[0] ?? hex, hex, m), mix(from.stops[i]?.[1] ?? at, at, m)] as const),
+      phi: mix(from.phi, to.phi, m),
+      glow: { hex: mixHex(from.glow.hex, to.glow.hex, m), alpha: mix(from.glow.alpha, to.glow.alpha, m), blur: mix(from.glow.blur, to.glow.blur, m) },
+      inner: to.inner,
+    },
+    rings,
+    arc,
+  };
+}
+
 export function clearOrb(c: CanvasRenderingContext2D, side: number, scale: number): void {
   c.setTransform(scale, 0, 0, scale, 0, 0);
   c.clearRect(0, 0, side, side);
@@ -91,8 +131,9 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
   const side = size * ORB_SPREAD;
   clearOrb(c, side, scale);
   const mid = side / 2;
-  const R = size / 2;
-  const look = lookOf(f.state);
+  const full = size / 2;
+  const R = full * (f.breath ?? 1);
+  const { look, rings, arc } = f.pose ?? poseOf(f.state);
   const circle = (): void => {
     c.beginPath();
     c.arc(mid, mid, R, 0, TAU);
@@ -103,7 +144,7 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
   // The sphere: the aurora turning once around it.
   const fill =
     typeof c.createConicGradient === "function"
-      ? c.createConicGradient(-look.phi + (f.turn ?? 0), mid, mid)
+      ? c.createConicGradient(-look.phi + (f.turn ?? 0), mid + full * (f.driftX ?? 0), mid + full * (f.driftY ?? 0))
       : c.createLinearGradient(mid - R, mid - R, mid + R, mid + R);
   for (const [hex, at] of look.stops) fill.addColorStop(at, rgba(hex, 1));
 
@@ -143,27 +184,30 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
   }
 
   // What moves, only when motion is allowed.
-  if (!f.reduced && f.state === "listening") {
+  if (!f.reduced && rings > 0) {
     // Two rings that are never gone (7:6 and 7:7, as the prototype's orb.ts draws them): 1.5 px inside
     // strokes at 74 and 92 of the 96 px box round a 48 px sphere; the inner one follows the voice
     // quickly and brightens, the outer one a little later.
     c.lineWidth = 1.5;
     const a = clamp01(f.level);
     const b = clamp01(f.level2);
-    c.strokeStyle = rgba(TEAL, Math.min(1, 0.5 * (1 + 0.8 * a)));
+    // Coming and going, they grow out of the sphere and sink back into it.
+    const out = (radius: number): number => mix(full, radius, rings);
+    c.strokeStyle = rgba(TEAL, Math.min(1, 0.5 * (1 + 0.8 * a)) * rings);
     c.beginPath();
-    c.arc(mid, mid, ((R * 74) / 48 - 0.75) * (1 + 0.09 * a), 0, TAU);
+    c.arc(mid, mid, out(((full * 74) / 48 - 0.75) * (1 + 0.16 * a)), 0, TAU);
     c.stroke();
-    c.strokeStyle = rgba(TEAL, Math.min(1, 0.25 * (1 + 1.2 * b)));
+    c.strokeStyle = rgba(TEAL, Math.min(1, 0.25 * (1 + 1.2 * b)) * rings);
     c.beginPath();
-    c.arc(mid, mid, ((R * 92) / 48 - 0.75) * (1 + 0.12 * b), 0, TAU);
+    c.arc(mid, mid, out(((full * 92) / 48 - 0.75) * (1 + 0.2 * b)), 0, TAU);
     c.stroke();
-  } else if (!f.reduced && f.state === "thinking") {
+  }
+  if (!f.reduced && arc > 0) {
     c.lineWidth = Math.max(1.5, size * 0.06);
     c.lineCap = "round";
-    c.strokeStyle = rgba(VIOLET, 0.95);
+    c.strokeStyle = rgba(VIOLET, 0.95 * arc);
     c.beginPath();
-    c.arc(mid, mid, R * 1.2, f.spin, f.spin + ARC);
+    c.arc(mid, mid, full * 1.2, f.spin, f.spin + ARC * arc);
     c.stroke();
   }
   c.restore();

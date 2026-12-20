@@ -6,6 +6,11 @@
 //     while an orb that is on show is Listening or Thinking, the page is
 //     visible and motion is allowed; in every other state no timer and no
 //     frame is pending, once the fade into or out of Quiet (DIM_MS) is over;
+//   - the bar's own orb (`alive`) is the one exception at rest: its colours
+//     drift and it breathes, about 24 small pictures a second on a timer, only
+//     while it is on show, the page is visible and motion is allowed;
+//   - from one state to another it changes over MIX_MS: the rings grow out of
+//     the sphere and sink back into it;
 //   - the voice's loudness is listened to only while the rings are drawn.
 // Dispose stops all of it.
 
@@ -14,7 +19,7 @@ import { needsYou } from "./bar-model";
 import { h } from "./bar-dom";
 import type { Disposer } from "./dispose";
 import { easeInOut } from "./loop";
-import { drawEdge, drawOrb, ORB_SPREAD, type OrbState } from "./orb-draw";
+import { drawEdge, drawOrb, mixPose, ORB_SPREAD, poseOf, type OrbPose, type OrbState } from "./orb-draw";
 
 export type { OrbState } from "./orb-draw";
 export { ORB_STATES } from "./orb-draw";
@@ -43,9 +48,20 @@ const dims = (from: OrbState, to: OrbState): boolean => (from === "quiet" || to 
 
 const moves = (state: OrbState): boolean => state === "listening" || state === "thinking";
 
-/** Frames closer than this draw nothing: 30 a second is plenty for something this small. */
-const GAP_MS = 31;
-const MAX_DT = 0.05;
+/** Into Listening, Thinking and back. */
+const MIX_MS = 420;
+const mixes = (from: OrbState, to: OrbState): boolean => from !== "quiet" && to !== "quiet" && (moves(from) || moves(to));
+
+/** Frames closer than this draw nothing (a screen of 120 or 144 a second gets about 60 to 70). */
+const GAP_MS = 12;
+/** At rest its colours drift slowly: 24 pictures a second, on a timer. */
+const IDLE_MS = 42;
+const MAX_DT = 0.1;
+/** With no loudness for this long while the rings are out, Peika speaks (or listens with none told): the rings move by themselves. */
+const SILENT_MS = 400;
+/** The life of the bar's orb: one turn of its colours, and one breath, in seconds. */
+const DRIFT_S = 18;
+const BREATH_S = 5.2;
 /** One turn of the arc, in seconds. */
 const TURN_S = 1.4;
 const TAU = Math.PI * 2;
@@ -85,8 +101,8 @@ export interface OrbDeps {
 }
 
 export interface OrbSet {
-  /** A canvas of `size` px that shows the state it is given; `shown` says whether it is on screen now. A `fixed` one keeps its state when the set changes. */
-  orb(size: number, shown: () => boolean, state?: OrbState, fixed?: boolean, view?: (state: OrbState) => OrbState): Orb;
+  /** A canvas of `size` px that shows the state it is given; `shown` says whether it is on screen now. A `fixed` one keeps its state when the set changes; one that is `alive` moves at rest too, while that says so. */
+  orb(size: number, shown: () => boolean, state?: OrbState, fixed?: boolean, view?: (state: OrbState) => OrbState, alive?: () => boolean): Orb;
   /** The warm rim for a plate: it shows only while the set's state is `needs`. */
   edge(plate: HTMLElement, radius: number): Edge;
   /** Every orb and edge of the set takes this state. */
@@ -111,6 +127,10 @@ interface Entry {
   readonly fixed: boolean;
   /** How this orb shows the set's state (the bar at rest never turns warm). */
   readonly view: (state: OrbState) => OrbState;
+  readonly alive: (() => boolean) | null;
+  /** What is drawn now, and the change under way (its start is null until the first frame). */
+  pose: OrbPose;
+  mixing: { readonly from: OrbPose; start: number | null } | null;
   /** The wake's turn and glow, while it plays. */
   turn: number;
   glow: number;
@@ -140,7 +160,13 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   let target = 0;
   let level = 0;
   let level2 = 0;
+  /** Seconds of life drawn so far: the drift goes on from where it stood. */
+  let life = 0;
+  let heardAt = -Infinity;
   let last: number | null = null;
+  let cancelIdle: (() => void) | null = null;
+  /** The picture at rest has just been drawn by its own timer. */
+  let drifting = false;
   let cancelFrame: (() => void) | null = null;
   let leaveStream: (() => void) | null = null;
   let stopped = false;
@@ -152,7 +178,20 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     return { node, ctx };
   };
 
-  const frameOf = (e: Entry, scale: number, calm: boolean) => ({ state: e.state, size: e.orb.size, scale, spin, level, level2, reduced: calm, turn: e.turn, glowScale: e.glow });
+  const frameOf = (e: Entry, scale: number, calm: boolean) => {
+    const plain = { state: e.state, size: e.orb.size, scale, spin, level, level2, reduced: calm, turn: e.turn, glowScale: e.glow };
+    const posed = e.mixing === null ? plain : { ...plain, pose: e.pose };
+    if (e.alive === null || calm || e.state === "quiet") return posed;
+    const wave = (seconds: number, shift = 0): number => Math.sin((life * TAU) / seconds + shift);
+    return {
+      ...posed,
+      turn: e.turn + (life * TAU) / DRIFT_S,
+      glowScale: e.glow * (1 + 0.2 * wave(BREATH_S, -0.6)),
+      breath: 1 + 0.03 * wave(BREATH_S),
+      driftX: 0.2 * wave(7.3),
+      driftY: 0.2 * wave(9.1, 1.2),
+    };
+  };
 
   const sizeCanvas = (e: Entry, scale: number): void => {
     const px = Math.round(e.orb.size * ORB_SPREAD * scale);
@@ -182,28 +221,38 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   /** Gives an orb its next state: at once, or fading when it goes into Quiet or out of it. */
   const change = (e: Entry, next: OrbState): void => {
     const was = e.state;
+    const from = e.pose;
     e.state = next;
+    e.pose = poseOf(next);
+    e.mixing = null;
+    if (e.ctx && mixes(was, next) && !stopped && !mine.disposed && !hidden() && !reduced() && e.shown()) {
+      // From what it shows now, even halfway through another change: nothing jumps.
+      e.fade = null;
+      e.pose = from;
+      e.mixing = { from, start: null };
+      return;
+    }
     if (!e.ctx || !dims(was, next) || stopped || mine.disposed || hidden() || reduced() || !e.shown()) {
       paint(e);
       return;
     }
     const scale = scaleNow();
     sizeCanvas(e, scale);
-    const from = canvasOf("");
+    const old = canvasOf("");
     const to = canvasOf("");
-    if (!from.ctx || !to.ctx) {
+    if (!old.ctx || !to.ctx) {
       paint(e);
       return;
     }
-    for (const one of [from.node, to.node]) {
+    for (const one of [old.node, to.node]) {
       one.width = e.orb.canvas.width;
       one.height = e.orb.canvas.height;
     }
     // What is on the canvas now, even halfway through another fade: nothing jumps.
-    from.ctx.drawImage(e.orb.canvas, 0, 0);
+    old.ctx.drawImage(e.orb.canvas, 0, 0);
     drawOrb(to.ctx, frameOf(e, scale, false));
     e.drawn = keyOf(e, scale, false);
-    e.fade = { from: from.node, to: to.node, start: null };
+    e.fade = { from: old.node, to: to.node, start: null };
   };
 
   /** One moment of a fade; the last one is the plain picture. */
@@ -243,10 +292,12 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     drawEdge(edge.ctx, width, height, scale, edge.radius, edge.on);
   };
 
-  const live = (): Entry[] => [...entries].filter((e) => e.ctx !== null && e.shown() && moves(e.state));
+  const live = (): Entry[] => [...entries].filter((e) => e.ctx !== null && e.shown() && (moves(e.state) || e.mixing !== null));
+  const resting = (): Entry[] => [...entries].filter((e) => e.ctx !== null && e.alive !== null && e.fade === null && e.mixing === null && !moves(e.state) && e.state !== "quiet" && e.shown() && e.alive());
   const fading = (): Entry[] => [...entries].filter((e) => e.fade !== null && e.shown());
   /** The loop is wanted: something on show moves or dims, the page is seen, and motion is allowed. */
   const wantLoop = (): boolean => !stopped && !mine.disposed && !hidden() && !reduced() && (live().length > 0 || fading().length > 0);
+  const wantIdle = (): boolean => !stopped && !mine.disposed && !hidden() && !reduced() && resting().length > 0;
   const wantStream = (): boolean => wantLoop() && live().some((e) => e.state === "listening");
 
   function tick(): void {
@@ -270,15 +321,55 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     const dt = last === null ? 1 / 60 : Math.min(MAX_DT, Math.max(0, (at - last) / 1000));
     last = at;
     spin = (spin + (dt * TAU) / TURN_S) % TAU;
-    level += (target - level) * (1 - Math.exp(-dt * 18));
-    level2 += (target - level2) * (1 - Math.exp(-dt * 6));
+    life += dt;
+    // The rings are never still: a slow swell under what is heard; with nothing told, the lilt of a voice.
+    const s = at / 1000;
+    const swell = 0.12 + 0.08 * Math.sin(s * 2.1);
+    const lilt = 0.42 + 0.2 * Math.sin(s * 5.3) + 0.16 * Math.sin(s * 8.9 + 1);
+    const want = leaveStream === null ? 0 : at - heardAt > SILENT_MS ? lilt : Math.max(target, swell);
+    level += (want - level) * (1 - Math.exp(-dt * (want > level ? 13 : 6)));
+    level2 += (level - level2) * (1 - Math.exp(-dt * 7));
     const scale = scaleNow();
     for (const e of live()) {
+      if (e.mixing) {
+        e.mixing.start ??= at;
+        const u = (at - e.mixing.start) / MIX_MS;
+        if (u >= 1) {
+          e.mixing = null;
+          e.pose = poseOf(e.state);
+        } else e.pose = mixPose(e.mixing.from, poseOf(e.state), easeInOut(Math.max(0, u)));
+      }
       sizeCanvas(e, scale);
       e.drawn = "";
       if (e.ctx) drawOrb(e.ctx, frameOf(e, scale, false));
+      if (!moves(e.state) && e.mixing === null) e.drawn = keyOf(e, scale, false);
     }
-    ask();
+    if (wantLoop()) ask();
+    else {
+      last = null;
+      run();
+    }
+  }
+
+  /** One picture of the orb at rest, and the next one asked for. */
+  function drift(): void {
+    cancelIdle = null;
+    if (!wantLoop() && wantIdle()) {
+      life += IDLE_MS / 1000;
+      drawResting();
+    }
+    drifting = true;
+    run();
+    drifting = false;
+  }
+
+  function drawResting(): void {
+    const scale = scaleNow();
+    for (const e of resting()) {
+      sizeCanvas(e, scale);
+      if (e.ctx) drawOrb(e.ctx, frameOf(e, scale, false));
+      e.drawn = keyOf(e, scale, false);
+    }
   }
 
   function ask(): void {
@@ -291,23 +382,42 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
     if (mine.disposed) return;
     // A fade nobody can see, or with motion off, is over.
     const still = stopped || hidden() || reduced();
-    for (const e of entries) if (e.fade && (still || !e.shown())) paint(e, true);
+    for (const e of entries) {
+      if (!(e.fade || e.mixing) || !(still || !e.shown())) continue;
+      e.mixing = null;
+      e.pose = poseOf(e.state);
+      paint(e, true);
+    }
     if (wantLoop()) ask();
     else if (cancelFrame) {
       cancelFrame();
       cancelFrame = null;
       last = null;
     }
+    if (!cancelFrame && wantIdle()) {
+      // Back from a still moment, or from the other orb: its colours are where that one left them.
+      if (!cancelIdle && !drifting) drawResting();
+      cancelIdle ??= mine.timeout(drift, IDLE_MS);
+    }
+    else if (cancelIdle) {
+      cancelIdle();
+      cancelIdle = null;
+    }
     if (wantStream() && !leaveStream) {
       leaveStream = mine.add(
         deps.streams.voiceLevel((sample) => {
           target = Number.isFinite(sample.level) ? Math.min(1, Math.max(0, sample.level)) : 0;
+          heardAt = clock();
         }),
       );
     } else if (!wantStream() && leaveStream) {
       leaveStream();
       leaveStream = null;
       target = 0;
+      heardAt = -Infinity;
+    }
+    // While the rings sink back they settle; with no loop they are forgotten.
+    if (!cancelFrame) {
       level = 0;
       level2 = 0;
     }
@@ -322,11 +432,12 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
   mine.add(() => {
     stopped = true;
     cancelFrame = null;
+    cancelIdle = null;
     leaveStream = null;
   });
 
   return {
-    orb(size, shown, state, fixed = false, view = (one: OrbState): OrbState => one) {
+    orb(size, shown, state, fixed = false, view = (one: OrbState): OrbState => one, alive) {
       const { node: canvas, ctx } = canvasOf("pk-orb-canvas");
       const node = h("span", size >= 40 ? "pk-orb pk-orb-big" : "pk-orb", canvas);
       node.setAttribute("aria-hidden", "true");
@@ -357,6 +468,9 @@ export function createOrbSet(deps: OrbDeps): OrbSet {
         drawn: "",
         fixed,
         view,
+        alive: alive ?? null,
+        pose: poseOf(state ?? view(theState)),
+        mixing: null,
         turn: 0,
         glow: 1,
         fade: null,

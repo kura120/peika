@@ -40,10 +40,9 @@ export const BAR_TEXT = {
   },
   working: "Working",
   dot: {
-    open: "Open the bar",
-    openNeed: "Open the bar. Something needs you",
     home: "Open Home",
     homeNeed: "Open Home. Something needs you",
+    homeClose: "Close Home",
   },
   ask: "Ask, find or do",
   items: {
