@@ -1,8 +1,8 @@
 /* The bar at rest (bar-rest.ts) in the Peika glass look, as the prototype
    draws it (dev/proto/proto.css: the bar, the small form, Quiet, the status
    chip, the suggestions, the quick menu, the tooltip and the rim light). Every
-   number is the prototype's: the pill is 500 x 52 at 14 px from the top, its
-   input at 83, Ctrl K at 447, "···" at 463. Glass is a shadow layer, a glow
+   number is the prototype's, but for the dog's room: the pill is 500 x 52 at
+   40 px from the top, its input at 26, Ctrl K at 447, "···" at 463. Glass is a shadow layer, a glow
    layer and a fill under the content, with a 1 px rim on top; the window is
    transparent, so nothing blurs the desktop. Text sizes are in rem (14 px =
    .875rem); boxes are in px, as the press areas are. Nothing moves at rest:
@@ -86,7 +86,7 @@
 /* ------------------------------------------------------------- the pill */
 
 .pk-look .pk-rest-bar {
-  inset-block-start: 14px;
+  inset-block-start: 40px;
   inset-inline-start: calc(50% - 250px);
   width: 500px;
   height: 52px;
@@ -128,7 +128,63 @@
   background: rgb(42 46 52 / .88);
 }
 
-/* The orb: a 40 px button round the 30 px sphere at (41, 26). */
+/* The dog (dog.ts): a button at the middle of the top edge. His canvas reaches
+   8 px out at each side and 10 over his head; it takes no pointer, so beside
+   him a click goes to what is under the window. */
+.pk-look .pk-dog {
+  position: absolute;
+  inset-block-start: -31px;
+  inset-inline-start: calc(50% - 30px);
+  width: 60px;
+  height: 31px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 18px 4px 4px;
+  background: none;
+  color: inherit;
+  z-index: 6;
+  cursor: pointer;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pk-look .pk-dog[data-up="true"] {
+  visibility: visible;
+}
+.pk-look .pk-dog-canvas {
+  position: absolute;
+  top: -10px;
+  left: -22px;
+  width: 104px;
+  height: 54px;
+  visibility: visible;
+  pointer-events: none;
+}
+.pk-look .pk-dog[data-up="true"] > :is(.pk-dog-ears, .pk-dog-head) {
+  pointer-events: auto;
+}
+.pk-look .pk-dog-ears,
+.pk-look .pk-dog-head {
+  position: absolute;
+  display: block;
+}
+.pk-look .pk-dog-ears {
+  top: 2px;
+  left: 0;
+  width: 60px;
+  height: 23px;
+}
+.pk-look .pk-dog-head {
+  top: 0;
+  left: 10px;
+  width: 40px;
+  height: 31px;
+}
+.pk-look .pk-rest-bar[data-morph] > .pk-dog {
+  transform: translateY(var(--bt, 0px));
+}
+
+/* The orb, in the small form only: a 40 px button round a 30 px sphere. */
 .pk-look .pk-rest-bar .pk-rest-dot {
   position: absolute;
   inset-block-start: 6px;
@@ -147,6 +203,12 @@
 }
 .pk-look .pk-rest-bar .pk-rest-grey {
   opacity: 0;
+}
+/* The full bar has the dog instead. */
+.pk-look .pk-rest-bar[data-form="full"]:not([data-morph]) > .pk-rest-dot {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 /* In the small form the sphere is 9 px at (16, 15), grey. */
 .pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot {
@@ -170,12 +232,12 @@
   opacity: 1;
 }
 
-/* The input where the placeholder was (x 83). */
+/* The input (x 26). */
 .pk-look .pk-rest-ask {
   position: absolute;
   inset-block-start: 14px;
-  inset-inline-start: 83px;
-  width: 352px;
+  inset-inline-start: 26px;
+  width: 409px;
   height: 24px;
   box-sizing: border-box;
   margin: 0;
@@ -194,7 +256,7 @@
   opacity: 1;
 }
 .pk-look .pk-rest-bar[data-asking="true"] .pk-rest-ask {
-  width: 312px;
+  width: 369px;
 }
 .pk-look .pk-rest-bar[data-asking="true"] .pk-rest-ask::placeholder {
   color: rgb(167 175 184 / .5);
@@ -334,8 +396,8 @@
    glass inside it grows from the small form (--bl, --bt, --bb: how far in from
    each side), colours up from the small form's grey (--bc), is a little
    see-through as the dot is (--bo); the words come last (--bp); the count
-   fades (--bn); the orb rides the growing start (--ox, --oy, --os) and its
-   colour comes back (--oc). One tween sets them; no transition runs meanwhile. */
+   fades (--bn); the orb stays in the middle (--ox, --oy, --os), its colour comes
+   back (--oc) and it goes (--od), and the dog looks over the edge. One tween sets them; no transition runs meanwhile. */
 .pk-look .pk-rest-quiet[data-snap],
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]),
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]) * {
@@ -364,13 +426,17 @@
   visibility: visible;
 }
 .pk-look .pk-rest-bar[data-morph] .pk-rest-count {
+  inset-block-start: calc(var(--oy, 15px) - 7.5px);
+  inset-inline-start: calc(var(--ox, 16px) + 15px);
   opacity: var(--bn, 0);
 }
 .pk-look .pk-rest-bar[data-morph] .pk-rest-dot {
   inset-block-start: calc(var(--oy, 26px) - 20px);
-  inset-inline-start: calc(var(--ox, 41px) - 20px);
+  inset-inline-start: calc(var(--ox, 241px) - 20px);
   width: 40px;
   height: 40px;
+  opacity: var(--od, 1);
+  pointer-events: none;
 }
 .pk-look .pk-rest-bar[data-morph] .pk-rest-dot .pk-orb {
   inset-block-start: 5px;
@@ -388,7 +454,7 @@
 
 .pk-look .pk-rest-chip,
 .pk-look .pk-rest-hint {
-  inset-block-start: 80px;
+  inset-block-start: 106px;
   inset-inline-start: 50%;
   translate: -50% 0;
   height: 33px;
@@ -514,7 +580,7 @@
 /* ----------------------------------------------------- the suggestions */
 
 .pk-look .pk-sugg {
-  inset-block-start: 74px;
+  inset-block-start: 100px;
   inset-inline-start: calc(50% - 250px);
   width: 500px;
   border-radius: 20px;
@@ -626,7 +692,7 @@
 /* -------------------------------------------------------- the menu */
 
 .pk-look .pk-menu {
-  inset-block-start: 74px;
+  inset-block-start: 100px;
   inset-inline-start: calc(50% - 11px);
   width: 252px;
   border-radius: 18px;
@@ -755,7 +821,7 @@
 
 /* The capabilities' flyout, on the menu's inline-start side. */
 .pk-look .pk-fly {
-  inset-block-start: calc(74px + var(--fly-top, 0px));
+  inset-block-start: calc(100px + var(--fly-top, 0px));
   inset-inline-start: calc(50% - 291px);
   width: 272px;
   border-radius: 16px;

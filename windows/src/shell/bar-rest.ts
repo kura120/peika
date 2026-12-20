@@ -1,5 +1,5 @@
 // The bar at rest, in the Peika glass look: the 500 x 52 pill you type in,
-// with Peika's orb at its start, "Ask Peika anything", Ctrl K and, on hover,
+// with the dog looking over its top edge (dog.ts), "Ask Peika anything", Ctrl K and, on hover,
 // "···". Under it the status chip; typing opens the suggestions; "···" opens
 // the menu and its Capabilities flyout. With nothing happening for a while
 // (or hidden for an hour) it folds into its small form and colours up again
@@ -19,6 +19,7 @@ import { h } from "./bar-dom";
 import { ASKED_MS, MORPH_VARS, ORB_SMALL, SHRINK_MS, SMALL, TURN_BACK_MS, WAKE_MS, idleLeft, mayShrink, morphVars, restForm, shrinkFrame, smallOrb, smallShape, turnBack, wakeFrame, type MorphFrame, type RestForm } from "./bar-small";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
+import { createDog, type Dog } from "./dog";
 import { fill } from "./locale";
 import { createLoop, linear, type Loop } from "./loop";
 import type { Orb, OrbSet } from "./orb";
@@ -34,7 +35,7 @@ export interface RestDeps {
   /** The theme's root: tooltips live in it, `data-motion` is on it. */
   readonly theme: HTMLElement;
   readonly orbs: OrbSet;
-  /** Peika's orb as a button, its live orb inside. */
+  /** The small form's orb as a button, its live orb inside. */
   readonly dot: HTMLButtonElement;
   /** That live orb: the wake turns its colours. */
   readonly live: Orb;
@@ -46,8 +47,6 @@ export interface RestDeps {
   atRest(): boolean;
   /** Home is open: the bar stays full, its "···" shows, and it does not shrink. */
   inHome(): boolean;
-  /** The orb was pressed in the full bar. */
-  openBar(): void;
   openHome(): void;
   /** Settings, at a section when one is given. */
   openSettings(section?: SectionId): void;
@@ -67,6 +66,10 @@ export interface RestView {
   readonly node: HTMLElement;
   /** The pill (it keeps the class `pk-bar-tab`): the one frame. Its glass is drawn once; the ask and what needs you are contents put into it. */
   readonly tab: HTMLElement;
+  /** The dog on its top edge: a click opens Home. */
+  readonly dog: Dog;
+  /** Something outside the resting bar that he goes by has changed, or the screen's scale. */
+  syncDog(): void;
   /** Gives the frame to its contents. `atRest` must already say so; the frame changes its size from the one it has (bar-frame.css). */
   hold(kind: Holds): void;
   /** What can be pressed now, for the press areas. */
@@ -93,6 +96,8 @@ const PEEK_FOLD_MS = 500;
 /** The frame's own spring (bar-rest.css) has ended. */
 const FRAME_MS = 280;
 const HINT_MS = 4000;
+/** In a wake: the glass has drawn out, and the dog comes up. */
+const DOG_AT_MS = 400;
 
 const runningOf = (s: Snapshot): number => s.sessions.filter((one) => one.state === "working").length;
 
@@ -141,8 +146,10 @@ export function buildRest(deps: RestDeps): RestView {
   setTip(more, words.more);
   const count = h("span", "pk-rest-count");
   count.setAttribute("aria-hidden", "true");
-  // The orb first: it is the pill's first button (and its first child), as the rest tab's dot was.
-  tab.append(dot, shadow, glow, fillLayer, ring, input, ck, more, count);
+  const dog = createDog({ own, loop });
+  own.listen(dog.node, "click", () => deps.openHome());
+  // The dog and the orb first: one of them is the pill's first button.
+  tab.append(dog.node, dot, shadow, glow, fillLayer, ring, input, ck, more, count);
 
   // ------------------------------------------------------ under the pill
   const chipDot = h("i", "pk-chip-dot");
@@ -224,6 +231,8 @@ export function buildRest(deps: RestDeps): RestView {
   /** The moment on show, so a morph that turns back starts from it. */
   let shownFrame: MorphFrame | null = null;
   let drawnOnce = false;
+  /** In a wake: the dog may come up. */
+  let risen = false;
   /** The frame is being given back: it takes the form it belongs in at once, from the size it has. */
   let givenBack = false;
   /** What needed you is answered and Quiet is on: the frame folds as the small form first, then Quiet's dot takes over. */
@@ -352,6 +361,7 @@ export function buildRest(deps: RestDeps): RestView {
     const orbAt = withQuiet ? ORB_SMALL : smallOrb(running);
     rim.reset();
     morphing = dir;
+    risen = false;
     morphQuiet = withQuiet;
     tab.dataset["morph"] = dir;
     if (dir === "wake") chipHeld = true;
@@ -364,7 +374,14 @@ export function buildRest(deps: RestDeps): RestView {
       if (dir === "wake") tab.dataset["lit"] = "true";
       // The live orb shows as the colour comes back; it swirls in under a soft glow.
       dot.style.setProperty("--oc", f.colour.toFixed(3));
-      if (dir === "wake") deps.live.wake(f.twirl, 1 + 0.8 * f.glow);
+      if (dir === "wake") {
+        deps.live.wake(f.twirl, 1 + 0.8 * f.glow);
+        // He looks over the edge as the words come.
+        if (t >= DOG_AT_MS && !risen) {
+          risen = true;
+          syncDog();
+        }
+      }
     };
     frame(0);
     if (wakeHold !== null) {
@@ -466,6 +483,13 @@ export function buildRest(deps: RestDeps): RestView {
     node.dataset["form"] = next;
   }
 
+  /** He looks over the full bar, whatever it holds; he is down under Home, while you type, and in the small form and Quiet. */
+  function syncDog(): void {
+    const leaving = tab.dataset["holds"] === "ask" && tab.dataset["face"] === "rest" && tab.dataset["back"] === "small";
+    dog.set(formNow === "full" && (morphing !== "wake" || risen) && folding === null && !leaving && !deps.inHome() && !focused());
+    dog.refresh();
+  }
+
   /** Quiet's dot, on or off. Where a morph takes over from it or ends in it, it changes at once: the two are the same picture. */
   function setQuietDot(on: boolean): void {
     quietDot.tabIndex = on ? 0 : -1;
@@ -532,8 +556,7 @@ export function buildRest(deps: RestDeps): RestView {
     tab.dataset["count"] = String(running > 0 && folding === null);
     quietCount.textContent = waiting ? String(waiting.n) : "";
     quietDot.setAttribute("aria-label", waiting ? fill(words.quietDot, { n: waiting.n }) : deps.words.name);
-    if (formNow === "small") setTip(dot, words.wake);
-    else dot.dataset["pkTip"] = dot.getAttribute("aria-label") ?? "";
+    setTip(dot, words.wake);
 
     // The status chip: who waits, or how many tasks run.
     chip.dataset["warn"] = String(waiting !== null);
@@ -560,6 +583,8 @@ export function buildRest(deps: RestDeps): RestView {
 
     setQuietDot(atRest && formNow === "quiet" && morphing === null);
 
+    syncDog();
+    dot.tabIndex = atRest && formNow === "small" ? 0 : -1;
     const typeable = atRest && formNow === "full";
     input.tabIndex = typeable ? 0 : -1;
     more.tabIndex = typeable ? 0 : -1;
@@ -697,14 +722,11 @@ export function buildRest(deps: RestDeps): RestView {
   });
   own.listen(tab, "focusout", () => armIdle());
   own.listen(dot, "click", () => {
-    // The small form's orb wakes it (a hidden one peeks); the full bar's opens the bar.
-    if (formNow === "small") {
-      if (isHidden(snap())) peek = true;
-      else shrunk = false;
-      render();
-      return;
-    }
-    deps.openBar();
+    // The small form's orb wakes it (a hidden one peeks).
+    if (formNow !== "small") return;
+    if (isHidden(snap())) peek = true;
+    else shrunk = false;
+    render();
   });
   own.listen(more, "click", (event) => {
     if (menu.isOpen()) menu.close(true);
@@ -774,9 +796,10 @@ export function buildRest(deps: RestDeps): RestView {
   return {
     node,
     tab,
+    dog,
     areas() {
       if (!deps.atRest()) return [];
-      const list: HTMLElement[] = [];
+      const list: HTMLElement[] = dog.areas();
       if (formNow !== "quiet" || morphing !== null) list.push(tab);
       for (const el of [chip, hint, suggest.node, menu.node, menu.fly, quietDot]) if (el.dataset["on"] === "true") list.push(el);
       return list;
@@ -803,6 +826,7 @@ export function buildRest(deps: RestDeps): RestView {
       input.select();
     },
     hold,
+    syncDog,
     sizeChanged: settle,
     form: () => formNow,
     motionChanged() {

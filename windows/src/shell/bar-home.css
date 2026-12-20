@@ -53,11 +53,11 @@
   opacity: 1;
 }
 
-/* The greeting's line and the columns: 113 px from the top (under the bar). */
+/* The greeting's line and the columns: 139 px from the top (under the bar). */
 .pk-look .pk-home-body {
   position: absolute;
   inset-inline: 0;
-  inset-block: var(--pk-home-top, 113px) 12px;
+  inset-block: var(--pk-home-top, 139px) 12px;
   margin-inline: auto;
   width: var(--pk-home-w, 1120px);
   display: flex;
@@ -126,6 +126,10 @@
   width: 32px;
   height: 32px;
   border-radius: 10px;
+}
+/* At the very end of the line, where what sticks out is cut off. */
+.pk-look .pk-home-x:focus-visible {
+  outline-offset: -2px;
 }
 .pk-look .pk-home-grid {
   display: flex;
@@ -878,7 +882,7 @@
 .pk-look .pk-drop {
   position: absolute;
   z-index: 3;
-  inset-block-start: 14px;
+  inset-block-start: 40px;
   inset-inline-start: calc(50% - 250px);
   width: 500px;
   height: 52px;

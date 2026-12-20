@@ -230,7 +230,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       rest.sizeChanged();
       syncTicks();
       layout();
-      if (focus) restDot.focus();
+      if (focus) firstButton().focus();
       syncVoice();
     },
     insert: (node) => theme.insertBefore(node, restStage),
@@ -243,13 +243,12 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     node.append(orbs.orb(30, shown).node);
     return node;
   };
-  /** The orb at rest lives while the bar is there in full: not in the small form, Quiet, or under a request. */
-  let orbAlive = (): boolean => false;
+  /** The small form's orb; the full bar has the dog instead. */
   const restDot = h("button", "pk-bar-dot");
   restDot.type = "button";
   // At rest something waiting shows in the status chip only, as in the
   // design: the orb keeps its own colours (the warm look is a request's).
-  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && holds() === "rest", undefined, false, (state) => (state === "needs" ? "resting" : state), () => orbAlive());
+  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && holds() === "rest", undefined, false, (state) => (state === "needs" ? "resting" : state));
   restDot.append(restOrb.node);
   // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
   const rest = buildRest({
@@ -265,13 +264,14 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     uid,
     atRest: () => (size === "rest" || size === "home") && holds() === "rest",
     inHome: () => size === "home",
-    openBar: () => (size === "home" ? closeHome(true) : openHome("dot")),
     openHome: () => openHome("dot"),
     openSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
     openDetail: (id) => pages.openDetail(id),
     changed: () => publish(),
   });
   const tab = rest.tab;
+  /** The bar's first button: the dog, or the small form's orb. */
+  const firstButton = (): HTMLButtonElement => (rest.form() === "small" ? restDot : rest.dog.node);
   const tabLayers = addLayers(tab, false);
   const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", rest.node);
 
@@ -784,7 +784,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     done.view.node.remove();
   }
 
-  /** Opens Home under the resting bar, which stays on top as the ask line. Focus goes to the bar's field, or stays on the bar's orb. */
+  /** Opens Home under the resting bar, which stays on top as the ask line. Focus goes to the bar's field, or to Home's close button. */
   function openHome(focus: "field" | "dot"): void {
     if (size === "home") {
       if (!home && pages.active()) pages.toHome();
@@ -802,7 +802,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     mountHome();
     cue("open");
     if (focus === "field") rest.focusAsk();
-    else restDot.focus();
+    else home?.close.focus();
     options.onHome?.();
   }
 
@@ -824,6 +824,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       orbs,
       retain: (update) => ticker.retain(update),
       onTalk: options.onTalk,
+      onClose: () => closeHome(true),
       onChats: options.onChats,
       onSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
       openDetail: (id) => pages.openDetail(id),
@@ -856,7 +857,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     rest.sizeChanged();
     syncTicks();
     layout();
-    if (focus) restDot.focus();
+    if (focus) firstButton().focus();
     syncVoice();
   }
 
@@ -904,7 +905,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   });
   tab.append(needs.node);
   theme.append(needs.stage);
-  orbAlive = () => rest.form() === "full" && !needs.shown();
   // The frame, the line under it and Quiet's dot have their place only when they have stopped moving: what can be pressed is told again then.
   own.listen(theme, "transitionend", (e) => {
     const el = e.target as HTMLElement;
@@ -945,12 +945,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     notes.sync();
   }
 
-  /** The resting orb says what a click does: the small form's wakes the bar (bar-rest.ts names that one). */
+  /** The dog says what a click does. */
   function labelDot(): void {
-    if (rest.form() === "small") return;
     const s = snap();
     const held = s.requestRoom.feed.state === "live" && s.requestRoom.count > 0;
-    setTip(restDot, size === "home" ? words.dot.homeClose : held ? words.dot.homeNeed : words.dot.home);
+    setTip(rest.dog.node, held ? words.dot.homeNeed : words.dot.home);
   }
 
   /** The box leaves; the resting bar is there again (with the caret in it for a follow-up). */
@@ -963,7 +962,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     const follow = followAfter;
     followAfter = null;
     if (follow !== null && size === "rest") rest.followUp(follow);
-    else if (focus && size === "rest") restDot.focus();
+    else if (focus && size === "rest") firstButton().focus();
   }
 
   /** The ask came, went or changed: the box takes the bar's place (closing Home or the bar), and gives it back. */
@@ -1004,7 +1003,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.dataset["size"] = "rest";
     rest.sizeChanged();
     syncTicks();
-    if (focus) restDot.focus();
+    if (focus) firstButton().focus();
     place();
   }
 
@@ -1045,6 +1044,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     syncNeeds();
     labelDot();
     orbs.refresh();
+    rest.syncDog();
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
     const areas =
@@ -1052,9 +1052,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         ? pressAreas([{ x: 0, y: 0, width: origin.width, height: origin.height }], room, origin.width)
         : pressAreas(
             voiceHere
-              ? [areaOf(voice.stage, origin)]
+              ? [...rest.dog.areas(), voice.stage].map((el) => areaOf(el, origin))
               : size === "rest"
-                ? [...(needs.shown() ? needs.areas() : rest.areas()), ...notes.areas()].map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0)
+                ? [...(needs.shown() ? [...rest.dog.areas(), ...needs.areas()] : rest.areas()), ...notes.areas()].map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0)
                 : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])],
             room,
             origin.width,
@@ -1064,7 +1064,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       tellHost({ type: "set-press-areas", size, areas });
     }
     // Home keeps the resting bar, so its dot is the bar's.
-    const restPlace = centre(areaOf(voiceHere ? voice.dot() : restDot, origin));
+    const restPlace = centre(areaOf(voiceHere ? voice.dot() : firstButton(), origin));
     const places = dotPlaces(restPlace, centre(areaOf(barDot, origin)), restPlace);
     if (!sameDots(sent.dots, places)) {
       sent.dots = places;
@@ -1092,7 +1092,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   // ------------------------------------------------------------- events
   own.listen(barDot, "click", () => openHome("dot"));
-  own.listen(restDot, "focus", () => setTab("dot"));
+  for (const one of [restDot, rest.dog.node]) own.listen(one, "focus", () => setTab("dot"));
   own.listen(moreButton, "click", () => toggle("bar", "more", null));
   own.listen(askField, "click", () => toggle("ask", "ask", null));
   own.listen(bar, "keydown", (event) => {

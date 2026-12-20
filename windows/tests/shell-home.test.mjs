@@ -96,8 +96,8 @@ test("homeLayout: 1120 and wider are three columns of 290, 500 and 290; narrower
   assert.equal(H.homeLayout(400).width, 368, "never wider than the screen minus 16 each side");
 });
 
-test("homeTop: 113 px from the top, and under Peika's request window when one is shown", () => {
-  assert.equal(H.homeTop(null, 1366), 113);
+test("homeTop: 139 px from the top, and under Peika's request window when one is shown", () => {
+  assert.equal(H.homeTop(null, 1366), 139);
   const room = { feed: { state: "live" }, shown: true, count: 1, notes: [], place: { edge: "top", align: "centre", top: 70, width: 400, height: 200 } };
   assert.equal(H.homeTop(room, 1366), 294);
 });
@@ -209,7 +209,7 @@ test("Ctrl+Shift+K opens Home under the resting bar: three columns of cards, the
   assert.equal(stage.dataset.on, "true");
   assert.equal(byClass(stage, "pk-home-col").length, 3);
   for (const name of ["pk-hc-running", "pk-hc-caps", "pk-hc-talk", "pk-hc-today", "pk-hc-plan", "pk-hc-timers", "pk-hc-music", "pk-hc-happened", "pk-hc-shelf"]) assert.equal(byClass(stage, name).length, 1, name);
-  assert.equal(byClass(stage, "pk-home-ib").length, 2, "Chats and Settings");
+  assert.equal(byClass(stage, "pk-home-ib").length, 3, "Chats, Settings and Close");
   assert.equal(byClass(stage, "pk-home-quiet").length, 1);
   assert.equal(real(s.calls).length, 0, "opening asks nothing");
   s.bar.dispose();
@@ -226,7 +226,7 @@ test("at 800 px it is one column and the cards come in the order Capabilities, T
 test("Chats is there only when the page gave a way to open them; Talk only with onTalk", () => {
   const without = setup();
   without.openHome();
-  assert.equal(byClass(without.theme, "pk-home-ib").length, 1, "Settings alone");
+  assert.equal(byClass(without.theme, "pk-home-ib").length, 2, "Settings and Close alone");
   assert.equal(byClass(without.theme, "pk-hc-talk").filter((e) => e.tagName === "BUTTON").length, 0);
   without.bar.dispose();
   const talks = [];

@@ -385,7 +385,7 @@ test("the bar: the start-up plays once on the first snapshot, the opening plays 
   assert.ok(barDot.classList.contains("pk-moment-request"), "throttle is by kind and the kind is free again only after 2 s of the fake clock");
   document.fire("keydown", { key: "Escape", target: theme });
   assert.ok(!/pk-moment-/.test(barDot.className), "Esc stops the moment");
-  assert.equal(document.activeElement, restDot, "and focus goes back to the dot");
+  assert.equal(document.activeElement, withClass(tab, "pk-dog")[0], "and focus goes back to the dog");
 
   assert.deepEqual(realAsks(asked), [], "no moment, open or snapshot change sent an ask");
   bar.dispose();

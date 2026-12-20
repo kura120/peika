@@ -53,7 +53,7 @@
 .pk-look .pk-ask-pane[data-pane="done"] {
   height: calc(212px + var(--pk-more, 0px));
 }
-/* The orb: one for every face, a 40 px sphere whose middle and size each face gives. At rest it lies on the pill's own. */
+/* The orb: one for every face, a 40 px sphere whose middle and size each face gives. The resting bar has none: it goes as the box folds, but for the small form's. */
 .pk-look .pk-ask-orb {
   --pk-ox: 41px;
   --pk-oy: 26px;
@@ -72,6 +72,9 @@
   transform: scale(.75);
   z-index: 3;
   cursor: pointer;
+}
+.pk-look .pk-rest-bar[data-face="rest"]:not([data-back="small"]) .pk-ask-orb {
+  opacity: 0;
 }
 .pk-look .pk-ask-orb[inert] {
   pointer-events: none;
@@ -726,7 +729,7 @@
 /* --------------------------------------------------------------- motion */
 
 .pk-look[data-motion="full"] .pk-ask-orb {
-  transition: transform 380ms cubic-bezier(.32, .72, 0, 1), inset 380ms cubic-bezier(.32, .72, 0, 1);
+  transition: transform 380ms cubic-bezier(.32, .72, 0, 1), inset 380ms cubic-bezier(.32, .72, 0, 1), opacity 160ms cubic-bezier(.22, 1, .36, 1);
 }
 .pk-look[data-motion="full"] .pk-ask[data-enter="true"][data-grow="full"] .pk-ask-orb {
   animation: pk-ask-orb-in 380ms cubic-bezier(.32, .72, 0, 1);
@@ -859,9 +862,10 @@
 
 @keyframes pk-ask-orb-in {
   from {
+    opacity: 0;
     inset-block-start: 6px;
     inset-inline-start: 21px;
-    transform: scale(.75);
+    transform: scale(.5);
   }
 }
 @keyframes pk-ask-orb-in-small {

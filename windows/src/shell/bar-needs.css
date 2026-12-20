@@ -193,7 +193,7 @@
 /* ------------------------------------------------- "N more waiting" */
 
 .pk-look .pk-needs-more {
-  inset-block-start: 82px;
+  inset-block-start: 108px;
   inset-inline-start: 50%;
   translate: -50% 0;
   height: 30px;

@@ -45,6 +45,8 @@ export interface HomeDeps {
   readonly onSettings?: ((section?: "permissions") => void) | undefined;
   /** A Running row opens its session's detail. Without it the row opens the session where it runs. */
   readonly openDetail?: ((id: string) => void) | undefined;
+  /** Home closes. */
+  readonly onClose: () => void;
   /** The Chats button. Without it there is no button. */
   readonly onChats?: (() => void) | undefined;
   /** Something that changes the geometry happened (a list opened). */
@@ -55,6 +57,8 @@ export interface HomeDeps {
 
 export interface HomeView {
   readonly node: HTMLElement;
+  /** Its close button: where the focus goes when a press opened Home. */
+  readonly close: HTMLButtonElement;
   /** The cards surface, `delay` ms from now (another window's cards are leaving). */
   open(delay?: number): void;
   /** The cards leave in the same order backwards; the milliseconds it takes. */
@@ -118,6 +122,9 @@ export function buildHome(deps: HomeDeps): HomeView {
   }
   const settings = iconButton({ own }, "settings", words.settings, "pk-home-ib pk-hc-reveal", () => (deps.onSettings ? deps.onSettings() : send({ memory: deps.memory, ask: (r) => deps.host.ask(r), own }, "home:settings", { type: "open-settings" }, () => undefined)));
   acts.append(settings);
+  // The dog that opened Home is behind the bar now: this closes it, as Esc does.
+  const close = iconButton({ own }, "x", words.dot.homeClose, "pk-home-ib pk-home-x pk-hc-reveal", () => deps.onClose());
+  acts.append(close);
   const header = h("div", "pk-home-hd", greet, acts);
 
   // --------------------------------------------------------- the columns
@@ -265,6 +272,7 @@ export function buildHome(deps: HomeDeps): HomeView {
 
   return {
     node: stage,
+    close,
     open(delay = 0) {
       layout();
       refresh();

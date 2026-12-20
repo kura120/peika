@@ -7,7 +7,7 @@
 
 .pk-look .pk-notes {
   position: absolute;
-  inset-block-start: 78px;
+  inset-block-start: 104px;
   inset-inline-start: calc(50% - 200px);
   width: 400px;
   display: flex;

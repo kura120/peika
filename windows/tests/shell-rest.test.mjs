@@ -351,7 +351,7 @@ test("Quiet folds the bar into its dot and back by the morph; the dot shows only
   patch.quick = quietSnap(false);
   s.tell();
   assert.deepEqual([s.bar.rest.form(), tab.dataset.form, tab.dataset.morph], ["full", "full", "wake"]);
-  await wait(700);
+  await wait(1100); // The bar, then the dog over its edge.
   assert.deepEqual([tab.dataset.morph, dot.dataset.on, s.bar.rest.pending()], [undefined, undefined, false]);
   s.bar.dispose();
 });

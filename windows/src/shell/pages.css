@@ -72,7 +72,7 @@
 .pk-look .pk-pg-body {
   position: absolute;
   inset-inline: 0;
-  top: var(--pk-pg-top, 113px);
+  top: var(--pk-pg-top, 139px);
   margin-inline: auto;
   width: var(--pk-pg-w, 980px);
   display: flex;

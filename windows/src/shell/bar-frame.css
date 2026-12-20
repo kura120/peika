@@ -11,7 +11,7 @@
   --pk-w: 500px;
   --pk-h: 52px;
   --pk-r: 28px;
-  --pk-t: 14px;
+  --pk-t: 40px;
   inset-block-start: var(--pk-t);
   inset-inline-start: calc(50% - var(--pk-w) / 2);
   width: var(--pk-w);
@@ -84,7 +84,7 @@
   visibility: hidden;
   pointer-events: none;
 }
-/* The ask brings its own orb, over the bar's. */
+/* The ask brings its own orb. */
 .pk-look .pk-rest-bar[data-holds="ask"] > .pk-rest-dot {
   visibility: hidden;
 }
@@ -121,10 +121,6 @@
 .pk-look[data-motion="full"] .pk-rest-bar[data-holds="needs"] > .pk-rest-ck,
 .pk-look[data-motion="full"] .pk-rest-bar[data-holds="needs"] > .pk-rest-more {
   transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms;
-}
-/* The bar's orb stays until the amber one has come up over it. */
-.pk-look[data-motion="full"] .pk-rest-bar[data-holds="needs"] > .pk-rest-dot {
-  transition: opacity 0s linear 330ms, visibility 0s linear 330ms;
 }
 .pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"][data-face="rest"] > .pk-rest-ask,
 .pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"][data-face="rest"] > .pk-rest-ck,

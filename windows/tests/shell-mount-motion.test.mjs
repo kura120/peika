@@ -14,6 +14,7 @@ const { mountBar } = await import("../src/shell/bar.ts");
 const { createStandIn } = await import("../src/contract/index.ts");
 const leaks = watchLeaks();
 afterEach(() => leaks.clear());
+globalThis.Path2D ??= class {};
 
 /** A drawing context that takes every call and setting, and gives itself for what a call returns. */
 const context = new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : context), set: () => true, apply: () => context });
