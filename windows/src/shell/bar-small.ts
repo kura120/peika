@@ -3,9 +3,9 @@
 // tables. bar-rest.ts draws them.
 //
 // - full: the 500 x 52 pill you type in.
-// - small: as small as Quiet's dot, the orb dimmed and the number of what runs
-//   beside it (just the orb when nothing runs; the full bar has no orb, the dog
-//   looks over it instead: dog.ts). Nothing happening on the bar
+// - small: as small as Quiet's dot, the dog's head asleep and the number of what
+//   runs beside it (just the head when nothing runs; he looks over the full bar's
+//   edge: dog.ts). Nothing happening on the bar
 //   for a while (auto-shrink) or hiding Peika for an hour folds it there.
 // - quiet: only Quiet's dot; the bar goes.
 // Hovering the small form or Quiet's dot peeks at the full bar.
@@ -74,20 +74,17 @@ export interface Shape {
   readonly top: number;
 }
 export const FULL: Shape = { w: 500, h: 52, r: 28, top: 40 };
-/** The small form with a count beside the orb, and without one (nothing runs). */
+/** The small form with a count beside his head, and without one (nothing runs). */
 export const SMALL: Shape = { w: 50, h: 30, r: 15, top: 10 };
 export const DOT: Shape = { w: 30, h: 30, r: 15, top: 10 };
-/** The orb: its centre in the box and its sphere's size. */
+/** The dog's small head: its centre in the box. */
 export interface OrbPlace {
   readonly x: number;
   readonly y: number;
-  readonly size: number;
 }
-/** The size the orb is drawn at; the forms show it smaller. */
-const ORB_SIZE = 30;
-export const ORB_SMALL: OrbPlace = { x: 16, y: 15, size: 9 };
-/** In the dot the orb is in the middle. */
-export const ORB_DOT: OrbPlace = { x: 15, y: 15, size: 9 };
+export const ORB_SMALL: OrbPlace = { x: 16, y: 15 };
+/** In the dot it is in the middle. */
+export const ORB_DOT: OrbPlace = { x: 15, y: 15 };
 
 export const smallShape = (running: number): Shape => (running > 0 ? SMALL : DOT);
 export const smallOrb = (running: number): OrbPlace => (running > 0 ? ORB_SMALL : ORB_DOT);
@@ -127,7 +124,7 @@ export interface MorphFrame {
 }
 
 /**
- * Waking, `t` ms in (about 640 ms): the dot and its orb colour up first, then
+ * Waking, `t` ms in (about 640 ms): the dot colours up and he opens his eyes first, then
  * the glass draws out to the full width with a light along its growing end,
  * then the words fade in. The count goes at once.
  */
@@ -175,7 +172,7 @@ export function turnBack(from: MorphFrame, to: MorphFrame, u: number): MorphFram
  * The custom properties of one moment, in the full box's own px: how far the
  * glass is in from each side (--bl, --bt, --bb), the words (--bp), the colour
  * (--bc), how see-through (--bo), the count (--bn), the shadow (--ba), the
- * glow (--bg), the light (--mx, --my, --la) and the orb (--ox, --oy, --os, --od).
+ * glow (--bg), the light (--mx, --my, --la) and his small head (--ox, --oy, --od).
  */
 export function morphVars(f: MorphFrame, small: Shape, orbSmall: OrbPlace): Record<string, string> {
   const gw = small.w + (FULL.w - small.w) * f.grow;
@@ -184,7 +181,7 @@ export function morphVars(f: MorphFrame, small: Shape, orbSmall: OrbPlace): Reco
   const left = (FULL.w - gw) / 2;
   const top = gt - FULL.top;
   const bottom = FULL.top + FULL.h - (gt + gh);
-  // The small orb, in the full box's own px.
+  // The small head, in the full box's own px.
   const ox0 = (FULL.w - small.w) / 2 + orbSmall.x;
   // It stays where it is, in the middle of the glass as that comes down, and is gone before the words come.
   const oy = top + gh / 2 + (orbSmall.y - small.h / 2);
@@ -206,9 +203,8 @@ export function morphVars(f: MorphFrame, small: Shape, orbSmall: OrbPlace): Reco
     "--la": (0.9 * f.light).toFixed(3),
     "--ox": px(ox0),
     "--oy": px(oy),
-    "--os": (orbSmall.size / ORB_SIZE).toFixed(4),
     "--od": Math.max(0, 1 - 1.8 * f.grow).toFixed(3),
   };
 }
 
-export const MORPH_VARS = ["--bl", "--bt", "--bb", "--br", "--bp", "--bc", "--bo", "--bn", "--ba", "--bg", "--mx", "--my", "--la", "--ox", "--oy", "--os", "--od"] as const;
+export const MORPH_VARS = ["--bl", "--bt", "--bb", "--br", "--bp", "--bc", "--bo", "--bn", "--ba", "--bg", "--mx", "--my", "--la", "--ox", "--oy", "--od"] as const;

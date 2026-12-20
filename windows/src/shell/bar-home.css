@@ -565,7 +565,11 @@
 .pk-look button.pk-hc-talk {
   cursor: pointer;
 }
-.pk-look .pk-hc-orb {
+.pk-look .pk-hc-dog > .pk-dog-mini {
+  width: 48px;
+  height: 48px;
+}
+.pk-look .pk-hc-dog {
   position: relative;
   width: 48px;
   height: 48px;

@@ -53,60 +53,6 @@
 .pk-look .pk-ask-pane[data-pane="done"] {
   height: calc(212px + var(--pk-more, 0px));
 }
-/* The orb: one for every face, a 40 px sphere whose middle and size each face gives. The resting bar has none: it goes as the box folds, but for the small form's. */
-.pk-look .pk-ask-orb {
-  --pk-ox: 41px;
-  --pk-oy: 26px;
-  position: absolute;
-  inset-block-start: calc(var(--pk-oy) - 20px);
-  inset-inline-start: calc(var(--pk-ox) - 20px);
-  display: block;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  transform: scale(.75);
-  z-index: 3;
-  cursor: pointer;
-}
-.pk-look .pk-rest-bar[data-face="rest"]:not([data-back="small"]) .pk-ask-orb {
-  opacity: 0;
-}
-.pk-look .pk-ask-orb[inert] {
-  pointer-events: none;
-}
-.pk-look .pk-ask-orb .pk-orb {
-  width: 40px;
-  height: 40px;
-}
-.pk-look .pk-ask[data-face="listening"] .pk-ask-orb {
-  --pk-ox: 47px;
-  --pk-oy: 38px;
-  transform: scale(.85);
-}
-.pk-look .pk-ask[data-face="question"] .pk-ask-orb,
-.pk-look .pk-ask[data-face="thinking"] .pk-ask-orb {
-  --pk-ox: 45px;
-  --pk-oy: 43px;
-  transform: scale(.65);
-}
-.pk-look .pk-ask[data-face="done"] .pk-ask-orb {
-  --pk-ox: 41px;
-  --pk-oy: 35px;
-  transform: scale(.5);
-}
-
-/* Folding into the small form, or Quiet's dot. */
-.pk-look .pk-rest-bar[data-back="small"] > .pk-ask[data-face="rest"] .pk-ask-orb {
-  --pk-ox: 15px;
-  --pk-oy: 15px;
-  transform: scale(.23);
-}
-
 /* Buttons: pills (9:328) and round icon buttons. */
 .pk-look .pk-ask-btn {
   box-sizing: border-box;
@@ -164,10 +110,10 @@
 
 .pk-look .pk-said {
   position: absolute;
-  /* Beside the orb, as tall as the box leaves: a new line shows as the box grows for it. Past the most lines, the newest stay in view. */
+  /* As tall as the box leaves: a new line shows as the box grows for it. Past the most lines, the newest stay in view. */
   inset-block: 20px 68px;
-  inset-inline-start: 92px;
-  width: 384px;
+  inset-inline-start: 27px;
+  width: 446px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -193,8 +139,8 @@
 .pk-look .pk-said-miss {
   position: absolute;
   inset-block-start: 25px;
-  inset-inline-start: 92px;
-  width: 384px;
+  inset-inline-start: 27px;
+  width: 446px;
   font: 600 1.125rem/26px var(--look-font-ui);
   letter-spacing: -.01em;
   color: var(--look-muted);
@@ -310,8 +256,8 @@
 .pk-look .pk-q-title {
   position: absolute;
   inset-block-start: 22px;
-  inset-inline-start: 83px;
-  width: 393px;
+  inset-inline-start: 25px;
+  width: 450px;
   height: 52px;
   display: flex;
   align-items: center;
@@ -405,7 +351,7 @@
 .pk-look .pk-think-label {
   position: absolute;
   inset-block-start: 24px;
-  inset-inline-start: 83px;
+  inset-inline-start: 25px;
   font: 600 .75rem/normal var(--look-font-ui);
   color: var(--look-muted);
   white-space: nowrap;
@@ -413,8 +359,8 @@
 .pk-look .pk-think-quote {
   position: absolute;
   inset-block-start: 41px;
-  inset-inline-start: 83px;
-  width: 393px;
+  inset-inline-start: 25px;
+  width: 450px;
   font: 500 .9375rem/21px var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
@@ -532,7 +478,7 @@
 .pk-look .pk-done-head {
   position: absolute;
   inset-block-start: 24px;
-  inset-inline: 67px 136px;
+  inset-inline: 18px 136px;
   font: 600 1rem/22px var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
@@ -543,7 +489,7 @@
 .pk-look .pk-done-asked {
   position: absolute;
   inset-block-start: 24px;
-  inset-inline: 67px 136px;
+  inset-inline: 18px 136px;
   display: flex;
   align-items: baseline;
   gap: 7px;
@@ -728,15 +674,6 @@
 
 /* --------------------------------------------------------------- motion */
 
-.pk-look[data-motion="full"] .pk-ask-orb {
-  transition: transform 380ms cubic-bezier(.32, .72, 0, 1), inset 380ms cubic-bezier(.32, .72, 0, 1), opacity 160ms cubic-bezier(.22, 1, .36, 1);
-}
-.pk-look[data-motion="full"] .pk-ask[data-enter="true"][data-grow="full"] .pk-ask-orb {
-  animation: pk-ask-orb-in 380ms cubic-bezier(.32, .72, 0, 1);
-}
-.pk-look[data-motion="full"] .pk-ask[data-enter="true"][data-grow="small"] .pk-ask-orb {
-  animation: pk-ask-orb-in-small 380ms cubic-bezier(.32, .72, 0, 1);
-}
 .pk-look[data-motion="full"] .pk-ask-pane {
   transform: translateY(-4px);
   transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms, transform 220ms cubic-bezier(.22, 1, .36, 1);
@@ -860,21 +797,6 @@
   }
 }
 
-@keyframes pk-ask-orb-in {
-  from {
-    opacity: 0;
-    inset-block-start: 6px;
-    inset-inline-start: 21px;
-    transform: scale(.5);
-  }
-}
-@keyframes pk-ask-orb-in-small {
-  from {
-    inset-block-start: -5px;
-    inset-inline-start: var(--pk-from-x, -4px);
-    transform: scale(.23);
-  }
-}
 @keyframes pk-word-in {
   from {
     opacity: 0;

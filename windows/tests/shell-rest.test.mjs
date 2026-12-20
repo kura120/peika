@@ -364,7 +364,7 @@ test("a morph turned back starts from the moment on show and ends where it shoul
   assert.ok(S.turnBack(from, end, 0.5).grow > from.grow);
 });
 
-test("an agent's question at rest: the chip says who waits; the bar has no warm edge and its orb is not warm", () => {
+test("an agent's question at rest: the chip says who waits; the bar has no warm edge and the dog does not ask for attention", () => {
   // No request: only the sample's two questions (Claude Code's and Codex's) wait.
   const s = setup({ patch: { requests: [] } });
   assert.ok(createStandIn().snapshot().questions.questions.length >= 2);
@@ -373,7 +373,7 @@ test("an agent's question at rest: the chip says who waits; the bar has no warm 
   const chip = byClass(s.theme, "pk-rest-chip")[0];
   assert.equal(chip.dataset.warn, "true", "the chip says something waits");
   assert.match(chip.textContent, /Claude Code needs you/);
-  assert.match(read("bar.ts"), /state === "needs" \? "resting" : state/, "the resting orb shows needs as resting");
+  assert.notEqual(byClass(tab, "pk-dog")[0].dataset.mood, "attend", "only a request makes him ask for attention");
   s.bar.dispose();
 });
 

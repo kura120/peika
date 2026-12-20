@@ -243,34 +243,32 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     node.append(orbs.orb(30, shown).node);
     return node;
   };
-  /** The small form's orb; the full bar has the dog instead. */
+  /** The small form's button, with the dog's head asleep; the full bar has him on its edge instead. */
   const restDot = h("button", "pk-bar-dot");
   restDot.type = "button";
-  // At rest something waiting shows in the status chip only, as in the
-  // design: the orb keeps its own colours (the warm look is a request's).
-  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && holds() === "rest", undefined, false, (state) => (state === "needs" ? "resting" : state));
-  restDot.append(restOrb.node);
   // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
   const rest = buildRest({
     own,
     host,
     words,
     theme,
-    orbs,
     dot: restDot,
-    live: restOrb,
     locale,
     now,
     uid,
     atRest: () => (size === "rest" || size === "home") && holds() === "rest",
     inHome: () => size === "home",
     openHome: () => openHome("dot"),
+    onDog: () => {
+      if (!voiceHere || !voice.dogClick()) openHome("dot");
+    },
+    mood: () => (voiceHere ? voice.mood() : needs.shown() ? { mood: "attend", key: String(needs.current()?.id ?? "") } : { mood: "rest", key: "" }),
     openSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
     openDetail: (id) => pages.openDetail(id),
     changed: () => publish(),
   });
   const tab = rest.tab;
-  /** The bar's first button: the dog, or the small form's orb. */
+  /** The bar's first button: the dog, or the small form's. */
   const firstButton = (): HTMLButtonElement => (rest.form() === "small" ? restDot : rest.dog.node);
   const tabLayers = addLayers(tab, false);
   const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", rest.node);
@@ -870,7 +868,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     snapshot: snap,
     ask: (request) => host.ask(request),
     streams: host.streams,
-    orbs,
+    loudness: (level) => rest.dog.level(level),
     words,
     locale,
     now,
@@ -895,7 +893,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const needs = buildNeeds({
     own,
     words,
-    orbs,
     theme,
     snapshot: snap,
     onReview: options.onReview,
@@ -949,7 +946,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   function labelDot(): void {
     const s = snap();
     const held = s.requestRoom.feed.state === "live" && s.requestRoom.count > 0;
-    setTip(rest.dog.node, held ? words.dot.homeNeed : words.dot.home);
+    setTip(rest.dog.node, (voiceHere ? voice.dogTip() : null) ?? (held ? words.dot.homeNeed : words.dot.home));
   }
 
   /** The box leaves; the resting bar is there again (with the caret in it for a follow-up). */
@@ -979,10 +976,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       played.stop();
       size = "rest";
       theme.dataset["size"] = "rest";
-      // The orb starts where the bar's is in the form it has now; a small one is wider with its count.
-      const form = rest.form();
-      voice.stage.dataset["grow"] = form === "full" ? "full" : "small";
-      voice.stage.style.setProperty("--pk-from-x", form === "small" && tab.dataset["count"] === "true" ? "-4px" : "-5px");
       voiceHere = true;
       theme.dataset["voice"] = "on";
       tab.append(voice.stage);
@@ -1064,7 +1057,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       tellHost({ type: "set-press-areas", size, areas });
     }
     // Home keeps the resting bar, so its dot is the bar's.
-    const restPlace = centre(areaOf(voiceHere ? voice.dot() : firstButton(), origin));
+    const restPlace = centre(areaOf(voiceHere ? rest.dog.node : firstButton(), origin));
     const places = dotPlaces(restPlace, centre(areaOf(barDot, origin)), restPlace);
     if (!sameDots(sent.dots, places)) {
       sent.dots = places;

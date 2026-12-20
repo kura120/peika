@@ -29,8 +29,8 @@ const PAW_L =
   "M119.5,188c17.4,14.8,26.3,35.2,28.8,57.6c0.6,7.9,1,16-3.7,22.8c-5.5,6-11.7,8.6-19.9,9.1c-5.9-0.2-11-2.1-15.5-6c-6.7-7.2-6.6-15.9-7.3-25.4c-0.1-1.2-0.2-2.3-0.3-3.5c-0.2-2.8-0.4-5.7-0.6-8.5c0,0.4 0,0.4-0.2,2.4c-0.3,3.7-0.7,7.4-1,11.1c-0.1,1.3-0.2,2.5-0.3,3.8c-1.5,15-1.5,15-7.1,20.2c-5.7,4.5-11.5,5.9-18.7,5.8c-6.2-0.8-12.1-3.9-16.6-8.3c-2.5-4.3-3.5-7.9-3.9-12.9c-0.1-1.3-0.2-2.6-0.4-3.9c-0.1-1.3-0.2-2.7-0.4-4c-0.1-1.4-0.3-2.7-0.4-4.1c-0.3-3.3-0.6-6.7-0.9-10c0,0.8-0.1,1.5-0.1,2.3c-0.2,3.4-0.4,6.8-0.7,10.2c-0.1,1.2-0.1,2.4-0.2,3.6c-1,14.2-1,14.2-5.5,19.9c-7.1,5.6-13.3,8.1-22.4,7c-6.3-1.4-11.4-4.4-15.3-9.7C-0.2,254.8,4.3,236.9,8,224c6.3-19.2,19.9-35.6,37.9-44.8c24.9-11.9,52.1-8.3,73.5,8.8Z";
 const PAW_R =
   "M577.4,171.8c12.2-0.4,23.8,2.4,34.6,8.2c0.4,0.2,0.4,0.2,2.4,1.2c17.5,9.4,28.5,26.9,34.3,45.4c3.6,12.4,6.9,26.9,1.5,39.1c-3.2,5.5-8.1,8.9-14.2,10.8c-7.6,1.7-13.3,0.7-20-3.1c-4-2.7-6.3-6.1-8.1-10.4c-0.4-2.4-0.6-4.8-0.8-7.2c-0.1-0.7-0.1-1.4-0.2-2.1c-0.2-2.2-0.4-4.3-0.6-6.5c-0.1-1.5-0.3-2.9-0.4-4.4c-0.3-3.6-0.6-7.2-1-10.8c0,0.8-0.1,1.6-0.1,2.4c-0.2,3.6-0.4,7.1-0.7,10.7c-0.1,1.2-0.1,2.4-0.2,3.7c-0.6,8.7-1.4,16.9-8,23.3c-6.9,4.1-13,5.8-21,5c-6.8-2-11.6-5.4-15.6-11.4c-2.1-5.2-2.2-10.3-2.6-15.9c-0.1-2.2-0.3-4.4-0.4-6.5c-0.1-1-0.1-1.9-0.2-2.9C556,238,556,238,555,237c0,0.7-0.1,1.3-0.1,2c-0.2,3-0.4,6-0.7,9c-0.1,1-0.1,2.1-0.2,3.1c-0.5,7-1.2,13.5-5.8,19.1c-6.3,5.2-11.3,7.3-19.6,7.1c-7.5-0.9-12.6-4.4-17.2-10.3c-5.6-8.1-3.8-18.2-2.2-27.3c3.5-18.1,9.8-33.3,22.8-46.7c0.8-0.9,1.7-1.8,2.5-2.7c12.2-11.3,26.3-17.4,42.9-18.5Z";
-/** Under his head, behind the bar: nothing is cut off when he springs up a little too far. */
-const NECK = "M190 212L466 212L500 300L156 300Z";
+/** Under his head, behind the bar, from where the head's outline ends: it shows as he lifts his head or springs up. */
+const NECK = "M180 219L478 219L480 225C484 250 486 272 486 310L172 310C172 272 175 250 179 223Z";
 
 export interface DogPose {
   /** His head: 0 is behind the bar, 1 looks over it; a little more as he springs up. */
@@ -43,6 +43,26 @@ export interface DogPose {
 }
 export const UP: DogPose = { head: 1, paws: 1, earL: 0, earR: 0 };
 export const DOWN: DogPose = { head: 0, paws: 0, earL: 0, earR: 0 };
+
+/** What he does while he is up (dog-moods.ts), over the pose; all of it is nothing while he rests. */
+export interface DogAct {
+  /** His head higher (the picture's units) and turned (radians, to the right). */
+  readonly lift: number;
+  readonly tilt: number;
+  readonly earL: number;
+  readonly earR: number;
+  /** His eyes: 1 open, 0 closed; and where they look (units). */
+  readonly eyes: number;
+  readonly lookX: number;
+  readonly lookY: number;
+  /** His mouth: 0 closed, 1 open as he speaks, more in a yawn. */
+  readonly mouth: number;
+  /** Each paw off the edge, for a tap: 0 on it, 1 the highest. */
+  readonly tapL: number;
+  readonly tapR: number;
+}
+export const STILL: DogAct = { lift: 0, tilt: 0, earL: 0, earR: 0, eyes: 1, lookX: 0, lookY: 0, mouth: 0, tapL: 0, tapR: 0 };
+const TAP_UNITS = 34;
 
 const clamp = (n: number): number => Math.max(0, Math.min(1, n));
 /** The share of the paws' way that is spent letting go of the edge, in front of the bar. */
@@ -67,7 +87,7 @@ let shapes: Shapes | null = null;
 const shapesNow = (): Shapes => (shapes ??= { earL: new Path2D(EAR_L), earR: new Path2D(EAR_R), head: new Path2D(HEAD), neck: new Path2D(NECK), pawL: new Path2D(PAW_L), pawR: new Path2D(PAW_R) });
 
 /** Draws him on a cleared canvas of CANVAS px at `scale` device pixels each. */
-export function drawDog(c: CanvasRenderingContext2D, pose: DogPose, scale: number): void {
+export function drawDog(c: CanvasRenderingContext2D, pose: DogPose, scale: number, act: DogAct = STILL): void {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, CANVAS.width * scale, CANVAS.height * scale);
   if (pose.head <= 0 && pose.paws <= 0) return;
@@ -95,8 +115,8 @@ export function drawDog(c: CanvasRenderingContext2D, pose: DogPose, scale: numbe
     c.restore();
   };
   const each = (paint: (path: Path2D) => void): void => {
-    turned(248, 32, pose.earL, () => paint(s.earL));
-    turned(407, 32, -pose.earR, () => paint(s.earR));
+    turned(248, 32, pose.earL + act.earL, () => paint(s.earL));
+    turned(407, 32, -pose.earR - act.earR, () => paint(s.earR));
     paint(s.neck);
     paint(s.head);
   };
@@ -112,24 +132,103 @@ export function drawDog(c: CanvasRenderingContext2D, pose: DogPose, scale: numbe
     c.fill(path);
   };
   if (pose.head > 0) {
-    part(headAt(pose.head), true, () => {
+    part(headAt(pose.head) - act.lift * K * clamp(pose.head), true, () => {
+      c.translate(328, EDGE_UNITS);
+      c.rotate(act.tilt);
+      c.translate(-328, -EDGE_UNITS);
       each(outline);
       each(fur);
       c.fillStyle = INK;
-      for (const [x, y, rx, ry] of [[274, 137, 17, 17], [380, 137, 17, 17], [328, 197, 33, 20]] as const) {
+      const dot = (x: number, y: number, rx: number, ry: number): void => {
         c.beginPath();
         c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
         c.fill();
+      };
+      for (const x of [274, 380]) {
+        if (act.eyes > 0.2) dot(x + act.lookX, 137 + act.lookY, 17, 17 * Math.min(1.1, act.eyes));
+        else {
+          // Closed: a lid, bowed down.
+          c.strokeStyle = INK;
+          c.lineWidth = 10;
+          c.lineCap = "round";
+          c.beginPath();
+          c.arc(x, 126, 21, Math.PI * 0.2, Math.PI * 0.8);
+          c.stroke();
+        }
       }
+      dot(328 + act.lookX * 0.4, 197 + act.lookY * 0.4, 33, 20);
+      if (act.mouth > 0.04) dot(328, 222 + 18 * act.mouth, 18 + 6 * Math.min(1.4, act.mouth), 18 * act.mouth);
     });
   }
   if (pose.paws > 0) {
     const at = pawsAt(pose.paws);
-    part(at.y, at.behind, () => {
-      for (const paw of [s.pawL, s.pawR]) {
+    for (const [paw, tap] of [[s.pawL, act.tapL], [s.pawR, act.tapR]] as const) {
+      part(at.y - (at.behind ? 0 : tap * TAP_UNITS * K), at.behind, () => {
         outline(paw);
         fur(paw);
-      }
-    });
+      });
+    }
   }
+}
+
+// ---------------------------------------------------- his head alone, small
+
+/** The tray icon's head in a square of 32 units: a dome, a round chin, ears that hang, and nothing in front of him. */
+const MINI = 32;
+/** Half his head's width at a height; `grow` pushes the outline out. */
+function miniHalf(y: number, grow: number): number {
+  const top = 4 - grow;
+  const chin = 28 + grow;
+  const dome = Math.sqrt(Math.max(0, 1 - Math.max(0, (top + 8 - y) / 8) ** 2));
+  const jaw = Math.max(0, 1 - Math.max(0, (y - 20) / (chin - 20)) ** 2.4) ** (1 / 2.4);
+  return (7.2 + 1.2 * clamp((y - 14) / 6) + grow) * dome * jaw;
+}
+function miniHead(c: CanvasRenderingContext2D, grow: number): void {
+  const from = 4 - grow;
+  const to = 28 + grow;
+  const steps = 48;
+  c.beginPath();
+  // Closer together at both ends, where the outline turns.
+  const at = (i: number): number => from + (to - from) * (0.5 - 0.5 * Math.cos((Math.PI * i) / steps));
+  for (let i = 0; i <= steps; i += 1) c.lineTo(16 + miniHalf(at(i), grow), at(i));
+  for (let i = steps; i >= 0; i -= 1) c.lineTo(16 - miniHalf(at(i), grow), at(i));
+  c.closePath();
+  c.fill();
+}
+
+/** His head on a cleared canvas of `px` device pixels a side; asleep his eyes are closed. */
+export function drawMini(c: CanvasRenderingContext2D, px: number, awake: boolean): void {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, px, px);
+  // A little smaller than the square, so his ears are whole.
+  const k = (px / MINI) * 0.95;
+  c.setTransform(k, 0, 0, k, px * 0.025, px * 0.025);
+  c.fillStyle = FUR;
+  for (const side of [-1, 1]) {
+    c.beginPath();
+    c.ellipse(16 + side * 10.4, 13.2, 4.7, 8.2, side * -0.62, 0, Math.PI * 2);
+    c.fill();
+  }
+  // A gap between his ears and his head, where what is under him shows.
+  c.globalCompositeOperation = "destination-out";
+  miniHead(c, 1.4);
+  c.globalCompositeOperation = "source-over";
+  miniHead(c, 0);
+  c.fillStyle = INK;
+  c.strokeStyle = INK;
+  c.lineWidth = 1.5;
+  c.lineCap = "round";
+  for (const x of [12.2, 19.8]) {
+    c.beginPath();
+    if (awake) {
+      c.arc(x, 15.6, 1.6, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      c.arc(x, 14.4, 2.1, Math.PI * 0.15, Math.PI * 0.85);
+      c.stroke();
+    }
+  }
+  c.beginPath();
+  c.ellipse(16, 21.6, 3, 1.95, 0, 0, Math.PI * 2);
+  c.fill();
 }

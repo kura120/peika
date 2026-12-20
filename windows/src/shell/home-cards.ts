@@ -11,7 +11,8 @@ import { cardState, CAPS_MAX, capsShown, runningRows, stopAllSupport, type CardS
 import { CAPS, capList, capState } from "./caps";
 import type { Disposer } from "./dispose";
 import { fill, type Locale } from "./locale";
-import type { Orb, OrbSet } from "./orb";
+import { miniDog } from "./dog";
+import type { OrbSet } from "./orb";
 import { restIcon, type RestIcon } from "./rest-icons";
 import { setTip } from "./tip";
 
@@ -297,7 +298,7 @@ function smallWave(): SVGSVGElement {
   return el;
 }
 
-/** "Say Hey Peika": the orb at 48 px and the small wave. A click listens (only when the app gives a way to). */
+/** "Say Hey Peika": the dog's head and the small wave. A click listens (only when the app gives a way to). */
 export function buildTalk(deps: CardDeps): Card {
   const { words } = deps;
   const talk = deps.onTalk;
@@ -305,9 +306,7 @@ export function buildTalk(deps: CardDeps): Card {
   if (talk) (el as HTMLButtonElement).type = "button";
   const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
   for (const layer of layers) layer.setAttribute("aria-hidden", "true");
-  const orb: Orb = deps.orbs.orb(48, deps.shown);
-  deps.own.add(() => orb.remove());
-  const slot = h("span", "pk-hc-orb", orb.node);
+  const slot = h("span", "pk-hc-dog", miniDog(48, true).node);
   const text = h("span", "pk-hc-talk-text", h("span", "pk-hc-talk-title", words.home.hey), h("span", "pk-hc-line", words.home.heyNote));
   el.append(...layers, slot, text, smallWave());
   if (talk) {

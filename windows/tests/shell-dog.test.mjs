@@ -131,3 +131,91 @@ test("Quiet: he is down from the start, and comes up after the bar when Quiet is
   bar.dispose();
   leaks.assertNone("after dispose");
 });
+
+const M = await import("../src/shell/dog-moods.ts");
+
+test("every mood that ends leaves him still; only listening, thinking and speaking go on", () => {
+  for (const [name, play] of Object.entries(M.PLAYS)) {
+    if (["listen", "think", "speak"].includes(name)) {
+      assert.equal(play.ms, Infinity, name);
+      continue;
+    }
+    assert.ok(Number.isFinite(play.ms), name);
+    // Its end is a picture that stays: drawn at its end and later, the same.
+    const end = play.at(play.ms, 0);
+    const later = play.at(play.ms + 5000, 0);
+    for (const k of Object.keys(end)) assert.ok(Math.abs(end[k] - later[k]) < 1e-9, `${name} ${k}`);
+  }
+  assert.ok(M.PLAYS.attend.again >= 10000, "attention comes back, but seldom");
+  // The yawn ends with his eyes closed: he falls asleep in the small form.
+  assert.equal(M.PLAYS.yawn.at(M.YAWN_MS, 0).eyes, 0);
+  assert.equal(M.PLAYS.sleep.still.eyes, 0);
+  // His mouth follows the voice: louder, wider.
+  assert.ok(M.PLAYS.speak.at(500, 0.9).mouth > M.PLAYS.speak.at(500, 0.2).mouth);
+  for (let t = 0; t < 3000; t += 37) assert.ok(M.wordsAt(t) >= 0 && M.wordsAt(t) <= 1);
+});
+
+test("listening goes on while it lasts, and back at rest only the timeout of a flick waits", async () => {
+  const { dog, own } = make();
+  dog.set(true);
+  dog.feel("listen");
+  await wait(D.RISE_MS + 200);
+  assert.ok(leaks.counts().frames + leaks.counts().timers > 0, "he moves while he listens");
+  dog.level(0.8);
+  dog.feel("rest");
+  await wait(400);
+  assert.deepEqual([leaks.counts().timers, leaks.counts().frames], [1, 0]);
+  own.dispose();
+  leaks.assertNone("after dispose");
+});
+
+test("a mood that ends stops all frames; attention comes back by one timeout", async () => {
+  const { dog, own } = make();
+  dog.set(true);
+  dog.feel("puzzled");
+  await wait(M.PLAYS.puzzled.ms + 200);
+  assert.equal(leaks.counts().frames, 0, "puzzled, then still");
+  assert.equal(leaks.counts().timers, 0, "and no flick: he stays puzzled");
+  dog.feel("attend", "r1");
+  assert.ok(leaks.counts().frames + leaks.counts().timers > 0);
+  own.dispose();
+  leaks.assertNone("after dispose");
+});
+
+test("with motion reduced every mood is one picture: no frame, no timer", () => {
+  const { dog, own } = make({ reduced: true });
+  dog.set(true);
+  for (const mood of Object.keys(M.PLAYS)) {
+    dog.feel(mood);
+    assert.equal(dog.mood(), mood);
+    assert.deepEqual([leaks.counts().timers, leaks.counts().frames], [0, 0], mood);
+  }
+  own.dispose();
+});
+
+test("on the bar: he listens with the voice, a click on him then stops it, and a request makes him ask for attention", async () => {
+  const standIn = createStandIn();
+  const calls = [];
+  let requests = [];
+  const tell = [];
+  const host = { version: standIn.version, snapshot: () => ({ ...standIn.snapshot(), requests }), subscribe: (l) => { tell.push(l); return standIn.subscribe(l); }, ask: (r) => { calls.push(r); return standIn.ask(r); }, find: standIn.find, streams: standIn.streams };
+  const root = dom.root();
+  let homes = 0;
+  const bar = mountBar(root, host, { locale: "en", onHome() { homes += 1; } });
+  const dog = byClass(root, "pk-dog")[0];
+  assert.equal(dog.dataset.mood ?? "rest", "rest");
+  standIn.controls.setVoice("listening", "Set a timer");
+  await wait(20);
+  assert.equal(dog.dataset.mood, "listen");
+  dog.fire("click");
+  assert.deepEqual(calls.filter((c) => c.type === "voice-stop"), [{ type: "voice-stop" }], "a click on him stops the listening");
+  assert.equal(homes, 0, "and does not open Home");
+  standIn.controls.setVoice("idle");
+  await wait(500);
+  requests = [{ id: "r1", sessionId: "s-peika", from: "Claude Code", summary: "Claude Code wants to run npm test" }];
+  for (const l of tell) l();
+  await wait(20);
+  assert.equal(dog.dataset.mood, "attend");
+  bar.dispose();
+  leaks.assertNone("after dispose");
+});

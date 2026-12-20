@@ -84,9 +84,17 @@
   visibility: hidden;
   pointer-events: none;
 }
-/* The ask brings its own orb. */
+/* An ask has the dog on its edge. Folding into the small form, or Quiet's dot, his head is asleep there already. */
 .pk-look .pk-rest-bar[data-holds="ask"] > .pk-rest-dot {
   visibility: hidden;
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="rest"][data-back="small"] > .pk-rest-dot {
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 15px);
+  width: 30px;
+  height: 30px;
+  opacity: 1;
+  visibility: visible;
 }
 
 /* --------------------------------------------------------------- motion */

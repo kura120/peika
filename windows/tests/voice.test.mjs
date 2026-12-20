@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { IslandStateMachine } from "../src/island/fsm.ts";
-import { applyVoice, brainHere, decodeSpeech, serverOffWords, speechGain, wakeBlocked } from "../src/voice/listen.ts";
+import { applyVoice, brainHere, decodeSpeech, serverOffWords, speechGain, speechLevels, SAYING_STEP_MS, wakeBlocked } from "../src/voice/listen.ts";
 import { VIEW_LAYOUTS, islandSize } from "../src/core/layout.ts";
 import { isCard, isPlace } from "../src/island/restore.ts";
 import { SHORTCUTS, activeKeys } from "../src/core/shortcuts.ts";
@@ -177,6 +177,16 @@ test("speech arrives as 16-bit samples in base64 and plays as it was made", () =
   assert.equal(decodeSpeech("").length, 0);
   // A byte left over is not half a sample.
   assert.equal(decodeSpeech(Buffer.from([1, 2, 3]).toString("base64")).length, 1);
+});
+
+test("how loud each step of a speech is: its loudest step is 1, silence is 0", () => {
+  const rate = 1000;
+  const step = SAYING_STEP_MS;
+  const samples = new Float32Array(step * 3);
+  samples.fill(0.5, 0, step);
+  samples.fill(0.25, 2 * step, 3 * step);
+  assert.deepEqual(speechLevels(samples, rate), [1, 0, 0.5]);
+  assert.deepEqual(speechLevels(new Float32Array(step), rate), [0]);
 });
 
 test("Peika speaks at full level at the usual volume, quieter below, never louder", () => {

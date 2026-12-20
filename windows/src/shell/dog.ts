@@ -1,16 +1,18 @@
-// The dog on the bar: he looks over the bar's top edge with his paws on it,
-// and a click on him opens Home. He ducks behind the bar while it is not the
-// full bar at rest, and while you type. The picture is in dog-draw.ts.
+// The dog on the bar: he looks over the frame's top edge with his paws on it,
+// and a click on him opens Home. He ducks behind it in the small form and
+// while you type. The picture is in dog-draw.ts, what he does in dog-moods.ts.
 //
-// He is still: the canvas is drawn once when he is up. What moves is a duck or
-// a peek (a tween that ends) and, every few seconds, one flick of one ear; in
-// between one timeout is waiting and no frame. With motion reduced, or a page
-// nobody sees, not even that.
+// At rest he is still: the canvas is drawn once. What moves is a duck or a peek
+// (they end) and, every few seconds, one flick of one ear; in between one
+// timeout is waiting and no frame. He moves on only while he listens, thinks or
+// speaks. With motion reduced, or a page nobody sees, each mood is one picture.
 
 import { h } from "./bar-dom";
 import type { Disposer } from "./dispose";
-import { CANVAS, DOWN, UP, drawDog, type DogPose } from "./dog-draw";
-import { linear, seg, easeInOut, easeOut, type Loop } from "./loop";
+import { follow } from "./bar-voice-model";
+import { CANVAS, DOWN, STILL, UP, drawDog, drawMini, type DogAct, type DogPose } from "./dog-draw";
+import { mixActs, PLAYS, wordsAt, type Mood } from "./dog-moods";
+import { seg, easeInOut, easeOut, type Loop } from "./loop";
 
 export interface DogDeps {
   readonly own: Disposer;
@@ -23,9 +25,14 @@ export interface DogDeps {
 export interface Dog {
   /** He, as a button at the middle of the bar's top edge. Only his head and ears take the pointer. */
   readonly node: HTMLButtonElement;
-  /** Up over the edge, or down behind it. */
-  set(up: boolean): void;
+  /** Up over the edge, or down behind it; `quick` when the edge under him goes at once. */
+  set(up: boolean, quick?: boolean): void;
   isUp(): boolean;
+  /** What he does while he is up. Another `key` plays the same mood again. */
+  feel(mood: Mood, key?: string): void;
+  mood(): Mood;
+  /** How loud the voice is now: yours while he listens, his own while he speaks. */
+  level(level: number): void;
   /** What can be pressed: his ears and his head, none while he is down. */
   areas(): HTMLElement[];
   /** The pixel ratio or the motion setting may have changed. */
@@ -38,6 +45,13 @@ const FLICK_MS = 520;
 /** From one flick to the next: uneven, so it never reads as a beat. */
 export const FLICK_GAPS = [7200, 10400, 6300, 12100] as const;
 const MAX_SCALE = 3;
+/** From one mood into the next. */
+const BLEND_MS = 240;
+/** His eyes close as he ducks, and open as he comes up. */
+const DOZE_MS = 80;
+const OPEN_MS = 560;
+/** No loudness told for this long: nobody measures it, so his mouth goes by itself. */
+const LEVEL_MS = 260;
 
 /** A spring's last part: a little too far, then back. */
 const over = (t: number): number => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
@@ -77,13 +91,23 @@ export function createDog(deps: DogDeps): Dog {
 
   let up = false;
   let pose: DogPose = DOWN;
+  let act: DogAct = STILL;
   let drawnAt = 0;
-  let stopMove: (() => void) | null = null;
+  /** The way up or down, or a flick, while it is under way. */
+  let way: { readonly ms: number; readonly at: (u: number) => DogPose; t: number } | null = null;
+  let mood: Mood = "rest";
+  let key = "";
+  /** The time in the mood, and what he did before it; null once he is still in it. */
+  let play: { t: number; readonly from: DogAct } | null = null;
+  let stopTick: (() => void) | null = null;
   let stopWait: (() => void) | null = null;
   let turn = 0;
+  let goal = 0;
+  let loud = 0;
+  /** Since the last loudness (ms). */
+  let quietFor = Infinity;
 
-  const draw = (next: DogPose): void => {
-    pose = next;
+  const draw = (): void => {
     if (!ctx) return;
     const scale = scaleNow();
     const width = Math.round(CANVAS.width * scale);
@@ -92,69 +116,160 @@ export function createDog(deps: DogDeps): Dog {
       canvas.height = Math.round(CANVAS.height * scale);
     }
     drawnAt = scale;
-    drawDog(ctx, pose, scale);
+    drawDog(ctx, pose, scale, act);
   };
   const still = (): boolean => loop.reduced() || hidden();
 
   const settle = (): void => {
-    stopMove?.();
-    stopMove = null;
-    draw(up ? UP : DOWN);
+    stopTick?.();
+    stopTick = null;
+    way = null;
+    play = null;
+    pose = up ? UP : DOWN;
+    act = PLAYS[mood].still;
+    draw();
   };
-  function move(ms: number, at: (u: number) => DogPose): void {
-    stopMove?.();
-    stopMove = null;
+  function tick(_now: number, dt: number): boolean {
     if (still()) {
       settle();
-      wait();
+      return false;
+    }
+    if (way !== null) {
+      way.t += dt;
+      const u = Math.min(1, way.t / way.ms);
+      pose = way.at(u);
+      if (u >= 1) {
+        way = null;
+        pose = up ? UP : DOWN;
+      }
+    }
+    if (play !== null) {
+      const { ms, at } = PLAYS[mood];
+      const blend = mood === "sleep" ? DOZE_MS : play.from.eyes < 0.5 && mood !== "yawn" ? OPEN_MS : BLEND_MS;
+      play.t += dt;
+      quietFor += dt;
+      const told = quietFor < LEVEL_MS;
+      loud = follow(loud, told ? goal : mood === "speak" ? wordsAt(play.t) : 0, dt, 30, 70);
+      const t = Math.min(play.t, ms);
+      act = mixActs(play.from, at(t, loud), easeInOut(Math.min(1, play.t / blend)));
+      if (play.t >= Math.max(ms, blend)) play = null;
+    }
+    // Nobody sees him behind the bar.
+    if (!up && way === null) play = null;
+    draw();
+    if (way !== null || play !== null) return true;
+    stopTick = null;
+    wait();
+    return false;
+  }
+  function go(): void {
+    stopWait?.();
+    stopWait = null;
+    if (still()) {
+      settle();
       return;
     }
-    stopMove = loop.tween(ms, (u) => draw(at(u)), linear, () => {
-      stopMove = null;
-      draw(up ? UP : DOWN);
-      wait();
-    });
+    stopTick ??= loop.want(tick);
   }
-  /** The next flick of an ear. */
+  /** Still again: the next flick of an ear, or the mood once more. */
   function wait(): void {
     stopWait?.();
     stopWait = null;
     if (!up || still() || own.disposed) return;
-    stopWait = own.timeout(() => {
-      stopWait = null;
-      const left = turn % 2 === 1;
-      turn += 1;
-      if (!up || stopMove !== null) return;
-      move(FLICK_MS, (u) => ({ ...UP, earL: left ? flickAt(u) : 0, earR: left ? 0 : flickAt(u) }));
-    }, FLICK_GAPS[turn % FLICK_GAPS.length] ?? FLICK_GAPS[0]);
+    const { again } = PLAYS[mood];
+    if (again === undefined && mood !== "rest" && mood !== "tell") return;
+    stopWait = own.timeout(
+      () => {
+        stopWait = null;
+        if (!up || stopTick !== null) return;
+        if (again !== undefined) play = { t: 0, from: act };
+        else {
+          const left = turn % 2 === 1;
+          turn += 1;
+          way = { ms: FLICK_MS, t: 0, at: (u) => ({ ...UP, earL: left ? flickAt(u) : 0, earR: left ? 0 : flickAt(u) }) };
+        }
+        go();
+      },
+      again ?? FLICK_GAPS[turn % FLICK_GAPS.length] ?? FLICK_GAPS[0],
+    );
   }
   if (typeof document !== "undefined") {
     own.listen(document, "visibilitychange", () => {
       settle();
-      wait();
+      // Seen again: what goes on goes on.
+      if (up && !still() && PLAYS[mood].ms === Infinity) {
+        play = { t: 0, from: act };
+        go();
+      } else wait();
     });
   }
 
   return {
     node,
-    set(next) {
+    set(next, quick = false) {
       if (next === up) return;
       up = next;
       if (up) node.dataset["up"] = "true";
       else delete node.dataset["up"];
       node.tabIndex = up ? 0 : -1;
-      stopWait?.();
-      stopWait = null;
       const from = pose;
-      if (up) move(RISE_MS, (u) => risePose(from, u));
-      else move(DUCK_MS, (u) => duckPose(from, u));
+      way = up ? { ms: RISE_MS, t: 0, at: (u) => risePose(from, u) } : { ms: quick ? DUCK_MS * 0.6 : DUCK_MS, t: 0, at: (u) => duckPose(from, u) };
+      if (up) play = { t: 0, from: act };
+      go();
     },
     isUp: () => up,
+    feel(next, nextKey = "") {
+      if (next === mood && nextKey === key) return;
+      mood = next;
+      key = nextKey;
+      node.dataset["mood"] = mood;
+      if (!up && way === null) {
+        // Behind the bar he changes unseen; asleep, he opens his eyes as he comes up.
+        if (mood === "sleep") act = PLAYS.sleep.still;
+        return;
+      }
+      play = { t: 0, from: act };
+      go();
+    },
+    mood: () => mood,
+    level(next) {
+      goal = Number.isFinite(next) ? Math.min(1, Math.max(0, next)) : 0;
+      quietFor = 0;
+    },
     areas: () => (up ? [ears, head] : []),
     refresh() {
-      if (loop.reduced() && stopMove !== null) settle();
-      else if (scaleNow() !== drawnAt) draw(pose);
-      if (stopMove === null && (stopWait === null) === (up && !still())) wait();
+      if (loop.reduced() && (stopTick !== null || stopWait !== null)) {
+        stopWait?.();
+        stopWait = null;
+        settle();
+      } else if (!still() && up && stopTick === null && PLAYS[mood].ms === Infinity) {
+        play = { t: 0, from: act };
+        go();
+      } else if (scaleNow() !== drawnAt) draw();
+      if (stopTick === null && stopWait === null && up) wait();
     },
   };
+}
+
+/** His head alone, for a small place. It is a still picture, drawn when it changes. */
+export interface MiniDog {
+  readonly node: HTMLElement;
+  wake(awake: boolean): void;
+}
+export function miniDog(size: number, awake: boolean): MiniDog {
+  const node = h("canvas", "pk-dog-mini");
+  node.setAttribute("aria-hidden", "true");
+  // Sharp enough for any screen: it is so small that it costs nothing.
+  node.width = size * MAX_SCALE;
+  node.height = size * MAX_SCALE;
+  const ctx = typeof node.getContext === "function" ? node.getContext("2d") : null;
+  let shown: boolean | null = null;
+  const wake = (next: boolean): void => {
+    if (next === shown) return;
+    shown = next;
+    node.dataset["awake"] = String(next);
+    if (ctx) drawMini(ctx, node.width, next);
+  };
+  wake(awake);
+  return { node, wake };
 }

@@ -16,16 +16,17 @@ import type { SectionId } from "./settings-model";
 import { buildMenu } from "./bar-menu";
 import { clockTime } from "./bar-model";
 import { h } from "./bar-dom";
-import { ASKED_MS, MORPH_VARS, ORB_SMALL, SHRINK_MS, SMALL, TURN_BACK_MS, WAKE_MS, idleLeft, mayShrink, morphVars, restForm, shrinkFrame, smallOrb, smallShape, turnBack, wakeFrame, type MorphFrame, type RestForm } from "./bar-small";
+import { ASKED_MS, MORPH_VARS, SHRINK_MS, TURN_BACK_MS, WAKE_MS, idleLeft, mayShrink, morphVars, restForm, shrinkFrame, smallOrb, smallShape, turnBack, wakeFrame, type MorphFrame, type RestForm } from "./bar-small";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
-import { createDog, type Dog } from "./dog";
+import { createDog, miniDog, type Dog } from "./dog";
+import { YAWN_MS } from "./dog-moods";
 import { fill } from "./locale";
 import { createLoop, linear, type Loop } from "./loop";
-import type { Orb, OrbSet } from "./orb";
 import { restIcon } from "./rest-icons";
 import { RIM_REACH, createRim, rimPoint, type Rim } from "./rim";
 import { createTips, setTip, type Tips } from "./tip";
+import type { DogMood } from "./bar-voice";
 import type { Words } from "./words";
 
 export interface RestDeps {
@@ -34,11 +35,8 @@ export interface RestDeps {
   readonly words: Words["bar"];
   /** The theme's root: tooltips live in it, `data-motion` is on it. */
   readonly theme: HTMLElement;
-  readonly orbs: OrbSet;
-  /** The small form's orb as a button, its live orb inside. */
+  /** The small form's button: the dog's head goes into it. */
   readonly dot: HTMLButtonElement;
-  /** That live orb: the wake turns its colours. */
-  readonly live: Orb;
   readonly locale: string;
   readonly now: () => number;
   /** Ids unique to this mount. */
@@ -48,6 +46,10 @@ export interface RestDeps {
   /** Home is open: the bar stays full, its "···" shows, and it does not shrink. */
   inHome(): boolean;
   openHome(): void;
+  /** A click on the dog: the ask's while it listens, Home otherwise. */
+  onDog(): void;
+  /** What the dog does for what the frame holds. */
+  mood(): DogMood;
   /** Settings, at a section when one is given. */
   openSettings(section?: SectionId): void;
   /** A session in the list opens its detail (without it, it opens where it runs). */
@@ -102,7 +104,7 @@ const DOG_AT_MS = 400;
 const runningOf = (s: Snapshot): number => s.sessions.filter((one) => one.state === "working").length;
 
 export function buildRest(deps: RestDeps): RestView {
-  const { own, host, theme, orbs, dot } = deps;
+  const { own, host, theme, dot } = deps;
   const words = deps.words.rest;
   const ask = (request: Parameters<ThemeHost["ask"]>[0]): void => {
     void host.ask(request).catch(() => undefined);
@@ -120,15 +122,13 @@ export function buildRest(deps: RestDeps): RestView {
   const ring = h("span", "pk-rest-ring");
   for (const layer of [shadow, glow, fillLayer, ring]) layer.setAttribute("aria-hidden", "true");
 
-  /** The bar's form. Before the orbs: with motion on, making one asks at once which orbs are on show. */
+  /** The bar's form. */
   let formNow: RestForm = "full";
 
-  // The orb: the live one, and the small form's grey one over it (it shows while small).
-  let small = false;
-  const grey: Orb = orbs.orb(30, () => deps.atRest() && small, "quiet", true);
-  grey.node.classList.add("pk-rest-grey");
+  // The small form: his head alone, asleep.
+  const asleep = miniDog(20, false);
   dot.classList.add("pk-rest-dot");
-  dot.append(grey.node);
+  dot.append(asleep.node);
 
   const input = h("input", "pk-rest-ask");
   input.type = "text";
@@ -147,8 +147,8 @@ export function buildRest(deps: RestDeps): RestView {
   const count = h("span", "pk-rest-count");
   count.setAttribute("aria-hidden", "true");
   const dog = createDog({ own, loop });
-  own.listen(dog.node, "click", () => deps.openHome());
-  // The dog and the orb first: one of them is the pill's first button.
+  own.listen(dog.node, "click", () => deps.onDog());
+  // The dog and his small head first: one of them is the pill's first button.
   tab.append(dog.node, dot, shadow, glow, fillLayer, ring, input, ck, more, count);
 
   // ------------------------------------------------------ under the pill
@@ -163,17 +163,14 @@ export function buildRest(deps: RestDeps): RestView {
   undo.type = "button";
   const hint = h("div", "pk-rest-glass pk-rest-hint", h("span", "pk-glass-fill"), hintText, undo);
 
-  const quietOrb = orbs.orb(30, () => deps.atRest() && formNow === "quiet", "quiet", true);
   const quietCount = h("span", "pk-quiet-count");
-  const quietDot = h("div", "pk-rest-glass pk-rest-quiet", h("span", "pk-glass-fill"), quietOrb.node, quietCount);
+  const quietDot = h("div", "pk-rest-glass pk-rest-quiet", h("span", "pk-glass-fill"), miniDog(20, false).node, quietCount);
   quietDot.tabIndex = 0;
   quietDot.setAttribute("role", "button");
 
   let menuOpen = false;
-  // The Ask Peika row leads with Peika's own orb, small: one canvas, moved into the row each time the list is drawn.
-  let suggestOpen = (): boolean => false;
-  const askOrb: Orb = orbs.orb(16, () => deps.atRest() && suggestOpen(), "resting", true);
-  askOrb.node.classList.add("pk-sugg-orb");
+  // The Ask Peika row leads with his head: one picture, moved into the row each time the list is drawn.
+  const askDog = miniDog(18, true).node;
   const suggest = buildSuggest(
     own,
     input,
@@ -183,9 +180,8 @@ export function buildRest(deps: RestDeps): RestView {
       input.value = "";
       input.blur();
     },
-    () => askOrb.node,
+    () => askDog,
   );
-  suggestOpen = () => suggest.isOpen();
   const menu = buildMenu(own, words, id("menu"), {
     ask: host.ask,
     snap: () => host.snapshot(),
@@ -273,6 +269,7 @@ export function buildRest(deps: RestDeps): RestView {
   const armIdle = (): void => {
     idleStop?.();
     idleStop = null;
+    stopYawn();
     lastUsed = deps.now();
     waitIdle(prefs(snap()).shrinkAfter * 1000);
   };
@@ -285,7 +282,7 @@ export function buildRest(deps: RestDeps): RestView {
       if (pointerNear) lastUsed = deps.now();
       const left = idleLeft(lastUsed, prefs(snap()).shrinkAfter, deps.now());
       if (left > 0) waitIdle(left);
-      else shrinkNow(false);
+      else yawnThenShrink();
     }, ms);
   };
   /** The pointer is near the bar (where the rim lights): the bar is in use. Null: it went away. */
@@ -299,6 +296,7 @@ export function buildRest(deps: RestDeps): RestView {
     }
     // Near until now: the minute counts from when it left.
     if (pointerNear || was) lastUsed = deps.now();
+    if (pointerNear && yawning !== null) armIdle();
   };
   const shrinkInput = (s: Snapshot) => ({
     shrinkAfter: prefs(s).shrinkAfter,
@@ -313,6 +311,27 @@ export function buildRest(deps: RestDeps): RestView {
     typed: input.value !== "",
     needsYou: waitingOf(s) !== null && s.requests.length > 0,
   });
+  /** Folding on its own: he yawns first. Anything done on the bar, or the pointer near it, ends that. */
+  let yawning: (() => void) | null = null;
+  const stopYawn = (): void => {
+    if (yawning === null) return;
+    yawning();
+    yawning = null;
+    syncDog();
+  };
+  const yawnThenShrink = (): void => {
+    if (yawning !== null) return;
+    if (!motionFull() || !dog.isUp() || deps.mood().mood !== "rest" || !mayShrink(shrinkInput(snap()))) {
+      shrinkNow(false);
+      return;
+    }
+    yawning = own.timeout(() => {
+      yawning = null;
+      shrinkNow(false);
+      syncDog();
+    }, YAWN_MS);
+    syncDog();
+  };
   function shrinkNow(force: boolean): void {
     if (shrunk) return;
     const s = snap();
@@ -342,9 +361,7 @@ export function buildRest(deps: RestDeps): RestView {
     for (const name of MORPH_VARS) tab.style.removeProperty(name);
     delete tab.dataset["morph"];
     delete tab.dataset["lit"];
-    dot.style.removeProperty("--oc");
-    grey.wake(0, 1);
-    deps.live.wake(0, 1);
+    asleep.wake(false);
     morphing = null;
     shownFrame = null;
     chipHeld = false;
@@ -357,13 +374,17 @@ export function buildRest(deps: RestDeps): RestView {
     const from = shownFrame;
     morphStop?.();
     const running = runningOf(snap());
-    const smallBox = withQuiet ? SMALL : smallShape(running);
-    const orbAt = withQuiet ? ORB_SMALL : smallOrb(running);
+    // In Quiet the number beside him is who waits, not what runs.
+    const beside = withQuiet ? (waitingOf(snap())?.n ?? 0) : running;
+    const smallBox = smallShape(beside);
+    const orbAt = smallOrb(beside);
     rim.reset();
     morphing = dir;
     risen = false;
     morphQuiet = withQuiet;
     tab.dataset["morph"] = dir;
+    // Woken, he opens his eyes; folding, the small head is asleep as it comes.
+    asleep.wake(dir === "wake");
     if (dir === "wake") chipHeld = true;
     const total = dir === "wake" ? WAKE_MS : SHRINK_MS;
     const moment = dir === "wake" ? wakeFrame : shrinkFrame;
@@ -372,15 +393,10 @@ export function buildRest(deps: RestDeps): RestView {
       shownFrame = f;
       for (const [name, value] of Object.entries(morphVars(f, smallBox, orbAt))) tab.style.setProperty(name, value);
       if (dir === "wake") tab.dataset["lit"] = "true";
-      // The live orb shows as the colour comes back; it swirls in under a soft glow.
-      dot.style.setProperty("--oc", f.colour.toFixed(3));
-      if (dir === "wake") {
-        deps.live.wake(f.twirl, 1 + 0.8 * f.glow);
-        // He looks over the edge as the words come.
-        if (t >= DOG_AT_MS && !risen) {
-          risen = true;
-          syncDog();
-        }
+      // He looks over the edge as the words come.
+      if (dir === "wake" && t >= DOG_AT_MS && !risen) {
+        risen = true;
+        syncDog();
       }
     };
     frame(0);
@@ -458,7 +474,7 @@ export function buildRest(deps: RestDeps): RestView {
     givenBack = true;
     settle();
     givenBack = false;
-    // Read once: if something waits it takes the frame next, and the bar's orb stays until the amber one is up.
+    // Read once: if something waits it takes the frame next.
     void tab.offsetWidth;
     if (folded) delete tab.dataset["snap"];
     if (deps.atRest()) deps.changed();
@@ -472,6 +488,7 @@ export function buildRest(deps: RestDeps): RestView {
       suggest.open(false);
       idleStop?.();
       idleStop = null;
+      stopYawn();
     }
     render();
   }
@@ -479,14 +496,18 @@ export function buildRest(deps: RestDeps): RestView {
   // -------------------------------------------------------------- render
   function setForm(next: RestForm): void {
     tab.dataset["form"] = next === "quiet" ? "gone" : next;
-    small = next === "small";
     node.dataset["form"] = next;
   }
 
   /** He looks over the full bar, whatever it holds; he is down under Home, while you type, and in the small form and Quiet. */
   function syncDog(): void {
     const leaving = tab.dataset["holds"] === "ask" && tab.dataset["face"] === "rest" && tab.dataset["back"] === "small";
-    dog.set(formNow === "full" && (morphing !== "wake" || risen) && folding === null && !leaving && !deps.inHome() && !focused());
+    const up = formNow === "full" && (morphing !== "wake" || risen) && folding === null && !leaving && !deps.inHome() && !focused();
+    const { mood, key } = deps.mood();
+    // He goes to sleep as the bar folds, and only ducks for anything else.
+    const folds = formNow !== "full" || leaving || folding !== null;
+    dog.feel(folds ? "sleep" : yawning !== null ? "yawn" : mood, key);
+    dog.set(up, leaving || folding !== null);
     dog.refresh();
   }
 
@@ -518,7 +539,7 @@ export function buildRest(deps: RestDeps): RestView {
     if (quiet && wasQuiet === false && menuOpen) peek = true;
     if (!quiet && !hidden) peek = false;
     wasQuiet = quiet;
-    // Under Home the bar stays in Quiet too (its orb dims); it folds to the dot as Home closes.
+    // Under Home the bar stays in Quiet too ; it folds to the dot as Home closes.
     // While it holds something else the frame is the full one: only its contents give it another size.
     const own0 = tab.dataset["holds"] === "rest";
     const next = folding !== null ? "small" : restForm({ quiet: own0 && quiet && !deps.inHome(), hidden: own0 && hidden, shrunk, peek });
@@ -547,7 +568,7 @@ export function buildRest(deps: RestDeps): RestView {
     } else if (morphing === null) setForm(next);
     drawnOnce = true;
 
-    // The count beside the small orb, Quiet's count, the small form's names.
+    // The count beside the small head, Quiet's count, the small form's names.
     const running = runningOf(s);
     const waiting = waitingOf(s);
     // On the way to Quiet's dot and back the count is the dot's: who waits.
@@ -555,6 +576,7 @@ export function buildRest(deps: RestDeps): RestView {
     count.textContent = beside > 0 ? String(beside) : "";
     tab.dataset["count"] = String(running > 0 && folding === null);
     quietCount.textContent = waiting ? String(waiting.n) : "";
+    quietDot.dataset["count"] = String(waiting !== null);
     quietDot.setAttribute("aria-label", waiting ? fill(words.quietDot, { n: waiting.n }) : deps.words.name);
     setTip(dot, words.wake);
 
@@ -685,6 +707,7 @@ export function buildRest(deps: RestDeps): RestView {
     hovered = true;
     idleStop?.();
     idleStop = null;
+    stopYawn();
     keepPeek();
     // Still folding into Quiet's dot: it turns back.
     if (formNow !== "small" && !(formNow === "quiet" && morphing !== null)) return;
@@ -719,10 +742,11 @@ export function buildRest(deps: RestDeps): RestView {
   own.listen(tab, "focusin", () => {
     idleStop?.();
     idleStop = null;
+    stopYawn();
   });
   own.listen(tab, "focusout", () => armIdle());
   own.listen(dot, "click", () => {
-    // The small form's orb wakes it (a hidden one peeks).
+    // The small form's head wakes it (a hidden one peeks).
     if (formNow !== "small") return;
     if (isHidden(snap())) peek = true;
     else shrunk = false;

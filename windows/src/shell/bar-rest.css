@@ -184,7 +184,7 @@
   transform: translateY(var(--bt, 0px));
 }
 
-/* The orb, in the small form only: a 40 px button round a 30 px sphere. */
+/* The small form: a button with his head in its middle, asleep (a still picture, dog-draw.ts). */
 .pk-look .pk-rest-bar .pk-rest-dot {
   position: absolute;
   inset-block-start: 6px;
@@ -196,13 +196,17 @@
   border-radius: 50%;
   z-index: 4;
 }
-.pk-look .pk-rest-bar .pk-rest-dot .pk-orb {
-  position: absolute;
-  inset-block-start: 5px;
-  inset-inline-start: 5px;
+.pk-look .pk-dog-mini {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  pointer-events: none;
 }
-.pk-look .pk-rest-bar .pk-rest-grey {
-  opacity: 0;
+.pk-look .pk-rest-bar .pk-rest-dot > .pk-dog-mini {
+  position: absolute;
+  inset-block-start: calc(50% - 10px);
+  inset-inline-start: calc(50% - 10px);
 }
 /* The full bar has the dog instead. */
 .pk-look .pk-rest-bar[data-form="full"]:not([data-morph]) > .pk-rest-dot {
@@ -210,26 +214,15 @@
   visibility: hidden;
   pointer-events: none;
 }
-/* In the small form the sphere is 9 px at (16, 15), grey. */
+/* In the small form his head is in the middle, at (16, 15) with a count beside it. */
 .pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot {
   inset-block-start: 0;
-  inset-inline-start: 1px;
+  inset-inline-start: calc(50% - 24px);
   width: 30px;
   height: 30px;
 }
 .pk-look .pk-rest-bar[data-form="small"][data-count="false"] .pk-rest-dot {
-  inset-inline-start: 0;
-}
-.pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot .pk-orb {
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  transform: scale(.3);
-}
-.pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot .pk-orb:not(.pk-rest-grey) {
-  opacity: 0;
-}
-.pk-look .pk-rest-bar[data-form="small"] .pk-rest-grey {
-  opacity: 1;
+  inset-inline-start: calc(50% - 15px);
 }
 
 /* The input (x 26). */
@@ -326,7 +319,7 @@
   pointer-events: auto;
 }
 
-/* The small form's count beside the orb (x 31, y 7.5). */
+/* The small form's count beside his head (x 31, y 7.5). */
 .pk-look .pk-rest-count {
   position: absolute;
   inset-block-start: 7.5px;
@@ -396,8 +389,8 @@
    glass inside it grows from the small form (--bl, --bt, --bb: how far in from
    each side), colours up from the small form's grey (--bc), is a little
    see-through as the dot is (--bo); the words come last (--bp); the count
-   fades (--bn); the orb stays in the middle (--ox, --oy, --os), its colour comes
-   back (--oc) and it goes (--od), and the dog looks over the edge. One tween sets them; no transition runs meanwhile. */
+   fades (--bn); his small head stays in the middle (--ox, --oy) and goes
+   (--od), and the dog looks over the edge. One tween sets them; no transition runs meanwhile. */
 .pk-look .pk-rest-quiet[data-snap],
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]),
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]) * {
@@ -437,17 +430,6 @@
   height: 40px;
   opacity: var(--od, 1);
   pointer-events: none;
-}
-.pk-look .pk-rest-bar[data-morph] .pk-rest-dot .pk-orb {
-  inset-block-start: 5px;
-  inset-inline-start: 5px;
-  transform: scale(var(--os, 1));
-}
-.pk-look .pk-rest-bar[data-morph] .pk-rest-dot .pk-orb:not(.pk-rest-grey) {
-  opacity: var(--oc, 1);
-}
-.pk-look .pk-rest-bar[data-morph] .pk-rest-grey {
-  opacity: calc(1 - var(--oc, 1));
 }
 
 /* ------------------------------------------------- the pills under it */
@@ -537,7 +519,7 @@
   background: rgb(255 255 255 / .16);
 }
 
-/* Quiet's dot: 50 x 30 at 10 px from the top, the dimmed orb and who waits. */
+/* Quiet's dot: 50 x 30 at 10 px from the top, his head asleep and who waits. */
 .pk-look .pk-rest-quiet {
   inset-block-start: 10px;
   inset-inline-start: calc(50% - 25px);
@@ -562,12 +544,19 @@
 .pk-look .pk-rest-quiet[data-on="true"]:hover {
   opacity: 1;
 }
-/* The 30 px orb at a third, its centre at (16, 15), as the small form draws it. */
-.pk-look .pk-rest-quiet .pk-orb {
+/* Nobody waits: only his head, as the small form has it. */
+.pk-look .pk-rest-quiet[data-count="false"] {
+  inset-inline-start: calc(50% - 15px);
+  width: 30px;
+}
+/* In the same place as the small form draws it. */
+.pk-look .pk-rest-quiet > .pk-dog-mini {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 1px;
-  transform: scale(.3);
+  inset-block-start: 5px;
+  inset-inline-start: 6px;
+}
+.pk-look .pk-rest-quiet[data-count="false"] > .pk-dog-mini {
+  inset-inline-start: 5px;
 }
 .pk-look .pk-quiet-count {
   position: absolute;
@@ -652,9 +641,9 @@
   border-radius: 50%;
   background: var(--pk-dot, var(--look-muted));
 }
-.pk-look .pk-sugg-ic > .pk-sugg-orb {
-  width: 16px;
-  height: 16px;
+.pk-look .pk-sugg-ic > .pk-dog-mini {
+  width: 18px;
+  height: 18px;
 }
 .pk-look .pk-sugg-label {
   color: var(--look-muted);

@@ -49,6 +49,7 @@ class PlainRuntime extends VoiceRuntime {
   /** What was heard last was no words. */
   missed = false;
   onSpoken: (on: boolean) => void = () => undefined;
+  onSaying: (level: number) => void = () => undefined;
   onFinal: (text: string) => void = () => undefined;
 
   override voiceHeard(text: string, final: boolean, sure?: readonly number[]): void {
@@ -63,6 +64,9 @@ class PlainRuntime extends VoiceRuntime {
   override voiceSpoken(ms: number | null): void {
     super.voiceSpoken(ms);
     this.onSpoken(ms !== null);
+  }
+  voiceSaying(level: number): void {
+    this.onSaying(level);
   }
 }
 
@@ -96,7 +100,7 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
   /** What Chats opens on when the turn ends; `draft` is a message voice wrote, unsent. */
   let chats: ChatsOpts | null = null;
   const followers = new Set<() => void>();
-  const levels = new Set<(level: number) => void>();
+  const levels = new Set<(level: number, who: "you" | "peika") => void>();
   const stops: (() => unknown)[] = [];
 
   const snap = () => deps.host().snapshot();
@@ -302,7 +306,7 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
     ears: () => undefined,
     words: () => undefined,
     level(level) {
-      for (const listener of [...levels]) listener(level);
+      for (const listener of [...levels]) listener(level, "you");
     },
     asked(up) {
       question = up && now.ask ? { ask: now.ask, id: `voice-q-${++questions}`, at: Date.now() } : null;
@@ -369,6 +373,9 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
         if (speaking === on) return;
         speaking = on;
         publish();
+      };
+      runtime.onSaying = (level) => {
+        for (const listener of [...levels]) listener(level, "peika");
       };
       stops.push(
         await onEvent<VoiceStatus>("voice-status", statusIs),

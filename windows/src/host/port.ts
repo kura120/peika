@@ -173,8 +173,8 @@ export interface VoicePort {
   now(): VoiceReport;
   /** Told at each change. Returns the function that stops following. */
   follow(handler: () => void): () => void;
-  /** How loud the microphone hears, 0 to 1. */
-  level(handler: (level: number) => void): () => void;
+  /** How loud the microphone hears, or Peika speaks, 0 to 1. */
+  level(handler: (level: number, who: "you" | "peika") => void): () => void;
   /** Ends the command under way. */
   stop(): void;
   /** Peika stops talking. */

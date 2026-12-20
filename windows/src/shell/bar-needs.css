@@ -60,21 +60,10 @@
   visibility: hidden;
 }
 
-/* The orb: a 40 px button round the 30 px sphere, at (21, 8). */
-.pk-look .pk-needs-dot {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-start: 21px;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-}
-
 .pk-look .pk-needs-text {
   position: absolute;
   inset-block-start: 11.5px;
-  inset-inline-start: 83px;
+  inset-inline-start: 22px;
   inset-inline-end: 130px;
   min-width: 0;
 }
@@ -252,12 +241,6 @@
 .pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-queue,
 .pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-review {
   animation: pk-needs-words 260ms cubic-bezier(.22, 1, .36, 1) 70ms both;
-}
-.pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-dot {
-  animation: pk-needs-orb 260ms cubic-bezier(.22, 1, .36, 1) 70ms both;
-}
-@keyframes pk-needs-orb {
-  from { opacity: 0; }
 }
 @keyframes pk-needs-words {
   from { opacity: 0; transform: translateY(-4px); }

@@ -154,8 +154,8 @@ export function hostVoice(port: VoicePort, now: () => number, tell: (areas: Voic
   let unlevel: (() => void) | null = null;
   const allowed = createRateLimit(MAX_LEVEL_PER_SECOND, now);
 
-  const send = (level: number): void => {
-    const sample: LevelSample = { level: Math.round(Math.max(0, Math.min(1, level || 0)) * 100) / 100, who: "you" };
+  const send = (level: number, who: "you" | "peika"): void => {
+    const sample: LevelSample = { level: Math.round(Math.max(0, Math.min(1, level || 0)) * 100) / 100, who };
     for (const listener of [...listeners]) {
       try {
         listener(sample);
@@ -168,8 +168,9 @@ export function hostVoice(port: VoicePort, now: () => number, tell: (areas: Voic
     const was = report.state;
     report = port.now();
     areas = voiceAreas(report);
-    // It no longer listens: one last zero, so that nothing stays up.
-    if (was === "listening" && report.state !== "listening") send(0);
+    // It no longer listens, or speaks: one last zero, so that nothing stays up.
+    if (was === "listening" && report.state !== "listening") send(0, "you");
+    if (was === "speaking" && report.state !== "speaking") send(0, "peika");
     tell(areas);
   });
 
@@ -218,8 +219,8 @@ export function hostVoice(port: VoicePort, now: () => number, tell: (areas: Voic
     level(listener) {
       listeners.add(listener);
       // Followed only while someone listens; sent only while the voice does.
-      unlevel ??= port.level((level) => {
-        if (report.state === "listening" && allowed()) send(level);
+      unlevel ??= port.level((level, who) => {
+        if (report.state === (who === "peika" ? "speaking" : "listening") && allowed()) send(level, who);
       });
       return () => {
         listeners.delete(listener);
