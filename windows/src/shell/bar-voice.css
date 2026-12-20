@@ -789,6 +789,10 @@
 .pk-look[data-motion="full"] .pk-ask[data-face="rest"] {
   transition-duration: 340ms;
 }
+/* Done's glass is more solid than the bar's: it thins as the box folds, not all at once. */
+.pk-look[data-motion="full"] .pk-ask > .pk-glass-fill {
+  transition: background-color 320ms cubic-bezier(.22, 1, .36, 1);
+}
 .pk-look[data-motion="full"] .pk-ask[data-enter="true"] {
   animation: pk-ask-grow 440ms cubic-bezier(.32, .72, 0, 1);
 }

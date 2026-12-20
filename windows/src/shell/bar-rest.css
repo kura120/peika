@@ -910,7 +910,11 @@
     border-radius 260ms cubic-bezier(.22, 1, .36, 1),
     opacity 180ms cubic-bezier(.22, 1, .36, 1),
     transform 220ms cubic-bezier(.22, 1, .36, 1),
-    visibility 0s linear 180ms;
+    visibility 0s;
+}
+/* Only leaving waits for its fade. Coming back is at once: a box that folds onto the bar (bar-voice.css) leaves no gap. */
+.pk-look[data-motion="full"] .pk-rest-bar[data-form="gone"] {
+  transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, 0s, 180ms;
 }
 .pk-look[data-motion="full"] .pk-rest-bar > :is(.pk-glass-fill, .pk-rest-sh, .pk-rest-gl) {
   transition: background-color 180ms cubic-bezier(.22, 1, .36, 1), opacity 260ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1);

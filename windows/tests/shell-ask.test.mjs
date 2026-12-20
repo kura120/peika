@@ -100,6 +100,12 @@ test("the wave: bars even on both sides, the voice now in the middle, flowing ou
   assert.ok(M.follow(0, 1, 1000, 50, 200) === 1, "never overshoots");
 });
 
+test("the bar is there the moment the box has folded onto it: only leaving waits for a fade", () => {
+  const css = readFileSync(new URL("../src/shell/bar-rest.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const rule = css.match(/\[data-motion="full"\] \.pk-rest-bar \{([^}]*)\}/)[1];
+  assert.match(rule, /visibility 0s;/);
+});
+
 test("the box grows a line at a time with what is heard, up to a limit", () => {
   assert.deepEqual([0, 1, 2, 3].map(M.heardHeight), [124, 124, 140, 166]);
   assert.equal(M.heardHeight(M.HEARD_LINES + 5), M.heardHeight(M.HEARD_LINES));
