@@ -178,7 +178,12 @@ class FakeElement {
   }
 }
 
-export function installFakeDom() {
+export function installFakeDom() {
+  // Node's global object is no event target; the page's window is one.
+  if (typeof globalThis.removeEventListener !== "function") {
+    globalThis.addEventListener = () => {};
+    globalThis.removeEventListener = () => {};
+  }
   globalThis.requestAnimationFrame = (fn) => fn();
   globalThis.document = {
     createElement: (tag) => new FakeElement(tag),

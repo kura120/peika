@@ -149,6 +149,40 @@ export interface SettingsPort {
   save(change: SettingsChange): Promise<void>;
 }
 
+/** What the page's voice does now. Texts are as they come: the host cuts them. */
+export interface VoiceReport {
+  readonly state: "ready" | "listening" | "thinking" | "speaking" | "stopped" | "muted" | "error";
+  /** Why it is stopped, muted or in error. */
+  readonly reason: string | null;
+  readonly words: { readonly text: string; readonly final: boolean } | null;
+  /** Something was said and no words came of it. */
+  readonly heard: string | null;
+  /** Voice's own question, with its answers in order. */
+  readonly question: { readonly id: string; readonly text: string; readonly choices: readonly { readonly label: string; readonly hint: string }[]; readonly freeText: boolean; readonly at: number } | null;
+  /** The command under way, or the last one with its answer. */
+  readonly turn: {
+    readonly id: string;
+    readonly said: string;
+    readonly steps: readonly { readonly id: string; readonly label: string; readonly state: "working" | "done" | "failed" }[];
+    readonly answer: string | null;
+  } | null;
+}
+
+/** The page's voice. Nothing here opens the microphone. */
+export interface VoicePort {
+  now(): VoiceReport;
+  /** Told at each change. Returns the function that stops following. */
+  follow(handler: () => void): () => void;
+  /** How loud the microphone hears, 0 to 1. */
+  level(handler: (level: number) => void): () => void;
+  /** Ends the command under way. */
+  stop(): void;
+  /** Peika stops talking. */
+  hush(): void;
+  /** Answers voice's question: the answer at this place, or words. */
+  answer(answer: { readonly at: number } | { readonly text: string }): void;
+}
+
 export interface HostPort {
   /** The table now; null when the app did not answer. Never throws. */
   sessions(): Promise<SessionsPayload | null>;
@@ -159,4 +193,6 @@ export interface HostPort {
   readonly settings?: SettingsPort;
   /** Without it nothing typed goes anywhere. */
   readonly chat?: ChatPort;
+  /** Without it the voice is not shown. */
+  readonly voice?: VoicePort;
 }

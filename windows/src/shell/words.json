@@ -6864,6 +6864,50 @@
    "pt-BR": "Comece um novo chat para perguntar a outro",
    "ru": "Начните новый чат, чтобы спросить другого",
    "id": "Mulai obrolan baru untuk bertanya ke yang lain"
+  },
+  "Say your answer, or press one": {
+   "zh-Hans": "说出答案，或点按一项",
+   "hi": "अपना जवाब बोलें, या कोई एक दबाएँ",
+   "es": "Di tu respuesta o pulsa una",
+   "ar": "قل إجابتك أو اضغط على واحدة",
+   "fr": "Dis ta réponse, ou choisis-en une",
+   "bn": "উত্তর বলুন, বা একটিতে চাপুন",
+   "pt-BR": "Diga sua resposta ou toque em uma",
+   "ru": "Скажите ответ или нажмите на один из них",
+   "id": "Ucapkan jawabanmu, atau tekan salah satu"
+  },
+  "Say your answer, then confirm it": {
+   "zh-Hans": "说出答案，然后确认",
+   "hi": "अपना जवाब बोलें, फिर पुष्टि करें",
+   "es": "Di tu respuesta y confírmala",
+   "ar": "قل إجابتك ثم أكّدها",
+   "fr": "Dis ta réponse, puis confirme-la",
+   "bn": "উত্তর বলুন, তারপর নিশ্চিত করুন",
+   "pt-BR": "Diga sua resposta e confirme",
+   "ru": "Скажите ответ и подтвердите его",
+   "id": "Ucapkan jawabanmu, lalu konfirmasi"
+  },
+  "Confirm": {
+   "zh-Hans": "确认",
+   "hi": "पुष्टि करें",
+   "es": "Confirmar",
+   "ar": "تأكيد",
+   "fr": "Confirmer",
+   "bn": "নিশ্চিত করুন",
+   "pt-BR": "Confirmar",
+   "ru": "Подтвердить",
+   "id": "Konfirmasi"
+  },
+  "Say “stop” or press the orb": {
+   "zh-Hans": "说“停止”或点按光球",
+   "hi": "“रुको” कहें या गोला दबाएँ",
+   "es": "Di «para» o pulsa la esfera",
+   "ar": "قل «توقف» أو اضغط على الكرة",
+   "fr": "Dis « stop » ou appuie sur l'orbe",
+   "bn": "“থামো” বলুন বা গোলকে চাপুন",
+   "pt-BR": "Diga “pare” ou toque na esfera",
+   "ru": "Скажите «стоп» или нажмите на шар",
+   "id": "Ucapkan “berhenti” atau tekan bolanya"
   }
  }
 }

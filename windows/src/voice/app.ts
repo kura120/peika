@@ -213,7 +213,9 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
         void Bridge.openSettingsWindow();
         return true;
       }
-      turn.goTo(show.placeOf(view), view === "recap" ? () => void Recap.load().then(() => State.notify()) : undefined);
+      const place = show.placeOf(view);
+      if (place === null) return false;
+      turn.goTo(place, view === "recap" ? () => void Recap.load().then(() => State.notify()) : undefined);
       return true;
     },
 
@@ -244,17 +246,19 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
       };
     },
     prepareChat(message) {
-      if (!show.free()) return false;
+      const place = show.placeOf("chat");
+      if (!show.free() || place === null) return false;
       // In its field at once, so that it reads back; the chat itself comes up when the turn ends.
       if (!ask.prefillChat(message)) return false;
-      turn.goTo(show.placeOf("chat"));
+      turn.goTo(place);
       return true;
     },
     sendChat: async () => ask.sendChat(),
     stopChat: () => ask.stopChat(),
     async resetChat() {
-      if (!ask.newChat()) return false;
-      turn.goTo(show.placeOf("chat"));
+      const place = show.placeOf("chat");
+      if (place === null || !ask.newChat()) return false;
+      turn.goTo(place);
       return true;
     },
     async chatModels() {
@@ -288,8 +292,9 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
     },
     conversations: async () => ((await Bridge.conversationsList()) ?? []).map(({ id, title, dir, updated }) => ({ id, title, dir, updated })),
     async openConversation(id) {
-      if (!(await ask.openChat(id))) return false;
-      turn.goTo(show.placeOf("chat"));
+      const place = show.placeOf("chat");
+      if (place === null || !(await ask.openChat(id))) return false;
+      turn.goTo(place);
       return true;
     },
 

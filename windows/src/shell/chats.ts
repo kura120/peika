@@ -47,15 +47,23 @@ export interface ChatsDeps extends PageDeps {
 export interface ChatsOpts {
   /** Show this conversation. */
   chat?: string;
-  /** A new chat (with `ask`: that question sent at once). */
-  fresh?: { providerId?: string; ask?: string };
+  /** A new chat (with `ask`: that question sent at once; with `draft`: those words in its box, for the user to send). */
+  fresh?: { providerId?: string; ask?: string; draft?: string };
   /** The model picker open (a still, for screenshots). */
   picker?: boolean;
   from?: "home" | "session" | "rest";
 }
 
+export interface ChatDraft {
+  readonly chat: string;
+  readonly text: string;
+}
+
 export interface ChatsView extends Page {
   show(opts: ChatsOpts): void;
+  /** What is in the box, unsent, and the chat it is for; null when it is empty. */
+  draft(): ChatDraft | null;
+  clearDraft(): void;
   update(): void;
   /** Esc: closes the folder list or the picker first (true), else nothing (false). */
   back(): boolean;
@@ -81,6 +89,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
   let known = new Set<string>();
   let waitingNew = false;
   let pendingAsk: string | null = null;
+  let pendingDraft: string | null = null;
 
   /** Deleted here, and not forgotten yet. */
   let leaving: { readonly id: string; readonly stop: () => void } | null = null;
@@ -622,6 +631,8 @@ export function buildChats(deps: ChatsDeps): ChatsView {
           pendingAsk = null;
           fire({ type: "send-chat", id: fresh.id, text });
         }
+        if (pendingDraft !== null) composer.fill(pendingDraft);
+        pendingDraft = null;
         if (page.shown) window.queueMicrotask(() => composer.focus());
       }
     }
@@ -642,6 +653,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
       if (!page.shown && typed() !== "") search.value = "";
       if (opts.fresh) {
         pendingAsk = opts.fresh.ask ?? null;
+        pendingDraft = opts.fresh.draft ?? null;
         newChat(opts.fresh.providerId);
       } else if (opts.chat && rows().some((c) => c.id === opts.chat)) {
         cur = opts.chat;
@@ -650,6 +662,11 @@ export function buildChats(deps: ChatsDeps): ChatsView {
       updateAll();
       if (opts.picker) own.timeout(openPicker, 0);
     },
+    draft() {
+      const text = (composer.input.value ?? "").trim();
+      return text === "" || cur === "" ? null : { chat: cur, text };
+    },
+    clearDraft: () => composer.fill(""),
     update: updateAll,
     layout() {
       page.layout();

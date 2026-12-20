@@ -58,7 +58,7 @@ import { createOrbSet, orbStateOf } from "./orb";
 import { buildRest, type RestView } from "./bar-rest";
 import { buildNeeds } from "./bar-needs";
 import { createNotes } from "./notes";
-import { createPages } from "./bar-pages";
+import { createPages, type Pages } from "./bar-pages";
 import type { ChatsOpts } from "./chats";
 import { mayShow } from "./notes-model";
 import { Disposer } from "./dispose";
@@ -94,6 +94,12 @@ export interface BarHandle {
   readonly rest: { form(): string } & RestView["dev"];
   /** Opens Chats (Home's Chats button asks the page that mounted the bar; it calls this). */
   openChats(opts?: ChatsOpts): void;
+  /** Opens Home, as a click on the dot does. */
+  openHome(): void;
+  /** What is on show: the bar at rest or open, Home, or the page in Home's place. */
+  at(): "rest" | "bar" | "home" | "chats" | "detail" | "settings";
+  /** What is typed in Chats, unsent, or was as it closed. */
+  readonly draft: Pages["draft"];
   /** Opens a session's detail. */
   openDetail(id: string): void;
   /** Home's rim light, for the preview and tests: frames drawn, a frame pending, the cards on show. Zero when Home is not open. */
@@ -1208,6 +1214,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     dispose: () => own.dispose(),
     voiceSlot: () => null,
     openChats: (opts) => pages.openChats(opts),
+    openHome: () => openHome("dot"),
+    at: () => (size === "home" ? (pages.kind() ?? "home") : size),
+    draft: pages.draft,
     openDetail: (id) => pages.openDetail(id),
     rest: { form: () => rest.form(), ...rest.dev },
     voice: { face: () => voice.face(), foot: () => voice.foot(), ...voice.dev },

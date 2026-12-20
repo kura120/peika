@@ -50,8 +50,8 @@ export interface ShowPorts {
   place(): { view: Place; open: boolean };
   /** What the user would be back to when the page opens again. */
   resume(): Place;
-  /** The page's view for a name `show_view` takes ("chat"); its usual one for a name it does not have. */
-  placeOf(name: string): Place;
+  /** The page's view for a name `show_view` takes ("chat"); null when it has none of that name. */
+  placeOf(name: string): Place | null;
   /** And back: a view as `show_view` takes it, else by the page's own name. */
   nameOf(place: Place): string;
   /** A view may be brought up now: not paused, nothing waits in its place. */

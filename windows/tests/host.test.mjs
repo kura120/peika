@@ -352,8 +352,8 @@ test("shell/ never imports host/, and host/ imports only the contract, the bridg
   }
 });
 
-test("nothing outside host/ imports host/ but the Plain start and its window", () => {
-  const PLAIN = [join(ROOT, "src/boot-plain.ts"), join(ROOT, "src/plain-window.ts")];
+test("nothing outside host/ imports host/ but the Plain start, its window and its voice", () => {
+  const PLAIN = [join(ROOT, "src/boot-plain.ts"), join(ROOT, "src/plain-window.ts"), join(ROOT, "src/plain-voice.ts")];
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : entry.name.endsWith(".ts") ? [join(dir, entry.name)] : []));
   const all = walk(ROOT + "src");
   assert.ok(all.length > 100);

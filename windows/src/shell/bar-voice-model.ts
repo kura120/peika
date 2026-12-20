@@ -5,11 +5,11 @@
 // draw what this computes; the prototype's numbers (dev/proto/main.ts and
 // icons.ts) are here.
 
-import type { Snapshot, TurnStep, VoiceState } from "../contract/index";
+import type { AgentQuestion, Snapshot, TurnStep, VoiceState } from "../contract/index";
 
 // ------------------------------------------------------------------ faces
 
-export type Face = "rest" | "listening" | "thinking" | "done";
+export type Face = "rest" | "listening" | "question" | "thinking" | "done";
 /** The foot of Listening: listening, the pause before it sends, or nothing heard. */
 export type Foot = "listen" | "send" | "miss";
 
@@ -17,6 +17,8 @@ export type Foot = "listen" | "send" | "miss";
 export const BOX: Readonly<Record<Face, readonly [number, number, number]>> = {
   rest: [500, 52, 28],
   listening: [640, 311, 30],
+  // Its height is its answers' (bar-question.ts); this is two of them.
+  question: [640, 230, 30],
   thinking: [640, 266, 30],
   done: [600, 212, 30],
 };
@@ -28,15 +30,21 @@ export interface AskLocal {
   readonly folded: string | null;
 }
 
+/** Voice's own question, when it asks one now. */
+export const voiceQuestion = (snap: Pick<Snapshot, "voice"> & Partial<Pick<Snapshot, "questions">>): AgentQuestion | null =>
+  snap.voice.feed.state === "live" && snap.voice.state === "listening" && snap.questions?.feed.state === "live" ? (snap.questions.questions.find((one) => one.from.kind === "peika" && one.answerHere.ok) ?? null) : null;
+
 /**
- * The face from the snapshot and what the user did here. A voice that listens
+ * The face from the snapshot and what the user did here. A question voice asks
+ * comes before all, for it waits for an answer. Then a voice that listens
  * comes first (a new ask over an old answer); then nothing heard; then a turn
  * under way or answered; then a voice that thinks with no turn to show.
  */
-export function askFace(snap: Pick<Snapshot, "voice" | "turn">, local: AskLocal): { readonly face: Face; readonly foot: Foot } {
+export function askFace(snap: Pick<Snapshot, "voice" | "turn"> & Partial<Pick<Snapshot, "questions">>, local: AskLocal): { readonly face: Face; readonly foot: Foot } {
   const voice = snap.voice;
   const turn = snap.turn;
   const voiceLive = voice.feed.state === "live";
+  if (voiceQuestion(snap) !== null) return { face: "question", foot: "listen" };
   if (voiceLive && voice.state === "listening") return { face: "listening", foot: voice.sending === null ? "listen" : "send" };
   if (local.missed) return { face: "listening", foot: "miss" };
   if (turn.feed.state === "live" && turn.id !== null) {

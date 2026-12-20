@@ -23,7 +23,7 @@ import "./bar-preview.css";
 import type { RequestInfo, SessionRow } from "../src/contract/index";
 import { DEFAULT_SETTINGS, type Settings } from "../src/core/state";
 import { createHost } from "../src/host/host";
-import type { ChatPort, FileChange, HostPort, LiveAnswer, ReadChat, RequestsPayload, SessionsPayload } from "../src/host/port";
+import type { ChatPort, FileChange, HostPort, LiveAnswer, ReadChat, RequestsPayload, SessionsPayload, VoicePort, VoiceReport } from "../src/host/port";
 import { withChange } from "../src/host/real";
 import { mountBar } from "../src/shell/bar";
 import { languagePicker, pickedLocale } from "./lang";
@@ -193,7 +193,32 @@ const sendRequests = (): void => {
 
 // ---------------------------------------------------------------- the host and the bar
 
-const host = createHost(port);
+/** The fake voice: what the buttons say it does. No microphone here. */
+const QUIET: VoiceReport = { state: "ready", reason: null, words: null, heard: null, question: null, turn: null };
+let voiceNow = QUIET;
+let voiceTold: (() => void) | null = null;
+let loud: ((level: number) => void) | null = null;
+const voiceIs = (next: Partial<VoiceReport>): void => {
+  voiceNow = { ...QUIET, ...next };
+  voiceTold?.();
+};
+const voice: VoicePort = {
+  now: () => voiceNow,
+  follow(handler) {
+    voiceTold = handler;
+    return () => (voiceTold = null);
+  },
+  level(handler) {
+    loud = handler;
+    return () => (loud = null);
+  },
+  stop: () => voiceIs({}),
+  hush: () => voiceIs({ turn: voiceNow.turn }),
+  answer: (given) => voiceIs({ turn: { id: `voice-${Date.now()}`, said: "open the report", steps: [], answer: `You answered ${"text" in given ? given.text : given.at + 1}.` } }),
+};
+const ASKED = { state: "listening", turn: { id: "voice-q", said: "open the report", steps: [], answer: null } } as const;
+
+const host = createHost({ ...port, voice });
 let told = 0;
 host.subscribe(() => {
   told += 1;
@@ -206,7 +231,7 @@ const readout = div("bv-readout");
 const lines = div("bv-readout");
 const answers = div("bv-readout");
 
-const bar = mountBar(frame, host, { locale, onChats: () => bar.openChats() });
+const bar = mountBar(frame, host, { locale, onChats: () => bar.openChats(), onTalk: () => voiceIs({ state: "listening" }) });
 
 const set = (id: string, state: SessionRow["state"]): void => {
   rows = rows.map((one) => (one.id === id ? { ...one, state } : one));
@@ -244,6 +269,20 @@ const toolbar = div(
       waits = [];
       sendRequests();
     }),
+  ),
+  div(
+    "bv-group",
+    button("Voice listens", () => {
+      voiceIs({ state: "listening", words: { text: "what changed in the summer site", final: false } });
+      loud?.(0.6);
+    }),
+    button("Voice thinks", () => voiceIs({ state: "thinking", turn: { id: "voice-t", said: "what changed in the summer site", steps: [{ id: "s1", label: "Thinking…", state: "done" }, { id: "s2", label: "Reading the sessions", state: "working" }], answer: null } })),
+    button("Voice answers", () => voiceIs({ state: "speaking", turn: { id: "voice-t", said: "what changed in the summer site", steps: [], answer: "The fares page has a new table." } })),
+    button("Voice hears nothing", () => voiceIs({ heard: "Command not recognised" })),
+    button("Voice asks which", () => voiceIs({ ...ASKED, question: { id: "voice-q-1", text: "Which report do you mean?", choices: [{ label: "Summer fares", hint: "web" }, { label: "Winter fares", hint: "web" }, { label: "A report with a long name that does not fit on its row at all", hint: "notes, last changed in the week before the holidays" }], freeText: false, at: 1 } })),
+    button("Voice asks yes or no", () => voiceIs({ ...ASKED, question: { id: "voice-q-2", text: "Close the window?", choices: [{ label: "Yes", hint: "" }, { label: "No", hint: "" }], freeText: false, at: 1 } })),
+    button("Voice asks for words", () => voiceIs({ ...ASKED, words: { text: "milk and eggs", final: true }, question: { id: "voice-q-3", text: "What shall the note say?", choices: [], freeText: true, at: 1 } })),
+    button("Voice is off", () => voiceIs({ state: "stopped", reason: "The voice is off." })),
   ),
   div(
     "bv-group",

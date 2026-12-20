@@ -14,6 +14,7 @@ import type { Snapshot, ThemeHost, ThemeStreams, VoiceState } from "../contract/
 import type { Ticker } from "./bar-ticker";
 import { h, type BarWords } from "./bar-dom";
 import { buildDone } from "./bar-done";
+import { buildQuestion } from "./bar-question";
 import { buildThinking } from "./bar-thinking";
 import { askFace, follow, heardNothing, QUIET_LEVEL, sameStart, sendLeft, splitWords, stillStrand, strand, wordRuns, type Face, type Foot } from "./bar-voice-model";
 import { countRing, wavePicture } from "./bar-voice-draw";
@@ -123,20 +124,38 @@ export function createAsk(deps: AskDeps): AskView {
   said.setAttribute("aria-live", "polite");
   const missText = h("div", "pk-said-miss", v.missed);
   const wave = wavePicture();
-  const footListen = h("div", "pk-lfoot pk-lfoot-listen", h("span", "pk-lfoot-live", v.listening), h("span", "pk-lfoot-dot", "·"), h("span", "pk-lfoot-hint", v.sayStop), h("kbd", "pk-kbd", "Esc"));
+  const stopHint = h("span", "pk-lfoot-hint", v.sayStop);
+  const stopKey = h("kbd", "pk-kbd", "Esc");
+  const footListen = h("div", "pk-lfoot pk-lfoot-listen", h("span", "pk-lfoot-live", v.listening), h("span", "pk-lfoot-dot", "·"), stopHint, stopKey);
   const count = countRing(14);
   const sendNow = h("button", "pk-lnk", v.sendNow);
   sendNow.type = "button";
   const cancel = h("button", "pk-ask-btn pk-lbtn", v.cancel, h("kbd", "pk-kbd pk-kbd-sm", "Esc"));
   cancel.type = "button";
   const footSend = h("div", "pk-lfoot pk-lfoot-send", count.svg, h("span", "pk-lfoot-live", v.sending), h("span", "pk-lfoot-dot", "·"), sendNow, cancel);
-  const tryAgain = h("button", "pk-ask-btn pk-lbtn", v.tryAgain, h("kbd", "pk-kbd pk-kbd-sm", "V"));
+  const tryKey = h("kbd", "pk-kbd pk-kbd-sm", "V");
+  const tryAgain = h("button", "pk-ask-btn pk-lbtn", v.tryAgain, tryKey);
   tryAgain.type = "button";
-  const footMiss = h("div", "pk-lfoot pk-lfoot-miss", tryAgain, h("span", "pk-lfoot-hint", v.orPress), h("kbd", "pk-kbd", "Esc"));
+  const missHint = h("span", "pk-lfoot-hint", v.orPress);
+  const missKey = h("kbd", "pk-kbd", "Esc");
+  const footMiss = h("div", "pk-lfoot pk-lfoot-miss", tryAgain, missHint, missKey);
   const listening = h("div", "pk-ask-pane pk-listen", orbButton, said, missText, wave.svg, footListen, footSend, footMiss);
   listening.dataset["pane"] = "listening";
 
-  // ------------------------------------------------------------- Thinking, Done
+  /** Said "OK Peika", the box is up while another app has the keyboard: its keys are named only when they reach it. */
+  const syncKeys = (): void => {
+    const here = typeof document.hasFocus !== "function" || document.hasFocus();
+    stopHint.textContent = here ? v.sayStop : v.sayStopOrPress;
+    for (const one of [stopKey, tryKey, missHint, missKey]) one.hidden = !here;
+    box.dataset["keys"] = String(here);
+  };
+  own.listen(window, "focus", syncKeys);
+  own.listen(window, "blur", syncKeys);
+
+  // ------------------------------------------------------------- Question, Thinking, Done
+  const orbQ = orbs.orb(22, () => mounted && face === "question", "listening", true);
+  const question = buildQuestion({ own, words, ask: deps.ask, cancel: () => tell({ type: "voice-stop" }) });
+  question.node.prepend(h("span", "pk-ask-orb pk-ask-orb-q", orbQ.node));
   const thinking = buildThinking({ own, words, loop, stop: () => stopTurn() });
   const orbT = orbs.orb(22, () => mounted && face === "thinking", "thinking", true);
   thinking.node.prepend(h("span", "pk-ask-orb pk-ask-orb-t", orbT.node));
@@ -149,7 +168,7 @@ export function createAsk(deps: AskDeps): AskView {
     ask: deps.ask,
     uid: deps.uid,
     fold: () => foldNow(),
-    close: () => foldNow(),
+    close: () => closeDone(),
     followUp: (about) => {
       deps.followUp(about);
       foldNow();
@@ -162,9 +181,10 @@ export function createAsk(deps: AskDeps): AskView {
   });
   const orbD = orbs.orb(16, () => mounted && face === "done", "resting", true);
   done.node.prepend(h("span", "pk-ask-orb pk-ask-orb-d", orbD.node));
-  box.append(listening, thinking.node, done.node);
+  box.append(listening, question.node, thinking.node, done.node);
   own.add(() => {
     orbL.remove();
+    orbQ.remove();
     orbT.remove();
     orbD.remove();
     box.remove();
@@ -333,14 +353,15 @@ export function createAsk(deps: AskDeps): AskView {
   };
 
   // ------------------------------------------------------------- faces
-  const panes: Readonly<Record<Exclude<Face, "rest">, HTMLElement>> = { listening, thinking: thinking.node, done: done.node };
+  const panes: Readonly<Record<Exclude<Face, "rest">, HTMLElement>> = { listening, question: question.node, thinking: thinking.node, done: done.node };
 
-  const labelFor = (f: Face): string => (f === "listening" ? v.listening : f === "thinking" ? v.thinking : f === "done" ? v.done : "");
+  const labelFor = (f: Face): string => (f === "listening" || f === "question" ? v.listening : f === "thinking" ? v.thinking : f === "done" ? v.done : "");
 
   function foldAway(): void {
     if (!mounted || folding !== null) return;
     box.dataset["face"] = "rest";
     for (const pane of Object.values(panes)) pane.dataset["on"] = "false";
+    question.leave();
     thinking.leave();
     done.leave();
     syncLevel();
@@ -367,6 +388,13 @@ export function createAsk(deps: AskDeps): AskView {
     refresh();
   }
 
+  /** Closed by the user: Peika stops saying it too. A fold of its own lets it finish. */
+  function closeDone(): void {
+    const { voice } = deps.snapshot();
+    if (voice.feed.state === "live" && voice.state === "speaking" && voice.interrupt.ok) tell({ type: "voice-interrupt" });
+    foldNow();
+  }
+
   function stopTurn(): void {
     const s = deps.snapshot();
     if (s.turn.feed.state === "live" && s.turn.id !== null && s.turn.stop.ok) tell({ type: "stop-turn" });
@@ -381,7 +409,8 @@ export function createAsk(deps: AskDeps): AskView {
       missed = true;
       cue("error");
     }
-    if (voice.feed.state === "live" && voice.state === "listening") missed = false;
+    // Listened to again, or the voice itself let it go.
+    if (voice.feed.state === "live" && (voice.state === "listening" || (missed && voice.heard === null))) missed = false;
     voiceBefore = voice;
     const was = mounted ? face : "rest";
     const wasFoot = foot;
@@ -415,6 +444,7 @@ export function createAsk(deps: AskDeps): AskView {
       const on = name === face;
       const changed = pane.dataset["on"] !== String(on);
       pane.dataset["on"] = String(on);
+      if (changed && !on && name === "question") question.leave();
       if (changed && !on && name === "thinking") thinking.leave();
       if (changed && !on && name === "done") done.leave();
     }
@@ -424,6 +454,11 @@ export function createAsk(deps: AskDeps): AskView {
       tryAgain.hidden = deps.onTalk === undefined;
       drawWords(foot === "miss" ? { ...voice, words: null } : voice);
       drawSend(voice, deps.now());
+    }
+    syncKeys();
+    if (face === "question") {
+      question.show(s);
+      box.style.setProperty("--pk-q-h", `${question.height()}px`);
     }
     if (face === "thinking") thinking.show(s, was === "thinking" || !entering);
     if (face === "done") {
@@ -487,8 +522,9 @@ export function createAsk(deps: AskDeps): AskView {
           missed = false;
           refresh();
         } else tell({ type: "voice-stop" });
-      } else if (face === "thinking") stopTurn();
-      else if (face === "done") foldNow();
+      } else if (face === "question") tell({ type: "voice-stop" });
+      else if (face === "thinking") stopTurn();
+      else if (face === "done") closeDone();
     },
     enter() {
       if (!mounted || face !== "listening" || foot !== "send") return false;
@@ -500,7 +536,7 @@ export function createAsk(deps: AskDeps): AskView {
       const active = typeof document !== "undefined" ? document.activeElement : null;
       return active !== null && box.contains(active);
     },
-    dot: () => (face === "thinking" ? orbT.node : face === "done" ? orbD.node : orbL.node),
+    dot: () => (face === "question" ? orbQ.node : face === "thinking" ? orbT.node : face === "done" ? orbD.node : orbL.node),
     dev: {
       frames: () => loop.frames(),
       pending: () => loop.running(),

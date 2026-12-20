@@ -25,6 +25,7 @@ import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
 import { holds, settingsAreas, settingsChange, type SettingsAreas } from "./settings";
 import type { HostPort, SettingsChange } from "./port";
+import { hostVoice, turnsOf, type VoiceAreas } from "./voice";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
 
@@ -65,7 +66,11 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   /** The areas the chat feeds; none without its port. */
   let talk: Partial<ChatAreas> = {};
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk });
+  /** Voice's areas, without its port none; and the turn on show, voice's or a typed one. */
+  let heard: Partial<Pick<VoiceAreas, "voice" | "questions">> = {};
+  const turns = turnsOf();
+
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
   /** The settings as last read, and until when Peika is hidden (kept here only: a restart shows it). */
@@ -235,6 +240,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
           const change = deepFreeze({ ...areas });
           talk = { ...talk, ...change };
           Object.assign(pending, change);
+          if (change.turn !== undefined) {
+            turns.typed(change.turn);
+            pending.turn = turns.now() ?? change.turn;
+          }
           snap = build();
           changed();
         },
@@ -242,8 +251,39 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     : null;
   if (chat !== null) {
     talk = deepFreeze({ ...chat.areas() });
+    if (talk.turn !== undefined) turns.typed(talk.turn);
     snap = build();
   }
+
+  const voice = port.voice
+    ? hostVoice(port.voice, now, (areas) => {
+        if (disposed) return;
+        const was = snap;
+        heard = deepFreeze({ voice: areas.voice, questions: areas.questions });
+        turns.voice(areas.turn);
+        snap = build();
+        for (const name of ["voice", "questions", "turn"] as const) {
+          if (JSON.stringify(was[name]) !== JSON.stringify(snap[name])) Object.assign(pending, { [name]: snap[name] });
+        }
+        changed();
+      })
+    : null;
+  if (voice !== null) {
+    const first = voice.areas();
+    heard = deepFreeze({ voice: first.voice, questions: first.questions });
+    turns.voice(first.turn);
+    snap = build();
+  }
+
+  const voiceAsk = (value: unknown): AskResult | null => {
+    if (voice === null || disposed) return null;
+    try {
+      const ask = readAsk(value);
+      return ask === null ? null : voice.ask(ask);
+    } catch {
+      return null;
+    }
+  };
 
   const chatAsk = async (value: unknown): Promise<AskResult | null> => {
     if (chat === null || disposed) return null;
@@ -295,10 +335,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       const drive = options.window;
       const driven = drive && !disposed ? await driveAsk(drive, ask) : null;
       if (driven !== null) return driven;
-      return (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
+      return voiceAsk(ask) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
     },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
-    streams: { voiceLevel: () => NOOP, cursor: () => NOOP },
+    streams: { voiceLevel: (listener) => (voice === null || disposed || typeof listener !== "function" ? NOOP : voice.level(listener)), cursor: () => NOOP },
     ready: () => started,
     dispose() {
       if (disposed) return;
@@ -308,6 +348,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       if (unhide !== null) clearTimeout(unhide);
       unhide = null;
       chat?.dispose();
+      voice?.dispose();
       pending = {};
       listeners.clear();
       for (const stop of unfollow.splice(0)) {

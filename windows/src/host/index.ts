@@ -2,6 +2,6 @@
 
 export { createHost } from "./host";
 export type { HostOptions, PeikaHost } from "./host";
-export type { HostPort, RequestsPayload, SessionsPayload } from "./port";
+export type { HostPort, RequestsPayload, SessionsPayload, VoicePort, VoiceReport } from "./port";
 export { realPort } from "./real";
 export type { WindowDrive } from "./drive";

@@ -29,8 +29,9 @@ import { Sound } from "./core/sound";
 import type { Settings } from "./core/state";
 import { createHost, realPort } from "./host/index";
 import { plainSounds, soundPlayer } from "./plain-sounds";
+import { plainVoice } from "./plain-voice";
 import { plainWindow } from "./plain-window";
-import { resolveLanguage, systemLanguages } from "./i18n/i18n";
+import { resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
 import { mountBar, type BarHandle } from "./shell/bar";
 
 /** After the next frame is painted, or at once where there are no frames. */
@@ -50,30 +51,34 @@ export async function start(boot: BootInfo): Promise<void> {
   document.documentElement.classList.add("plain");
   const languages = systemLanguages();
   const locale = resolveLanguage(boot.settings.language, languages);
+  // What voice says is in the app's own words (i18n/), as in Classic.
+  setLanguage(locale);
   // Rust shows the tray and its errors in the same language as the webview.
   void Bridge.setSystemLanguages(languages);
 
   const paused = { on: (await Bridge.isPaused()) === true };
   const drive = plainWindow(root, paused);
-  const host = createHost(realPort(), { window: drive });
   let handle: BarHandle | null = null;
+  /** Pause is Rust's switch, as in Classic: paused, the island hides. */
+  const setPaused = async (on: boolean): Promise<void> => {
+    paused.on = on;
+    await Bridge.setPaused(on);
+    await Bridge.setCollapsed(on);
+  };
+  const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: () => void drive.openSettings("voice") });
+  const host = createHost({ ...realPort(), voice: voice.port }, { window: drive });
   const stops: (() => unknown)[] = [];
   const dispose = (): void => {
     for (const stop of stops.splice(0)) void Promise.resolve(stop()).catch(() => undefined);
+    voice.dispose();
     handle?.dispose();
     handle = null;
     host.dispose();
     drive.dispose();
   };
   try {
-    handle = mountBar(root, host, { locale, onChats: () => handle?.openChats() });
+    handle = mountBar(root, host, { locale, onChats: () => handle?.openChats(), onTalk: () => voice.talk() });
 
-    /** Pause is Rust's switch, as in Classic: paused, the island hides. */
-    const setPaused = async (on: boolean): Promise<void> => {
-      paused.on = on;
-      await Bridge.setPaused(on);
-      await Bridge.setCollapsed(on);
-    };
     stops.push(
       await onEvent<string>("tray", (what) => {
         if (what === "open") void setPaused(false);
@@ -93,6 +98,7 @@ export async function start(boot: BootInfo): Promise<void> {
     mode();
     let quietWhenBusy = true;
     const heed = (settings: Settings): void => {
+      voice.settingsChanged(settings);
       Sound.setEnabled(settings.soundEnabled);
       Sound.setVolume(settings.soundVolume);
       quietWhenBusy = settings.quietWhenBusy;
@@ -107,6 +113,7 @@ export async function start(boot: BootInfo): Promise<void> {
       await onEvent<null>("sounds-changed", () => player.reload()),
     );
     await Bridge.setCollapsed(paused.on);
+    await voice.start(boot.settings);
   } catch (err) {
     dispose();
     throw err;

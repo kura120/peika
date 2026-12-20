@@ -10,7 +10,7 @@
 
 import type { Rect, Snapshot, ThemeHost } from "../contract/index";
 import type { BarWords, Memory } from "./bar-dom";
-import { buildChats, type ChatsOpts, type ChatsView } from "./chats";
+import { buildChats, type ChatDraft, type ChatsOpts, type ChatsView } from "./chats";
 import { cue } from "./cues";
 import { buildDetail, type DetailView } from "./detail";
 import type { Disposer } from "./dispose";
@@ -72,6 +72,8 @@ export interface Pages {
   settings(): SettingsView | null;
   openDetail(id: string): void;
   openChats(opts?: ChatsOpts): void;
+  /** What is typed in Chats, unsent; with Chats closed, what was there as it closed. */
+  readonly draft: { read(): ChatDraft | null; clear(): void };
   /** Esc: closes what is open inside the page, else goes back one level. */
   esc(): void;
   /** Back to Home (or away from it). */
@@ -91,6 +93,7 @@ export function createPages(deps: PagesDeps): Pages {
   /** Where Esc and the Home button go from the open page. */
   let back: "home" | "chats" | "session" | "rest" = "home";
   let lastSession = "";
+  let lastDraft: ChatDraft | null = null;
   /** The section the settings page opens on. */
   let section: SectionId | undefined;
 
@@ -103,6 +106,7 @@ export function createPages(deps: PagesDeps): Pages {
     done.view.node.remove();
   };
   const retire = (page: Cur, ms: number): void => {
+    if (page.kind === "chats") lastDraft = page.view.draft();
     finishGone();
     gone = { view: page.view, own: page.own, stop: own.timeout(finishGone, ms + 40) };
   };
@@ -248,6 +252,13 @@ export function createPages(deps: PagesDeps): Pages {
         },
         newBack,
       );
+    },
+    draft: {
+      read: () => (cur?.kind === "chats" ? cur.view.draft() : lastDraft),
+      clear() {
+        lastDraft = null;
+        if (cur?.kind === "chats") cur.view.clearDraft();
+      },
     },
     esc() {
       if (!cur) return;
