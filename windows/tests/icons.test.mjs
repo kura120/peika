@@ -39,3 +39,16 @@ test("the tray's dot is amber and only there when something waits", () => {
     for (const state of ["idle", "listening"]) assert.ok(!has(trayIcon(size, state), AMBER));
   }
 });
+
+test("the head is whole: a round chin, never a flat cut", () => {
+  for (const size of [16, 20, 24, 32, 48]) {
+    for (const state of ["idle", "needs", "listening"]) {
+      const image = trayIcon(size, state);
+      const lit = (y) => Array.from({ length: size }, (_, x) => at(image, size, x, y)[3] / 255).reduce((a, b) => a + b, 0);
+      const rows = Array.from({ length: size }, (_, y) => lit(y));
+      const last = rows.findLastIndex((n) => n > 0);
+      assert.ok(rows[last] <= size * 0.36, `${size} ${state}: the last row covers ${rows[last].toFixed(1)} px`);
+      assert.ok(rows[last] < rows[last - 1], `${size} ${state}: it narrows to the chin`);
+    }
+  }
+});

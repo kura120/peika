@@ -132,27 +132,31 @@ const inEllipse = (x, y, cx, cy, rx, ry, turn = 0) => {
 const onGrid = (at, px, half) => (half ? (Math.floor(at / px) + 0.5) * px : Math.round(at / px) * px);
 
 /**
- * The head alone in a 32-unit square, for `size` pixels: a dome that widens to
- * the muzzle, ears that stand out and hang, a gap of one whole pixel between
- * them, and eyes and a nose that sit on the grid.
+ * The head alone in a 32-unit square, for `size` pixels: a dome, a muzzle a
+ * little wider and a round chin (nothing is in front of him here, so nothing cuts
+ * him off), ears that stand out and hang, a gap of one whole pixel between them,
+ * and eyes and a nose that sit on the grid.
  */
 function inSmall(x, y, size) {
   const px = 32 / size;
   const dx = Math.abs(x - 16);
-  if (y > onGrid(27, px, false)) return false;
   const gap = Math.max(1.3, px * 0.9);
-  // Half the head's width at this height: round on top, wider at the muzzle.
-  const half = (top) => {
-    if (y < top) return -1;
-    const dome = 7.4 * Math.sqrt(Math.max(0, 1 - Math.max(0, (top + 8 - y) / 8) ** 2));
-    return dome + (y > 19 ? 2.6 * ((y - 19) / 8) ** 1.6 : 0);
+  // Half the head's width at this height, the whole outline pushed out by `grow`.
+  const half = (grow) => {
+    const top = 4 - grow;
+    const chin = 28 + grow;
+    if (y < top || y > chin) return -1;
+    const dome = Math.sqrt(1 - Math.max(0, (top + 8 - y) / 8) ** 2);
+    const jaw = (1 - Math.max(0, (y - 20) / (chin - 20)) ** 2.4) ** (1 / 2.4);
+    const muzzle = 1.2 * Math.min(1, Math.max(0, (y - 14) / 6));
+    return (7.2 + muzzle + grow) * dome * jaw;
   };
-  if (dx <= half(5)) {
+  if (dx <= half(0)) {
     const eye = Math.max(1.35, px * 0.62);
     if (inEllipse(dx, y, onGrid(3.6, px, true), onGrid(16, px, true), eye, eye)) return false;
     return !inEllipse(x, y, 16, onGrid(22, px, true), Math.max(2.7, px * 1.1), Math.max(1.7, px * 0.62));
   }
-  if (dx <= half(5 - gap) + gap) return false;
+  if (dx <= half(gap)) return false;
   return inEllipse(dx, y, 10.4, 13.2, 4.7, 8.2, -0.62);
 }
 
@@ -203,7 +207,7 @@ export function appIcon(size, tile = SLATE) {
 /** The tray's glyph, in white: `needs` adds the amber dot, `listening` the arc over the head. */
 export function trayIcon(size, state) {
   const px = 32 / size;
-  const down = onGrid(state === "listening" ? 4 : 0, px, false);
+  const down = onGrid(state === "listening" ? 3 : 0, px, false);
   return raster(size, (sx, sy) => {
     const x = sx * px;
     const y = sy * px;
