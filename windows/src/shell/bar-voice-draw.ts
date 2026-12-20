@@ -4,7 +4,7 @@
 // bar-voice.css, never from here; what moves is set through attributes and
 // custom properties by bar-voice.ts, bar-thinking.ts and bar-done.ts.
 
-import { stillStrand, WAVE } from "./bar-voice-model";
+import { WAVE, wavePath } from "./bar-voice-model";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -20,11 +20,10 @@ function node<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Attrs, ...chi
 const picture = (width: number, height: number, className: string, ...children: SVGElement[]): SVGSVGElement =>
   node("svg", { width, height, viewBox: `0 0 ${width} ${height}`, fill: "none", class: className, "aria-hidden": "true", focusable: "false" }, ...children);
 
-/** The voice wave (8:313): a teal strand and a violet one, drawn still until the voice moves them. */
-export function wavePicture(): { readonly svg: SVGSVGElement; readonly teal: SVGPathElement; readonly violet: SVGPathElement } {
-  const teal = node("path", { d: stillStrand(0, 1), "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", class: "pk-ask-strand pk-ask-teal" });
-  const violet = node("path", { d: stillStrand(1, 1), "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", class: "pk-ask-strand pk-ask-violet" });
-  return { svg: picture(WAVE.width, WAVE.height, "pk-ask-wave", teal, violet), teal, violet };
+/** The voice's wave: one path of bars, dots until the voice moves them. */
+export function wavePicture(): { readonly svg: SVGSVGElement; readonly bars: SVGPathElement } {
+  const bars = node("path", { d: wavePath([], 0, 0), "stroke-width": 3, "stroke-linecap": "round", class: "pk-ask-bars" });
+  return { svg: picture(WAVE.width, WAVE.height, "pk-ask-wave", bars), bars };
 }
 
 /** The pause's ring (beyond the file): a faint teal track and an arc that runs down. */

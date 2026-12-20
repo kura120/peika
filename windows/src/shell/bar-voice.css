@@ -1,7 +1,7 @@
 /* One ask in the Peika glass look (bar-voice.ts, bar-thinking.ts,
    bar-done.ts), as the prototype draws it (dev/proto/proto.css: Listening
    8:307, Thinking 9:296, Done 9:430), made smaller: the 500 x 52 pill at rest
-   keeps its width and its orb and grows downwards into Listening (136 px),
+   keeps its width and its orb and grows downwards into Listening (124 px, and a line more for each further line heard),
    Thinking (up to 265) or Done (212), with a 30 px radius, 14 px from the top,
    and folds back. Positions are from the box's top left. Text sizes are
    in rem (14 px = .875rem). Nothing moves at rest: transitions and animations
@@ -53,7 +53,7 @@
   pointer-events: auto;
 }
 .pk-look .pk-ask[data-face="listening"] {
-  --pk-h: 136px;
+  --pk-h: var(--pk-l-h, 124px);
   --pk-r: 30px;
   --pk-glow: rgb(94 235 212 / .2);
 }
@@ -86,7 +86,7 @@
   inset-block-start: 0;
   inset-inline-start: 0;
   width: 500px;
-  height: 136px;
+  height: 100%;
   z-index: 2;
   opacity: 0;
   visibility: hidden;
@@ -133,7 +133,7 @@
 }
 .pk-look .pk-ask[data-face="listening"] .pk-ask-orb {
   --pk-ox: 47px;
-  --pk-oy: 42px;
+  --pk-oy: 38px;
   transform: scale(.85);
 }
 .pk-look .pk-ask[data-face="question"] .pk-ask-orb,
@@ -218,19 +218,22 @@
 
 .pk-look .pk-said {
   position: absolute;
-  inset-block-start: 16px;
+  /* Beside the orb, as tall as the box leaves: a new line shows as the box grows for it. Past the most lines, the newest stay in view. */
+  inset-block: 20px 68px;
   inset-inline-start: 92px;
   width: 384px;
-  height: 52px;
   overflow: hidden;
-  /* Beside the orb, in the middle of its height; when the words run longer, the newest stay in view. */
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   font: 600 1.125rem/26px var(--look-font-ui);
   letter-spacing: -.01em;
   white-space: normal;
 }
+.pk-look .pk-said[data-full="true"] {
+  flex-direction: column-reverse;
+}
 .pk-look .pk-said-line {
+  flex: none;
   margin-block: auto;
 }
 .pk-look .pk-word {
@@ -243,7 +246,7 @@
 }
 .pk-look .pk-said-miss {
   position: absolute;
-  inset-block-start: 29px;
+  inset-block-start: 25px;
   inset-inline-start: 92px;
   width: 384px;
   font: 600 1.125rem/26px var(--look-font-ui);
@@ -259,41 +262,31 @@
 }
 .pk-look .pk-ask-wave {
   position: absolute;
-  inset-block-start: 71px;
-  inset-inline-start: 92px;
+  inset-block-end: 39px;
+  inset-inline-start: 90px;
   overflow: visible;
 }
-.pk-look .pk-ask-strand {
-  stroke-opacity: .85;
-}
-.pk-look .pk-ask-teal {
+.pk-look .pk-ask-bars {
   stroke: var(--look-live);
-}
-.pk-look .pk-ask-violet {
-  stroke: var(--pk-violet);
+  stroke-opacity: .85;
 }
 
 /* The foot's three faces: listening, the pause before it sends, and nothing heard. */
 .pk-look .pk-lfoot {
   position: absolute;
-  inset-inline-start: 92px;
-  width: 384px;
+  inset-block-end: 9px;
+  inset-inline: 22px;
+  height: 27px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
 }
 .pk-look .pk-lfoot-listen {
-  inset-block-start: 104px;
-  height: 19px;
   gap: 7px;
-}
-.pk-look .pk-lfoot-send,
-.pk-look .pk-lfoot-miss {
-  inset-block-start: 100px;
-  height: 27px;
 }
 .pk-look .pk-ask[data-foot="listen"] .pk-lfoot-listen,
 .pk-look .pk-ask[data-foot="send"] .pk-lfoot-send,
@@ -321,7 +314,7 @@
   min-width: 34px;
   text-align: center;
 }
-.pk-look .pk-ask[data-keys="false"] .pk-done-close .pk-kbd,
+.pk-look .pk-ask[data-keys="false"] .pk-lbtn .pk-kbd,
 .pk-look .pk-ask .pk-kbd[hidden],
 .pk-look .pk-ask .pk-lfoot-hint[hidden] {
   display: none;
@@ -345,6 +338,10 @@
 .pk-look .pk-lbtn {
   gap: 7px;
   padding-inline-end: 7px;
+}
+/* Without its key a button is an even pill. */
+.pk-look .pk-ask[data-keys="false"] .pk-lbtn {
+  padding-inline-end: 12px;
 }
 .pk-look .pk-lbtn .pk-kbd-sm {
   background: rgb(0 0 0 / .22);

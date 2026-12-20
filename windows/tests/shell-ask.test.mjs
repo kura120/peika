@@ -85,18 +85,25 @@ test("the pause: its ring follows the voice's since and until, never past its en
   assert.equal(M.sendLeft({ since: 5, until: 5 }, 5), 0);
 });
 
-test("the wave: the bands shape it, a still level draws the still strand, the follow eases both ways", () => {
-  const flat = M.strand(0, 0, 0, null);
-  const loud = M.strand(1, 0, 0, null);
-  const shaped = M.strand(1, 0, 0, [0, 0, 0, 0, 0, 1]);
-  assert.match(flat, /^M/);
-  assert.notEqual(flat, loud);
-  assert.notEqual(loud, shaped, "the bands change the wave");
-  assert.equal(M.bandAt([0, 0, 0, 0, 0, 1], 1), 1);
-  assert.equal(M.bandAt([0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 0.3), 0.5);
-  assert.match(M.stillStrand(0, 0), /^M/);
-  assert.ok(M.follow(0, 1, 16, 50, 200) > M.follow(1, 0, 16, 50, 200) - 1 + 0, "eases");
+test("the wave: bars even on both sides, the voice now in the middle, flowing outwards without a jump; dots when it is quiet", () => {
+  const reach = (d) => [...d.matchAll(/v([\d.]+)/g)].map((m) => Number(m[1]));
+  const n = 2 * M.WAVE.half + 1;
+  const past = Array.from({ length: M.WAVE.half + 1 }, (_, at) => (at % 5) / 5);
+  const bars = reach(M.wavePath(past, 0.9, 0.4));
+  assert.equal(bars.length, n);
+  assert.deepEqual(bars, [...bars].reverse(), "the same on both sides of the middle");
+  assert.ok(reach(M.wavePath([], 0, 0)).every((one) => one < 0.1), "no voice: dots");
+  assert.ok(reach(M.wavePath(past.map(() => 9), 9, 0)).every((one) => one <= 2 * M.WAVE.amp), "never past its height");
+  // The end of one step is the start of the next.
+  assert.deepEqual(reach(M.wavePath(past, 0.9, 1)), reach(M.wavePath([0.9, ...past.slice(0, -1)], 0.9, 0)));
+  assert.ok(M.follow(0, 1, 16, 50, 200) > 0 && M.follow(1, 0, 16, 50, 200) < 1, "eases");
   assert.ok(M.follow(0, 1, 1000, 50, 200) === 1, "never overshoots");
+});
+
+test("the box grows a line at a time with what is heard, up to a limit", () => {
+  assert.deepEqual([0, 1, 2, 3].map(M.heardHeight), [124, 124, 140, 166]);
+  assert.equal(M.heardHeight(M.HEARD_LINES + 5), M.heardHeight(M.HEARD_LINES));
+  assert.equal(M.BOX.listening[1], M.heardHeight(1));
 });
 
 test("the fold: held stands still, resumed runs on from where it stood; the line never says 0", () => {

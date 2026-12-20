@@ -16,7 +16,7 @@ import { h, type BarWords } from "./bar-dom";
 import { buildDone } from "./bar-done";
 import { buildQuestion } from "./bar-question";
 import { buildThinking } from "./bar-thinking";
-import { askFace, follow, heardNothing, QUIET_LEVEL, sameStart, sendLeft, splitWords, stillStrand, strand, wordRuns, type Face, type Foot } from "./bar-voice-model";
+import { askFace, follow, HEARD_LINE, HEARD_LINES, heardHeight, heardNothing, QUIET_LEVEL, sameStart, sendLeft, splitWords, WAVE, WAVE_STEP, wavePath, wordRuns, type Face, type Foot } from "./bar-voice-model";
 import { countRing, wavePicture } from "./bar-voice-draw";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
@@ -85,14 +85,12 @@ export interface AskView {
 
 /** The box folds back into the bar (the prototype's fold of a big change). */
 const FOLD_MS = 340;
-const LEVEL_UP = 18;
-const LEVEL_DOWN = 70;
-const BAND_UP = 22;
-const BAND_DOWN = 90;
+const LEVEL_UP = 45;
+const LEVEL_DOWN = 130;
+/** A click on a button of the box also gives it the keyboard: the keys are named once the click has done its work. */
+const FOCUS_MS = 250;
 /** The voice says nothing for this long: the wave may settle. */
 const SILENT_MS = 200;
-/** The hush of the room while the pause runs or nothing was heard. */
-const HUSH = 0.03;
 
 export function createAsk(deps: AskDeps): AskView {
   const { own, words, orbs, theme } = deps;
@@ -144,12 +142,14 @@ export function createAsk(deps: AskDeps): AskView {
 
   /** Said "OK Peika", the box is up while another app has the keyboard: its keys are named only when they reach it. */
   const syncKeys = (): void => {
+    // The click that closes it gives it the keyboard too: the button does not change under the pointer.
+    if (folding !== null) return;
     const here = typeof document.hasFocus !== "function" || document.hasFocus();
     stopHint.textContent = here ? v.sayStop : v.sayStopOrPress;
     for (const one of [stopKey, tryKey, missHint, missKey]) one.hidden = !here;
     box.dataset["keys"] = String(here);
   };
-  own.listen(window, "focus", syncKeys);
+  own.listen(window, "focus", () => own.timeout(syncKeys, FOCUS_MS));
   own.listen(window, "blur", syncKeys);
 
   // ------------------------------------------------------------- Question, Thinking, Done
@@ -189,6 +189,15 @@ export function createAsk(deps: AskDeps): AskView {
   let shown: string[] = [];
   let spans: HTMLElement[] = [];
   let glide: (() => void) | null = null;
+  let lines = 1;
+
+  /** The box is as tall as the words heard; within one ask it only grows, so words heard again differently do not make it jump. */
+  const growFor = (words: number): void => {
+    const now = words === 0 ? 1 : Math.max(1, Math.round((line.offsetHeight || 0) / HEARD_LINE));
+    lines = words === 0 ? 1 : Math.max(lines, now);
+    said.dataset["full"] = String(lines > HEARD_LINES);
+    box.style.setProperty("--pk-l-h", `${heardHeight(lines)}px`);
+  };
 
   /** The words as heard: the newest settle in, the last few stay pale until confirmed. */
   const drawWords = (voice: VoiceState): void => {
@@ -214,6 +223,7 @@ export function createAsk(deps: AskDeps): AskView {
     shown = next;
     const runs = wordRuns(heard?.text.text ?? "", heard?.final === true);
     spans.forEach((span, at) => (span.dataset["firm"] = String(runs[at]?.firm === true)));
+    growFor(next.length);
     // The words already there glide to their new places as a new one joins (FLIP).
     if (!moving) return;
     const shifts = before.map((was, at) => {
@@ -244,19 +254,16 @@ export function createAsk(deps: AskDeps): AskView {
 
   // ------------------------------------------------------------- the wave
   let goal = 0;
-  let goalBands: readonly number[] | null = null;
   let level = 0;
-  const bands = [0, 0, 0, 0, 0, 0];
+  /** The level at each step back, the newest first: what the bars show from the middle outwards. */
+  const past: number[] = new Array<number>(WAVE.half + 1).fill(0);
   let heardAt = -Infinity;
-  let waveTime = 0;
+  let part = 0;
   let stopWave: (() => void) | null = null;
   let leaveLevel: (() => void) | null = null;
   const clockNow = (): number => (deps.clock ? deps.clock() : typeof performance !== "undefined" ? performance.now() : Date.now());
 
-  const drawStill = (k: number): void => {
-    wave.teal.setAttribute("d", stillStrand(0, k));
-    wave.violet.setAttribute("d", stillStrand(1, k));
-  };
+  const drawStill = (k: number): void => wave.bars.setAttribute("d", wavePath(past.map(() => k), k, 0));
 
   const waveTick = (_now: number, dt: number): boolean => {
     if (!mounted || face !== "listening" || reduced()) {
@@ -264,25 +271,20 @@ export function createAsk(deps: AskDeps): AskView {
       return false;
     }
     const started = clockNow();
-    waveTime += dt;
-    const hush = foot !== "listen";
-    const g = hush ? HUSH : goal;
-    level = follow(level, g, dt, LEVEL_UP, LEVEL_DOWN);
-    let loud = 0;
-    for (let at = 0; at < bands.length; at += 1) {
-      const want = hush || goalBands === null ? 0 : (goalBands[at] ?? 0);
-      bands[at] = follow(bands[at] ?? 0, want, dt, BAND_UP, BAND_DOWN);
-      loud = Math.max(loud, bands[at] ?? 0);
+    // In the pause, with nothing heard, or with no sample for a while, it runs down.
+    const silent = foot !== "listen" || clockNow() - heardAt > SILENT_MS;
+    level = follow(level, silent ? 0 : goal, dt, LEVEL_UP, LEVEL_DOWN);
+    part += dt / WAVE_STEP;
+    for (; part >= 1; part -= 1) {
+      past.pop();
+      past.unshift(level);
     }
-    const withBands = goalBands !== null && !hush ? bands : null;
-    wave.teal.setAttribute("d", strand(0.2 + 1.25 * level, waveTime, 0, withBands));
-    wave.violet.setAttribute("d", strand(0.16 + 1.15 * level, waveTime, 1, withBands));
-    deps.dev?.onFrame?.(clockNow() - started, 2);
+    wave.bars.setAttribute("d", wavePath(past, level, part));
+    deps.dev?.onFrame?.(clockNow() - started, 1);
     // The voice keeps it moving; once it is silent and the wave has settled, it stops until the next sample.
-    const silent = hush || clockNow() - heardAt > SILENT_MS;
-    const settled = level < QUIET_LEVEL && g < QUIET_LEVEL + 0.01 && loud < 0.02;
+    const settled = level < QUIET_LEVEL && past.every((one) => one < QUIET_LEVEL);
     if (silent && settled) {
-      if (foot === "miss") drawStill(0.2);
+      drawStill(0);
       stopWave = null;
       return false;
     }
@@ -293,7 +295,7 @@ export function createAsk(deps: AskDeps): AskView {
     if (!mounted || face !== "listening") return;
     if (reduced()) {
       // Reduced motion: the wave as the file draws it, still.
-      drawStill(1);
+      drawStill(0.6);
       return;
     }
     stopWave ??= loop.want(waveTick);
@@ -305,7 +307,6 @@ export function createAsk(deps: AskDeps): AskView {
       leaveLevel = own.add(
         deps.streams.voiceLevel((sample) => {
           goal = Number.isFinite(sample.level) ? Math.min(1, Math.max(0, sample.level)) : 0;
-          goalBands = sample.bands ?? null;
           heardAt = clockNow();
           wakeWave();
         }),
@@ -314,7 +315,6 @@ export function createAsk(deps: AskDeps): AskView {
       leaveLevel();
       leaveLevel = null;
       goal = 0;
-      goalBands = null;
     }
     if (mounted && face === "listening") wakeWave();
     else if (stopWave !== null) {
@@ -514,7 +514,7 @@ export function createAsk(deps: AskDeps): AskView {
           stopWave();
           stopWave = null;
         }
-        if (face === "listening") drawStill(1);
+        if (face === "listening") drawStill(0.6);
       }
       thinking.motionChanged();
       syncLevel();
