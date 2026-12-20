@@ -464,6 +464,8 @@ export const Bridge = {
   voiceRest: () => call<void>("voice_rest"),
   /** Holds Ctrl+Shift+1…`numbers` and, for a text field, Ctrl+Shift+Enter while a question is on screen; 0 and false lets go. */
   voiceAskKeys: (numbers: number, enter: boolean) => call<void>("voice_ask_keys", { numbers, enter }),
+  /** Plain: holds Esc for the answer on screen while another program has the keyboard; false gives it back. Whether it is held. */
+  voiceAnswerEsc: (on: boolean) => call<boolean>("voice_answer_esc", { on }),
   /** Starts the installed app that name means: its name and whether a window of it was seen to come, or null. */
   voiceOpenApp: (name: string) => call<{ name: string; seen: boolean } | null>("voice_open_app", { name }),
   /** The installed apps nearest to what was heard, for "Open Spotify?": opens nothing. */

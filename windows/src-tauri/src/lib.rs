@@ -1227,6 +1227,7 @@ pub fn run() {
             kernel::voice_host::confirm_ask,
             open_mail_draft,
             voice::ask_keys::voice_ask_keys,
+            voice::ask_keys::voice_answer_esc,
             voice::voice_talk,
             voice::voice_open_app,
             voice::voice_apps_near,
@@ -1278,6 +1279,7 @@ pub fn run() {
             if webview.label() == island::WINDOW_LABEL && matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                 kernel::decisions_host::page_started(webview.app_handle());
                 theme::page_started(webview.app_handle());
+                voice::ask_keys::page_started(webview.app_handle());
             }
         })
         .setup(move |app| {

@@ -45,6 +45,10 @@ export interface AskDeps {
   readonly uid: number;
   /** Talk again (Try again, V): the app opens the microphone; the box sends nothing. Without it there is no Try again. */
   readonly onTalk?: (() => void) | undefined;
+  /** Esc for the answer while another program has the keyboard (BarOptions). */
+  readonly holdEsc?: ((on: boolean) => Promise<boolean>) | undefined;
+  /** The window is put away: no key is held for what nobody sees. */
+  readonly away: () => boolean;
   readonly openHome: () => void;
   /** Ask a follow-up: the resting bar takes the question. */
   readonly followUp: (about: string) => void;
@@ -68,6 +72,8 @@ export interface AskView {
   /** Whether Esc is the box's. */
   escStops(): boolean;
   esc(): void;
+  closeAnswer(): void;
+  awayChanged(): void;
   /** Enter: sends what was heard in the pause after speech. Returns whether it was the box's. */
   enter(): boolean;
   /** V: Try again when nothing was heard. Returns whether it was the box's. */
@@ -141,13 +147,29 @@ export function createAsk(deps: AskDeps): AskView {
   listening.dataset["pane"] = "listening";
 
   /** Said "OK Peika", the box is up while another app has the keyboard: its keys are named only when they reach it. */
+  let escWanted = false;
+  let escHeld = false;
+  /** An answer is up and the keyboard is elsewhere: Esc is taken for it, and given back as it goes. */
+  const wantEsc = (on: boolean): void => {
+    if (on === escWanted || deps.holdEsc === undefined) return;
+    escWanted = on;
+    const named = (held: boolean): void => {
+      if (own.disposed || escWanted !== on) return;
+      escHeld = held;
+      syncKeys();
+    };
+    deps.holdEsc(on).then(named, () => named(false));
+  };
+  own.add(() => wantEsc(false));
   const syncKeys = (): void => {
     // The click that closes it gives it the keyboard too: the button does not change under the pointer.
     if (folding !== null) return;
     const here = typeof document.hasFocus !== "function" || document.hasFocus();
     stopHint.textContent = here ? v.sayStop : v.sayStopOrPress;
     for (const one of [stopKey, tryKey, missHint, missKey]) one.hidden = !here;
-    box.dataset["keys"] = String(here);
+    const answer = mounted && face === "done";
+    wantEsc(answer && !here && !deps.away());
+    box.dataset["keys"] = String(here || (answer && escHeld));
   };
   own.listen(window, "focus", () => own.timeout(syncKeys, FOCUS_MS));
   own.listen(window, "blur", syncKeys);
@@ -350,6 +372,7 @@ export function createAsk(deps: AskDeps): AskView {
 
   function foldAway(): void {
     if (!mounted || folding !== null) return;
+    wantEsc(false);
     box.dataset["face"] = "rest";
     // In Quiet, or hidden for an hour, what waits under it is the small dot, not the pill.
     const s = deps.snapshot();
@@ -519,6 +542,10 @@ export function createAsk(deps: AskDeps): AskView {
       thinking.motionChanged();
       syncLevel();
     },
+    closeAnswer() {
+      if (mounted && face === "done") closeDone();
+    },
+    awayChanged: syncKeys,
     escStops: () => mounted && face !== "rest",
     esc() {
       if (face === "listening") {

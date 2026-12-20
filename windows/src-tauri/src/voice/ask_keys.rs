@@ -5,7 +5,12 @@
 //
 // A press is only passed on to the island, which knows the question; nothing
 // is decided here.
+//
+// Esc, alone, closes the answer in the Plain theme while another program has
+// the keyboard. It is taken from every other program meanwhile, so it is held
+// only while that answer is on screen and let go of at the first press.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -16,6 +21,8 @@ use crate::lock::MutexExt;
 
 /// What the island is told: "1"…"9", or "enter".
 const EVENT: &str = "voice-ask-key";
+/// Esc was pressed while an answer is on screen.
+const CLOSE_EVENT: &str = "voice-answer-esc";
 
 const DIGITS: [Code; 9] =
     [Code::Digit1, Code::Digit2, Code::Digit3, Code::Digit4, Code::Digit5, Code::Digit6, Code::Digit7, Code::Digit8, Code::Digit9];
@@ -32,6 +39,13 @@ struct Held {
 }
 
 static HELD: Mutex<Held> = Mutex::new(Held { numbers: 0, enter: false });
+
+/// Whether Esc is held for the answer on screen.
+static ESC: AtomicBool = AtomicBool::new(false);
+
+fn esc() -> Shortcut {
+    Shortcut::new(None, Code::Escape)
+}
 
 fn keys(held: Held) -> Vec<Shortcut> {
     let mut keys: Vec<Shortcut> = DIGITS.iter().take(held.numbers).map(|code| with_ctrl_shift(*code)).collect();
@@ -71,15 +85,49 @@ pub fn hold<R: Runtime>(app: &AppHandle<R>, numbers: usize, enter: bool) {
     grab(app, wanted, true);
 }
 
+/// Takes Esc for the answer on screen, or gives it back. Returns whether it is held.
+pub fn hold_esc<R: Runtime>(app: &AppHandle<R>, on: bool) -> bool {
+    if on && crate::platform::global_shortcuts_blocked().is_some() {
+        return false;
+    }
+    let Some(gs) = app.try_state::<GlobalShortcut<R>>() else { return false };
+    if ESC.swap(on, Ordering::AcqRel) == on {
+        return on;
+    }
+    let result = if on { gs.register(esc()) } else { gs.unregister(esc()) };
+    if let Err(err) = result {
+        // Another program has it: Close still closes the answer.
+        crate::log::line(format!("voice: answer key Esc: {err}"));
+        ESC.store(false, Ordering::Release);
+        return false;
+    }
+    on
+}
+
+/// The island's page starts over: the answer it showed is gone, and its Esc with it.
+pub fn page_started<R: Runtime>(app: &AppHandle<R>) {
+    hold_esc(app, false);
+}
+
 /// shortcuts::apply lets go of every key it finds registered: the question's
 /// are taken back if one is still on screen.
 pub fn reclaim<R: Runtime>(app: &AppHandle<R>) {
     let held = *HELD.locked();
     grab(app, held, true);
+    if ESC.swap(false, Ordering::AcqRel) {
+        hold_esc(app, true);
+    }
 }
 
 /// A key press from the global-shortcut plugin. True when it was one of ours.
 pub fn on_shortcut<R: Runtime>(app: &AppHandle<R>, shortcut: &Shortcut) -> bool {
+    if ESC.load(Ordering::Acquire) && shortcut.id() == esc().id() {
+        // Given back at once, whatever the page does; not from inside the plugin's own handler.
+        let handle = app.clone();
+        std::thread::spawn(move || hold_esc(&handle, false));
+        let _ = app.emit_to(WINDOW_LABEL, CLOSE_EVENT, ());
+        return true;
+    }
     let held = *HELD.locked();
     let pressed = DIGITS
         .iter()
@@ -96,6 +144,12 @@ pub fn on_shortcut<R: Runtime>(app: &AppHandle<R>, shortcut: &Shortcut) -> bool 
 #[tauri::command]
 pub fn voice_ask_keys(app: AppHandle, numbers: usize, enter: bool) {
     hold(&app, numbers, enter);
+}
+
+/// The Plain theme shows an answer while another program has the keyboard, or no longer does.
+#[tauri::command]
+pub fn voice_answer_esc(app: AppHandle, on: bool) -> bool {
+    hold_esc(&app, on)
 }
 
 #[cfg(test)]
@@ -115,5 +169,8 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), 10);
         assert!(all.iter().all(|key| key.mods == Modifiers::CONTROL | Modifiers::SHIFT));
+        // The answer's key is Esc alone, and none of the question's.
+        assert!(esc().mods.is_empty() && esc().key == Code::Escape);
+        assert!(all.iter().all(|key| key.id() != esc().id()));
     }
 }

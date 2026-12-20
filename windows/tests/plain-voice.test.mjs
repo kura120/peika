@@ -48,7 +48,12 @@ async function page({ bar = true } = {}) {
   const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused: async (on) => void (paused.on = on), openSettings: () => opened.push("voice") });
   const host = createHost({ sessions: async () => ({ version: 1, revision: 1, sessions: [] }), requests: async () => ({ version: 1, revision: 1, requests: [] }), follow: async () => () => {}, voice: voice.port }, {});
   const root = dom.root();
-  if (bar) handle = mountBar(root, host, { locale: "en", onTalk: () => voice.talk() });
+  const esc = { asked: [], held: true };
+  const holdEsc = async (on) => {
+    esc.asked.push(on);
+    return on && esc.held;
+  };
+  if (bar) handle = mountBar(root, host, { locale: "en", onTalk: () => voice.talk(), holdEsc });
   await host.ready();
   await voice.start(structuredClone(DEFAULT_SETTINGS));
   emit("voice-status", "listening");
@@ -59,7 +64,7 @@ async function page({ bar = true } = {}) {
   });
   const snap = () => host.snapshot();
   const say = (phase, text = "", more = {}) => emit("voice", { phase, text, ...more });
-  return { voice, host, snap, say, opened, paused, handle: () => handle, root };
+  return { voice, host, snap, say, opened, paused, handle: () => handle, root, esc };
 }
 
 // ---------------------------------------------------------------- the areas
@@ -399,6 +404,45 @@ test("closing the answer, and Stop, hush Peika; keys are named only when they re
   } finally {
     delete document.hasFocus;
     delete globalThis.AudioContext;
+  }
+});
+
+test("an answer over another program's window closes with Esc: held only while it is up, named only when it is held", async () => {
+  const { root, say, snap, esc, handle: bar } = await page();
+  answers((how) => {
+    how.taken();
+    return done("An answer.");
+  });
+  document.hasFocus = () => false;
+  const box = () => [...root.walk()].find((node) => node.classList.contains("pk-ask"));
+  const ask = async (turn) => {
+    say("woke");
+    await settled();
+    const before = esc.asked.length;
+    say("final", "tell me", { turn });
+    await settled();
+    await new Promise((ok) => setTimeout(ok, 300));
+    assert.equal(box().dataset["face"], "done");
+    return esc.asked.slice(before);
+  };
+  try {
+    assert.deepEqual(await ask(1), [true], "only the answer takes it");
+    assert.equal(box().dataset["keys"], "true");
+    bar().closeAnswer();
+    await settled();
+    assert.equal(box().dataset["face"], "rest");
+    assert.deepEqual(esc.asked, [true, false], "given back as it folds");
+    bar().closeAnswer();
+    assert.equal(snap().voice.state, "ready");
+    await new Promise((ok) => setTimeout(ok, 500));
+    // Another program has it: the button does not promise it.
+    esc.held = false;
+    assert.deepEqual(await ask(2), [true]);
+    assert.equal(box().dataset["keys"], "false");
+    bar().setAway(true);
+    assert.equal(esc.asked.at(-1), false, "nothing is held for what nobody sees");
+  } finally {
+    delete document.hasFocus;
   }
 });
 

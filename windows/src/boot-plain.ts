@@ -78,7 +78,7 @@ export async function start(boot: BootInfo): Promise<void> {
     drive.dispose();
   };
   try {
-    handle = mountBar(root, host, { locale, onChats: () => handle?.openChats(), onTalk: () => voice.talk() });
+    handle = mountBar(root, host, { locale, onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
     handle.setAway(paused.on);
 
     stops.push(
@@ -87,6 +87,8 @@ export async function start(boot: BootInfo): Promise<void> {
         else if (what === "pause") void setPaused(!paused.on);
         // Weekly recap and Wardrobe are not in the tray while Plain is on; Settings is Rust's.
       }),
+      // Esc, pressed in another program while an answer is on screen.
+      await onEvent<null>("voice-answer-esc", () => handle?.closeAnswer()),
       await onEvent<null>("screen-changed", () => void Bridge.reposition()),
     );
 

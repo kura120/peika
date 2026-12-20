@@ -75,6 +75,8 @@ export interface BarOptions {
   onHome?: () => void;
   /** The Talk card and the "+" of an empty card call this and send no ask. Without it they are not there. */
   onTalk?: () => void;
+  /** Takes Esc from the other programs while an answer is on screen and the page has no keyboard, or gives it back; says whether it is held. Pressed, the page calls `closeAnswer`. */
+  holdEsc?: (on: boolean) => Promise<boolean>;
   /** Home's Chats button calls this. Without it there is no button. */
   onChats?: () => void;
   /** Review in Needs you: Peika's request window opens on that request. It answers nothing. Without it there is no Review button. */
@@ -97,6 +99,8 @@ export interface BarHandle {
   openChats(opts?: ChatsOpts): void;
   /** The window is put away (paused): nothing of the bar moves until it is back. */
   setAway(on: boolean): void;
+  /** Closes the answer on screen, as its Close does; nothing when there is none. */
+  closeAnswer(): void;
   /** Opens the wide bar with its panels. Nothing on screen does: the orb opens Home. For the development pages and the tests. */
   openBar(): void;
   /** Opens Home, as a click on the dot does. */
@@ -870,6 +874,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme,
     uid,
     onTalk: options.onTalk,
+    holdEsc: options.holdEsc,
+    away: () => away,
     openHome: () => openHome("dot"),
     // The field takes the follow-up once the box has folded and the bar is there again.
     followUp: (about) => {
@@ -1246,7 +1252,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       if (on === away) return;
       away = on;
       orbs.refresh();
+      voice.awayChanged();
     },
+    closeAnswer: () => voice.closeAnswer(),
     openBar,
     openHome: () => openHome("dot"),
     at: () => (size === "home" ? (pages.kind() ?? "home") : size),
