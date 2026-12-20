@@ -1,5 +1,5 @@
 // Notification-area icon: Open, Weekly recap, Wardrobe, Settings (the Peika
-// window), Pause, Quit. With the Plain theme, no Weekly recap and no Wardrobe.
+// window), Pause, Quit. Its picture is tray_icon.rs. With the Plain theme, no Weekly recap and no Wardrobe.
 
 use std::sync::Mutex;
 
@@ -11,7 +11,7 @@ use crate::i18n::{n_, t};
 use crate::island::WINDOW_LABEL;
 use crate::lock::MutexExt;
 
-const TRAY_ID: &str = "peika";
+pub const TRAY_ID: &str = "peika";
 
 /// The menu's items, id and English label, in order. The labels are shown in
 /// the interface language (i18n.rs) and follow it when it changes.
@@ -61,7 +61,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let (menu, items) = menu(app, crate::theme::plain_now(app))?;
     app.manage(Items(Mutex::new(items)));
 
-    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
+    crate::tray_icon::start(app);
+    TrayIconBuilder::with_id(TRAY_ID)
+        .icon(crate::tray_icon::now())
         .tooltip("Peika")
         .menu(&menu)
         .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
@@ -70,13 +72,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             id => {
                 let _ = app.emit_to(WINDOW_LABEL, "tray", id.to_string());
             }
-        });
-
-    if let Some(icon) = app.default_window_icon().cloned() {
-        builder = builder.icon(icon);
-    }
-
-    builder.build(app)?;
+        })
+        .build(app)?;
     Ok(())
 }
 

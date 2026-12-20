@@ -489,6 +489,7 @@ fn flush(app: &AppHandle, inner: &Arc<Inner>) {
 
 fn send(app: &AppHandle, inner: &Inner) {
     let seen = inner.with(|queue| Seen::of(queue));
+    crate::tray_icon::needs(app, !seen.listed.is_empty());
     let list = payload(&seen, crate::i18n::tf);
     let _ = app.emit_to(WINDOW_LABEL, EVENT, list);
 }
