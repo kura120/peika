@@ -6,7 +6,6 @@
    request: Review only opens Peika's own window. Motion only under
    [data-motion="full"]; reduced shows the same state without moving. */
 
-.pk-look[data-needs="on"] .pk-bar-stage-rest,
 .pk-look[data-needs="on"] .pk-bar-stage-bar {
   visibility: hidden;
   pointer-events: none;
@@ -28,19 +27,21 @@
 /* ------------------------------------------------------------- the bar */
 
 .pk-look .pk-needs {
-  --pk-glow: rgb(234 176 98 / .35);
-  inset-block-start: 14px;
-  inset-inline-start: calc(50% - 310px);
-  width: 620px;
-  height: 56px;
-  border-radius: 28px;
-  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 5;
+  font-family: var(--look-font-ui);
+  font-optical-sizing: none;
+  -webkit-font-smoothing: antialiased;
+  line-height: normal;
 }
-/* The warm rim of a request: a 1 px inside stroke, amber, pink, gold from left to
-   right. The plain rim steps aside for it. */
-.pk-look .pk-needs::before {
+.pk-look .pk-needs[data-on="false"] {
   opacity: 0;
+  visibility: hidden;
 }
+/* The warm rim of a request: a 1 px inside stroke, amber, copper, gold from left to
+   right. The frame's plain rim steps aside for it. */
 .pk-look .pk-needs::after {
   content: "";
   position: absolute;
@@ -235,20 +236,28 @@
 
 /* ------------------------------------------------------------- motion */
 
-/* Coming in, as the prototype's bar (proto.css #bar, .pane): it springs from the
-   resting bar's 500 px to 620 while its words fade in and down a little, and the
-   warm rim comes up. Leaving, the resting bar grows back from 620. */
+/* Coming in, the frame springs from the size it has to 620 (bar-frame.css) while the
+   words fade in and down a little, and the warm rim comes up. Leaving, they fade as
+   it goes back. */
 .pk-look[data-motion="full"] .pk-needs {
-  animation: pk-needs-in 260ms cubic-bezier(.3, 1.32, .5, 1);
+  transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
 }
-@keyframes pk-needs-in {
-  from { width: 500px; inset-inline-start: calc(50% - 250px); }
+.pk-look[data-motion="full"] .pk-needs[data-on="false"] {
+  transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms;
 }
-.pk-look[data-motion="full"] .pk-needs > .pk-needs-dot,
-.pk-look[data-motion="full"] .pk-needs > .pk-needs-text,
-.pk-look[data-motion="full"] .pk-needs > .pk-needs-queue,
-.pk-look[data-motion="full"] .pk-needs > .pk-needs-review {
+.pk-look[data-motion="reduced"] .pk-needs {
+  transition: opacity 140ms linear;
+}
+.pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-text,
+.pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-queue,
+.pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-review {
   animation: pk-needs-words 260ms cubic-bezier(.22, 1, .36, 1) 70ms both;
+}
+.pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-dot {
+  animation: pk-needs-orb 260ms cubic-bezier(.22, 1, .36, 1) 70ms both;
+}
+@keyframes pk-needs-orb {
+  from { opacity: 0; }
 }
 @keyframes pk-needs-words {
   from { opacity: 0; transform: translateY(-4px); }
@@ -256,18 +265,12 @@
 .pk-look[data-motion="full"] .pk-needs-more:not([hidden]) {
   animation: pk-needs-words 260ms cubic-bezier(.22, 1, .36, 1) 140ms both;
 }
-.pk-look[data-motion="full"][data-needs-back="on"] .pk-bar-stage-rest .pk-rest-bar {
-  animation: pk-needs-back 260ms cubic-bezier(.3, 1.32, .5, 1);
-}
-@keyframes pk-needs-back {
-  from { scale: 1.24 1; opacity: .7; }
-}
 /* A step to another request: its words slide in from the side. */
-.pk-look[data-motion="full"] .pk-needs > .pk-needs-text[data-swap="a"],
+.pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-text[data-swap="a"],
 .pk-look[data-motion="full"] .pk-needs-more-next[data-swap="a"] {
   animation: pk-needs-swap-a 180ms cubic-bezier(.22, 1, .36, 1) both;
 }
-.pk-look[data-motion="full"] .pk-needs > .pk-needs-text[data-swap="b"],
+.pk-look[data-motion="full"] .pk-needs[data-on="true"] > .pk-needs-text[data-swap="b"],
 .pk-look[data-motion="full"] .pk-needs-more-next[data-swap="b"] {
   animation: pk-needs-swap-b 180ms cubic-bezier(.22, 1, .36, 1) both;
 }
@@ -279,7 +282,7 @@
 }
 
 /* The glow swells a little past the bar four times, 1.8 s each, then stays. */
-.pk-look[data-motion="full"] .pk-needs[data-breathe="on"] > .pk-rest-gl {
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="needs"] > .pk-rest-gl {
   animation: pk-needs-breathe 1800ms ease-in-out 4;
 }
 @keyframes pk-needs-breathe {

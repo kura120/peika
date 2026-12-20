@@ -905,7 +905,8 @@ test("nothing is left after dispose: no listener, no timer, no frame, no node", 
   globalThis.getComputedStyle = () => ({ getPropertyValue: () => "#F4F5FA" });
   try {
     const standIn = createStandIn();
-    const host = { version: standIn.version, snapshot: () => standIn.snapshot(), subscribe: (l) => standIn.subscribe(l), ask: (r) => standIn.ask(r), find: standIn.find, streams: standIn.streams };
+    let answered = false;
+    const host = { version: standIn.version, snapshot: () => (answered ? { ...standIn.snapshot(), requests: [] } : standIn.snapshot()), subscribe: (l) => standIn.subscribe(l), ask: (r) => standIn.ask(r), find: standIn.find, streams: standIn.streams };
     const root = dom.root();
     const bar = mountBar(root, host, { onHome() {} });
     const theme = root.children[0];
@@ -919,7 +920,15 @@ test("nothing is left after dispose: no listener, no timer, no frame, no node", 
     open("Your bar");
     document.fire("keydown", { key: "Escape", target: theme });
     document.fire("keydown", { key: "Escape", target: theme });
-    // Back at rest the only thing waiting is the auto-shrink's one timeout (bar-rest.ts).
+    // A request holds the frame, and it never lets the bar shrink: nothing waits at all.
+    assert.equal(standIn.snapshot().requests.length > 0, true);
+    assert.equal(byClass(theme, "pk-rest-bar")[0].dataset.holds, "needs");
+    assert.deepEqual(leaks.counts(), { timers: 0, intervals: 0, frames: 0, listeners: 0 }, "while a request waits");
+    // Once it is answered, the only thing waiting is the auto-shrink's one timeout (bar-rest.ts).
+    answered = true;
+    standIn.controls.addJob({ ...SAMPLE.jobs.jobs[0], id: "j-after" });
+    await flush();
+    assert.equal(byClass(theme, "pk-rest-bar")[0].dataset.holds, "rest");
     assert.deepEqual(leaks.counts(), { timers: 1, intervals: 0, frames: 0, listeners: 0 }, "while mounted");
     bar.dispose();
     bar.dispose();

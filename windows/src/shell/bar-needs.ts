@@ -1,5 +1,5 @@
 // Needs you (the prototype's 620 by 56 bar): something waits for an answer.
-// The orb turns amber, the bar's edge is warm, it says who asks and what, a
+// It is put into the one frame (bar-rest.ts), which widens for it. The orb turns amber, the edge is warm, it says who asks and what, a
 // "Review" button opens Peika's own request window, and "N more waiting" shows
 // under it. With two or more, ‹ 1 of 2 › goes round them. Nothing here answers
 // a request: no button allows, denies or sends, and Enter only opens the window
@@ -32,7 +32,9 @@ export interface NeedsDeps {
 }
 
 export interface NeedsView {
-  /** The bar and the line under it, one stage. */
+  /** What the frame holds while it shows: who asks, what, and Review. */
+  readonly node: HTMLElement;
+  /** The line under the frame. */
   readonly stage: HTMLElement;
   /** Whether a request waits (what the snapshot says), whether or not it shows now. */
   waiting(): boolean;
@@ -78,8 +80,9 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
   const queue = h("div", "pk-needs-queue", prev, count, next);
   const review = h("button", "pk-needs-review", h("span", "pk-needs-review-text", w.review), keyCap("Enter"));
   review.type = "button";
-  const bar = h("div", "pk-needs pk-rest-glass", h("i", "pk-rest-sh"), h("i", "pk-rest-gl"), h("i", "pk-glass-fill"), dot, text, queue, review);
+  const bar = h("div", "pk-needs", dot, text, queue, review);
   bar.setAttribute("role", "group");
+  bar.dataset["on"] = "false";
   const morePill = h("button", "pk-needs-more pk-rest-glass", h("i", "pk-glass-fill"));
   morePill.type = "button";
   const moreText = h("span", "pk-needs-more-text");
@@ -87,7 +90,7 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
   const moreNext = h("span", "pk-needs-more-next");
   morePill.append(moreText, moreDot, moreNext);
   setTip(morePill, w.next);
-  const stage = h("div", "pk-needs-stage", bar, morePill);
+  const stage = h("div", "pk-needs-stage", morePill);
   stage.hidden = true;
 
   let at = 0;
@@ -154,10 +157,12 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
   own.listen(morePill, "click", () => step(1));
   own.add(() => {
     orb.remove();
+    bar.remove();
     stage.remove();
   });
 
   return {
+    node: bar,
     stage,
     waiting: () => reads().length > 0,
     refresh() {
@@ -167,6 +172,7 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
       if (on === shown) return;
       shown = on;
       stage.hidden = !on;
+      bar.dataset["on"] = String(on);
       if (on) {
         draw();
         cue("needs");

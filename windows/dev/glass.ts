@@ -35,6 +35,7 @@ import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
 import "../src/shell/bar-needs.css";
+import "../src/shell/bar-frame.css";
 import "../src/shell/notes.css";
 import "../src/shell/pages.css";
 import "../src/shell/convo.css";

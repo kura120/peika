@@ -55,7 +55,7 @@ import { createTicker } from "./bar-ticker";
 import { createAsk, type AskView, type VoiceDev } from "./bar-voice";
 import { shortQuestion } from "./bar-voice-model";
 import { createOrbSet, orbStateOf } from "./orb";
-import { buildRest, type RestView } from "./bar-rest";
+import { buildRest, type Holds, type RestView } from "./bar-rest";
 import { buildNeeds } from "./bar-needs";
 import { createNotes } from "./notes";
 import { createPages, type Pages } from "./bar-pages";
@@ -180,6 +180,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let size: Size = "rest";
   /** One ask (Listening, Thinking, Done) is on show in the bar's place: the resting bar has opened into its box. */
   let voiceHere = false;
+  /** Something needs you, and is what the frame holds. */
+  let needsHere = false;
+  const holds = (): Holds => (voiceHere ? "ask" : needsHere ? "needs" : "rest");
   // A session's detail and Chats open in Home's place (bar-pages.ts); the bar only gives them its size and Home.
   const pages = createPages({
     own,
@@ -246,7 +249,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   restDot.type = "button";
   // At rest something waiting shows in the status chip only, as in the
   // design: the orb keeps its own colours (the warm look is a request's).
-  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && !voiceHere, undefined, false, (state) => (state === "needs" ? "resting" : state), () => orbAlive());
+  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && holds() === "rest", undefined, false, (state) => (state === "needs" ? "resting" : state), () => orbAlive());
   restDot.append(restOrb.node);
   // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
   const rest = buildRest({
@@ -260,7 +263,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     locale,
     now,
     uid,
-    atRest: () => (size === "rest" || size === "home") && !voiceHere,
+    atRest: () => (size === "rest" || size === "home") && holds() === "rest",
     inHome: () => size === "home",
     openBar: () => (size === "home" ? closeHome(true) : openHome("dot")),
     openHome: () => openHome("dot"),
@@ -860,7 +863,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   // ------------------------------------------------------------- the voice
   /** A follow-up asked from Done: the field's placeholder once the box has gone. */
   let followAfter: string | null = null;
-  // One ask in the Peika glass look: the resting bar opens downwards into a box (bar-voice.ts).
+  // One ask in the Peika glass look: the bar's frame opens downwards and holds it (bar-voice.ts).
   const voice = createAsk({
     own,
     snapshot: snap,
@@ -872,6 +875,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     now,
     ticker,
     theme,
+    frame: tab,
     uid,
     onTalk: options.onTalk,
     holdEsc: options.holdEsc,
@@ -886,7 +890,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   });
 
   // ------------------------------------------------------ Needs you, the cards
-  // Something waits: its bar takes the resting bar's place (bar-needs.ts). It answers nothing.
+  // Something waits: the frame holds it in place of the resting bar's words (bar-needs.ts). It answers nothing.
   const needs = buildNeeds({
     own,
     words,
@@ -898,16 +902,13 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     changed: () => publish(),
     rtl,
   });
+  tab.append(needs.node);
   theme.append(needs.stage);
   orbAlive = () => rest.form() === "full" && !needs.shown();
-  own.listen(theme, "animationend", (e) => {
-    if ((e as AnimationEvent).animationName === "pk-needs-back") delete theme.dataset["needsBack"];
-    if ((e as AnimationEvent).animationName === "pk-said-on") delete theme.dataset["voiceBack"];
-    if (e.target === voice.stage) publish();
-  });
-  // The box has its size only when it has finished growing: what can be pressed is told again then.
+  // The frame, the line under it and Quiet's dot have their place only when they have stopped moving: what can be pressed is told again then.
   own.listen(theme, "transitionend", (e) => {
-    if (e.target === voice.stage) publish();
+    const el = e.target as HTMLElement;
+    if (el === tab || el.classList.contains("pk-rest-chip") || el.classList.contains("pk-rest-quiet")) publish();
   });
   const quietNow = (): boolean => snap().quick.feed.state === "live" && snap().quick.quiet;
   const hiddenNow = (): boolean => snap().prefs.feed.state === "live" && (snap().prefs.hiddenUntil ?? 0) > now();
@@ -935,14 +936,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       const active = document.activeElement;
       if (up && active !== null && restStage.contains(active) && typeof (active as HTMLElement).blur === "function") (active as HTMLElement).blur();
       needs.show(up);
-      // Leaving, the resting bar grows back from the needs bar's width (bar-needs.css).
-      if (up) {
-        theme.dataset["needs"] = "on";
-        delete theme.dataset["needsBack"];
-      } else {
-        delete theme.dataset["needs"];
-        theme.dataset["needsBack"] = "on";
-      }
+      needsHere = up;
+      if (up) theme.dataset["needs"] = "on";
+      else delete theme.dataset["needs"];
+      rest.hold(holds());
     }
     notes.node.dataset["form"] = rest.form() === "small" ? "small" : "full";
     notes.sync();
@@ -961,9 +958,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (!voiceHere) return;
     voiceHere = false;
     delete theme.dataset["voice"];
-    theme.dataset["voiceBack"] = "on";
     voice.stage.remove();
-    rest.sizeChanged();
+    rest.hold(holds());
     const follow = followAfter;
     followAfter = null;
     if (follow !== null && size === "rest") rest.followUp(follow);
@@ -984,18 +980,14 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       played.stop();
       size = "rest";
       theme.dataset["size"] = "rest";
-      // The box grows out of the bar in the form it has now; a small one is wider with its count.
-      const full = rest.form() === "full";
-      voice.stage.dataset["grow"] = full ? "full" : "small";
-      const counted = tab.dataset["count"] === "true";
-      voice.stage.style.setProperty("--pk-from-w", counted ? "50px" : "30px");
-      voice.stage.style.setProperty("--pk-from-x", counted ? "-4px" : "-5px");
-      theme.dataset["voiceFrom"] = full ? "full" : "small";
+      // The orb starts where the bar's is in the form it has now; a small one is wider with its count.
+      const form = rest.form();
+      voice.stage.dataset["grow"] = form === "full" ? "full" : "small";
+      voice.stage.style.setProperty("--pk-from-x", form === "small" && tab.dataset["count"] === "true" ? "-4px" : "-5px");
       voiceHere = true;
       theme.dataset["voice"] = "on";
-      delete theme.dataset["voiceBack"];
-      theme.append(voice.stage);
-      rest.sizeChanged();
+      tab.append(voice.stage);
+      rest.hold("ask");
       syncTicks();
       if (had && typeof (active as HTMLElement).blur === "function") (active as HTMLElement).blur();
     } else if (!up && voiceHere) {

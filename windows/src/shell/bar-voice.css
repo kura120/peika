@@ -1,7 +1,7 @@
 /* One ask in the Peika glass look (bar-voice.ts, bar-thinking.ts,
    bar-done.ts), as the prototype draws it (dev/proto/proto.css: Listening
    8:307, Thinking 9:296, Done 9:430), made smaller: the 500 x 52 pill at rest
-   keeps its width and its orb and grows downwards into Listening (124 px, and a line more for each further line heard),
+   keeps its width and its orb and its frame (bar-frame.css) grows downwards into Listening (124 px, and a line more for each further line heard),
    Thinking (up to 265) or Done (212), with a 30 px radius, 14 px from the top,
    and folds back. Positions are from the box's top left. Text sizes are
    in rem (14 px = .875rem). Nothing moves at rest: transitions and animations
@@ -9,70 +9,24 @@
    loops; what turns while a step works is a custom property from the loop. */
 
 /* While an ask is on show the box is in the bar's place. */
-.pk-look[data-voice="on"] .pk-bar-stage-bar,
-.pk-look[data-voice="on"] .pk-bar-stage-rest {
+.pk-look[data-voice="on"] .pk-bar-stage-bar {
   visibility: hidden;
   pointer-events: none;
 }
 
-/* What the pill said fades out as the box grows over it, and back in when the box has folded; its glass is the box's meanwhile. */
-.pk-look[data-motion="full"][data-voice="on"][data-voice-from="full"] .pk-rest-bar[data-form="full"] > :not(.pk-glass-fill):not(.pk-rest-sh):not(.pk-rest-gl):not(.pk-rest-dot) {
-  visibility: visible;
-  animation: pk-said-off 160ms linear both;
-}
-.pk-look[data-motion="full"][data-voice-back="on"] .pk-rest-bar[data-form="full"] > :not(.pk-glass-fill):not(.pk-rest-sh):not(.pk-rest-gl):not(.pk-rest-dot) {
-  animation: pk-said-on 220ms cubic-bezier(.22, 1, .36, 1);
-}
-
-
 /* ------------------------------------------------------------- the box */
 
 .pk-look .pk-ask {
-  --pk-w: 500px;
-  --pk-h: 52px;
-  --pk-r: 28px;
   position: absolute;
-  inset-block-start: 14px;
-  inset-inline-start: calc(50% - var(--pk-w) / 2);
-  width: var(--pk-w);
-  height: var(--pk-h);
-  border-radius: var(--pk-r);
-  box-sizing: border-box;
-  isolation: isolate;
+  inset: 0;
+  border-radius: inherit;
   overflow: hidden;
+  z-index: 5;
   color: var(--look-text);
   font-family: var(--look-font-ui);
   font-optical-sizing: none;
   -webkit-font-smoothing: antialiased;
   line-height: normal;
-  pointer-events: auto;
-}
-.pk-look .pk-ask[data-face="listening"] {
-  --pk-h: var(--pk-l-h, 124px);
-  --pk-r: 30px;
-  --pk-glow: rgb(139 168 206 / .2);
-}
-.pk-look .pk-ask[data-face="question"] {
-  --pk-h: var(--pk-q-h, 230px);
-  --pk-r: 30px;
-  --pk-glow: rgb(139 168 206 / .2);
-}
-.pk-look .pk-ask[data-face="thinking"] {
-  --pk-h: var(--pk-t-h, 178px);
-  --pk-r: 30px;
-  --pk-glow: rgb(139 168 206 / .24);
-}
-.pk-look .pk-ask[data-face="done"] {
-  --pk-h: calc(212px + var(--pk-more, 0px));
-  --pk-r: 30px;
-}
-.pk-look .pk-ask[data-face="done"] > .pk-glass-fill {
-  background: rgb(30 33 38 / .93);
-}
-/* The shadow and the glow reach outside the glass: the box clips its panes, not its layers. */
-.pk-look .pk-ask > .pk-rest-sh,
-.pk-look .pk-ask > .pk-rest-gl {
-  inset: 0;
 }
 
 /* The panes: one at a time, cross-faded in place. */
@@ -143,14 +97,8 @@
   transform: scale(.5);
 }
 
-/* Folding into the small dot of Quiet (or of a hidden bar). */
-.pk-look .pk-ask[data-face="rest"][data-back="small"] {
-  --pk-w: 30px;
-  --pk-h: 30px;
-  --pk-r: 15px;
-  inset-block-start: 10px;
-}
-.pk-look .pk-ask[data-face="rest"][data-back="small"] .pk-ask-orb {
+/* Folding into the small form, or Quiet's dot. */
+.pk-look .pk-rest-bar[data-back="small"] > .pk-ask[data-face="rest"] .pk-ask-orb {
   --pk-ox: 15px;
   --pk-oy: 15px;
   transform: scale(.23);
@@ -777,31 +725,14 @@
 
 /* --------------------------------------------------------------- motion */
 
-/* The pill grows into the box, and the box from face to face and back, on one curve that starts at once and lands softly. */
-.pk-look[data-motion="full"] .pk-ask {
-  transition: width 380ms cubic-bezier(.32, .72, 0, 1), height 380ms cubic-bezier(.32, .72, 0, 1), inset 380ms cubic-bezier(.32, .72, 0, 1), border-radius 380ms cubic-bezier(.32, .72, 0, 1);
-}
-.pk-look[data-motion="full"] .pk-ask[data-face="rest"] {
-  transition-duration: 340ms;
-}
-/* Done's glass is more solid than the bar's: it thins as the box folds, not all at once. */
-.pk-look[data-motion="full"] .pk-ask > .pk-glass-fill {
-  transition: background-color 320ms cubic-bezier(.22, 1, .36, 1);
-}
-.pk-look[data-motion="full"] .pk-ask[data-enter="true"] {
-  animation: pk-ask-grow 440ms cubic-bezier(.32, .72, 0, 1);
-}
-.pk-look[data-motion="full"] .pk-ask[data-enter="true"][data-grow="small"] {
-  animation-name: pk-ask-grow-small;
-}
 .pk-look[data-motion="full"] .pk-ask-orb {
   transition: transform 380ms cubic-bezier(.32, .72, 0, 1), inset 380ms cubic-bezier(.32, .72, 0, 1);
 }
 .pk-look[data-motion="full"] .pk-ask[data-enter="true"][data-grow="full"] .pk-ask-orb {
-  animation: pk-ask-orb-in 440ms cubic-bezier(.32, .72, 0, 1);
+  animation: pk-ask-orb-in 380ms cubic-bezier(.32, .72, 0, 1);
 }
 .pk-look[data-motion="full"] .pk-ask[data-enter="true"][data-grow="small"] .pk-ask-orb {
-  animation: pk-ask-orb-in-small 440ms cubic-bezier(.32, .72, 0, 1);
+  animation: pk-ask-orb-in-small 380ms cubic-bezier(.32, .72, 0, 1);
 }
 .pk-look[data-motion="full"] .pk-ask-pane {
   transform: translateY(-4px);
@@ -926,21 +857,6 @@
   }
 }
 
-@keyframes pk-ask-grow {
-  from {
-    height: 52px;
-    border-radius: 28px;
-  }
-}
-@keyframes pk-ask-grow-small {
-  from {
-    inset-block-start: 10px;
-    inset-inline-start: calc(50% - var(--pk-from-w, 50px) / 2);
-    width: var(--pk-from-w, 50px);
-    height: 30px;
-    border-radius: 15px;
-  }
-}
 @keyframes pk-ask-orb-in {
   from {
     inset-block-start: 6px;
@@ -953,17 +869,6 @@
     inset-block-start: -5px;
     inset-inline-start: var(--pk-from-x, -4px);
     transform: scale(.23);
-  }
-}
-@keyframes pk-said-off {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes pk-said-on {
-  from {
-    opacity: 0;
   }
 }
 @keyframes pk-word-in {
@@ -1061,10 +966,6 @@
 /* -------------------------------------------------------- forced colours */
 
 @media (forced-colors: active) {
-  .pk-look .pk-ask {
-    border: 1px solid CanvasText;
-    background: Canvas;
-  }
   .pk-look .pk-word,
   .pk-look .pk-word[data-firm="true"],
   .pk-look .pk-step-text {

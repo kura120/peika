@@ -315,12 +315,12 @@ test("done: a long answer grows the box by whole lines, draws its Markdown as te
   await flush();
   const sub = byClass(s.box(), "pk-done-sub")[0];
   assert.equal(byClass(s.box(), "pk-done")[0].dataset["long"], "true");
-  assert.notEqual(s.box().style.getPropertyValue("--pk-more"), "0px");
+  assert.notEqual(s.box().parentNode.style.getPropertyValue("--pk-more"), "0px");
   assert.equal(sub.tabIndex, 0);
   assert.ok(sub.textContent.includes("<img src=x>") && !sub.textContent.includes("**"), "text only");
   s.controls.setTurn(ANSWER({ id: "t-short" }));
   await flush();
-  assert.equal(s.box().style.getPropertyValue("--pk-more"), "0px");
+  assert.equal(s.box().parentNode.style.getPropertyValue("--pk-more"), "0px");
   s.bar.dispose();
 });
 

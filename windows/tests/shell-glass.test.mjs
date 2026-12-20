@@ -415,7 +415,8 @@ test("nothing of the old violet and teal is left in the theme, its request windo
 const AMBER_LISTED = {
   "bar.css": [".pk-bar-need"],
   "bar-home.css": [".pk-hc-mark", ".pk-hc-mark:hover", '.pk-hc-row[data-warm="true"]'],
-  "bar-needs.css": [".pk-needs", ".pk-needs::after", ".pk-needs-review"],
+  "bar-frame.css": ['.pk-rest-bar[data-holds="needs"]'],
+  "bar-needs.css": [".pk-needs::after", ".pk-needs-review"],
   "bar-rest.css": ['.pk-rest-chip[data-warn="true"] .pk-chip-dot', '.pk-rest-chip[data-warn="true"] > .pk-chip-text'],
   "glass-blocks.css": [".pk-lamp-need"],
   "moments.css": [

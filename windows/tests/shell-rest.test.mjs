@@ -294,7 +294,7 @@ test("the small form: shrinking keeps the orb as a button that wakes it; Quiet's
     assert.equal(s.bar.rest.form(), "full");
     assert.deepEqual(real(s.calls), [], "waking asks nothing");
     s.bar.dispose();
-    const q = setup({ patch: { quick: { ...createStandIn().snapshot().quick, quiet: true } } });
+    const q = setup({ patch: { requests: [], quick: { ...createStandIn().snapshot().quick, quiet: true } } });
     assert.equal(q.bar.rest.form(), "quiet");
     assert.equal(byClass(q.theme, "pk-rest-quiet")[0].dataset.on, "true");
     q.bar.dispose();

@@ -912,7 +912,7 @@
     transform 220ms cubic-bezier(.22, 1, .36, 1),
     visibility 0s;
 }
-/* Only leaving waits for its fade. Coming back is at once: a box that folds onto the bar (bar-voice.css) leaves no gap. */
+/* Only leaving waits for its fade. Coming back is at once. */
 .pk-look[data-motion="full"] .pk-rest-bar[data-form="gone"] {
   transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, 0s, 180ms;
 }

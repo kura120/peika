@@ -20,6 +20,7 @@ import "./shell/bar-rest.css";
 import "./shell/bar-voice.css";
 import "./shell/moments.css";
 import "./shell/bar-needs.css";
+import "./shell/bar-frame.css";
 import "./shell/notes.css";
 import "./shell/pages.css";
 import "./shell/convo.css";

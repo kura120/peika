@@ -59,11 +59,16 @@ export interface RestDeps {
   readonly clock?: () => number;
 }
 
+/** What the one frame holds: the resting bar's own words, an ask (bar-voice.ts), or what needs you (bar-needs.ts). */
+export type Holds = "rest" | "ask" | "needs";
+
 export interface RestView {
   /** The rest stage's content. */
   readonly node: HTMLElement;
-  /** The pill (it keeps the class `pk-bar-tab`). */
+  /** The pill (it keeps the class `pk-bar-tab`): the one frame. Its glass is drawn once; the ask and what needs you are contents put into it. */
   readonly tab: HTMLElement;
+  /** Gives the frame to its contents. `atRest` must already say so; the frame changes its size from the one it has (bar-frame.css). */
+  hold(kind: Holds): void;
   /** What can be pressed now, for the press areas. */
   areas(): HTMLElement[];
   /** The snapshot changed. */
@@ -85,6 +90,8 @@ export interface RestView {
 /** Auto-shrink when Peika's preference is not fed: the prototype's default. */
 const DEFAULT_SHRINK_S = 60;
 const PEEK_FOLD_MS = 500;
+/** The frame's own spring (bar-rest.css) has ended. */
+const FRAME_MS = 280;
 const HINT_MS = 4000;
 
 const runningOf = (s: Snapshot): number => s.sessions.filter((one) => one.state === "working").length;
@@ -101,6 +108,7 @@ export function buildRest(deps: RestDeps): RestView {
   // ------------------------------------------------------------- the pill
   const tab = h("div", "pk-bar-tab pk-rest-bar");
   tab.dataset["form"] = "full";
+  tab.dataset["holds"] = "rest";
   const shadow = h("span", "pk-rest-sh");
   const glow = h("span", "pk-rest-gl");
   const fillLayer = h("span", "pk-glass-fill");
@@ -216,6 +224,10 @@ export function buildRest(deps: RestDeps): RestView {
   /** The moment on show, so a morph that turns back starts from it. */
   let shownFrame: MorphFrame | null = null;
   let drawnOnce = false;
+  /** The frame is being given back: it takes the form it belongs in at once, from the size it has. */
+  let givenBack = false;
+  /** What needed you is answered and Quiet is on: the frame folds as the small form first, then Quiet's dot takes over. */
+  let folding: (() => void) | null = null;
   let wasQuiet: boolean | null = null;
   let morphStop: (() => void) | null = null;
   let chipHeld = false;
@@ -385,6 +397,68 @@ export function buildRest(deps: RestDeps): RestView {
     };
   }
 
+  // --------------------------------------------------------------- frame
+  function hold(kind: Holds): void {
+    const was = tab.dataset["holds"] as Holds;
+    if (kind === was) return;
+    morphStop?.();
+    folding?.();
+    folding = null;
+    if (was === "rest" && formNow === "quiet") {
+      // Quiet's dot is a glass of its own: the frame takes its place, as small, and grows from there.
+      tab.dataset["snap"] = "true";
+      formNow = "small";
+      tab.dataset["count"] = "false";
+      setForm("small");
+      setQuietDot(false);
+      void tab.offsetWidth;
+      delete tab.dataset["snap"];
+    }
+    tab.dataset["holds"] = kind;
+    if (kind !== "rest") {
+      settle();
+      return;
+    }
+    // An ask that folded into the small form or Quiet's dot already has its size and place: nothing moves.
+    const toDot = was === "needs" && deps.atRest() && !deps.inHome() && isQuiet(snap());
+    const folded = (was === "ask" && tab.dataset["back"] === "small") || (toDot && !motionFull());
+    if (folded) tab.dataset["snap"] = "true";
+    if (toDot && motionFull()) {
+      tab.dataset["folding"] = "true";
+      const stop = own.timeout(() => {
+        folding = null;
+        delete tab.dataset["folding"];
+        tab.dataset["snap"] = "true";
+        render();
+        void tab.offsetWidth;
+        delete tab.dataset["snap"];
+      }, FRAME_MS);
+      folding = () => {
+        stop();
+        delete tab.dataset["folding"];
+      };
+    }
+    givenBack = true;
+    settle();
+    givenBack = false;
+    // Read once: if something waits it takes the frame next, and the bar's orb stays until the amber one is up.
+    void tab.offsetWidth;
+    if (folded) delete tab.dataset["snap"];
+    if (deps.atRest()) deps.changed();
+  }
+
+  /** The bar left rest or came back to it. */
+  function settle(): void {
+    if (!deps.atRest()) {
+      morphStop?.();
+      menu.close(false);
+      suggest.open(false);
+      idleStop?.();
+      idleStop = null;
+    }
+    render();
+  }
+
   // -------------------------------------------------------------- render
   function setForm(next: RestForm): void {
     tab.dataset["form"] = next === "quiet" ? "gone" : next;
@@ -421,12 +495,14 @@ export function buildRest(deps: RestDeps): RestView {
     if (!quiet && !hidden) peek = false;
     wasQuiet = quiet;
     // Under Home the bar stays in Quiet too (its orb dims); it folds to the dot as Home closes.
-    const next = restForm({ quiet: quiet && !deps.inHome(), hidden, shrunk, peek });
+    // While it holds something else the frame is the full one: only its contents give it another size.
+    const own0 = tab.dataset["holds"] === "rest";
+    const next = folding !== null ? "small" : restForm({ quiet: own0 && quiet && !deps.inHome(), hidden: own0 && hidden, shrunk, peek });
     const was = formNow;
     formNow = next;
     if (next !== was) {
       // The first picture is drawn as it is; a change between two small forms only fades.
-      const canMorph = drawnOnce && atRest && motionFull();
+      const canMorph = drawnOnce && atRest && motionFull() && !givenBack;
       const withQuiet = was === "quiet" || next === "quiet";
       const asked = withQuiet || hidden;
       if (next === "full" && canMorph) {
@@ -451,9 +527,9 @@ export function buildRest(deps: RestDeps): RestView {
     const running = runningOf(s);
     const waiting = waitingOf(s);
     // On the way to Quiet's dot and back the count is the dot's: who waits.
-    const beside = morphing !== null && morphQuiet ? (waiting?.n ?? 0) : running;
+    const beside = folding !== null || (morphing !== null && morphQuiet) ? (waiting?.n ?? 0) : running;
     count.textContent = beside > 0 ? String(beside) : "";
-    tab.dataset["count"] = String(running > 0);
+    tab.dataset["count"] = String(running > 0 && folding === null);
     quietCount.textContent = waiting ? String(waiting.n) : "";
     quietDot.setAttribute("aria-label", waiting ? fill(words.quietDot, { n: waiting.n }) : deps.words.name);
     if (formNow === "small") setTip(dot, words.wake);
@@ -493,7 +569,7 @@ export function buildRest(deps: RestDeps): RestView {
     if (menu.isOpen()) menu.sync();
     syncCursor();
     armIdle();
-    if (atRest) deps.changed();
+    if (atRest && !givenBack) deps.changed();
   }
 
   // ------------------------------------------------------------- the ask
@@ -613,7 +689,7 @@ export function buildRest(deps: RestDeps): RestView {
   own.listen(tab, "click", (event) => {
     const t = event.target as HTMLElement | null;
     if (t && typeof t.closest === "function" && t.closest("button,input")) return;
-    if (formNow === "full") input.focus();
+    if (formNow === "full" && deps.atRest()) input.focus();
   });
   own.listen(tab, "focusin", () => {
     idleStop?.();
@@ -726,16 +802,8 @@ export function buildRest(deps: RestDeps): RestView {
       input.focus();
       input.select();
     },
-    sizeChanged() {
-      if (!deps.atRest()) {
-        morphStop?.();
-        menu.close(false);
-        suggest.open(false);
-        idleStop?.();
-        idleStop = null;
-      }
-      render();
-    },
+    hold,
+    sizeChanged: settle,
     form: () => formNow,
     motionChanged() {
       if (loop.reduced()) morphStop?.();

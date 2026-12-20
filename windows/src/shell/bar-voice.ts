@@ -1,5 +1,5 @@
-// One ask, by voice or typed, in the Peika glass look: the resting bar opens
-// downwards into one glass box that shows Listening (8:307), Thinking (9:296)
+// One ask, by voice or typed, in the Peika glass look: the frame of the resting
+// bar opens downwards and holds one box that shows Listening (8:307), Thinking (9:296)
 // or Done (9:430), and folds back into the bar when it is over. Everything is
 // read from the snapshot (`voice` and `turn`) and asked through `host.ask`.
 // The box never ends or sends a turn on its own clock: only Enter, a click, or
@@ -42,6 +42,8 @@ export interface AskDeps {
   readonly now: () => number;
   readonly ticker: Ticker;
   readonly theme: HTMLElement;
+  /** The one frame the box is put into (bar-rest.ts): it is told the face and the heights, and changes its size. */
+  readonly frame: HTMLElement;
   readonly uid: number;
   /** Talk again (Try again, V): the app opens the microphone; the box sends nothing. Without it there is no Try again. */
   readonly onTalk?: (() => void) | undefined;
@@ -60,7 +62,7 @@ export interface AskDeps {
 }
 
 export interface AskView {
-  /** The glass box: in the theme while it is up. */
+  /** The box, without a glass of its own: in the frame while it is up. */
   readonly stage: HTMLElement;
   /** Whether the box is on show (folding away counts). */
   up(): boolean;
@@ -99,14 +101,18 @@ const FOCUS_MS = 250;
 const SILENT_MS = 200;
 
 export function createAsk(deps: AskDeps): AskView {
-  const { own, words, orbs, theme } = deps;
+  const { own, words, orbs, theme, frame } = deps;
   const v = words.voice;
   const reduced = (): boolean => theme.dataset["motion"] === "reduced";
   const loop = createLoop({ own, reduced, ...(deps.clock ? { clock: deps.clock } : {}) });
 
   // ------------------------------------------------------------- the box
-  const box = h("div", "pk-ask pk-rest-glass", h("i", "pk-rest-sh"), h("i", "pk-rest-gl"), h("i", "pk-glass-fill"));
-  box.dataset["face"] = "rest";
+  const box = h("div", "pk-ask");
+  const faceIs = (f: Face): void => {
+    box.dataset["face"] = f;
+    frame.dataset["face"] = f;
+  };
+  faceIs("rest");
   box.setAttribute("role", "region");
   const tips = createTips(own, box);
 
@@ -218,7 +224,7 @@ export function createAsk(deps: AskDeps): AskView {
     const now = words === 0 ? 1 : Math.max(1, Math.round((line.offsetHeight || 0) / HEARD_LINE));
     lines = words === 0 ? 1 : Math.max(lines, now);
     said.dataset["full"] = String(lines > HEARD_LINES);
-    box.style.setProperty("--pk-l-h", `${heardHeight(lines)}px`);
+    frame.style.setProperty("--pk-l-h", `${heardHeight(lines)}px`);
   };
 
   /** The words as heard: the newest settle in, the last few stay pale until confirmed. */
@@ -373,11 +379,11 @@ export function createAsk(deps: AskDeps): AskView {
   function foldAway(): void {
     if (!mounted || folding !== null) return;
     wantEsc(false);
-    box.dataset["face"] = "rest";
+    faceIs("rest");
     // In Quiet, or hidden for an hour, what waits under it is the small dot, not the pill.
     const s = deps.snapshot();
     const small = (s.quick.feed.state === "live" && s.quick.quiet) || (s.prefs.feed.state === "live" && (s.prefs.hiddenUntil ?? 0) > deps.now());
-    box.dataset["back"] = small ? "small" : "full";
+    frame.dataset["back"] = small ? "small" : "full";
     orbButton.inert = true;
     orb.set("resting");
     for (const pane of Object.values(panes)) pane.dataset["on"] = "false";
@@ -454,10 +460,10 @@ export function createAsk(deps: AskDeps): AskView {
     }
     if (!mounted) {
       mounted = true;
-      // The box grows out of the resting bar (a CSS animation from the pill's size).
+      // The frame grows; the orb starts where the bar's was (a CSS animation).
       box.dataset["enter"] = String(!reduced());
     }
-    box.dataset["face"] = face;
+    faceIs(face);
     box.dataset["foot"] = foot;
     box.setAttribute("aria-label", labelFor(face));
     for (const [name, pane] of Object.entries(panes)) {
@@ -482,15 +488,15 @@ export function createAsk(deps: AskDeps): AskView {
     orbButton.inert = face !== "listening";
     if (face === "question") {
       question.show(s);
-      box.style.setProperty("--pk-q-h", `${question.height()}px`);
+      frame.style.setProperty("--pk-q-h", `${question.height()}px`);
     }
     if (face === "thinking") {
       thinking.show(s, was === "thinking" || !entering);
-      box.style.setProperty("--pk-t-h", `${thinking.height()}px`);
+      frame.style.setProperty("--pk-t-h", `${thinking.height()}px`);
     }
     if (face === "done") {
       done.show(s, was !== "done" || entering);
-      box.style.setProperty("--pk-more", `${done.more()}px`);
+      frame.style.setProperty("--pk-more", `${done.more()}px`);
     }
     orbs.refresh();
     syncLevel();
