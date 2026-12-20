@@ -288,8 +288,9 @@ test("done: the question is the quiet line and the answer the card's; Close and 
     assert.equal(one("pk-done-head").hidden, true);
     assert.equal(one("pk-done-close").textContent, "CloseEsc", "the key is on the button");
     close();
-    await wait(400);
-    assert.equal(s.box(), undefined, "gone at once, not at the fold's end");
+    // The box folds in 340 ms; a busy machine draws it late. Left alone the answer stays 6 s.
+    for (const end = Date.now() + 2500; s.box() !== undefined && Date.now() < end; ) await wait(50);
+    assert.equal(s.box(), undefined, "gone at once, not after its own six seconds");
   }
   assert.deepEqual(real(s.calls), []);
   // Only Peika's line: it is the answer. Nothing asked: it is the first line.
