@@ -2,7 +2,7 @@
 
 // of the text on the glass fill at its lowest opacity, the scope of the CSS,
 
-// where the aurora may appear, no style attribute or cssText, no Enamel left,
+// that the old aurora is gone and amber only says "needs you", no style attribute or cssText, no Enamel left,
 
 // and the blocks on a fake DOM.
 
@@ -60,25 +60,25 @@ const shellCss = readdirSync(shellDir).filter((f) => f.endsWith(".css") && !f.st
 
 const VALUES = {
 
-  "fill-rgb": "23 23 43",
+  "fill-rgb": "30 33 38",
 
-  "fill-hex": "#17172B",
+  "fill-hex": "#1E2126",
 
-  "fill-alpha": ".73",
+  "fill-alpha": ".82",
 
-  fill: "rgb(23 23 43 / .73)",
+  fill: "rgb(30 33 38 / .82)",
 
-  text: "#F4F5FA",
+  text: "#F1F3F5",
 
-  muted: "#A9AEC2",
+  muted: "#A7AFB8",
 
-  need: "#FDBA74",
+  need: "#EAB062",
 
-  "need-dot": "#FDBA74",
+  "need-dot": "#EAB062",
 
-  failed: "#F87171",
+  failed: "#E5827C",
 
-  live: "#5EEAD4",
+  live: "#8BA8CE",
 
   claude: "#FF9F7A",
 
@@ -88,11 +88,11 @@ const VALUES = {
 
   codex: "#7FD9E4",
 
-  "aurora-violet": "#8B7CFF",
+  added: "#86BD9C",
 
-  "aurora-teal": "#5EEAD4",
+  accent: "#8BA8CE",
 
-  "aurora-peach": "#FDBA8C",
+  "accent-soft": "#A9C0E0",
 
   "rim-top": "rgb(255 255 255 / .34)",
 
@@ -136,15 +136,15 @@ test("every value of the design is in the tokens, read as text", () => {
 
 
 
-test("the fill is rgb(23 23 43) at 72 to 74 percent, and the rim goes white 34 to 7 to 5 percent, top to bottom", () => {
+test("the fill is rgb(30 33 38) at 80 to 84 percent, and the rim goes white 34 to 7 to 5 percent, top to bottom", () => {
 
   const alpha = Number(valueOf("fill-alpha"));
 
-  assert.ok(alpha >= 0.72 && alpha <= 0.74, String(alpha));
+  assert.ok(alpha >= 0.8 && alpha <= 0.84, String(alpha));
 
   assert.ok(valueOf("fill").includes(`/ ${valueOf("fill-alpha")})`));
 
-  assert.deepEqual(contrastLib.toRgb(valueOf("fill-hex")), [23, 23, 43]);
+  assert.deepEqual(contrastLib.toRgb(valueOf("fill-hex")), [30, 33, 38]);
 
   const rim = valueOf("rim");
 
@@ -188,7 +188,7 @@ test("the look is dark only: no colour-scheme query, no data-theme, no light blo
 
 const BEHIND = { black: "#000000", ink: "#101018", slate: "#3A3A44" };
 
-const LOWEST = 0.72;
+const LOWEST = 0.8;
 
 const worst = (text) => {
 
@@ -206,7 +206,7 @@ test("text and every state colour meet 4.5 to 1 on the fill at its lowest opacit
 
   const rows = [];
 
-  for (const name of ["text", "muted", "need", "failed", "live", "claude", "gemini", "local", "codex"]) {
+  for (const name of ["text", "muted", "need", "failed", "live", "accent-soft", "added", "claude", "gemini", "local", "codex"]) {
 
     const ratio = worst(valueOf(name));
 
@@ -396,98 +396,54 @@ test("no file named enamel is left, and no word of it in src or dev", () => {
 
 
 
-/** Where the aurora's three values, or the tokens that hold them, may appear: the tokens, the plan-used fills, and the orb. */
+/** The violet, teal, peach, pink and navy the theme had before Koro, as hex and as the triplets of rgb(). */
+const OLD = ["#8B7CFF", "#5EEAD4", "#FDBA8C", "#FDBA74", "#FB7185", "#17172B", "look-aurora"];
+const tripletOf = (hex) => contrastLib.toRgb(hex).join(" ");
 
-const AURORA_LISTED = [
-
-  { file: "glass-tokens.css", what: "the definitions" },
-
-  { file: "bar.css", selector: ".pk-bar-meter-fill" },
-
-  { file: "bar-home.css", selector: ".pk-hc-plan-fill::before" },
-
-  { file: "orb-draw.ts", what: "the orb: sphere, glow, rings and arc" },
-  { file: "agent-mark.ts", what: "Peika's own mark in a list of agents: the orb's three colours in a small round, as the prototype draws it" },
-
-  { file: "bar-rest.css", selector: ".pk-rest-ring", what: "the resting bar's focus ring, violet to teal, as the prototype draws it (UI-23 c)" },
-
-  { file: "bar-voice.css", selector: ".pk-ask", what: "the ask's violet and peach: the words' glow, the step that works, the fold track and the timer ring" },
-
-];
-
-
-
-test("the aurora appears only where the issue lists it: the plan-used fill and the orb", () => {
-
-  const raw = ["#8B7CFF", "#FDBA8C", "look-aurora"];
-
-  const files = [
-
-    ...readdirSync(shellDir).filter((f) => /\.(css|ts)$/.test(f)).map((f) => join(shellDir, f)),
-
-    ...readdirSync(devDir).filter((f) => /\.(css|ts|html)$/.test(f)).map((f) => join(devDir, f)),
-
-  ];
-
-  const seen = new Map();
-
+test("nothing of the old violet and teal is left in the theme, its request window or its pages' styles", () => {
+  const requestDir = join(shellDir, "..", "request");
+  const files = [shellDir, requestDir].flatMap((dir) => readdirSync(dir).filter((f) => /\.(css|ts)$/.test(f)).map((f) => join(dir, f)));
+  assert.ok(files.length > 20, "the folders are read");
+  const words = [...OLD, ...OLD.filter((w) => w.startsWith("#")).map(tripletOf), "94 235 212", "140 125 255"];
   for (const file of files) {
-
-    const text = strip(read(file));
-
-    if (!raw.some((word) => text.toLowerCase().includes(word.toLowerCase()))) continue;
-
-    const name = file.slice(Math.max(file.lastIndexOf("/"), file.lastIndexOf("\\")) + 1);
-
-    const listed = AURORA_LISTED.find((one) => one.file === name);
-
-    assert.ok(listed, `${name} uses the aurora and is not listed`);
-
-    seen.set(name, text);
-
+    const text = strip(read(file)).toLowerCase();
+    for (const word of words) assert.ok(!text.includes(word.toLowerCase()), `${file} still has ${word}`);
   }
-
-  assert.deepEqual([...seen.keys()].sort(), AURORA_LISTED.map((one) => one.file).sort());
-
-  for (const one of AURORA_LISTED.filter((x) => x.selector)) {
-
-    const text = seen.get(one.file);
-
-    const uses = [...text.matchAll(/([^{}]*)\{([^{}]*look-aurora[^{}]*)\}/g)].map((m) => m[1].trim());
-
-    assert.deepEqual(uses, [`.pk-look ${one.selector}`], one.file);
-
-  }
-
-  // The three values are in the tokens file once each, plus the gradient that joins them.
-
-  const tokens = seen.get("glass-tokens.css");
-
-  for (const hex of ["#8B7CFF", "#5EEAD4", "#FDBA8C"]) assert.ok(tokens.includes(hex), hex);
-
-  assert.match(valueOf("aurora"), /#8B7CFF.*#5EEAD4.*#FDBA8C/);
-
-  // The orb draws all three, and only orb-draw.ts holds its colours (orb.ts and the pages draw nothing of their own).
-
-  for (const hex of ["#8B7CFF", "#5EEAD4", "#FDBA8C"]) assert.ok(read(join(shellDir, "orb-draw.ts")).includes(hex), hex);
-
-  for (const file of ["orb.ts", "bar-voice.ts", "bar-home.ts", "bar.ts"]) assert.ok(!/#[0-9a-f]{6}/i.test(read(join(shellDir, file))), file);
-
 });
 
+/** Every rule that may be amber: something waits for you, or it is the button that answers it. */
+const AMBER_LISTED = {
+  "bar.css": [".pk-bar-need"],
+  "bar-home.css": [".pk-hc-mark", ".pk-hc-mark:hover", '.pk-hc-row[data-warm="true"]'],
+  "bar-needs.css": [".pk-needs", ".pk-needs::after", ".pk-needs-review"],
+  "bar-rest.css": ['.pk-rest-chip[data-warn="true"] .pk-chip-dot', '.pk-rest-chip[data-warn="true"] > .pk-chip-text'],
+  "glass-blocks.css": [".pk-lamp-need"],
+  "moments.css": [
+    '.pk-look[data-motion="full"] .pk-bar-dot.pk-moment-request::after, .pk-look[data-motion="full"] .pk-home-dot.pk-moment-request::after',
+    '.pk-look[data-motion="full"] .pk-bar-glow.pk-moment-request',
+  ],
+  "pages.css": [".pk-pb-amber", ".pk-st-waiting", ".pk-st-waiting .pk-st-dot", ".pk-st-waiting .pk-sb12", ".pk-d-req", ".pk-d-req-ic"],
+};
 
+test("amber says one thing: something needs you", () => {
+  const amber = /look-need\b|look-need-dot|--pk-amber\)|234 176 98/;
+  const found = {};
+  for (const name of shellCss) {
+    for (const [, selector, body] of strip(read(join(shellDir, name))).matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      if (amber.test(body.replace(/--pk-amber:[^;]*;/, ""))) (found[name] ??= []).push(selector.trim().replace(/\s+/g, " ").replaceAll(".pk-look ", ""));
+    }
+  }
+  assert.deepEqual(found, AMBER_LISTED);
+});
 
-test("the aurora is not an agent's colour, a service's, or a state's", () => {
-
+test("the accent is no agent's colour and no state's that needs you or failed, and only orb-draw.ts holds the orb's colours", () => {
   for (const name of ["claude", "gemini", "local", "codex", "need", "need-dot", "failed"]) {
-
-    for (const hex of [valueOf("aurora-violet"), valueOf("aurora-peach")]) assert.notEqual(valueOf(name).toUpperCase(), hex.toUpperCase(), name);
-
+    for (const accent of ["accent", "accent-soft"]) assert.notEqual(valueOf(name).toUpperCase(), valueOf(accent).toUpperCase(), name);
   }
-
+  assert.equal(valueOf("live"), valueOf("accent"));
+  assert.ok(read(join(shellDir, "orb-draw.ts")).includes(valueOf("accent")));
+  for (const file of ["orb.ts", "bar-voice.ts", "bar-home.ts", "bar.ts"]) assert.ok(!/#[0-9a-f]{6}/i.test(read(join(shellDir, file))), file);
 });
-
-
 
 // ------------------------------------------------------------------ blocks
 

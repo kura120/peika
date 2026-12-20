@@ -84,7 +84,7 @@ export function buildToday(deps: CardDeps): Card {
 
 // ------------------------------------------------------------------- Plan
 
-/** The plan nearest its limit: one number, the aurora fill and when it resets. */
+/** The plan nearest its limit: one number, the accent's fill and when it resets. */
 export function buildPlan(deps: CardDeps): Card {
   const { words } = deps;
   const shell = cardShell(deps, { cls: "pk-hc-plan", title: words.yours.parts.usage });

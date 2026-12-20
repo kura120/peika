@@ -1,6 +1,6 @@
 // Peika's orb, drawn: one picture per call, on a 2D canvas, from numbers. It
 // holds nothing and starts nothing; orb.ts decides when a picture is drawn.
-// The aurora is Peika's own, so the three values live here and only here.
+// Its slates live here and only here.
 
 /** What the orb shows. */
 export type OrbState = "resting" | "listening" | "thinking" | "needs" | "quiet";
@@ -19,7 +19,7 @@ export interface OrbFrame {
   readonly level2: number;
   /** No ring or arc movement: the state is shown by colour only. */
   readonly reduced: boolean;
-  /** Waking from the small form: radians added to the aurora's turn (its colours swirl in). */
+  /** Waking from the small form: radians added to the slates' turn (its colours swirl in). */
   readonly turn?: number;
   /** Waking: a factor on the glow's strength. */
   readonly glowScale?: number;
@@ -45,12 +45,12 @@ export const ORB_SPREAD = 2.6;
 const TAU = Math.PI * 2;
 const ARC = (150 * Math.PI) / 180;
 
-const VIOLET = "#8B7CFF";
-const TEAL = "#5EEAD4";
-const PEACH = "#FDBA8C";
-const AMBER = "#FDBA74";
-const PINK = "#FB7185";
-const GOLD = "#FDE68A";
+const SLATE = "#5F7DA6";
+const ACCENT = "#8BA8CE";
+const PALE = "#D3DEEC";
+const AMBER = "#EAB062";
+const COPPER = "#C98A3C";
+const GOLD = "#F6D9A5";
 
 /** A colour as #RRGGBB, with the alpha it is drawn at. */
 const rgba = (hex: string, alpha: number): string => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${alpha.toFixed(3)})`;
@@ -71,28 +71,29 @@ export interface Look {
   readonly phi: number;
   /** The glow: the sphere's own light, blurred behind it. */
   readonly glow: { readonly hex: string; readonly alpha: number; readonly blur: number } | null;
-  /** The inner shadows: a light from the lower right, a violet shade from the upper left. */
+  /** The inner shadows: a light from the lower right, a dark shade from the upper left. */
   readonly inner: readonly Shadow[];
 }
 
-const AURORA: readonly Stop[] = [[VIOLET, 0], [TEAL, 0.35], [PEACH, 0.7], [VIOLET, 1]];
+/** Slate, from deep to pale and back: one hue, so the turn still shows. */
+const SLATES: readonly Stop[] = [[SLATE, 0], [ACCENT, 0.35], [PALE, 0.7], [SLATE, 1]];
 const LIGHT: Shadow = { rgb: [255, 255, 255], alpha: 0.65, x: -3, y: -4, blur: 6 };
-const DEEP: Shadow = { rgb: [26, 13, 77], alpha: 0.45, x: 4, y: 6, blur: 10 };
+const DEEP: Shadow = { rgb: [18, 26, 40], alpha: 0.45, x: 4, y: 6, blur: 10 };
 const rot = (a: number, c: number): number => Math.atan2(c, a);
 
 /** The prototype's orb (dev/proto/orb.ts, from the Figma component set "Peika orb"). */
 function lookOf(state: OrbState): Look {
   switch (state) {
     case "needs":
-      return { stops: [[AMBER, 0], [PINK, 0.4], [GOLD, 0.75], [AMBER, 1]], phi: rot(0.825, 0.565), glow: { hex: "#FC9959", alpha: 0.7, blur: 28 }, inner: [LIGHT, DEEP] };
+      return { stops: [[AMBER, 0], [COPPER, 0.4], [GOLD, 0.75], [AMBER, 1]], phi: rot(0.825, 0.565), glow: { hex: AMBER, alpha: 0.7, blur: 28 }, inner: [LIGHT, DEEP] };
     case "quiet":
-      return { stops: [["#6B669E", 0], ["#4D737A", 0.5], ["#6B669E", 1]], phi: 0, glow: null, inner: [LIGHT] };
+      return { stops: [["#6B727B", 0], ["#545B64", 0.5], ["#6B727B", 1]], phi: 0, glow: null, inner: [LIGHT] };
     case "listening":
-      return { stops: AURORA, phi: rot(0.362, 0.932), glow: { hex: TEAL, alpha: 0.65, blur: 26 }, inner: [LIGHT, DEEP] };
+      return { stops: SLATES, phi: rot(0.362, 0.932), glow: { hex: ACCENT, alpha: 0.65, blur: 26 }, inner: [LIGHT, DEEP] };
     case "thinking":
-      return { stops: AURORA, phi: rot(-0.737, 0.675), glow: { hex: "#8C7DFF", alpha: 0.7, blur: 30 }, inner: [LIGHT, DEEP] };
+      return { stops: SLATES, phi: rot(-0.737, 0.675), glow: { hex: PALE, alpha: 0.7, blur: 30 }, inner: [LIGHT, DEEP] };
     default:
-      return { stops: AURORA, phi: 0, glow: { hex: "#8C7DFF", alpha: 0.55, blur: 22 }, inner: [LIGHT, DEEP] };
+      return { stops: SLATES, phi: 0, glow: { hex: ACCENT, alpha: 0.55, blur: 22 }, inner: [LIGHT, DEEP] };
   }
 }
 
@@ -141,7 +142,7 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
   c.save();
   if (f.state === "quiet") c.globalAlpha = 0.55;
 
-  // The sphere: the aurora turning once around it.
+  // The sphere: the slates turning once around it.
   const fill =
     typeof c.createConicGradient === "function"
       ? c.createConicGradient(-look.phi + (f.turn ?? 0), mid + full * (f.driftX ?? 0), mid + full * (f.driftY ?? 0))
@@ -193,11 +194,11 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
     const b = clamp01(f.level2);
     // Coming and going, they grow out of the sphere and sink back into it.
     const out = (radius: number): number => mix(full, radius, rings);
-    c.strokeStyle = rgba(TEAL, Math.min(1, 0.5 * (1 + 0.8 * a)) * rings);
+    c.strokeStyle = rgba(ACCENT, Math.min(1, 0.5 * (1 + 0.8 * a)) * rings);
     c.beginPath();
     c.arc(mid, mid, out(((full * 74) / 48 - 0.75) * (1 + 0.16 * a)), 0, TAU);
     c.stroke();
-    c.strokeStyle = rgba(TEAL, Math.min(1, 0.25 * (1 + 1.2 * b)) * rings);
+    c.strokeStyle = rgba(ACCENT, Math.min(1, 0.25 * (1 + 1.2 * b)) * rings);
     c.beginPath();
     c.arc(mid, mid, out(((full * 92) / 48 - 0.75) * (1 + 0.2 * b)), 0, TAU);
     c.stroke();
@@ -205,7 +206,7 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
   if (!f.reduced && arc > 0) {
     c.lineWidth = Math.max(1.5, size * 0.06);
     c.lineCap = "round";
-    c.strokeStyle = rgba(VIOLET, 0.95 * arc);
+    c.strokeStyle = rgba(ACCENT, 0.95 * arc);
     c.beginPath();
     c.arc(mid, mid, full * 1.2, f.spin, f.spin + ARC * arc);
     c.stroke();
@@ -215,7 +216,7 @@ export function drawOrb(c: CanvasRenderingContext2D, f: OrbFrame): void {
 
 /**
  * The warm rim of a plate that has a request waiting: the left, the bottom
- * and the right edge (the top is the screen's), amber to pink to gold. Nothing
+ * and the right edge (the top is the screen's), amber to copper to gold. Nothing
  * is drawn when nothing waits.
  */
 export function drawEdge(c: CanvasRenderingContext2D, width: number, height: number, scale: number, radius: number, on: boolean): void {
@@ -225,7 +226,7 @@ export function drawEdge(c: CanvasRenderingContext2D, width: number, height: num
   const r = Math.min(radius, width / 2, height);
   const g = c.createLinearGradient(0, 0, width, 0);
   g.addColorStop(0, rgba(AMBER, 1));
-  g.addColorStop(0.5, rgba(PINK, 1));
+  g.addColorStop(0.5, rgba(COPPER, 1));
   g.addColorStop(1, rgba(GOLD, 1));
   c.strokeStyle = g;
   c.lineJoin = "round";

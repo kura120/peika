@@ -105,38 +105,38 @@ test("every state draws a sphere with a conic gradient and its inner shadows, cl
   }
 });
 
-test("resting is the aurora, closed on itself: violet, teal, peach, violet; the rest of the picture is still", () => {
+test("resting is slate, from deep to pale and closed on itself; the rest of the picture is still", () => {
   const ctx = fakeCtx();
   drawOrb(ctx, frame("resting"));
   assert.deepEqual(
     conic(ctx).stops.map((s) => s[1]),
-    ["rgba(139,124,255,1.000)", "rgba(94,234,212,1.000)", "rgba(253,186,140,1.000)", "rgba(139,124,255,1.000)"],
+    ["rgba(95,125,166,1.000)", "rgba(139,168,206,1.000)", "rgba(211,222,236,1.000)", "rgba(95,125,166,1.000)"],
   );
   assert.deepEqual(conic(ctx).stops.map((s) => s[0]), [0, 0.35, 0.7, 1], "the prototype's stops");
   assert.equal(count(ctx, "stroke"), 0, "no ring and no arc");
 });
 
-test("needs you warms the gradient to amber, pink and gold, with an amber glow", () => {
+test("needs you warms the gradient to amber, copper and gold, with an amber glow", () => {
   const ctx = fakeCtx();
   drawOrb(ctx, frame("needs"));
   assert.deepEqual(
     conic(ctx).stops.map((s) => s[1]),
-    ["rgba(253,186,116,1.000)", "rgba(251,113,133,1.000)", "rgba(253,230,138,1.000)", "rgba(253,186,116,1.000)"],
+    ["rgba(234,176,98,1.000)", "rgba(201,138,60,1.000)", "rgba(246,217,165,1.000)", "rgba(234,176,98,1.000)"],
   );
   const glow = ctx.calls.find((c) => c[0] === "set" && c[1] === "shadowColor");
-  assert.ok(glow[2].startsWith("rgba(252,153,89,"), "amber glow");
+  assert.ok(glow[2].startsWith("rgba(234,176,98,"), "amber glow");
   assert.equal(count(ctx, "stroke"), 0);
 });
 
-test("quiet is grey-violet at 55 percent with no glow", () => {
+test("quiet is grey at 55 percent with no glow", () => {
   const ctx = fakeCtx();
   drawOrb(ctx, frame("quiet"));
   assert.ok(ctx.calls.some((c) => c[0] === "set" && c[1] === "globalAlpha" && c[2] === 0.55));
-  assert.deepEqual(conic(ctx).stops.map((s) => s[1]), ["rgba(107,102,158,1.000)", "rgba(77,115,122,1.000)", "rgba(107,102,158,1.000)"], "grey violet and grey teal");
+  assert.deepEqual(conic(ctx).stops.map((s) => s[1]), ["rgba(107,114,123,1.000)", "rgba(84,91,100,1.000)", "rgba(107,114,123,1.000)"], "two greys");
   assert.equal(count(ctx, "stroke"), 0);
 });
 
-test("listening draws two teal rings that grow with the level; thinking draws a violet arc of 150 degrees", () => {
+test("listening draws two slate rings that grow with the level; thinking draws a slate arc of 150 degrees", () => {
   const quiet = fakeCtx();
   drawOrb(quiet, frame("listening", { level: 0, level2: 0 }));
   const loud = fakeCtx();
@@ -152,7 +152,7 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   assert.ok(a0 > 15 && Math.max(a1, b1) <= 39, "outside the sphere at rest, inside the canvas at full level");
   // As the prototype draws them (proto/orb.ts): at 74 and 92 of a 96 px box round a 48 px sphere.
   assert.ok(Math.abs(a0 - ((15 * 74) / 48 - 0.75)) < 1e-9 && Math.abs(b0 - ((15 * 92) / 48 - 0.75)) < 1e-9, "the prototype's rings");
-  assert.ok(loud.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(94,234,212,")), "teal");
+  assert.ok(loud.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(139,168,206,")), "slate");
 
   const think = fakeCtx();
   drawOrb(think, frame("thinking", { spin: 2 }));
@@ -160,7 +160,7 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   const arc = think.calls.filter((c) => c[0] === "arc").pop();
   assert.ok(Math.abs(arc[5] - arc[4] - (150 * Math.PI) / 180) < 1e-9, "about 150 degrees");
   assert.equal(arc[4], 2, "from the turn");
-  assert.ok(think.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(139,124,255,")), "violet");
+  assert.ok(think.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(139,168,206,")), "slate");
 });
 
 test("reduced motion: no ring and no arc; listening and thinking differ by the colour of the glow", () => {
@@ -170,8 +170,8 @@ test("reduced motion: no ring and no arc; listening and thinking differ by the c
     assert.equal(count(ctx, "stroke"), 0, state);
     return ctx.calls.find((c) => c[0] === "set" && c[1] === "shadowColor")[2];
   };
-  assert.ok(glowOf("listening").startsWith("rgba(94,234,212,"));
-  assert.ok(glowOf("thinking").startsWith("rgba(140,125,255,"));
+  assert.ok(glowOf("listening").startsWith("rgba(139,168,206,"));
+  assert.ok(glowOf("thinking").startsWith("rgba(211,222,236,"));
 });
 
 test("without conic gradients the sphere still draws, with a linear one", () => {
@@ -181,7 +181,7 @@ test("without conic gradients the sphere still draws, with a linear one", () => 
   assert.ok(ctx.gradients.some((g) => g.kind === "createLinearGradient"));
 });
 
-test("the warm edge: three sides, amber to pink to gold; nothing when nothing waits", () => {
+test("the warm edge: three sides, amber to copper to gold; nothing when nothing waits", () => {
   const off = fakeCtx();
   drawEdge(off, 400, 46, 2, 28, false);
   assert.equal(count(off, "stroke"), 0);
@@ -189,7 +189,7 @@ test("the warm edge: three sides, amber to pink to gold; nothing when nothing wa
   drawEdge(on, 400, 46, 2, 28, true);
   assert.equal(count(on, "stroke"), 2, "a wide soft one and a thin bright one");
   const g = on.gradients[0];
-  assert.deepEqual(g.stops.map((s) => s[1]), ["rgba(253,186,116,1.000)", "rgba(251,113,133,1.000)", "rgba(253,230,138,1.000)"]);
+  assert.deepEqual(g.stops.map((s) => s[1]), ["rgba(234,176,98,1.000)", "rgba(201,138,60,1.000)", "rgba(246,217,165,1.000)"]);
   assert.equal(count(on, "arcTo"), 4, "the two bottom corners, twice");
 });
 
@@ -441,7 +441,7 @@ test("reduced motion draws the state again by colour when the setting changes", 
   const last = ctx.calls.filter((c) => c[0] === "clearRect").length;
   assert.ok(last > 0);
   const after = ctx.calls.slice(ctx.calls.findLastIndex((c) => c[0] === "clearRect"));
-  assert.ok(after.some((c) => c[0] === "set" && c[1] === "shadowColor" && String(c[2]).startsWith("rgba(94,234,212,")), "a teal glow");
+  assert.ok(after.some((c) => c[0] === "set" && c[1] === "shadowColor" && String(c[2]).startsWith("rgba(139,168,206,")), "a slate glow");
   assert.equal(after.filter((c) => c[0] === "stroke").length, 0, "no ring");
   s.own.dispose();
 });

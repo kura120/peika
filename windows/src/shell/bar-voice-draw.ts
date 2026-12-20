@@ -26,7 +26,7 @@ export function wavePicture(): { readonly svg: SVGSVGElement; readonly bars: SVG
   return { svg: picture(WAVE.width, WAVE.height, "pk-ask-wave", bars), bars };
 }
 
-/** The pause's ring (beyond the file): a faint teal track and an arc that runs down. */
+/** The pause's ring (beyond the file): a faint track and an arc that runs down. */
 export function countRing(size = 14): { readonly svg: SVGSVGElement; readonly arc: SVGCircleElement } {
   const c = size / 2;
   const r = c - 1.5;
@@ -34,7 +34,7 @@ export function countRing(size = 14): { readonly svg: SVGSVGElement; readonly ar
   return { svg: picture(size, size, "pk-ask-count", node("circle", { cx: c, cy: c, r, "stroke-width": 1.5, class: "pk-ask-count-track" }), arc), arc };
 }
 
-/** A step that is done (9:307): a teal disc and a check. */
+/** A step that is done (9:307): a slate disc and a check. */
 export const stepDone = (): SVGSVGElement =>
   picture(
     16,
@@ -44,7 +44,7 @@ export const stepDone = (): SVGSVGElement =>
     node("path", { d: "M5 8.2L7 10.2L11 5.8", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round", class: "pk-step-check" }),
   );
 
-/** A step at work (9:317): a faint ring and a violet quarter that turns (its turn is a custom property). */
+/** A step at work (9:317): a faint ring and a slate quarter that turns (its turn is a custom property). */
 export const stepWork = (): SVGSVGElement =>
   picture(
     16,
@@ -78,8 +78,7 @@ export const stepFailed = (): SVGSVGElement =>
   );
 
 /**
- * Done's timer ring (9:436): a faint track and a violet arc (the file's gradient
- * starts below the ring, so all of the arc is its first colour); its length is
+ * Done's timer ring (9:436): a faint track and a slate arc; its length is
  * set with `stroke-dasharray`.
  */
 export function timerRing(): { readonly svg: SVGSVGElement; readonly arc: SVGCircleElement } {

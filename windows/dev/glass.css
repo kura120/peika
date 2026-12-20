@@ -87,7 +87,7 @@ html.desk .gl-desk { display: none; }
 }
 #dev .grp button:hover { background: rgba(255, 255, 255, .15); }
 #dev .grp button.sel { background: #f4f5fa; color: #17172b; }
-#dev .grp button:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; }
+#dev .grp button:focus-visible { outline: 2px solid #8ba8ce; outline-offset: 1px; }
 #dev .meter, #dev .gl-dev-status { font-variant-numeric: tabular-nums; color: #f4f5fa; min-height: 16px; }
 #dev .gl-dev-note { margin-bottom: 6px; font-size: 11px; }
 #dev .gl-dev-count { margin: 8px 0 0; }

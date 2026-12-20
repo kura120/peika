@@ -35,7 +35,7 @@
 }
 
 .pk-look .pk-note {
-  --nc: rgb(185 176 255);
+  --nc: rgb(169 192 224);
   position: relative;
   width: 400px;
   box-sizing: border-box;
@@ -54,18 +54,18 @@
   position: relative;
   z-index: 1;
 }
-.pk-look .pk-note[data-kind="finished"] { --nc: rgb(94 234 212); }
-.pk-look .pk-note[data-kind="failed"] { --nc: rgb(252 165 165); }
-.pk-look .pk-note[data-kind="timer"] { --nc: rgb(253 186 116); }
-.pk-look .pk-note[data-kind="mail"] { --nc: rgb(125 211 252); }
-.pk-look .pk-note[data-kind="shelf"] { --nc: rgb(94 234 212); }
-.pk-look .pk-note[data-kind="peika"] { --nc: rgb(185 176 255); }
+.pk-look .pk-note[data-kind="finished"] { --nc: rgb(139 168 206); }
+.pk-look .pk-note[data-kind="failed"] { --nc: rgb(238 170 165); }
+.pk-look .pk-note[data-kind="timer"] { --nc: rgb(169 192 224); }
+.pk-look .pk-note[data-kind="mail"] { --nc: rgb(169 192 224); }
+.pk-look .pk-note[data-kind="shelf"] { --nc: rgb(139 168 206); }
+.pk-look .pk-note[data-kind="peika"] { --nc: rgb(169 192 224); }
 /* The window is transparent, so nothing blurs what is behind: the fill is a little firmer than the bar's. */
 .pk-look .pk-note > .pk-glass-fill {
-  background: rgb(23 23 43 / .88);
+  background: rgb(30 33 38 / .88);
 }
 .pk-look .pk-note:hover > .pk-glass-fill {
-  background: rgb(30 30 56 / .92);
+  background: rgb(42 46 52 / .92);
 }
 /* The status chip under the bar steps aside while cards are there. */
 .pk-look[data-cards="on"] .pk-rest-chip {
@@ -95,7 +95,7 @@
   background: color-mix(in srgb, var(--nc) 14%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nc) 24%, transparent);
 }
-/* On an agent's mark, how it went: a small dot, teal (finished) or soft red. */
+/* On an agent's mark, how it went: a small dot, slate (finished) or soft red. */
 .pk-look .pk-note[data-kind="finished"] .pk-note-mark:has(.pk-mark)::after,
 .pk-look .pk-note[data-kind="failed"] .pk-note-mark:has(.pk-mark)::after {
   content: "";
@@ -106,7 +106,7 @@
   height: 11px;
   border-radius: 50%;
   background: var(--nc);
-  box-shadow: 0 0 0 2.5px rgb(27 27 51), 0 0 8px color-mix(in srgb, var(--nc) 70%, transparent);
+  box-shadow: 0 0 0 2.5px rgb(30 33 38), 0 0 8px color-mix(in srgb, var(--nc) 70%, transparent);
 }
 .pk-look .pk-note-txt {
   flex: 1;
@@ -258,7 +258,7 @@
   display: none;
 }
 .pk-look .pk-notes-more > .pk-glass-fill {
-  background: rgb(23 23 43 / .72);
+  background: rgb(30 33 38 / .8);
 }
 .pk-look .pk-notes-more-text {
   position: relative;

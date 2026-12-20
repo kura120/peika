@@ -417,7 +417,7 @@ test("the theme never sends a turn on its own clock: voice-send only from Enter,
   for (const file of ["bar-done.ts", "bar-thinking.ts", "bar-voice-model.ts", "bar-voice-draw.ts"]) assert.ok(!read(file).includes("voice-send"), file);
 });
 
-test("bar-voice.css: under .pk-look, motion only under data-motion or the reduced fallback, nothing loops, no hex but the aurora's tokens", () => {
+test("bar-voice.css: under .pk-look, motion only under data-motion or the reduced fallback, nothing loops, no hex", () => {
   const css = read("bar-voice.css");
   assert.deepEqual(motionViolations(css), []);
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");

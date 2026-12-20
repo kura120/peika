@@ -28,7 +28,7 @@
 /* ------------------------------------------------------------- the bar */
 
 .pk-look .pk-needs {
-  --pk-glow: rgb(252 153 89 / .35);
+  --pk-glow: rgb(234 176 98 / .35);
   inset-block-start: 14px;
   inset-inline-start: calc(50% - 310px);
   width: 620px;
@@ -47,7 +47,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(90deg, rgb(252 186 115 / .9) 0%, rgb(250 112 133 / .7) 50%, rgb(252 217 140 / .9) 100%);
+  background: linear-gradient(90deg, rgb(234 176 98 / .9) 0%, rgb(201 138 60 / .7) 50%, rgb(246 217 165 / .9) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -118,7 +118,7 @@
   border: 0;
   border-radius: 12px;
   background: var(--look-need);
-  color: rgb(42 22 6);
+  color: rgb(38 26 8);
   font: 600 .8125rem/1 var(--look-font-ui);
   cursor: pointer;
   z-index: 4;
@@ -127,15 +127,15 @@
   display: none;
 }
 .pk-look .pk-needs-review:hover {
-  background: rgb(254 198 139);
+  background: rgb(242 193 126);
 }
 .pk-look .pk-needs-review:active {
-  background: rgb(243 171 94);
+  background: rgb(214 158 82);
 }
 .pk-look .pk-needs-review .pk-key {
-  color: rgb(42 22 6 / .7);
-  background: rgb(42 22 6 / .1);
-  border-color: rgb(42 22 6 / .2);
+  color: rgb(38 26 8 / .7);
+  background: rgb(38 26 8 / .1);
+  border-color: rgb(38 26 8 / .2);
 }
 
 /* ‹ 1 of 2 ›: one row, so the arrows never cover the count however long it is. */
@@ -230,7 +230,7 @@
   text-overflow: ellipsis;
 }
 .pk-look .pk-needs-more:hover > .pk-glass-fill {
-  background: rgb(30 30 56 / .82);
+  background: rgb(42 46 52 / .9);
 }
 
 /* ------------------------------------------------------------- motion */

@@ -83,7 +83,7 @@ function logoSvg(look: Look, px: number): SVGSVGElement {
       el(
         "defs",
         {},
-        el("linearGradient", { id, x1: 3, y1: 4, x2: 21, y2: 21, gradientUnits: "userSpaceOnUse" }, ...stops([0, "#a78bfa"], [0.5, "#5eead4"], [1, "#fdba8c"])),
+        el("linearGradient", { id, x1: 3, y1: 4, x2: 21, y2: 21, gradientUnits: "userSpaceOnUse" }, ...stops([0, "#5f7da6"], [0.5, "#8ba8ce"], [1, "#d3deec"])),
         el("radialGradient", { id: `${id}h`, cx: 9, cy: 7.5, r: 9, gradientUnits: "userSpaceOnUse" }, el("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": 0.75 }), el("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 })),
       ),
       el("circle", { cx: 12, cy: 12, r: 11, fill: `url(#${id})` }),

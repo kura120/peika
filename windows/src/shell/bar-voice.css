@@ -24,11 +24,6 @@
   animation: pk-said-on 220ms cubic-bezier(.22, 1, .36, 1);
 }
 
-/* The aurora's violet and peach for this file, from the tokens: the wave, the working ring, the timer's ring and the fold. */
-.pk-look .pk-ask {
-  --pk-violet: var(--look-aurora-violet);
-  --pk-peach: var(--look-aurora-peach);
-}
 
 /* ------------------------------------------------------------- the box */
 
@@ -55,24 +50,24 @@
 .pk-look .pk-ask[data-face="listening"] {
   --pk-h: var(--pk-l-h, 124px);
   --pk-r: 30px;
-  --pk-glow: rgb(94 235 212 / .2);
+  --pk-glow: rgb(139 168 206 / .2);
 }
 .pk-look .pk-ask[data-face="question"] {
   --pk-h: var(--pk-q-h, 230px);
   --pk-r: 30px;
-  --pk-glow: rgb(94 235 212 / .2);
+  --pk-glow: rgb(139 168 206 / .2);
 }
 .pk-look .pk-ask[data-face="thinking"] {
   --pk-h: var(--pk-t-h, 178px);
   --pk-r: 30px;
-  --pk-glow: rgb(140 125 255 / .24);
+  --pk-glow: rgb(139 168 206 / .24);
 }
 .pk-look .pk-ask[data-face="done"] {
   --pk-h: calc(212px + var(--pk-more, 0px));
   --pk-r: 30px;
 }
 .pk-look .pk-ask[data-face="done"] > .pk-glass-fill {
-  background: rgb(23 23 43 / .93);
+  background: rgb(30 33 38 / .93);
 }
 /* The shadow and the glow reach outside the glass: the box clips its panes, not its layers. */
 .pk-look .pk-ask > .pk-rest-sh,
@@ -210,7 +205,7 @@
   cursor: default;
 }
 .pk-look .pk-ask button:focus-visible {
-  outline: 2px solid rgb(139 124 255 / .95);
+  outline: 2px solid rgb(139 168 206 / .95);
   outline-offset: 2px;
 }
 
@@ -238,7 +233,7 @@
 }
 .pk-look .pk-word {
   display: inline-block;
-  color: rgb(244 245 250 / .45);
+  color: rgb(241 243 245 / .45);
   transform: translate(calc(var(--pk-dx, 0px) * var(--pk-glide, 0)), calc(var(--pk-dy, 0px) * var(--pk-glide, 0)));
 }
 .pk-look .pk-word[data-firm="true"] {
@@ -524,7 +519,7 @@
   stroke: rgb(255 255 255 / .15);
 }
 .pk-look .pk-step-arc {
-  stroke: var(--pk-violet);
+  stroke: var(--look-accent);
 }
 .pk-look .pk-step-work {
   transform: rotate(var(--pk-spin, 0deg));
@@ -552,7 +547,7 @@
 }
 /* The step at work: a light passes along its words (its place is a custom property from the loop). */
 .pk-look[data-motion="full"] .pk-step[data-look="work"] .pk-step-text {
-  background: linear-gradient(90deg, var(--look-text) 0%, var(--look-text) 40%, rgb(185 176 255) 50%, var(--look-text) 60%, var(--look-text) 100%) var(--pk-shine, 100%) 0 / 250% 100%;
+  background: linear-gradient(90deg, var(--look-text) 0%, var(--look-text) 40%, rgb(169 192 224) 50%, var(--look-text) 60%, var(--look-text) 100%) var(--pk-shine, 100%) 0 / 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -627,7 +622,7 @@
   height: calc(70px + var(--pk-more, 0px));
   border-radius: 16px;
   /* Nearly solid: the window behind must not be read through the answer. */
-  background: rgb(38 36 68 / .96);
+  background: rgb(42 46 52 / .96);
 }
 .pk-look .pk-done-card::after {
   content: "";
@@ -646,7 +641,7 @@
   stroke: rgb(255 255 255 / .12);
 }
 .pk-look .pk-ring-arc {
-  stroke: var(--pk-violet);
+  stroke: var(--look-accent);
 }
 .pk-look .pk-done-name {
   position: absolute;
@@ -680,7 +675,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgb(196 187 255);
+  color: rgb(169 192 224);
   font: 600 .75rem/16px var(--look-font-ui);
 }
 .pk-look .pk-done-who[hidden],
@@ -772,7 +767,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--pk-violet) 0%, var(--look-live) 50%, var(--pk-peach) 100%);
+  background: var(--look-accent);
   transform-origin: 0 50%;
   transform: scaleX(var(--pk-fold-now, .361));
 }

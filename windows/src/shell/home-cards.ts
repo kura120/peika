@@ -281,8 +281,8 @@ export function buildCapabilities(deps: CardDeps): Card {
 
 const NS = "http://www.w3.org/2000/svg";
 const STRANDS = [
-  ["pk-hc-teal", "M2 12C10 4 14 20 22 12C30 4 34 4 42 12C50 20 54 20 62 12"],
-  ["pk-hc-violet", "M2 12C10 18 14 6 22 12C30 18 34 18 42 12C50 6 54 6 62 12"],
+  ["pk-hc-strand-a", "M2 12C10 4 14 20 22 12C30 4 34 4 42 12C50 20 54 20 62 12"],
+  ["pk-hc-strand-b", "M2 12C10 18 14 6 22 12C30 18 34 18 42 12C50 6 54 6 62 12"],
 ] as const;
 
 /** The small wave of the Talk card: two still strands, as the prototype draws them. */

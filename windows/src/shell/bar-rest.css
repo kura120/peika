@@ -56,7 +56,7 @@
   z-index: -1;
 }
 .pk-look .pk-glass-fill {
-  background: rgb(23 23 43 / .74);
+  background: rgb(30 33 38 / .82);
 }
 .pk-look .pk-rest-sh {
   background: rgb(0 0 0 / .35);
@@ -109,7 +109,7 @@
   opacity: 1;
 }
 .pk-look .pk-rest-bar[data-form="small"] > .pk-glass-fill {
-  background: rgb(13 13 26 / .45);
+  background: rgb(20 22 25 / .45);
 }
 .pk-look .pk-rest-bar[data-form="small"] > .pk-rest-sh,
 .pk-look .pk-rest-bar[data-form="small"] > .pk-rest-gl {
@@ -125,7 +125,7 @@
 /* Hover brightens the pill and shows "···" (Ctrl K moves over). */
 .pk-look .pk-rest-bar[data-form="full"]:hover > .pk-glass-fill,
 .pk-look .pk-rest-bar[data-hot="true"] > .pk-glass-fill {
-  background: rgb(30 30 56 / .8);
+  background: rgb(42 46 52 / .88);
 }
 
 /* The orb: a 40 px button round the 30 px sphere at (41, 26). */
@@ -197,7 +197,7 @@
   width: 312px;
 }
 .pk-look .pk-rest-bar[data-asking="true"] .pk-rest-ask::placeholder {
-  color: rgb(169 174 194 / .5);
+  color: rgb(167 175 184 / .5);
 }
 
 /* Small keyboard hints. */
@@ -269,7 +269,7 @@
   position: absolute;
   inset-block-start: 7.5px;
   inset-inline-start: 31px;
-  color: rgb(244 245 250 / .75);
+  color: rgb(241 243 245 / .75);
   font: 700 .75rem/normal var(--look-font-ui);
   font-variant-numeric: tabular-nums;
   z-index: 2;
@@ -284,8 +284,8 @@
   visibility: hidden;
 }
 
-/* Focus: the bar you type in reads from across the screen. A crisp violet to
-   teal rim over the glass, a faint teal light inside it, a soft teal glow and
+/* Focus: the bar you type in reads from across the screen. A crisp slate
+   rim over the glass, a faint light of the same inside it, a soft glow and
    a deeper shadow under it, and a small lift. */
 .pk-look .pk-rest-ring {
   position: absolute;
@@ -294,7 +294,7 @@
   padding: 1.5px;
   background:
     linear-gradient(180deg, rgb(255 255 255 / .45) 0%, rgb(255 255 255 / 0) 60%),
-    linear-gradient(90deg, color-mix(in srgb, var(--look-aurora-violet) 95%, transparent) 0%, color-mix(in srgb, var(--look-aurora-teal) 95%, transparent) 55%, color-mix(in srgb, var(--look-aurora-violet) 80%, transparent) 100%);
+    linear-gradient(90deg, color-mix(in srgb, var(--look-accent) 95%, transparent) 0%, color-mix(in srgb, var(--look-accent-soft) 95%, transparent) 55%, color-mix(in srgb, var(--look-accent) 80%, transparent) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -304,18 +304,18 @@
 }
 .pk-look .pk-rest-bar[data-asking="true"] {
   --pk-rim: linear-gradient(180deg, rgb(255 255 255 / .46) 0%, rgb(255 255 255 / .12) 45%, rgb(255 255 255 / .1) 100%);
-  --pk-glow: rgb(94 234 212 / .34);
+  --pk-glow: rgb(139 168 206 / .34);
   transform: translateY(2px) scale(1.012);
 }
 .pk-look .pk-rest-bar[data-asking="true"] > .pk-rest-ring {
   opacity: 1;
 }
 .pk-look .pk-rest-bar > .pk-glass-fill {
-  box-shadow: inset 0 0 22px rgb(94 234 212 / 0);
+  box-shadow: inset 0 0 22px rgb(139 168 206 / 0);
 }
 .pk-look .pk-rest-bar[data-asking="true"] > .pk-glass-fill {
-  background: rgb(28 28 54 / .84);
-  box-shadow: inset 0 0 22px rgb(94 234 212 / .12);
+  background: rgb(36 40 46 / .9);
+  box-shadow: inset 0 0 22px rgb(139 168 206 / .12);
 }
 .pk-look .pk-rest-bar[data-asking="true"] > .pk-rest-sh {
   background: rgb(0 0 0 / .5);
@@ -350,14 +350,14 @@
   border-radius: var(--br, 28px);
 }
 .pk-look .pk-rest-bar[data-morph] > .pk-glass-fill {
-  background: color-mix(in srgb, rgb(23 23 43 / .74) calc(var(--bc, 1) * 100%), rgb(13 13 26 / .45));
+  background: color-mix(in srgb, rgb(30 33 38 / .82) calc(var(--bc, 1) * 100%), rgb(20 22 25 / .45));
 }
 .pk-look .pk-rest-bar[data-morph] > .pk-rest-sh {
   opacity: var(--ba, 1);
 }
 .pk-look .pk-rest-bar[data-morph] > .pk-rest-gl {
   opacity: 1;
-  --pk-glow: rgb(140 125 255 / var(--bg, 0));
+  --pk-glow: rgb(139 168 206 / var(--bg, 0));
 }
 .pk-look .pk-rest-bar[data-morph] :is(.pk-rest-ask, .pk-rest-ck, .pk-rest-more) {
   opacity: var(--bp, 0);
@@ -435,13 +435,13 @@
 }
 .pk-look .pk-rest-chip[data-warn="true"] .pk-chip-dot {
   background: var(--look-need);
-  box-shadow: 0 0 6px rgb(253 186 116 / .6);
+  box-shadow: 0 0 6px rgb(234 176 98 / .6);
 }
 .pk-look .pk-rest-chip[data-warn="true"] > .pk-chip-text {
   color: var(--look-need);
 }
 .pk-look .pk-rest-chip:hover > .pk-glass-fill {
-  background: rgb(30 30 56 / .82);
+  background: rgb(42 46 52 / .9);
 }
 
 /* Hidden for an hour: a word where the bar was, with Undo. */
@@ -485,7 +485,7 @@
   cursor: pointer;
 }
 .pk-look .pk-rest-quiet > .pk-glass-fill {
-  background: rgb(13 13 26 / .45);
+  background: rgb(20 22 25 / .45);
 }
 .pk-look .pk-rest-quiet[data-on="true"] {
   opacity: .85;
@@ -507,7 +507,7 @@
   position: absolute;
   inset-block-start: 7.5px;
   inset-inline-start: 31px;
-  color: rgb(244 245 250 / .75);
+  color: rgb(241 243 245 / .75);
   font: 700 .75rem/normal var(--look-font-ui);
 }
 
@@ -535,7 +535,7 @@
   transform: none;
 }
 .pk-look .pk-sugg > .pk-glass-fill {
-  background: rgb(23 23 43 / .8);
+  background: rgb(30 33 38 / .88);
 }
 .pk-look .pk-sugg-list {
   position: relative;
@@ -604,10 +604,10 @@
   font-weight: 650;
 }
 .pk-look .pk-sugg-row[data-sel="true"] .pk-sugg-label {
-  color: rgb(244 245 250 / .86);
+  color: rgb(241 243 245 / .86);
 }
 .pk-look .pk-sugg-hint {
-  color: rgb(169 174 194 / .75);
+  color: rgb(167 175 184 / .75);
   font: 400 .75rem/normal var(--look-font-ui);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -643,7 +643,7 @@
   transform-origin: 14px -22px;
 }
 .pk-look .pk-menu > .pk-glass-fill {
-  background: rgb(23 23 43 / .82);
+  background: rgb(30 33 38 / .9);
 }
 .pk-look .pk-menu-list,
 .pk-look .pk-fly-body {
@@ -675,7 +675,7 @@
 .pk-look .pk-menu-item:focus-visible,
 .pk-look .pk-caps-row:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1.5px rgb(139 124 255 / .9);
+  box-shadow: inset 0 0 0 1.5px rgb(139 168 206 / .9);
 }
 .pk-look .pk-menu-ic {
   width: 16px;
@@ -723,13 +723,13 @@
   background: rgb(255 255 255 / .08);
 }
 
-/* A switch: 30 x 18, teal while on, a little smaller in a menu. */
+/* A switch: 30 x 18, the accent while on, a little smaller in a menu. */
 .pk-look .pk-switch {
   position: relative;
   width: 30px;
   height: 18px;
   border-radius: 9px;
-  background: rgb(169 174 194 / .35);
+  background: rgb(167 175 184 / .35);
   flex: none;
   transform: scale(.85);
   transform-origin: 100% 50%;
@@ -773,7 +773,7 @@
   transform-origin: 0 28px;
 }
 .pk-look .pk-fly > .pk-glass-fill {
-  background: rgb(23 23 43 / .86);
+  background: rgb(30 33 38 / .9);
 }
 .pk-look .pk-fly-body {
   gap: 4px;
@@ -821,9 +821,9 @@
   color: var(--look-muted);
 }
 .pk-look .pk-caps-row[data-on="true"] .pk-caps-well {
-  background: rgb(94 234 212 / .14);
+  background: rgb(139 168 206 / .14);
   color: var(--look-live);
-  box-shadow: inset 0 0 0 1px rgb(94 234 212 / .22);
+  box-shadow: inset 0 0 0 1px rgb(139 168 206 / .22);
 }
 .pk-look .pk-caps-text {
   flex: 1;
@@ -848,7 +848,7 @@
   font: 500 .6875rem/normal var(--look-font-ui);
 }
 .pk-look .pk-caps-row:not([data-on="true"]) .pk-caps-state {
-  color: rgb(169 174 194 / .7);
+  color: rgb(167 175 184 / .7);
 }
 
 /* ---------------------------------------------------------- the tooltip */
@@ -861,7 +861,7 @@
   pointer-events: none;
   padding: 5px 9px 6px;
   border-radius: 8px;
-  background: rgb(30 30 54 / .9);
+  background: rgb(42 46 52 / .9);
   box-shadow: 0 6px 18px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(255 255 255 / .1);
   color: var(--look-text);
   font: 500 .75rem/15px var(--look-font-ui);
@@ -884,7 +884,7 @@
   width: 8px;
   height: 8px;
   margin: -4px 0 0 -4px;
-  background: rgb(30 30 54 / .9);
+  background: rgb(42 46 52 / .9);
   box-shadow: inset -1px -1px 0 rgb(255 255 255 / .1);
   transform: rotate(45deg);
   clip-path: polygon(100% 0, 100% 100%, 0 100%);

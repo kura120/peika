@@ -815,7 +815,7 @@
 .pk-look .pk-bar-meter-fill {
   height: 100%;
   border-radius: var(--look-radius-chip);
-  background: var(--look-aurora);
+  background: var(--look-accent);
 }
 .pk-look .pk-bar-meter-mark {
   position: absolute;

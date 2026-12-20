@@ -52,7 +52,7 @@ export interface CapList {
   buttons(): HTMLButtonElement[];
 }
 
-/** The rows: an icon well (teal while on), the name, its state in a line and a switch; the whole row is the switch. */
+/** The rows: an icon well (the accent while on), the name, its state in a line and a switch; the whole row is the switch. */
 export function capList(own: Disposer, ask: ThemeHost["ask"], words: Words["bar"]["rest"]["caps"]): CapList {
   const node = h("div", "pk-caps");
   node.setAttribute("role", "group");
