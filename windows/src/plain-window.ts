@@ -26,7 +26,13 @@ export interface PlainWindow extends WindowDrive {
  * they change, so the areas of every size are kept and the ones of the size on
  * show are sent, again when the size changes (the theme's `data-size`).
  */
-export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (on: boolean) => void = () => undefined): PlainWindow {
+export function plainWindow(
+  root: HTMLElement,
+  paused: { on: boolean },
+  away: (on: boolean) => void = () => undefined,
+  /** Opens the bar's own Settings on a section; false when the bar is not there yet. */
+  settings: (section: "general" | "voice") => boolean = () => false,
+): PlainWindow {
   const bySize = new Map<IslandSize, readonly Rect[]>();
   let sent = "";
   let open = false;
@@ -102,8 +108,8 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
     show: () => shown(true),
     hide: () => shown(false),
     openSettings: async (page) => {
-      await Bridge.openSettingsWindow(page);
-      return true;
+      await shown(true);
+      return settings(page);
     },
     pressAreas(at, areas) {
       bySize.set(at, areas);

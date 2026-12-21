@@ -28,6 +28,10 @@ void chooseStart<BootInfo>({
     again.addEventListener("click", () => location.reload());
     line.append(words, again);
     root.replaceChildren(line);
-    void Bridge.setCollapsed(false);
+    // The window lets the mouse through but where the page says: the line is the one place that takes it.
+    void Bridge.setCollapsed(false).then(() => {
+      const box = line.getBoundingClientRect();
+      return Bridge.setIslandAreas([[box.left, box.top, box.width, box.height]]);
+    });
   },
 });

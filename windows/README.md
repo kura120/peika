@@ -58,7 +58,7 @@ You can also [build it yourself](#build-it-yourself).
 | Click a file in the session ticker | Its diff opens in the island; ↗ opens the file in VS Code, ‹ or `Esc` goes back |
 | `Esc` | Closes the island |
 | Put a file named like one of Peika's sounds (`finish.wav`, `approval.mp3`, `greet.m4a`…) in the sounds folder | It replaces that sound after **Settings → General → Reload sounds**. **Open sounds folder** shows the folder: `~/.config/peika/sounds` on Linux, `%APPDATA%\Peika\sounds` on Windows |
-| Tray icon | Open, Weekly recap, Wardrobe…, Settings…, Pause, Quit |
+| Tray icon | Open, Settings… (the bar's own), Pause, Quit |
 | `Ctrl+Alt+Space` | Opens the chat, from any app |
 | `Ctrl+Alt+A` | Jumps to the waiting permission or question |
 | `Ctrl+Alt+T` | Brings the session's window forward ("Open terminal") |
@@ -93,9 +93,7 @@ for one, puts `ą` on `AltGr+A` and `ś` on `AltGr+S`. The recorder refuses such
 a combination too.
 
 Older Intel graphics drivers rotate the screen on `Ctrl+Alt+←` / `→`; if yours
-still does, those two show up as *In use*. On Linux, Xfce and MATE keep
-`Ctrl+Alt+D` to show the desktop, so there **Send Peika to the desktop** shows
-up as *In use* until you give it other keys.
+still does, those two show up as *In use*.
 
 Everything else happens on its own: a Claude Code permission request opens the
 island with **Deny / Allow**, a question from Claude Code shows its options to
@@ -149,7 +147,7 @@ which one is missing:
 **What Peika can do by voice.** The app lists what the assistant is allowed to
 do: the music, the pills and the main pill, starting an app or opening one of
 your folders, the agents' sessions, the permission or question that waits, a
-timer, the chat, the wardrobe, a few settings, a web search, pausing Peika. Each
+timer, the chat, a few settings, a web search, pausing Koro. Each
 has a level: it only looks; it is done at once; it is done at once and can be
 undone ("undo", "put it back", "no, Vercel"); or it is shown first and done only
 when you click. A spoken "yes" never confirms: declining a permission, answering
@@ -396,9 +394,7 @@ declare still shows up, for as long as it runs.
 
 ## Claude Code
 
-<img src="screenshots/settings.png" width="562" alt="The settings window">
-
-Open **Settings… → Claude Code → Connect Claude Code…**. You get the exact diff of what
+Open **Settings… → Agents → Connect Claude Code…**. You get the exact diff of what
 will change in `%USERPROFILE%\.claude\settings.json`, the path of the dated backup
 that will be taken, and nothing is written until you click. Anything else in the file
 is never touched, and disconnecting removes only Peika's entries.
@@ -438,21 +434,10 @@ reset times. Both are off by default; turn them on in **Settings… → Plan usa
 
 ## Weekly recap
 
-On Monday from 8 am, the first time Peika starts, an agent starts working or
-you wake the island, a card sums up the past week: time spent, sessions, files
-and lines changed, commands run, permissions and questions, your top agent,
-top project, busiest day and longest session. **Tray → Weekly recap** opens it
-any day.
-
-**Share image** turns it into a 1080 × 1920 picture with Peika. **Save image**
-writes it to your Pictures folder (Downloads if there is none) as
-`Peika weekly recap YYYY-MM-DD.png`, never over an existing file; **Copy** puts
-it on the clipboard. **Hide project names** leaves the project out of the image.
-
-The history is `recap.json` next to the log, a 12-week rolling window: counts,
-the agent and the project folder's name — never a command, a file path, file
-contents or a prompt. It never leaves your machine. **Settings → General →
-Weekly recap** turns it off or clears it.
+The weekly recap is not in Koro's bar yet: it comes back there as its own
+step. Meanwhile the history is still kept, in `recap.json` next to the log, a
+12-week rolling window: counts, the agent and the project folder's name, never
+a command, a file path, file contents or a prompt. It never leaves your machine.
 
 ## Languages
 
@@ -460,7 +445,7 @@ Peika speaks the same ten languages as the Mac app: English, 简体中文, ह�
 Español, العربية, Français, বাংলা, Português (Brasil), Русский and Bahasa
 Indonesia. **Settings… → General → Language** picks one; **System** (the
 default) follows your system's language when it is one of these, English
-otherwise. The island, the settings window and the tray menu switch at once —
+otherwise. The bar, its Settings and the tray menu switch at once —
 nothing restarts, and the island keeps its sessions, steps and chat.
 
 In Arabic the island's cards read right to left; Peika, the pills and the
@@ -650,14 +635,11 @@ npm run icons          # regenerates src-tauri/icons from scripts/gen-icons.mjs
 ```
 windows/
   src/                 island front end (TypeScript, no framework)
-    peika/             Peika and the launch greeting, in Canvas 2D
-    desktop/           Peika's own little window, when he lives on the desktop
     toast/             the toasts' window: the stack, its timings and its look
     island/            state machine, hooks, integrations, what voice reports
     voice/             what voice makes of a sentence: ranking the actions, the turn, names
                        and how sure they are, the short memory, questions, results
     views/             every island view
-    settings/          the settings window
   src-tauri/           Rust backend: window, named pipe, Claude API, pollers
     src/voice/         "OK Peika": the session, Windows' recogniser, and the free-speech
                        engine (its download, the microphone, the voice detector)
@@ -800,10 +782,9 @@ own window.
   row scrolls into view where the Mac's three-row list doesn't follow it; in the
   chat field `Ctrl+↑` `Ctrl+↓` keep moving the cursor. **Go to alert** brings
   up any agent's waiting card on its own pill; **Toggle the island** folds a
-  waiting card rather than dropping it, like `Esc` in the island. **Send Peika
-  to the desktop** (`Ctrl+Alt+D`, the Mac's `⌃⌥D`)
-  flies him to his spot, or to the bottom-right corner when that spot was on a
-  display that is gone; pressed again, he flies home.
+  waiting card rather than dropping it, like `Esc` in the island. The Mac's
+  **Send to the desktop** and **Wardrobe** shortcuts are not here: the desktop
+  Koro and the wardrobe are gone.
 - Weekly recap:
   - Sharing happens inside the island instead of a separate panel, and Save
     writes straight into Pictures (or Downloads) instead of asking where. There
@@ -819,9 +800,6 @@ own window.
     leaves to the image. A turn cut short by the session ending still counts.
   - Tray → Pause doesn't stop the history (it stays on the machine anyway);
     switch it off in Settings → General.
-- The wardrobe opens with a right-click on Peika, from the tray menu, or with
-  its global shortcut (`Ctrl+Alt+G` by default). In the compact island a tall hat
-  is cut by the top edge of the screen, as it is by the notch on a Mac.
 - Languages: chosen in Settings, independently of the system, and applied
   without a restart (the Mac's **Restart Peika** isn't needed). Arabic turns
   the island's text right to left but not its layout: Peika and the pills keep
@@ -909,8 +887,7 @@ What changes on Linux:
   for any shortcut that doesn't work):
   `peika --shortcut openChat` (or the AppImage's path) runs the action in the
   Peika that is already open. The ids are `toggleIsland`, `openChat`,
-  `goToAlert`, `jumpToTerminal`, `nextPill`, `prevPill`, `muteToggle`,
-  `desktopToggle` and `wardrobeToggle`.
+  `goToAlert`, `jumpToTerminal`, `nextPill`, `prevPill` and `muteToggle`.
 - **Keys** live in the Secret Service (GNOME Keyring, KWallet).
 - **Spotify** (Settings → Integrations) is read over MPRIS, Spotify's D-Bus
   interface on the session bus: the pill shows the track and plays, pauses

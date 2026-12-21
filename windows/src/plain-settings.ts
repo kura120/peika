@@ -15,15 +15,15 @@ import {
 } from "./core/bridge";
 import {
   FLOW_KEYS, FLOW_KEY_LABELS, FLOW_STYLES, MAX_LANGUAGE, addReplacement, addSnippet, addWord, cleanupProviders, cleanupTarget, flowKeyName,
-  flowStyleName, lineBreaks, sendsText, setStyle, showBreaks, type FlowPref,
+  flowStyleName, lineBreaks, sendsText, setStyle, showBreaks, type FlowEntry, type FlowPref, type FlowStats,
 } from "./core/flow";
 import { CUSTOM_SERVER_KEY, providerDef, urlExposure } from "./core/providers";
 import { SHORTCUTS, SHORTCUT_TEXT, activeKeys, duplicates, effective, normalizeKeys, type Bindings, type ShortcutId } from "./core/shortcuts";
 import { SOUND_NAMES } from "./core/sound";
 import { DEFAULT_SETTINGS, type Settings } from "./core/state";
 import type { FieldsSource, SettingsChange } from "./host/index";
-import { t } from "./i18n/i18n";
-import { SEARCH_ENGINES } from "./settings/search";
+import { dayMonth, t } from "./i18n/i18n";
+import { SEARCH_ENGINES } from "./core/search";
 
 type Keep = (change: SettingsChange) => Promise<AskResult>;
 
@@ -136,6 +136,11 @@ const no = (reason: string): AskResult => ({ ok: false, reason });
 
 export function createPlainSettings(): FieldsSource {
   let hooks: HookStatus | null = null;
+  /** The app's version, read once from the boot info. */
+  let version = "";
+  /** Dictation's numbers and its last entries, read when Settings opens and after the history is emptied. */
+  let flowStats: FlowStats | null = null;
+  let flowEntries: FlowEntry[] = [];
   let agents: AgentHookStatus[] | null = null;
   const keys: Record<string, boolean> = {};
   const engine: Partial<Record<VoiceEnginePart, Engine>> = {};
@@ -160,6 +165,11 @@ export function createPlainSettings(): FieldsSource {
     const [h, a] = await Promise.all([Bridge.hooksStatus(), Bridge.agentHooksList()]);
     hooks = h;
     agents = a;
+  };
+  const loadFlow = async (): Promise<void> => {
+    const [stats, entries] = await Promise.all([Bridge.flowStats(), Bridge.flowHistory()]);
+    flowStats = stats ?? null;
+    flowEntries = (entries ?? []).slice(0, SHOWN_ENTRIES);
   };
   const loadKeys = async (): Promise<void> => {
     const names = ["anthropic-api-key", BRAVE_SEARCH_KEY, CUSTOM_SERVER_KEY, ...CLOUD.map((c) => providerDef(c.id).key ?? "")].filter((k) => k !== "");
@@ -187,6 +197,8 @@ export function createPlainSettings(): FieldsSource {
   };
 
   // ---------------------------------------------------------------- the rows
+  const aboutGroups = (): FieldGroup[] =>
+    version === "" ? [] : [{ id: "about", section: "about", title: "Koro", fields: [{ id: "about.version", kind: "note", label: t("Version"), line: version }] }];
   const agentsGroups = (s: Settings): FieldGroup[] => {
     const out: FieldGroup[] = [];
     if (hooks !== null) {
@@ -440,8 +452,20 @@ export function createPlainSettings(): FieldsSource {
         fields: [
           { id: "flow.keepHistory", kind: "switch", label: t("Keep a history of what you dictate"), value: f.keepHistory },
           { id: "flow.clearHistory", kind: "action", label: t("Empty the history"), button: t("Empty the history"), tone: "danger" },
+          ...(f.keepHistory && flowEntries.length === 0 ? [{ id: "flow.none", kind: "note" as const, label: t("Nothing dictated yet.") }] : []),
+          ...(f.keepHistory ? flowEntries : []).map((e) => ({ id: `flow.copy:${e.at}`, kind: "action" as const, label: [entryTime(e.at), e.app].filter(Boolean).join(" · "), line: e.text.length > 240 ? `${e.text.slice(0, 240)}…` : e.text, button: t("Copy") })),
         ],
       },
+      ...(flowStats === null ? [] : [{
+        id: "flow.stats", section: "dictation" as const, title: t("Statistics"),
+        line: t("The numbers of each day are kept on this computer, even after you empty the history."),
+        fields: [
+          { id: "flow.stats.dictations", kind: "note" as const, label: t("Dictations today"), line: String(flowStats.today.dictations) },
+          { id: "flow.stats.words", kind: "note" as const, label: t("Words today"), line: String(flowStats.today.words) },
+          { id: "flow.stats.pace", kind: "note" as const, label: t("Words per minute"), line: String(flowStats.wordsPerMinute) },
+          { id: "flow.stats.streak", kind: "note" as const, label: t("Days in a row"), line: String(flowStats.streak) },
+        ],
+      }]),
     ];
   };
 
@@ -697,6 +721,14 @@ export function createPlainSettings(): FieldsSource {
   };
 
   const action = async (id: string, s: Settings, keep: Keep): Promise<AskResult> => {
+    if (id.startsWith("flow.copy:")) {
+      const entry = flowEntries.find((e) => `flow.copy:${e.at}` === id);
+      if (entry === undefined || typeof navigator === "undefined" || !navigator.clipboard) return no(t("Not available"));
+      await navigator.clipboard.writeText(entry.text);
+      say(id, t("Copied"), "ok");
+      tell();
+      return ok;
+    }
     if (id.startsWith("agent:")) {
       const a = agents?.find((x) => x.id === id.slice("agent:".length));
       if (a === undefined) return no(t("Koro could not list the agents."));
@@ -753,6 +785,7 @@ export function createPlainSettings(): FieldsSource {
         return ok;
       case "flow.clearHistory":
         await Bridge.flowHistoryClear();
+        await loadFlow().catch(() => undefined);
         say(id, t("History cleared."), "ok");
         tell();
         return ok;
@@ -778,7 +811,7 @@ export function createPlainSettings(): FieldsSource {
     areas(raw) {
       const s = full(raw);
       return {
-        groups: [...generalGroups(s), ...agentsGroups(s), ...chatGroups(s), ...voiceGroups(s), ...dictationGroups(s), ...shortcutGroups(s)],
+        groups: [...generalGroups(s), ...agentsGroups(s), ...chatGroups(s), ...voiceGroups(s), ...dictationGroups(s), ...shortcutGroups(s), ...aboutGroups()],
         ...(pending === null ? {} : { review: pending.review }),
         ...(note === null ? {} : { fieldNote: note }),
       };
@@ -833,6 +866,8 @@ export function createPlainSettings(): FieldsSource {
       again(Promise.all([
         loadHooks(), loadKeys(), loadEngine("hearing"), loadEngine("speaking"), loadHearing(),
         Bridge.shortcutsStatus().then((r) => (report = r)),
+        Bridge.boot().then((b) => (version = b?.version ?? ""), () => undefined),
+        loadFlow(),
       ]));
       return () => {
         stopped = true;
@@ -843,7 +878,19 @@ export function createPlainSettings(): FieldsSource {
   };
 }
 
-/** Where the keys are kept on this system, as the old window says it. */
+/** How many of the last dictations Settings shows. */
+const SHOWN_ENTRIES = 20;
+
+/** When a dictation was: the time today, else the day and the time. */
+function entryTime(at: number): string {
+  const d = new Date(at);
+  const clock = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const now = new Date();
+  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  return sameDay ? clock : `${dayMonth(d.getMonth(), d.getDate())}, ${clock}`;
+}
+
+/** Where the keys are kept on this system. */
 function keyStore(): string {
   return typeof navigator !== "undefined" && navigator.userAgent.includes("Windows") ? "Windows Credential Manager" : "Secret Service (GNOME Keyring, KWallet)";
 }

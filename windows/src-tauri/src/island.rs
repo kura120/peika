@@ -16,9 +16,6 @@ use crate::lock::{CondvarExt, MutexExt};
 use crate::platform::{self, cursor_physical, left_button_down};
 use crate::supervisor::{self, How, NotStarted, Part, Point};
 
-/// Logical size of the full window — the largest island view, like the macOS panel.
-pub const PANEL_W: f64 = 880.0;
-pub const PANEL_H: f64 = 800.0;
 /// Logical size of the invisible strip that wakes the island when it is hidden.
 pub const STRIP_W: f64 = 240.0;
 pub const STRIP_H: f64 = 6.0;
@@ -133,12 +130,10 @@ pub struct PollGate {
     cv: Condvar,
     pub collapsed: AtomicBool,
     pub rect: Mutex<IslandRect>,
-    /// The Plain theme's press areas (its dot, its bar, a panel), in window-logical px; empty in Classic.
+    /// The page's press areas (its dot, its bar, a panel), in window-logical px.
     pub areas: Mutex<Vec<IslandRect>>,
     /// Mirrors the window flag so we only call into the OS when it changes.
     ignoring: AtomicBool,
-    /// The window is Plain's, over the whole work area (`apply_geometry`).
-    plain: AtomicBool,
     /// The areas changed: the poll decides again even if the cursor did not move.
     dirty: AtomicBool,
 }
@@ -152,7 +147,6 @@ impl PollGate {
             rect: Mutex::new(IslandRect::default()),
             areas: Mutex::new(Vec::new()),
             ignoring: AtomicBool::new(false),
-            plain: AtomicBool::new(false),
             dirty: AtomicBool::new(false),
         }
     }
@@ -166,18 +160,15 @@ impl PollGate {
         self.dirty.store(true, Ordering::Release);
     }
 
-    /// The page loads again, perhaps in the other theme: nothing is drawn, so nothing takes the mouse.
+    /// The page loads again: nothing is drawn, so nothing takes the mouse.
     pub fn forget_shape(&self) {
         self.set_rect(IslandRect::default());
         self.set_areas(Vec::new());
     }
 
-    /// Whether a drag in flight finds the window at this point of a window `size` big.
-    fn takes_drag(&self, x: f64, y: f64, size: (f64, f64)) -> bool {
-        if self.plain.load(Ordering::Relaxed) {
-            return self.areas.locked().iter().any(|r| r.holds(x, y, DROP_MARGIN));
-        }
-        x >= 0.0 && x <= size.0 && y >= 0.0 && y <= size.1
+    /// Whether a drag in flight finds the window at this point: near one of the page's areas.
+    fn takes_drag(&self, x: f64, y: f64) -> bool {
+        self.areas.locked().iter().any(|r| r.holds(x, y, DROP_MARGIN))
     }
 
     /// Whether the window takes the mouse at this point: over the island, or over one of the theme's areas.
@@ -417,17 +408,11 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: bool) {
 
     let scale = m.scale_factor();
     let screen = Frame { x: m.position().x, y: m.position().y, w: m.size().width, h: m.size().height };
-    let plain = crate::theme::plain_now(app);
-    if let Some(gate) = gate(app) {
-        gate.plain.store(plain, Ordering::Relaxed);
-    }
     let frame = if collapsed {
         top_centre(screen, scale, (STRIP_W, STRIP_H))
-    } else if plain {
+    } else {
         let work = m.work_area();
         over_work_area(screen, Frame { x: work.position.x, y: work.position.y, w: work.size.width, h: work.size.height })
-    } else {
-        top_centre(screen, scale, (PANEL_W, PANEL_H))
     };
     let Frame { x, y, w: pw, h: ph } = frame;
 
@@ -549,10 +534,6 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
             let Some((cx, cy)) = cursor_physical() else { continue };
             let x = (cx - origin.x as f64) / scale;
             let y = (cy - origin.y as f64) / scale;
-            let size = match win.inner_size() {
-                Ok(s) => (s.width as f64 / scale, s.height as f64 / scale),
-                Err(_) => (PANEL_W, PANEL_H),
-            };
             let moved = (x - last.0).abs() >= 1.0 || (y - last.1).abs() >= 1.0;
             if !gate.dirty.swap(false, Ordering::AcqRel) && !moved {
                 continue;
@@ -575,8 +556,6 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
             // ours before the file arrives.
             let down = left_button_down();
             if down && !was_down {
-                let handle = app.clone();
-                let _ = app.run_on_main_thread(move || platform::unblock_webview_drops(&handle));
                 // A press somewhere else: the island's window is not always told it lost the keyboard (it is
                 // made not to take it), so it hears of the press, once, and lets go of a caret it holds.
                 if !on_island {
@@ -586,7 +565,7 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
             was_down = down;
 
             // Plain's window covers the screen, so there only near the bar.
-            let dragging = down && gate.takes_drag(x, y, size);
+            let dragging = down && gate.takes_drag(x, y);
 
             let accept = on_island || dragging;
             if gate.ignoring.load(Ordering::Relaxed) == accept {
@@ -594,23 +573,19 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
                 let _ = win.set_ignore_cursor_events(!accept);
                 // Let through, the page hears no more of the mouse, not even that it left: say so, once, so what the
                 // pointer lit or held (the rim, the hover) lets go.
-                if !accept && gate.plain.load(Ordering::Relaxed) {
+                if !accept {
                     let _ = win.emit("pointer-away", ());
                 }
             }
 
             // Plain's window covers the screen: it hears of the cursor only near what it draws, and once that it went.
-            if !gate.plain.load(Ordering::Relaxed) {
-                let _ = win.emit("cursor", CursorPayload { x, y });
-            } else {
-                let near = gate.near(x, y);
-                if near {
-                    let _ = win.emit("cursor", Some(CursorPayload { x, y }));
-                } else if was_near {
-                    let _ = win.emit("cursor", None::<CursorPayload>);
-                }
-                was_near = near;
+            let near = gate.near(x, y);
+            if near {
+                let _ = win.emit("cursor", Some(CursorPayload { x, y }));
+            } else if was_near {
+                let _ = win.emit("cursor", None::<CursorPayload>);
             }
+            was_near = near;
         }
     }
 }
@@ -667,10 +642,10 @@ mod poll_tests {
     use crate::supervisor::{Schedule, State};
 
     #[test]
-    fn plain_covers_the_work_area_and_classic_keeps_its_panel() {
+    fn the_page_covers_the_work_area_and_the_wake_strip_is_centred() {
         let screen = Frame { x: 1920, y: 0, w: 2560, h: 1440 };
-        assert_eq!(top_centre(screen, 1.0, (PANEL_W, PANEL_H)), Frame { x: 2760, y: 0, w: 880, h: 800 });
-        assert_eq!(top_centre(screen, 1.5, (PANEL_W, PANEL_H)), Frame { x: 2540, y: 0, w: 1320, h: 1200 });
+        assert_eq!(top_centre(screen, 1.0, (880.0, 800.0)), Frame { x: 2760, y: 0, w: 880, h: 800 });
+        assert_eq!(top_centre(screen, 1.5, (880.0, 800.0)), Frame { x: 2540, y: 0, w: 1320, h: 1200 });
         let work = Frame { h: 1392, ..screen };
         assert_eq!(over_work_area(screen, work), work, "the taskbar stays free");
         assert_eq!(over_work_area(screen, screen), Frame { h: 1439, ..screen }, "never exactly the screen");
@@ -678,15 +653,12 @@ mod poll_tests {
     }
 
     #[test]
-    fn a_drag_finds_plain_near_its_bar_only_and_classic_anywhere_on_its_panel() {
+    fn a_drag_finds_the_window_near_the_bar_only() {
         let gate = PollGate::new();
-        let size = (1920.0, 1040.0);
-        assert!(gate.takes_drag(900.0, 700.0, size));
-        assert!(!gate.takes_drag(-1.0, 700.0, size));
-        gate.plain.store(true, Ordering::Relaxed);
+        assert!(!gate.takes_drag(900.0, 700.0), "nothing drawn, nothing taken");
         gate.set_areas(vec![IslandRect { x: 700.0, y: 16.0, w: 500.0, h: 50.0 }]);
-        assert!(gate.takes_drag(700.0, 100.0, size), "near the bar");
-        assert!(!gate.takes_drag(900.0, 700.0, size), "a selection in another app stays its own");
+        assert!(gate.takes_drag(700.0, 100.0), "near the bar");
+        assert!(!gate.takes_drag(900.0, 700.0), "a selection in another app stays its own");
     }
 
     #[test]

@@ -40,8 +40,6 @@ export interface SettingsDeps {
   readonly onHome: () => void;
   /** The close button. */
   readonly onClose: () => void;
-  /** Koro's own settings window. */
-  readonly onWindow: () => void;
   /** Tests: a clock for the rim light's loop. */
   readonly clock?: () => number;
 }
@@ -98,7 +96,7 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
     hideTip: () => undefined,
     pop,
   };
-  const built = buildSections(kit, deps.win, deps.locale, deps.onWindow, (id) => show(id, true));
+  const built = buildSections(kit, deps.win, deps.locale, (id) => show(id, true));
   const sections = built.list;
   const byId = (id: SectionId): SectionRec => sections.find((s) => s.id === id) ?? (sections[0] as SectionRec);
 

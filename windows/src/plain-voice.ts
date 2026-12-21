@@ -30,8 +30,8 @@ export interface PlainVoiceDeps {
   readonly bar: () => BarHandle | null;
   readonly paused: { on: boolean };
   readonly setPaused: (on: boolean) => Promise<void>;
-  /** Koro's own window, on Voice. */
-  readonly openSettings: () => void;
+  /** The bar's own Settings, on a section: Voice unless said. */
+  readonly openSettings: (section?: "general" | "voice") => void;
 }
 
 export interface PlainVoice {
@@ -209,7 +209,7 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
     },
     resume: () => "home",
     // The weekly recap is not in Plain yet.
-    placeOf: (name) => (name === "chat" ? "chats" : name === "overview" ? "home" : null),
+    placeOf: (name) => (name === "chat" ? "chats" : name === "overview" ? "home" : name === "settings" ? "settings" : null),
     nameOf: (place) => (place === "chats" ? "chat" : place === "home" || place === "rest" ? "overview" : place),
     free: () => !deps.paused.on,
     view(place) {
@@ -218,6 +218,7 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
       const bar = deps.bar();
       if (place === "home") bar?.openHome();
       else if (place === "chats") bar?.openChats(wanted ?? {});
+      else if (place === "settings") deps.openSettings("general");
       // "request": its own window is on screen already.
     },
     waiting: () => (snap().requests.length > 0 ? "request" : null),
@@ -386,7 +387,7 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
         const state = await Bridge.spotifyRefresh();
         if (state) Spotify.state = state;
       }
-      // Last: from here the voice's events are this page's, and there is no giving them back (a start that failed goes to Classic).
+      // Last: from here the voice's events are this page's, and there is no giving them back.
       if (gone) return;
       registerVoiceHandlers(runtime);
       runtime.settingsChanged();

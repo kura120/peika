@@ -126,10 +126,10 @@ pub fn listening(app: &AppHandle, on: bool) {
     note(app, |facts| facts.listening = on);
 }
 
-/// Paused, or Quiet in the Plain theme.
+/// Paused, or Quiet.
 pub fn follow_quiet(app: &AppHandle) {
     let paused = crate::integrations::PAUSED.load(std::sync::atomic::Ordering::Relaxed);
-    let quiet = crate::theme::plain_now(app) && app.try_state::<crate::Shared>().is_some_and(|shared| shared.settings.locked().plain.quiet);
+    let quiet = app.try_state::<crate::Shared>().is_some_and(|shared| shared.settings.locked().plain.quiet);
     note(app, |facts| facts.quiet = paused || quiet);
 }
 

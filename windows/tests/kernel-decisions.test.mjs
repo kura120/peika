@@ -171,15 +171,11 @@ test("the setting is one atomic: written at start and on save, read by `admit` a
   assert.match(admit, /window_holds\(request_window::usable\(app\), requests\.has_body\(entry\)\)/);
   assert.doesNotMatch(admit, /\bsettings\b|\bShared\b/);
   const lib = code(read(LIB));
-  assert.deepEqual(writersOf(lib, /\bset_requests_in_window\(/).toSorted(), ["run", "save_settings"]);
-  // The setting, or on while the Plain theme is chosen (theme.rs: Plain has no card to fall back to).
-  assert.match(block(lib, "pub fn run()"), /kernel::decisions_host::set_requests_in_window\(theme::requests_in_window\(&loaded\)\);/);
-  assert.match(block(lib, "fn save_settings("), /kernel::decisions_host::set_requests_in_window\(theme::requests_in_window\(&settings\)\);/);
-  const theme = code(read(`${RUST}/theme.rs`));
-  assert.deepEqual(writersOf(theme, /\bset_requests_in_window\(/), ["follow"]);
-  assert.match(block(theme, "pub fn requests_in_window("), /^\{\s*settings\.requests_in_window \|\| settings\.plain_theme\(\)\s*\}$/);
+  // Always on, once at start: the bar has no card to fall back to.
+  assert.deepEqual(writersOf(lib, /\bset_requests_in_window\(/), ["run"]);
+  assert.match(block(lib, "pub fn run()"), /kernel::decisions_host::set_requests_in_window\(true\);/);
   const writers = list(RUST, ".rs").filter((file) => /\bset_requests_in_window\(/.test(code(read(file))));
-  assert.deepEqual(writers.toSorted(), [HOST, LIB, `${RUST}/theme.rs`].toSorted());
+  assert.deepEqual(writers.toSorted(), [HOST, LIB].toSorted());
 });
 
 test("nothing in the kernel unwraps or expects", () => {

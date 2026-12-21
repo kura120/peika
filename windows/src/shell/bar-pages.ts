@@ -35,8 +35,6 @@ export interface PagesDeps {
   readonly locale: string;
   /** The window words (the settings page's own). */
   readonly win: Words["window"];
-  /** Koro's own settings window. */
-  readonly openWindow: () => void;
   readonly clock?: () => number;
   /** Home is on show. */
   readonly hasHome: () => boolean;
@@ -156,7 +154,6 @@ export function createPages(deps: PagesDeps): Pages {
         from: back === "rest" ? "rest" : "home",
         onHome: () => api.toHome(),
         onClose: () => api.toRest(true),
-        onWindow: deps.openWindow,
         ...(deps.clock ? { clock: deps.clock } : {}),
       });
       const view: Leaf = {

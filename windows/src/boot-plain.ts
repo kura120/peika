@@ -9,7 +9,7 @@
 // keyboard while the bar or Home is open; the tray's Open and Pause, and a
 // change of screen, reach it. A request, and a session that finishes or fails,
 // sound (plain-sounds.ts). When the first snapshot is drawn it tells Rust
-// (theme_ready); a start that throws is caught by main.ts, which loads Classic.
+// (theme_ready); a start that throws is caught by main.ts, which shows Try again.
 
 import "./shell/glass-tokens.css";
 import "./shell/glass-blocks.css";
@@ -63,15 +63,24 @@ export async function start(boot: BootInfo): Promise<void> {
 
   const paused = { on: (await Bridge.isPaused()) === true };
   let handle: BarHandle | null = null;
-  const drive = plainWindow(root, paused, (on) => handle?.setAway(on));
-  /** Pause is Rust's switch, as in Classic: paused, the island hides. */
+  const drive = plainWindow(
+    root,
+    paused,
+    (on) => handle?.setAway(on),
+    (section) => {
+      if (handle === null) return false;
+      handle.settings.open(section);
+      return true;
+    },
+  );
+  /** Pause is Rust's switch: paused, the island hides. */
   const setPaused = async (on: boolean): Promise<void> => {
     paused.on = on;
     handle?.setAway(on);
     await Bridge.setPaused(on);
     await Bridge.setCollapsed(on);
   };
-  const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: () => void drive.openSettings("voice") });
+  const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: (section = "voice") => void drive.openSettings(section) });
   const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive, locale, fields: createPlainSettings() });
   const stops: (() => unknown)[] = [];
   /** The settings as last saved, for the shortcut that mutes. */
@@ -92,7 +101,7 @@ export async function start(boot: BootInfo): Promise<void> {
       await onEvent<string>("tray", (what) => {
         if (what === "open") void setPaused(false);
         else if (what === "pause") void setPaused(!paused.on);
-        // Weekly recap and Wardrobe are not in the tray while Plain is on; Settings is Rust's.
+        else if (what === "settings") void drive.openSettings("general");
       }),
       // The global shortcuts Rust hands to the page (shortcuts.rs `dispatch`); the others do nothing here.
       await onEvent<string>("shortcut", (action) => {

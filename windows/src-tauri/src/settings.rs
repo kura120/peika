@@ -120,8 +120,8 @@ pub struct Settings {
     /// Off until the user turns it on: off means no keyboard hook and no pill.
     pub flow: FlowPref,
     /// The island's theme as older builds wrote it: "classic" or "plain". Plain
-    /// (Koro's glass, src/boot-plain.ts) is now the only theme, whatever this
-    /// says (`plain_theme`); it is kept as it comes so an older build reads it.
+    /// (Koro's glass, src/boot-plain.ts) is the only theme, whatever this says;
+    /// it is kept as it comes so an older build reads it.
     pub theme: String,
     /// Plain starts in a row that did not reach `theme_ready` (theme.rs);
     /// zero again on the first that does. Rust's to keep: what a page sends
@@ -395,13 +395,6 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// Whether the theme chosen is Plain; any other value is Classic.
-    /// Plain is the only theme: Classic is left only as one run's way back
-    /// when Plain does not start (theme.rs), until the old island is removed.
-    pub fn plain_theme(&self) -> bool {
-        true
-    }
-
     /// Puts back what a page cannot know: the version and the fields of a newer
     /// build, which the page's copy of the settings does not carry (or drops),
     /// taken from `current`. Nested ones too, `desktop_peika` included.
@@ -1166,13 +1159,19 @@ mod tests {
     }
 
     #[test]
-    fn plain_is_the_theme_whatever_the_file_says() {
-        assert!(Settings::default().plain_theme());
+    fn a_file_from_the_classic_days_loads_and_keeps_what_it_said() {
         assert_eq!(Settings::default().theme, "plain");
         for said in [None, Some(json!("classic")), Some(json!("plain")), Some(json!("glass")), Some(json!(""))] {
-            let loaded = parse(&custom_with("theme", said.clone())).unwrap_or_default();
-            assert!(loaded.plain_theme(), "{said:?}");
+            assert!(parse(&custom_with("theme", said.clone())).is_some(), "{said:?}");
         }
+        let mut old = custom().as_object().unwrap().clone();
+        old.insert("theme".into(), json!("classic"));
+        old.insert("activeIntegrations".into(), json!(["integration_github", "integration_spotify"]));
+        old.insert("pillColors".into(), json!({ "integration_github": "#ff8800" }));
+        let loaded = parse(&serde_json::to_vec(&old).unwrap()).expect("loads");
+        assert_eq!(loaded.theme, "classic", "kept for an older build");
+        assert_eq!(loaded.active_integrations, ["integration_github", "integration_spotify"]);
+        assert_eq!(loaded.pill_colors.get("integration_github").map(String::as_str), Some("#ff8800"));
         assert_eq!(Settings::default().theme_failed_starts, 0);
     }
 

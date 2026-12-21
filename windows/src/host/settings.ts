@@ -185,6 +185,7 @@ export function holds(settings: unknown, change: SettingsChange): boolean {
   if (claude.effort !== undefined && all["claudeCodeEffort"] !== claude.effort) return false;
   if (claude.mode !== undefined && all["claudeCodeMode"] !== claude.mode) return false;
   if (change.voiceOff && box(all["voice"])["enabled"] !== false) return false;
+  if (change.voiceOn && box(all["voice"])["enabled"] !== true) return false;
   if (change.speak !== undefined && box(all["voice"])["speak"] !== change.speak) return false;
   if (change.spotify !== undefined && Array.isArray(all["activeIntegrations"]) && all["activeIntegrations"].includes(SPOTIFY) !== change.spotify) return false;
   for (const [key, value] of Object.entries(change.app ?? {})) if (all[key] !== value) return false;

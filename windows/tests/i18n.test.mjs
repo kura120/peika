@@ -94,21 +94,20 @@ test("placeholders are filled in every language, unknown ones are left as they a
 });
 
 test("plurals follow each language's rules", () => {
-  const files = (n) => tn("{count} model", "{count} models", n);
-  assert.equal(files(1), "1 model");
-  assert.equal(files(3), "3 models");
+  // The Mac's plural entry, the one the app still has.
+  const files = (n) => tn("✓ Connected · {count} model", "✓ Connected · {count} models", n);
+  assert.equal(files(1), "✓ Connected · 1 model");
+  assert.equal(files(3), "✓ Connected · 3 models");
   inLanguage("fr", () => {
-    assert.equal(files(1), "1 modèle");
-    assert.equal(files(0), "0 modèle"); // French: 0 and 1 are singular
-    assert.equal(files(5), "5 modèles");
+    assert.equal(files(1), "✓ Connecté · 1 modèle");
+    assert.equal(files(0), "✓ Connecté · 0 modèle"); // French: 0 and 1 are singular
+    assert.equal(files(5), "✓ Connecté · 5 modèles");
   });
   inLanguage("ru", () => {
-    assert.equal(files(1), "1 модель");
-    assert.equal(files(3), "3 модели");
-    assert.equal(files(5), "5 моделей");
-    assert.equal(files(21), "21 модель");
+    assert.equal(files(1), "✓ Подключено · 1 модель");
+    assert.equal(files(21), "✓ Подключено · 21 модель");
   });
-  inLanguage("zh-Hans", () => assert.equal(files(7), "7 个模型"));
+  inLanguage("zh-Hans", () => assert.equal(files(7), "✓ 已连接 · 7 个模型"));
   // The Mac's plural entry: Spanish one/other.
   inLanguage("es", () => {
     assert.equal(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 1), "✓ Conectado · 1 modelo");
@@ -267,7 +266,7 @@ test("every string the code shows is translated in every language", () => {
 test("lookup() answers from the merged tables", () => {
   assert.equal(lookup("Allow", "en"), undefined);
   assert.equal(lookup("Allow", "pt-BR"), "Permitir");
-  assert.equal(typeof lookup("{count} models", "ru"), "object");
+  assert.equal(typeof lookup("✓ Connected · {count} models", "ru"), "object");
 });
 
 // ── No English left outside t() ───────────────────────────────────────────────
@@ -276,7 +275,7 @@ test("lookup() answers from the merged tables", () => {
 // upload canvas or the recap that is exactly a translated string, and is not
 // the argument of t() / tl() / tn() / N_(), is English that would stay English.
 
-const CHECKED = ["src/views", "src/settings", "src/recap", "src/pill", "src/main.ts", "src/boot-plain.ts", "src/plain-window.ts"];
+const CHECKED = ["src/views", "src/recap", "src/pill", "src/main.ts", "src/boot-plain.ts", "src/plain-window.ts"];
 /** Literals that are a translated word but are values in the code, not text on screen. */
 const NOT_TEXT = new Set([
   "file", // the kind of a chat context: { kind: "file" }

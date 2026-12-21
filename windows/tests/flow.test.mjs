@@ -138,17 +138,6 @@ test("the history and the numbers are Bridge commands", async () => {
   assert.deepEqual(calls.map(([name]) => name), ["flow_history", "flow_stats", "flow_history_clear"]);
 });
 
-test("the Flow group of the settings tree has the History and Statistics pages, and their commands are registered", () => {
-  const main = read("src/settings/main.ts");
-  assert.match(main, /\["flow-history", N_\("History"\)\], \["flow-stats", N_\("Statistics"\)\]/);
-  assert.match(main, /"flow-history": page\(/);
-  assert.match(main, /"flow-stats": page\(/);
-  const lib = read("src-tauri/src/lib.rs");
-  for (const command of ["flow_history", "flow_stats", "flow_history_clear"]) {
-    assert.ok(lib.includes(`flow::store::${command}`), command);
-  }
-});
-
 // ── The lists ─────────────────────────────────────────────────────────────────
 
 test("a replacement needs text on both sides, and is kept as typed but trimmed", () => {

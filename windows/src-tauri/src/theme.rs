@@ -1,14 +1,13 @@
-// The island's theme: Classic (the island and the cloud) or Plain (Koro
-// glass, src/boot-plain.ts), and the check that Plain did start.
+// The check that the island's page did start. Plain (Koro glass,
+// src/boot-plain.ts) is the only theme; the original island that stood in
+// when it failed is gone (the tag `classic-last`).
 //
-// The page chooses at start from `BootInfo::theme`, this run's theme: the
-// setting, unless Plain already failed in this run. When the island's page
-// starts loading with Plain, Rust waits up to `READY_WITHIN` for
+// When the island's page starts loading, Rust waits up to `READY_WITHIN` for
 // `theme_ready`. No call in time, or a `theme_failed` from the page, is one
-// failed start: the rest of this run is Classic (on a timeout the page is
-// loaded again), and the count is kept in the settings file. Two in a row set
-// the theme back to Classic, and Settings says so. `theme_ready` sets the count
-// to zero. The one timer is that wait, on a thread that ends with it. Nothing
+// failed start: it is logged and counted in the settings file, and on a
+// timeout the page is loaded again, once in a run. A page that threw shows
+// its own line with Try again (src/main.ts). `theme_ready` sets the count to
+// zero. The one timer is that wait, on a thread that ends with it. Nothing
 // here is on the hook path: an agent never waits for a page.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -19,45 +18,29 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, Webview};
 
 use crate::lock::MutexExt;
-use crate::settings::{self, Settings};
+use crate::settings;
 
-pub const CLASSIC: &str = "classic";
 pub const PLAIN: &str = "plain";
 
-/// How long a Plain page has to say it is drawn.
+/// How long a page has to say it is drawn.
 pub const READY_WITHIN: Duration = Duration::from_secs(10);
-/// The count of failed starts in a row after one more. Plain is the only theme: a failed
-/// start shows Classic for that run only, and the next run tries Plain again.
+/// The count of failed starts in a row after one more.
 pub fn after_failure(failed_starts: u32) -> u32 {
     failed_starts.saturating_add(1)
 }
 
-/// The theme this run's island page loads.
-pub fn this_run(plain_chosen: bool, failed_this_run: bool) -> &'static str {
-    if plain_chosen && !failed_this_run {
-        PLAIN
-    } else {
-        CLASSIC
-    }
-}
-
-/// Plain failed once in this run: the rest of the run is Classic.
-static FAILED_THIS_RUN: AtomicBool = AtomicBool::new(false);
+/// The page was loaded again after a timeout: never twice in a run, so a page that hangs is not reloaded for ever.
+static RELOADED: AtomicBool = AtomicBool::new(false);
 /// Which page load the wait is for; a newer load takes over and the older wait ends without counting.
 static LOAD: AtomicU64 = AtomicU64::new(0);
 static WAITING: Mutex<Option<(u64, Sender<()>)>> = Mutex::new(None);
 
 /// This run's theme, as the page is told it.
-pub fn now(app: &AppHandle) -> &'static str {
-    let chosen = app.try_state::<crate::Shared>().is_some_and(|shared| shared.settings.locked().plain_theme());
-    this_run(chosen, FAILED_THIS_RUN.load(Ordering::Acquire))
+pub fn now(_app: &AppHandle) -> &'static str {
+    PLAIN
 }
 
-pub fn plain_now(app: &AppHandle) -> bool {
-    now(app) == PLAIN
-}
-
-/// A debug build started with `PEIKA_BREAK_THEME=1` makes the Plain page fail on purpose, to try the way back.
+/// A debug build started with `PEIKA_BREAK_THEME=1` makes the page fail on purpose, to try its failure line.
 /// Not in a release build.
 pub fn break_theme() -> bool {
     #[cfg(debug_assertions)]
@@ -70,17 +53,12 @@ pub fn break_theme() -> bool {
     }
 }
 
-/// The island's page starts loading: with Plain, the wait for `theme_ready` begins.
+/// The island's page starts loading: the wait for `theme_ready` begins.
 pub fn page_started(app: &AppHandle) {
     let load = LOAD.fetch_add(1, Ordering::AcqRel) + 1;
     // What the page before drew is gone: its areas (Home's is the whole screen) take no click.
     if let Some(shared) = app.try_state::<crate::Shared>() {
         shared.gate.forget_shape();
-    }
-    if !plain_now(app) {
-        // An older wait, if any, ends with its sender.
-        *WAITING.locked() = None;
-        return;
     }
     let (tx, rx) = mpsc::channel::<()>();
     *WAITING.locked() = Some((load, tx));
@@ -99,7 +77,12 @@ pub fn page_started(app: &AppHandle) {
             mine
         };
         if mine {
-            failed(&handle, "not drawn in time", true);
+            failed(&handle, "not drawn in time");
+            if !RELOADED.swap(true, Ordering::AcqRel) {
+                if let Some(window) = crate::island::window(&handle) {
+                    let _ = window.reload();
+                }
+            }
         }
     });
     if spawned.is_err() {
@@ -116,7 +99,7 @@ fn only_the_island(webview: &Webview) -> Result<(), &'static str> {
     }
 }
 
-/// The Plain page drew its first snapshot.
+/// The page drew its first snapshot.
 #[tauri::command]
 pub fn theme_ready(app: AppHandle, webview: Webview) -> Result<(), &'static str> {
     only_the_island(&webview)?;
@@ -133,58 +116,23 @@ pub fn theme_ready(app: AppHandle, webview: Webview) -> Result<(), &'static str>
     Ok(())
 }
 
-/// The Plain page could not start, and loaded Classic itself.
+/// The page could not start, and shows its failure line.
 #[tauri::command]
 pub fn theme_failed(app: AppHandle, webview: Webview) -> Result<(), &'static str> {
     only_the_island(&webview)?;
     *WAITING.locked() = None;
-    if !FAILED_THIS_RUN.load(Ordering::Acquire) {
-        failed(&app, "the page could not start it", false);
-    }
+    failed(&app, "the page could not start it");
     Ok(())
 }
 
-/// One failed start: Classic for this run, and the count kept.
-fn failed(app: &AppHandle, why: &str, reload: bool) {
-    FAILED_THIS_RUN.store(true, Ordering::Release);
+/// One failed start, counted and logged.
+fn failed(app: &AppHandle, why: &str) {
     let Some(shared) = app.try_state::<crate::Shared>() else { return };
-    // A Plain page that got as far as its bar may have sent areas; Classic never clears them.
-    shared.gate.set_areas(Vec::new());
     let next = settings::update(&shared.settings, |s| {
         s.theme_failed_starts = after_failure(s.theme_failed_starts);
     });
-    crate::log::line(format!("theme: plain did not start ({why}), {} in a row; classic for this run", next.theme_failed_starts));
-    follow(app, &next);
+    crate::log::line(format!("theme: koro did not start ({why}), {} in a row", next.theme_failed_starts));
     let _ = app.emit("settings-changed", next);
-    if reload {
-        if let Some(window) = crate::island::window(app) {
-            let _ = window.reload();
-        }
-    }
-}
-
-/// The theme was chosen in Settings: a fresh start for it, and the island's page loads again.
-pub fn chosen(app: &AppHandle) {
-    FAILED_THIS_RUN.store(false, Ordering::Release);
-    if let Some(window) = crate::island::window(app) {
-        let _ = window.reload();
-    }
-}
-
-/// What follows the theme on the Rust side: requests in their own window while
-/// Plain is on, the tray's items, and the island window's size.
-pub fn follow(app: &AppHandle, settings: &Settings) {
-    crate::kernel::decisions_host::set_requests_in_window(requests_in_window(settings));
-    crate::tray::refresh(app);
-    if let Some(shared) = app.try_state::<crate::Shared>() {
-        let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
-        crate::island::apply_geometry(app, &settings.screen, collapsed);
-    }
-}
-
-/// Plain has no card to fall back to, so its requests are always in their own window.
-pub fn requests_in_window(settings: &Settings) -> bool {
-    settings.requests_in_window || settings.plain_theme()
 }
 
 #[cfg(test)]
@@ -192,26 +140,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn plain_runs_unless_it_failed_in_this_run() {
-        assert_eq!(this_run(false, false), CLASSIC);
-        assert_eq!(this_run(false, true), CLASSIC);
-        assert_eq!(this_run(true, false), PLAIN);
-        assert_eq!(this_run(true, true), CLASSIC);
-    }
-
-    #[test]
-    fn a_failed_start_is_counted_and_never_chooses_classic_for_good() {
+    fn a_failed_start_is_counted() {
         assert_eq!(after_failure(0), 1);
         assert_eq!(after_failure(7), 8);
         assert_eq!(after_failure(u32::MAX), u32::MAX);
-    }
-
-    #[test]
-    fn requests_are_in_their_window_with_the_one_theme() {
-        let mut settings = Settings { requests_in_window: false, ..Settings::default() };
-        assert!(requests_in_window(&settings));
-        settings.theme = "classic".into();
-        assert!(requests_in_window(&settings));
     }
 
     #[test]

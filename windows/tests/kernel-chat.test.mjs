@@ -232,7 +232,7 @@ test("no page but the bridge and Plain's port names the five", () => {
   assert.equal(host.match(/\bport\s*\.send\(/g)?.length, 3);
   assert.equal(host.match(/\bsendChat\(ask\.id, ask\.text\)/g)?.length, 1);
   assert.equal(host.match(/\bsend\(ask\.text\)/g)?.length, 1);
-  for (const folder of ["settings", "pill", "capture", "request", "toast"]) {
+  for (const folder of ["pill", "capture", "request", "toast"]) {
     assert.ok(pages.some((file) => file.startsWith(`src/${folder}/`)), folder);
     assert.ok(!Object.keys(said).some((file) => file.startsWith(`src/${folder}/`)), folder);
   }

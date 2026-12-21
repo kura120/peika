@@ -473,9 +473,6 @@ export const BAR_TEXT = {
       secretsLine: "Keys live in Windows Credential Manager, never in a file",
       safe: "Kept safe",
       secretsTip: "Fixed: never on disk",
-      window: "Koro’s own settings window",
-      windowLine: "The version, updates and the log are there",
-      open: "Open",
     },
   },
   rest: {

@@ -70,7 +70,7 @@ const AGENT_NAMES = [
 const prefs = (snap: Snapshot): Snapshot["prefs"] | null => (snap.prefs.feed.state === "live" ? snap.prefs : null);
 const quick = (snap: Snapshot): Snapshot["quick"] | null => (snap.quick.feed.state === "live" ? snap.quick : null);
 
-export function buildSections(kit: Kit, win: Words["window"], locale: string, openSettingsWindow: () => void, go: (id: SectionId) => void): Sections {
+export function buildSections(kit: Kit, win: Words["window"], locale: string, go: (id: SectionId) => void): Sections {
   const t = kit.words.set;
   const list: SectionRec[] = [];
   const rows: RowRec[] = [];
@@ -689,7 +689,6 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
       row(t.about.network, t.about.networkLine, [fixedOf(t.about.yours, t.about.networkTip)]),
       row(t.about.secrets, t.about.secretsLine, [fixedOf(t.about.safe, t.about.secretsTip)]),
     ]),
-    card(null, () => [row(t.about.window, t.about.windowLine, [buttonOf(kit, t.about.open, openSettingsWindow)], "version update log")]),
   ]);
 
   void SECTIONS;

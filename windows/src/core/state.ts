@@ -285,9 +285,8 @@ export interface Settings {
   /** Flow dictation: hold a key anywhere, speak, the words are pasted (core/flow.ts, flow/mod.rs). Off by default. */
   flow: FlowPref;
   /**
-   * The island's theme: "classic" (the island and the cloud) or "plain" (Koro
-   * glass, src/boot-plain.ts). Anything but "plain" is Classic. Changing it
-   * loads the island's page again (src-tauri/src/theme.rs).
+   * The island's theme as older builds wrote it: "classic" or "plain". Plain
+   * (Koro glass, src/boot-plain.ts) is the only theme, whatever this says.
    */
   theme: string;
   /** Plain starts in a row that did not finish; Rust keeps it, and what a page sends back is ignored. */

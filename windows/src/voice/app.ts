@@ -206,10 +206,6 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
     },
     showView(view) {
       if (!show.free()) return false;
-      if (view === "settings") {
-        void Bridge.openSettingsWindow();
-        return true;
-      }
       const place = show.placeOf(view);
       if (place === null) return false;
       turn.goTo(place, view === "recap" ? () => void Recap.load().then(() => State.notify()) : undefined);

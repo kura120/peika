@@ -5,8 +5,7 @@
 //
 // At rest — no toast — nothing runs here: no timer, no frame, the window is
 // off screen and the sound context suspended. Like every other window of the
-// app, the motion plays whatever the system's animation setting says
-// (src/settings/motion.ts).
+// app, the motion plays whatever the system's animation setting says.
 
 import "../style.css";
 import "./toast.css";

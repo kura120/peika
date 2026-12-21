@@ -113,7 +113,7 @@ export const Bridge = {
   setIslandAreas: (areas: readonly (readonly [number, number, number, number])[]) => call<void>("set_island_areas", { areas }),
   /** The Plain page drew its first snapshot (src-tauri/src/theme.rs). */
   themeReady: () => call<void>("theme_ready"),
-  /** The Plain page could not start and loaded Classic itself. */
+  /** The page could not start and shows its Try again line. */
   themeFailed: () => call<void>("theme_failed"),
 
   /**
@@ -170,18 +170,6 @@ export const Bridge = {
   dictationFinish: (id: number) => call<void>("dictation_finish", { id }),
   /** Esc: nothing more is written down. */
   dictationCancel: (id: number) => call<void>("dictation_cancel", { id }),
-
-  /** The Koro window (the settings window), on a page of its tree if given. */
-  openSettingsWindow: (page?: string) => call<void>("open_settings_window", { page }),
-  /** The settings page finished its closing motion: hide its window. */
-  hideSettingsWindow: () => call<void>("hide_settings_window"),
-  /** A Koro window made just now: the page it was opened on, if any. */
-  settingsFirstPage: () => call<string | null>("settings_first_page"),
-  /** The settings page's own title bar: close, minimize, maximize, drag. */
-  closeSettingsWindow: () => call<void>("close_settings_window"),
-  minimizeSettingsWindow: () => call<void>("minimize_settings_window"),
-  toggleMaximizeSettingsWindow: () => call<void>("toggle_maximize_settings_window"),
-  dragSettingsWindow: () => call<void>("drag_settings_window"),
 
   /** Writes to %LOCALAPPDATA%\Koro\peika.log, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),

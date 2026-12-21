@@ -76,12 +76,11 @@ test("the descriptions the Wayland portal shows are the labels Settings shows", 
 test("only the island toggle is off by default, and every Mac action is ported", () => {
   for (const d of SHORTCUTS) {
     assert.equal(d.enabledByDefault, d.id !== "toggleIsland" && d.id !== "talkToPeika", d.id);
-    // Attaching the front window too: Rust reserves it where it cannot be done (Linux).
-    assert.equal(d.ported, true, d.id);
+    // Attaching the front window too: Rust reserves it where it cannot be done (Linux). The desktop Koro and the wardrobe are gone.
+    assert.equal(d.ported, d.id !== "desktopToggle" && d.id !== "wardrobeToggle", d.id);
   }
   assert.deepEqual(activeKeys({}).map(([id]) => id), [
-    "openChat", "goToAlert", "jumpToTerminal", "attachFrontWindow", "nextPill", "prevPill", "muteToggle",
-    "desktopToggle", "wardrobeToggle", "captureScreen",
+    "openChat", "goToAlert", "jumpToTerminal", "attachFrontWindow", "nextPill", "prevPill", "muteToggle", "captureScreen",
   ]);
   // The Mac's ⌃⌥D, on the same letter.
   assert.equal(SHORTCUTS.find((d) => d.id === "desktopToggle").defaultKeys, "Ctrl+Alt+D");

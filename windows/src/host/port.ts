@@ -49,8 +49,9 @@ export interface PlainSettings {
 /** What to change; everything else stays as it is, and the bar's choices are added to the ones kept. */
 export interface SettingsChange {
   readonly plain?: Partial<PlainSettings>;
-  /** Only ever off: turning the voice on gives the microphone, which is the user's click in Koro's window. */
   readonly voiceOff?: true;
+  /** Turning the voice on gives the microphone: only after the user's click on Koro's own toast (host.ts `set-voice`). */
+  readonly voiceOn?: true;
   /** Who answers the chat from now on. */
   readonly chat?: ChatChoice;
   /** Claude Code's own options, as the settings write them. */
@@ -266,6 +267,8 @@ export interface HostPort {
   follow(event: "kernel-sessions" | "kernel-requests" | "settings-changed", handler: (payload: unknown) => void): Promise<() => void>;
   /** Without it the quick controls, the bar's choices and the preferences are not fed. */
   readonly settings?: SettingsPort;
+  /** The user's click on a toast Koro draws itself: true for that click only. Without it the voice cannot be turned on. */
+  confirm?(title: string, change: string, action: string): Promise<boolean>;
   /** Without it nothing typed goes anywhere. */
   readonly chat?: ChatPort;
   /** Without it the voice is not shown. */

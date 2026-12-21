@@ -325,7 +325,7 @@
    "hi": "AI मॉडल",
    "es": "Modelos de IA",
    "ar": "نماذج الذكاء الاصطناعي",
-   "fr": "Modèles d’IA",
+   "fr": "Modèles d'IA",
    "bn": "AI মডেল",
    "pt-BR": "Modelos de IA",
    "ru": "Модели ИИ",
@@ -4972,28 +4972,6 @@
    "pt-BR": "Fixo: nunca no disco",
    "ru": "Неизменно: никогда не на диске",
    "id": "Tetap: tidak pernah di disk"
-  },
-  "Koro’s own settings window": {
-   "zh-Hans": "Koro 自己的设置窗口",
-   "hi": "Koro की अपनी सेटिंग्स विंडो",
-   "es": "La ventana de ajustes propia de Koro",
-   "ar": "نافذة إعدادات Koro نفسها",
-   "fr": "La fenêtre de réglages propre à Koro",
-   "bn": "Koro-র নিজস্ব সেটিংস উইন্ডো",
-   "pt-BR": "A janela de configurações do próprio Koro",
-   "ru": "Собственное окно настроек Koro",
-   "id": "Jendela pengaturan Koro sendiri"
-  },
-  "The version, updates and the log are there": {
-   "zh-Hans": "版本、更新和日志都在那里",
-   "hi": "संस्करण, अपडेट और लॉग वहीं हैं",
-   "es": "La versión, las actualizaciones y el registro están ahí",
-   "ar": "الإصدار والتحديثات والسجل هناك",
-   "fr": "La version, les mises à jour et le journal y sont",
-   "bn": "সংস্করণ, আপডেট ও লগ সেখানে আছে",
-   "pt-BR": "A versão, as atualizações e o registro estão lá",
-   "ru": "Версия, обновления и журнал — там",
-   "id": "Versi, pembaruan, dan log ada di sana"
   },
   "{name} settings": {
    "zh-Hans": "{name}设置",
