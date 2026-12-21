@@ -7,7 +7,9 @@
 import type { AskResult, Snapshot, ThemeHost } from "../contract/index";
 import { h } from "./bar-dom";
 import type { Disposer } from "./dispose";
+import { createLoop } from "./loop";
 import { restIcon } from "./rest-icons";
+import { createRim } from "./rim";
 import { setTip } from "./tip";
 import type { Words } from "./words";
 
@@ -31,6 +33,8 @@ export interface CaptureDeps {
   readonly asked: () => void;
   /** It was shown or hidden: the press areas change. */
   readonly changed: () => void;
+  /** Motion is reduced: the rim stays unlit. */
+  readonly reduced: () => boolean;
 }
 
 export interface CaptureView {
@@ -40,6 +44,8 @@ export interface CaptureView {
   shown(): boolean;
   /** Esc: throws the screenshot away; false when there is none. */
   close(): boolean;
+  /** The mouse at `p` (page px), or gone: the rim lights nearest it, as the bar's does. */
+  pointer(p: { readonly x: number; readonly y: number } | null): void;
 }
 
 export function buildCapture(deps: CaptureDeps): CaptureView {
@@ -51,6 +57,12 @@ export function buildCapture(deps: CaptureDeps): CaptureView {
   let shownId: string | null = null;
   let shownAt = 0;
   let part = deps.own.child();
+  // The light on the card's rim follows the mouse, as on the bar.
+  const loop = createLoop({ own: deps.own, reduced: deps.reduced });
+  const rim = createRim(loop, node, () => {
+    const r = node.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  });
 
   const ask = (request: Parameters<ThemeHost["ask"]>[0]): Promise<AskResult> => deps.ask(request).catch((): AskResult => ({ ok: false, reason: "" }));
 
@@ -126,6 +138,7 @@ export function buildCapture(deps: CaptureDeps): CaptureView {
       part.dispose();
       part = deps.own.child();
       node.dataset["on"] = "false";
+      rim.reset();
       node.replaceChildren();
       deps.changed();
       return;
@@ -143,6 +156,10 @@ export function buildCapture(deps: CaptureDeps): CaptureView {
     node,
     refresh,
     shown: () => shownId !== null,
+    pointer(p) {
+      if (p !== null && shownId !== null && !deps.reduced()) rim.aim(p);
+      else rim.release();
+    },
     close() {
       if (shownId === null) return false;
       void ask({ type: "capture-close" });

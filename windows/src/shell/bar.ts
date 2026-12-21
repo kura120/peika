@@ -272,6 +272,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     openSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
     openDetail: (id) => pages.openDetail(id),
     changed: () => publish(),
+    pointer: (p) => capture.pointer(p),
   });
   const tab = rest.tab;
   /** The bar's first button: the dog, or the small form's. */
@@ -404,6 +405,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       rest.followUp(held === undefined ? words.rest.ask : fill(words.rest.askAbout, { name: held.name.text }));
     },
     changed: () => publish(),
+    reduced: () => theme.dataset["motion"] === "reduced",
   });
   theme.append(capture.node);
   own.listen(dropPill, "animationend", (event) => {

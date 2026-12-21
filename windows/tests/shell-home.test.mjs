@@ -377,6 +377,13 @@ test("the capture card: under the bar while a screenshot waits, its four buttons
   assert.equal(card.dataset.on, "true");
   assert.equal(byClass(card, "pk-cap-img")[0].src, THUMB);
   assert.ok(textOf(card).includes("640 × 400"));
+  // The mouse near it lights its rim, as on the bar; gone, the light fades.
+  s.theme.fire("pointermove", { pointerType: "mouse", clientX: 0, clientY: 0 });
+  assert.equal(card.dataset.lit, "true");
+  assert.ok(card.style.getPropertyValue("--mx") !== "");
+  s.theme.fire("pointerleave", {});
+  await wait(400);
+  assert.equal(card.dataset.lit, undefined);
   const buttons = s.buttons(card);
   assert.deepEqual(buttons.map((b) => textOf(b) || b.getAttribute("aria-label")), ["Paste", "Copy", "Ask", "Draw on it", "Close"]);
   buttons[0].fire("click");

@@ -58,6 +58,8 @@ export interface RestDeps {
   changed(): void;
   /** Tests: a clock for the frame loop. */
   readonly clock?: () => number;
+  /** Where the mouse is (page px), from the page or Koro's cursor feed; null when it went away. Other glass lights its rim by it. */
+  readonly pointer?: (p: { readonly x: number; readonly y: number } | null) => void;
 }
 
 /** What the one frame holds: the resting bar's own words, an ask (bar-voice.ts), or what needs you (bar-needs.ts). */
@@ -799,11 +801,13 @@ export function buildRest(deps: RestDeps): RestView {
     const e = event as PointerEvent;
     if (e.pointerType !== "mouse") return;
     nearBar({ x: e.clientX, y: e.clientY });
+    deps.pointer?.({ x: e.clientX, y: e.clientY });
     if (rimOn()) rim.aim({ x: e.clientX, y: e.clientY });
     else rim.release();
   });
   own.listen(theme, "pointerleave", () => {
     nearBar(null);
+    deps.pointer?.(null);
     rim.release();
   });
   // Away from what the theme draws the window lets clicks through, so the page sees no pointer: Peika sends it.
@@ -816,11 +820,13 @@ export function buildRest(deps: RestDeps): RestView {
         host.streams.cursor((p) => {
           if (p === null || !rimOn()) {
             if (p === null) nearBar(null);
+            deps.pointer?.(null);
             rim.release();
             return;
           }
           const r = theme.getBoundingClientRect();
           nearBar({ x: r.left + p.x, y: r.top + p.y });
+          deps.pointer?.({ x: r.left + p.x, y: r.top + p.y });
           rim.aim({ x: r.left + p.x, y: r.top + p.y });
         }),
       );
