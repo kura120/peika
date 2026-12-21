@@ -38,7 +38,7 @@ test("up: his ears and his head can be pressed, and once he is there only one ti
   dog.set(true);
   assert.deepEqual([dog.isUp(), dog.node.tabIndex, dog.node.dataset.up], [true, 0, "true"]);
   assert.deepEqual(dog.areas().map((a) => a.className), ["pk-dog-ears", "pk-dog-head"]);
-  await wait(D.RISE_MS + 150);
+  await wait(D.RISE_MS + 500);
   const { timers, frames } = leaks.counts();
   assert.deepEqual({ timers, frames }, { timers: 1, frames: 0 });
   dog.set(false);
@@ -64,7 +64,7 @@ test("dispose stops a rise midway and the waiting flick", async () => {
   leaks.assertNone("midway");
   const b = make();
   b.dog.set(true);
-  await wait(D.RISE_MS + 150);
+  await wait(D.RISE_MS + 500);
   b.own.dispose();
   leaks.assertNone("while he waits");
 });

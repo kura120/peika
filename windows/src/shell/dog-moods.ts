@@ -147,5 +147,5 @@ export const PLAYS: Readonly<Record<Mood, Play>> = {
 /** From one to the other, `k` from 0 to 1. */
 export function mixActs(a: DogAct, b: DogAct, k: number): DogAct {
   const of = (key: keyof DogAct): number => a[key] + (b[key] - a[key]) * k;
-  return { lift: of("lift"), tilt: of("tilt"), earL: of("earL"), earR: of("earR"), eyes: of("eyes"), lookX: of("lookX"), lookY: of("lookY"), mouth: of("mouth"), tapL: of("tapL"), tapR: of("tapR") };
+  return { lift: of("lift"), tilt: of("tilt"), earL: of("earL"), earR: of("earR"), eyes: of("eyes"), lookX: of("lookX"), lookY: of("lookY"), mouth: of("mouth"), tapL: of("tapL"), tapR: of("tapR"), squash: of("squash") };
 }

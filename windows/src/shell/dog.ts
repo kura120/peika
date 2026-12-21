@@ -45,6 +45,13 @@ const FLICK_MS = 520;
 /** From one flick to the next: uneven, so it never reads as a beat. */
 export const FLICK_GAPS = [7200, 10400, 6300, 12100] as const;
 const MAX_SCALE = 3;
+/** His ears' spring: how stiff, how damped, and how much a move of his head pulls them. */
+const EAR_K = 420;
+const EAR_D = 13;
+const EAR_PULL = 0.011;
+/** The squash as he lands on the edge, ms. */
+const LAND_MS = 300;
+const squashAt = (t: number): number => 0.07 * Math.sin(Math.PI * Math.min(1, t / LAND_MS) * 2) * (1 - t / LAND_MS);
 /** From one mood into the next. */
 const BLEND_MS = 240;
 /** His eyes close as he ducks, and open as he comes up. */
@@ -106,6 +113,12 @@ export function createDog(deps: DogDeps): Dog {
   let loud = 0;
   /** Since the last loudness (ms). */
   let quietFor = Infinity;
+  // His ears hang a little behind his head, on a spring, so a move ends softly instead of dead.
+  let lag = 0;
+  let lagV = 0;
+  let headWas: number | null = null;
+  /** A squash as he lands (ms into it), or null. */
+  let landing: number | null = null;
 
   const draw = (): void => {
     if (!ctx) return;
@@ -116,7 +129,9 @@ export function createDog(deps: DogDeps): Dog {
       canvas.height = Math.round(CANVAS.height * scale);
     }
     drawnAt = scale;
-    drawDog(ctx, pose, scale, act);
+    // What the spring and the squash add: not kept in `act`, so a mood blends from what he does, not from a bounce.
+    const shown = lag === 0 && landing === null ? act : { ...act, earL: act.earL + lag, earR: act.earR + lag, squash: act.squash + (landing === null ? 0 : squashAt(landing)) };
+    drawDog(ctx, pose, scale, shown);
   };
   const still = (): boolean => loop.reduced() || hidden();
 
@@ -125,6 +140,10 @@ export function createDog(deps: DogDeps): Dog {
     stopTick = null;
     way = null;
     play = null;
+    lag = 0;
+    lagV = 0;
+    headWas = null;
+    landing = null;
     pose = up ? UP : DOWN;
     act = PLAYS[mood].still;
     draw();
@@ -139,9 +158,15 @@ export function createDog(deps: DogDeps): Dog {
       const u = Math.min(1, way.t / way.ms);
       pose = way.at(u);
       if (u >= 1) {
+        // Up: he lands on the edge with a little squash.
+        if (way.ms === RISE_MS) landing = 0;
         way = null;
         pose = up ? UP : DOWN;
       }
+    }
+    if (landing !== null) {
+      landing += dt;
+      if (landing >= LAND_MS) landing = null;
     }
     if (play !== null) {
       const { ms, at } = PLAYS[mood];
@@ -155,9 +180,27 @@ export function createDog(deps: DogDeps): Dog {
       if (play.t >= Math.max(ms, blend)) play = null;
     }
     // Nobody sees him behind the bar.
-    if (!up && way === null) play = null;
+    if (!up && way === null) {
+      play = null;
+      lag = 0;
+      lagV = 0;
+      landing = null;
+    }
+    // The spring: where his head is (units, up is more) pulls the ears the other way as it moves.
+    const head = (1 - pose.head) * -300 + act.lift;
+    // Up flings them out a little, down lets them fall in.
+    if (headWas !== null) lagV += (head - headWas) * EAR_PULL;
+    headWas = head;
+    const s = Math.min(dt, 32) / 1000;
+    lagV += (-EAR_K * lag - EAR_D * lagV) * s;
+    lag += lagV * s;
+    if (Math.abs(lag) < 0.002 && Math.abs(lagV) < 0.02 && way === null && play === null) {
+      lag = 0;
+      lagV = 0;
+    }
     draw();
-    if (way !== null || play !== null) return true;
+    if (way !== null || play !== null || lag !== 0 || landing !== null) return true;
+    headWas = null;
     stopTick = null;
     wait();
     return false;
