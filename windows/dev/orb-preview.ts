@@ -1,4 +1,4 @@
-// Dev harness: the five states of Peika's orb side by side, at the bar's size
+// Dev harness: the five states of Koro's orb side by side, at the bar's size
 // (30 px) and Home's (48 px), and the warm edge of a plate that has a request
 // waiting. Opened from the bar preview with ?orb (and ?motion=reduced|full).
 // Listening is fed a made-up voice level; there is no microphone. Nothing here
@@ -130,7 +130,7 @@ export function showOrbs(app: HTMLElement, params: URLSearchParams, stats: PageS
     group("Cost", button("Read the frames", report)),
   );
 
-  page.append(el("h1", "", "Peika orb: the five states"), tools, row, el("div", "ov-edge", plate), readout);
+  page.append(el("h1", "", "Koro orb: the five states"), tools, row, el("div", "ov-edge", plate), readout);
   app.append(page);
   setMotion(motionAtStart ?? "follow");
 }

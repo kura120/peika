@@ -1,5 +1,5 @@
 // The app behind the declarations (capabilities/host.ts): each method here
-// does what a click in Peika would do, in the theme on screen, which it reaches
+// does what a click in Koro would do, in the theme on screen, which it reaches
 // through voice's ports (voice/ports.ts) and knows no view of. The capabilities
 // reach the app through this and nothing else; the registry they are declared
 // on is made here, once, with its guard — a click on a toast — and the lines
@@ -105,7 +105,7 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
 
   /** The models of each provider the picker shows, kept while the app runs: a provider is asked once. */
   const models = new Map<string, ChatModel[]>();
-  /** Whether the desktop Peika was put to sleep from here: nothing else reads it back. */
+  /** Whether the desktop Koro was put to sleep from here: nothing else reads it back. */
   let asleep = false;
   // The recap's switches are Rust's; read once so that they are known without waiting.
   void Bridge.recapPrefs().then((prefs) => {
@@ -342,7 +342,7 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
       return Recap.prefs[option] === on;
     },
 
-    // ── Peika on the desktop ──
+    // ── Koro on the desktop ──
     peika: () => ({ supported: ask.desktop().supported, onDesktop: State.peikaOnDesktop, asleep: asleep && State.peikaOnDesktop }),
     async peikaFlyOut() {
       const { supported, controller } = ask.desktop();
@@ -389,13 +389,13 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
       return true;
     },
 
-    // ── Peika itself ──
+    // ── Koro itself ──
     listening: () => State.settings.voice.enabled && !voiceFailed,
     stopListening() {
       void setSetting("voice.enabled", false);
       // Closing the microphone is never made hard; the way back is on screen for a while.
       void askToast({
-        kind: "info", title: t("Voice is off"), text: t("Peika no longer listens. Turn it back on here, or in Settings."),
+        kind: "info", title: t("Voice is off"), text: t("Koro no longer listens. Turn it back on here, or in Settings."),
         actions: { yes: t("Turn back on"), no: t("OK") }, durationMs: 20_000,
       }).then((answer) => {
         if (answer === "yes") void setSetting("voice.enabled", true);

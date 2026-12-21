@@ -1,4 +1,4 @@
-// The Peika glass look has its own page with the prototype's dev panel:
+// The Koro glass look has its own page with the prototype's dev panel:
 // dev/glass.html. Here only the "At rest" scenes are in that look; the others
 // are folded under "Before glass (old look)" and kept for comparing.
 //
@@ -6,7 +6,7 @@
 // of a chosen width, with a strip of scenes. Not part of the app bundle;
 // nothing in the app imports it. A scene replaces the stand-in with a new one
 // and drives it through its `controls` (and, where it stands for the user's own
-// choice in Peika's window, its `ask`), so the bar is only ever shown what a
+// choice in Koro's window, its `ask`), so the bar is only ever shown what a
 // host could tell it. A state the stand-in cannot reach (a timer that is done,
 // a shelf full of items) is told through `patch`, which changes only what the
 // theme is shown, the way a host with that state would.
@@ -242,7 +242,7 @@ const voiceScenes = (where: string, label: string, opts: Pick<Scene, "home" | "b
   { id: `${where}talk`, label: `${label}: conversation`, ...opts, levels: true, apply: (stand) => converse(stand) },
 ];
 
-/** Peika's own window, at the top centre. */
+/** Koro's own window, at the top centre. */
 const requestAt = (stand: StandIn, width: number): void =>
   stand.controls.setRequestRoom({ feed: { state: "live" }, shown: true, count: 1, notes: [], place: { edge: "top", align: "center", top: 52, width, height: 220 } });
 
@@ -346,7 +346,7 @@ const SCENES: readonly Scene[] = [
     apply(stand) {
       setChoices(stand, "always");
       for (const area of ["people", "jobs", "questions", "lights"] as const) {
-        stand.controls.setFeed(area, { state: "unavailable", words: ours("Peika cannot say this yet.") });
+        stand.controls.setFeed(area, { state: "unavailable", words: ours("Koro cannot say this yet.") });
       }
     },
   },
@@ -354,7 +354,7 @@ const SCENES: readonly Scene[] = [
     id: "yours",
     label: "Bar unavailable",
     apply(stand) {
-      stand.controls.setFeed("bar", { state: "unavailable", words: ours("Peika cannot change the bar yet.") });
+      stand.controls.setFeed("bar", { state: "unavailable", words: ours("Koro cannot change the bar yet.") });
     },
   },
   {
@@ -469,7 +469,7 @@ const SCENES: readonly Scene[] = [
     apply(stand) {
       setChoices(stand, "always", [...FIRST, ...SECOND]);
       for (const area of ["music", "timers", "usage", "today", "happened", "shelf", "quick", "line"] as const) {
-        stand.controls.setFeed(area, { state: "unavailable", words: ours("Peika cannot say this yet.") });
+        stand.controls.setFeed(area, { state: "unavailable", words: ours("Koro cannot say this yet.") });
       }
     },
   },
@@ -578,7 +578,7 @@ const SCENES: readonly Scene[] = [
     apply(stand) {
       setChoices(stand, "always", [...FIRST, ...SECOND]);
       for (const area of ["requestRoom", "questions", "jobs", "people", "lights", "usage", "today", "happened", "shelf", "timers", "music", "conversations", "quick"] as const) {
-        stand.controls.setFeed(area, { state: "unavailable", words: ours("Peika cannot say this yet.") });
+        stand.controls.setFeed(area, { state: "unavailable", words: ours("Koro cannot say this yet.") });
       }
     },
   },
@@ -727,7 +727,7 @@ momentsButton.addEventListener("click", () => {
   })();
 });
 
-// Peika's window lets clicks through away from what the theme draws, so it sends the pointer (the rim light follows it): the frame stands in.
+// Koro's window lets clicks through away from what the theme draws, so it sends the pointer (the rim light follows it): the frame stands in.
 frame.addEventListener("pointermove", (event) => {
   if (event.pointerType !== "mouse") return;
   const box = frame.getBoundingClientRect();
@@ -773,7 +773,7 @@ function mount(): void {
   report();
 }
 
-/** Bar width at this frame, the last geometry told to Peika, and the home presses. */
+/** Bar width at this frame, the last geometry told to Koro, and the home presses. */
 function report(): void {
   const bar = frame.querySelector(".pk-bar");
   const size = frame.querySelector(".pk-bar-theme")?.getAttribute("data-size") ?? "rest";
@@ -787,7 +787,7 @@ function report(): void {
   homeLine.textContent = `Home opened: ${homes} time${homes === 1 ? "" : "s"}; Talk pressed: ${talks}`;
 }
 
-/** Stands for Peika's own request window, where the snapshot says it is, so a panel moving clear of it can be seen. */
+/** Stands for Koro's own request window, where the snapshot says it is, so a panel moving clear of it can be seen. */
 function drawRequest(): void {
   const room = stand.snapshot().requestRoom;
   const place = room.shown ? room.place : null;
@@ -797,7 +797,7 @@ function drawRequest(): void {
     return;
   }
   if (!box) {
-    box = div("bv-request", "Peika's own window: a request is waiting for your click.");
+    box = div("bv-request", "Koro's own window: a request is waiting for your click.");
     frame.insertBefore(box, frame.querySelector(".pk-bar-theme"));
   }
   box.style.width = `${place.width}px`;
@@ -827,7 +827,7 @@ function group(label: string, options: [string, string][], current: string, pick
 }
 
 /**
- * The scenes: the ones in the Peika glass look (the bar at rest) first, the
+ * The scenes: the ones in the Koro glass look (the bar at rest) first, the
  * rest folded under "Before glass (old look)". One scene is pressed across both.
  */
 function sceneGroups(): HTMLElement[] {

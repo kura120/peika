@@ -1,4 +1,4 @@
-// Peika's own motion setting, resolved in one place. The system's
+// Koro's own motion setting, resolved in one place. The system's
 // "reduce motion" and the setting the quick controls show (`follow`, `full`,
 // `reduced`) become one attribute on the theme: `data-motion="full"` or
 // `data-motion="reduced"`. The CSS and the voice's canvas read that attribute

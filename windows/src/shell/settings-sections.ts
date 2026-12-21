@@ -1,5 +1,5 @@
 // What each section of Settings holds, drawn from the snapshot. A row is shown
-// only when Peika can really keep what it sets: a preference the host leaves
+// only when Koro can really keep what it sets: a preference the host leaves
 // out, or an area that is not fed, takes its rows away, and a section left
 // with none says so in one plain line. Nothing here changes a thing by itself:
 // every control only asks.
@@ -119,7 +119,7 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
     cur = rec;
     body.append(h("div", "pk-set-sec-hd pk-hc-reveal", h("div", "pk-set-sec-t", label), h("div", "pk-set-sec-b", t.blurbs[id])), ...build(), notice);
   }
-  // ---- The settings of settings-spec.ts: a row for each, off (and saying so) where this Peika cannot keep it.
+  // ---- The settings of settings-spec.ts: a row for each, off (and saying so) where this Koro cannot keep it.
   const more = asPairs(t.more);
   const lists = (): PrefLists | undefined => kit.snap().prefs.lists;
   const kept = (key: SettingKey) => (s: Snapshot): boolean => prefs(s)?.settings?.[key] !== undefined;

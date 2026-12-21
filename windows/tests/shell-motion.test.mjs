@@ -1,4 +1,4 @@
-// Peika's own motion setting: the resolver and its table, the live watcher
+// Koro's own motion setting: the resolver and its table, the live watcher
 // (a media change or a new snapshot value flips the attribute once), no
 // listener left after dispose, the contract (reader, ask reader, stand-in,
 // sample, version), the development page's parameter, and CRLF-safe reads.

@@ -107,7 +107,7 @@ fn status_line_is_ours(v: &Value) -> bool {
     v.get("command").and_then(Value::as_str).is_some_and(|c| c.contains(MARKER))
 }
 
-/// Settings with Peika's hooks added; everything else is left untouched. A
+/// Settings with Koro's hooks added; everything else is left untouched. A
 /// `hooks` (or one of its events) that is not what Claude Code documents is
 /// refused rather than replaced.
 fn merged(existing: &Value) -> Result<Value, String> {
@@ -140,7 +140,7 @@ fn merged(existing: &Value) -> Result<Value, String> {
 }
 
 fn unexpected(what: &str) -> String {
-    crate::i18n::tf("settings.json: {what} has an unexpected type — Peika has not touched it.", &[("what", what)])
+    crate::i18n::tf("settings.json: {what} has an unexpected type — Koro has not touched it.", &[("what", what)])
 }
 
 /// Settings with every Peika entry removed, and nothing else changed.

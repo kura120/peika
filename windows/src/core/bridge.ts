@@ -40,7 +40,7 @@ export async function callResult<T>(cmd: string, args?: Record<string, unknown>)
 
 /** One plain line for a notice; never names the command. */
 export function describeCallError(error: CallError): string {
-  return error.kind === "no-app" ? "Peika is not running" : error.message;
+  return error.kind === "no-app" ? "Koro is not running" : error.message;
 }
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
@@ -81,7 +81,7 @@ export interface BootInfo {
   breakTheme: boolean;
 }
 
-/** The bundled engine's parts (src-tauri/src/speech/engine.rs): what hears free speech, and Peika's voice. */
+/** The bundled engine's parts (src-tauri/src/speech/engine.rs): what hears free speech, and Koro's voice. */
 export type VoiceEnginePart = "hearing" | "speaking";
 
 /** src-tauri/src/voice/mod.rs `Status`. */
@@ -171,11 +171,11 @@ export const Bridge = {
   /** Esc: nothing more is written down. */
   dictationCancel: (id: number) => call<void>("dictation_cancel", { id }),
 
-  /** The Peika window (the settings window), on a page of its tree if given. */
+  /** The Koro window (the settings window), on a page of its tree if given. */
   openSettingsWindow: (page?: string) => call<void>("open_settings_window", { page }),
   /** The settings page finished its closing motion: hide its window. */
   hideSettingsWindow: () => call<void>("hide_settings_window"),
-  /** A Peika window made just now: the page it was opened on, if any. */
+  /** A Koro window made just now: the page it was opened on, if any. */
   settingsFirstPage: () => call<string | null>("settings_first_page"),
   /** The settings page's own title bar: close, minimize, maximize, drag. */
   closeSettingsWindow: () => call<void>("close_settings_window"),
@@ -183,12 +183,12 @@ export const Bridge = {
   toggleMaximizeSettingsWindow: () => call<void>("toggle_maximize_settings_window"),
   dragSettingsWindow: () => call<void>("drag_settings_window"),
 
-  /** Writes to %LOCALAPPDATA%\Peika\peika.log, next to the Rust lines. */
+  /** Writes to %LOCALAPPDATA%\Koro\peika.log, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),
 
   // ── Claude Code hooks ─────────────────────────────────────────────────────
   hooksStatus: () => call<HookStatus>("hooks_status"),
-  /** Pill ID → whether that agent's hooks reach Peika (read-only, Mac #183). */
+  /** Pill ID → whether that agent's hooks reach Koro (read-only, Mac #183). */
   agentHooksStatus: () => call<Record<string, boolean>>("agent_hooks_status"),
   /** Diff to show before anything is written. `install: false` previews removal. */
   hooksPreview: (install: boolean) => callOrThrow<HookPreview>("hooks_preview", { install }),
@@ -278,7 +278,7 @@ export const Bridge = {
     callOrThrow<LocalServer>("local_connect", { provider, url }),
   /** Copies a dropped file into the inbox. */
   ingestFile: (path: string) => callOrThrow<DroppedFile>("ingest_file", { path }),
-  /** Deletes Peika's copy of a dropped file; Rust refuses anything outside the inbox. */
+  /** Deletes Koro's copy of a dropped file; Rust refuses anything outside the inbox. */
   inboxRemove: (path: string) => callOrThrow<void>("inbox_remove", { path }),
   inboxOpen: (path: string) => callOrThrow<void>("inbox_open", { path }),
   /** The Plain theme's capture card, with the reason when it fails. */
@@ -330,14 +330,14 @@ export const Bridge = {
   /** Opens the folder of the image saved last. */
   recapRevealSaved: () => call<void>("recap_reveal_saved"),
 
-  // ── Peika on the desktop (src-tauri/src/desktop.rs) ───────────────────────
+  // ── Koro on the desktop (src-tauri/src/desktop.rs) ───────────────────────
   desktopInfo: () => call<DesktopInfo>("desktop_peika_info"),
   /** Dragged out of the island: (x, y) is the pointer in island-window coordinates. */
   desktopPickUp: (x: number, y: number) => call<boolean>("desktop_peika_pick_up", { x, y }),
   /** Linux: the pointer moved during that drag (Windows carries him from Rust). */
   desktopCarry: (x: number, y: number) => call<void>("desktop_peika_carry", { x, y }),
   desktopCarryEnd: (x: number, y: number) => call<void>("desktop_peika_carry_end", { x, y }),
-  /** A drag started on the desktop Peika; resolves to his top-left corner. */
+  /** A drag started on the desktop Koro; resolves to his top-left corner. */
   desktopDragBegin: () => call<[number, number] | null>("desktop_peika_drag_begin"),
   /** X11: top-left corner, physical pixels. */
   desktopDragMove: (x: number, y: number) => call<void>("desktop_peika_drag_move", { x, y }),
@@ -362,7 +362,7 @@ export const Bridge = {
   spotifyInstalled: () => call<boolean>("spotify_installed"),
 
   // ── Voice ─────────────────────────────────────────────────────────────────
-  /** Whether "OK Peika" is listening, and why not (Settings). */
+  /** Whether "OK Koro" is listening, and why not (Settings). */
   voiceStatus: () => call<VoiceStatus>("voice_status"),
   /** The island left the listening view itself: the command is not waited for. */
   voiceCancel: () => call<void>("voice_cancel"),
@@ -453,7 +453,7 @@ export const Bridge = {
   /** Downloads that part; progress arrives as `voice-engine` events. */
   voiceEngineInstall: (part: VoiceEnginePart) => call<void>("voice_engine_install", { part }),
   voiceEngineRemove: (part: VoiceEnginePart) => call<void>("voice_engine_remove", { part }),
-  /** Peika says this out loud, when speaking is on and his voice is installed. */
+  /** Koro says this out loud, when speaking is on and his voice is installed. */
   voiceSay: (text: string) => call<void>("voice_say", { text }),
   /** Flow's pill window (src-tauri/src/flow/mod.rs): what it shows now, and its ✓ (hands-free) and ✕. */
   flowPillState: () => call<FlowPillState>("flow_pill_state"),
@@ -500,7 +500,7 @@ export interface ShortcutsReport {
   portal?: "pending" | "active" | null;
 }
 
-/** How the desktop Peika's window works here (platform::DesktopMode). */
+/** How the desktop Koro's window works here (platform::DesktopMode). */
 export type DesktopMode = "poll" | "window" | "layer" | "off";
 
 export interface DesktopInfo {
@@ -509,7 +509,7 @@ export interface DesktopInfo {
   onDesktop: boolean;
 }
 
-/** An event for one window only (island ⇄ desktop Peika). Never throws. */
+/** An event for one window only (island ⇄ desktop Koro). Never throws. */
 export async function emitToWindow(label: string, event: string, payload?: unknown) {
   if (!IS_TAURI) return;
   try {
@@ -544,7 +544,7 @@ export interface ConversationSummary {
   dir: string;
   /** Seconds since 1970, at the last answer. */
   updated: number;
-  /** A session of Claude Code's own (a terminal, the Claude app): Peika has no record to delete. */
+  /** A session of Claude Code's own (a terminal, the Claude app): Koro has no record to delete. */
   external?: boolean;
   /** The model it was last with; empty when only its session knows. */
   model?: string;
@@ -609,7 +609,7 @@ export interface CapabilityCallEvent {
   id: string;
   name: string;
   arguments: Record<string, unknown>;
-  /** Who asked: set by Peika, read only. The old island ignores it. */
+  /** Who asked: set by Koro, read only. The old island ignores it. */
   caller?: { readonly kind: "model" | "driver" | "shell"; readonly id: string };
 }
 
@@ -631,12 +631,12 @@ export interface DroppedFile {
 
 export interface HookStatus {
   installed: boolean;
-  /** Peika's status line relay (plan usage) is the status line in settings.json. */
+  /** Koro's status line relay (plan usage) is the status line in settings.json. */
   planRelayInstalled: boolean;
   settingsPath: string;
   hookPath: string;
   hookReady: boolean;
-  /** False once Peika has given up listening for Claude Code. */
+  /** False once Koro has given up listening for Claude Code. */
   reachable: boolean;
 }
 
@@ -646,7 +646,7 @@ export interface AgentHookStatus {
   id: string;
   name: string;
   installed: boolean;
-  /** The file (or files, one per line) Peika writes. */
+  /** The file (or files, one per line) Koro writes. */
   path: string;
   hookReady: boolean;
   /** The island can allow or deny this agent's permission requests. */
@@ -675,7 +675,7 @@ export interface HookPreview {
 async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const result = await callResult<T>(cmd, args);
   if (result.ok) return result.value;
-  if (result.error.kind === "no-app") throw new Error("not running inside Peika");
+  if (result.error.kind === "no-app") throw new Error("not running inside Koro");
   throw result.error.cause;
 }
 

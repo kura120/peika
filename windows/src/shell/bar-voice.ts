@@ -1,4 +1,4 @@
-// One ask, by voice or typed, in the Peika glass look: the frame of the resting
+// One ask, by voice or typed, in the Koro glass look: the frame of the resting
 // bar opens downwards and holds one box that shows Listening (8:307), Thinking (9:296)
 // or Done (9:430), and folds back into the bar when it is over. Everything is
 // read from the snapshot (`voice` and `turn`) and asked through `host.ask`.
@@ -36,7 +36,7 @@ export interface AskDeps {
   readonly snapshot: () => Snapshot;
   readonly ask: ThemeHost["ask"];
   readonly streams: ThemeStreams;
-  /** How loud the voice is, yours or Peika's own: for the dog. */
+  /** How loud the voice is, yours or Koro's own: for the dog. */
   readonly loudness: (level: number) => void;
   readonly words: BarWords;
   readonly locale: string;
@@ -55,7 +55,7 @@ export interface AskDeps {
   readonly openHome: () => void;
   /** Ask a follow-up: the resting bar takes the question. */
   readonly followUp: (about: string) => void;
-  /** The box came, went or changed its size: the bar places it and tells Peika its press areas. */
+  /** The box came, went or changed its size: the bar places it and tells Koro its press areas. */
   readonly changed: () => void;
   readonly dev?: VoiceDev | undefined;
   /** Tests: a clock for the frame loop. */
@@ -159,7 +159,7 @@ export function createAsk(deps: AskDeps): AskView {
   const listening = h("div", "pk-ask-pane pk-listen", said, missText, wave.svg, footListen, footSend, footMiss);
   listening.dataset["pane"] = "listening";
 
-  /** Said "OK Peika", the box is up while another app has the keyboard: its keys are named only when they reach it. */
+  /** Said "OK Koro", the box is up while another app has the keyboard: its keys are named only when they reach it. */
   let escWanted = false;
   let escHeld = false;
   /** An answer is up and the keyboard is elsewhere: Esc is taken for it, and given back as it goes. */
@@ -433,7 +433,7 @@ export function createAsk(deps: AskDeps): AskView {
     refresh();
   }
 
-  /** Closed by the user: Peika stops saying it too. A fold of its own lets it finish. */
+  /** Closed by the user: Koro stops saying it too. A fold of its own lets it finish. */
   function closeDone(): void {
     const { voice } = deps.snapshot();
     if (voice.feed.state === "live" && voice.state === "speaking" && voice.interrupt.ok) tell({ type: "voice-interrupt" });

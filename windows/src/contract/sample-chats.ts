@@ -96,7 +96,7 @@ const detailOf = (id: string, o: Partial<SessionDetail>): SessionDetail => ({
   steps: [],
   touched: [],
   parts: [],
-  send: no("It runs in a terminal, which Peika cannot write into yet."),
+  send: no("It runs in a terminal, which Koro cannot write into yet."),
   review: no("Only each edit's own changes are listed so far."),
   ...o,
 });
@@ -215,7 +215,7 @@ export const sampleChats = (now: number): ChatsState => {
     feed: live,
     items: rows,
     providers: [
-      { id: "peika", name: ours("Peika"), note: ours("On this computer"), place: "this-computer", models: [{ id: "llama", name: outside("Llama 3.2 3B"), note: ours("On this computer, fast") }, { id: "qwen", name: outside("Qwen 2.5 Coder 7B"), note: ours("On this computer, code") }] },
+      { id: "peika", name: ours("Koro"), note: ours("On this computer"), place: "this-computer", models: [{ id: "llama", name: outside("Llama 3.2 3B"), note: ours("On this computer, fast") }, { id: "qwen", name: outside("Qwen 2.5 Coder 7B"), note: ours("On this computer, code") }] },
       { id: "claude-code", name: outside("Claude Code"), note: ours("Works in a folder"), place: "agent", models: [{ id: "sonnet", name: outside("Sonnet 5.5"), note: ours("Default") }, { id: "opus", name: outside("Opus 5"), note: ours("Most capable") }, { id: "haiku", name: outside("Haiku 4.5"), note: ours("Fastest") }] },
       { id: "anthropic", name: outside("Anthropic"), note: ours("API key"), place: "online", models: [{ id: "opus-api", name: outside("Claude Opus 5"), note: null }, { id: "sonnet-api", name: outside("Claude Sonnet 5.5"), note: null }] },
       { id: "openai", name: outside("OpenAI"), note: ours("API key"), place: "online", models: [{ id: "gpt4o", name: outside("GPT-4o"), note: null }, { id: "gpt4o-mini", name: outside("GPT-4o mini"), note: ours("Fast") }] },

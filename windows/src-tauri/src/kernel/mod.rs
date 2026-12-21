@@ -1,4 +1,4 @@
-// The kernel: the guard in front of what Peika can do, and the state it keeps.
+// The kernel: the guard in front of what Koro can do, and the state it keeps.
 // It is built one file per step.
 //
 // - caller.rs: who is asking.

@@ -30,18 +30,18 @@ pub struct LocalTime {
     pub second: u32,
 }
 
-/// Peika could not start: says why in the log, on stderr and, on Windows,
+/// Koro could not start: says why in the log, on stderr and, on Windows,
 /// where the app has no console, in a message box, rather than vanishing.
 pub fn start_failed(why: &str) {
     crate::log::line(format!("start failed: {why}"));
-    eprintln!("Peika could not start: {why}");
+    eprintln!("Koro could not start: {why}");
     #[cfg(windows)]
     {
         use ::windows::core::{w, HSTRING};
         use ::windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
-        let text = HSTRING::from(format!("Peika could not start.\n\n{why}"));
+        let text = HSTRING::from(format!("Koro could not start.\n\n{why}"));
         // SAFETY: no owner window; `text` and the `w!` title are NUL-terminated wide strings that outlive the call.
-        unsafe { MessageBoxW(None, &text, w!("Peika"), MB_OK | MB_ICONERROR) };
+        unsafe { MessageBoxW(None, &text, w!("Koro"), MB_OK | MB_ICONERROR) };
     }
 }
 
@@ -52,7 +52,7 @@ pub fn home_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// How the desktop Peika's window can be placed and clicked on this system.
+/// How the desktop Koro's window can be placed and clicked on this system.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DesktopMode {
     /// Windows: placed anywhere, and a cursor poll drives click-through, the
@@ -66,7 +66,7 @@ pub enum DesktopMode {
     /// with margins.
     Layer,
     /// Wayland without layer-shell (GNOME): no way to put a window where the
-    /// user dropped it, so Peika stays in the island.
+    /// user dropped it, so Koro stays in the island.
     Off,
 }
 
@@ -92,7 +92,7 @@ impl DesktopMode {
     }
 }
 
-/// Which part of the desktop Peika's window takes the mouse.
+/// Which part of the desktop Koro's window takes the mouse.
 #[derive(Clone, Copy, PartialEq, Debug)]
 #[cfg_attr(windows, allow(dead_code))]
 pub enum MouseShape {
@@ -100,6 +100,6 @@ pub enum MouseShape {
     Empty,
     /// The whole window (while he is being dragged across the screen).
     Whole,
-    /// A disc, in window-logical pixels: Peika's body.
+    /// A disc, in window-logical pixels: Koro's body.
     Disc { cx: f64, cy: f64, r: f64 },
 }

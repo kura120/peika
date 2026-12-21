@@ -1,6 +1,6 @@
 // The bar's quick menu (round 4): a glass popover under the "···" button.
 // Quiet (kept in step with Home's), one Capabilities row, two ways out and,
-// apart, hiding Peika. A real menu for the keys: ↑/↓ (and Home/End) move,
+// apart, hiding Koro. A real menu for the keys: ↑/↓ (and Home/End) move,
 // Enter or Space acts, Esc or Tab closes and gives the focus back to the
 // button.
 //
@@ -31,7 +31,7 @@ export interface Menu {
 }
 
 export function buildMenu(items: MenuItem[], onToggle: (open: boolean) => void = () => {}): Menu {
-  const list = h("div", { class: "mn-list", role: "menu", "aria-label": "Peika" });
+  const list = h("div", { class: "mn-list", role: "menu", "aria-label": "Koro" });
   const el = glass(h("div", { id: "qmenu", class: "glass" }, list));
   let anchor: HTMLElement | null = null;
   let open = false;

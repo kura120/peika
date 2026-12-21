@@ -1,4 +1,4 @@
-// Showing a toast from any page — the island, Settings, the desktop Peika.
+// Showing a toast from any page — the island, Settings, the desktop Koro.
 // The toasts' own window draws it (./main.ts); Rust carries it there and brings
 // a decision's answer back (src-tauri/src/toast.rs).
 //

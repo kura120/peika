@@ -34,7 +34,7 @@ export interface IslandMoves {
   peek(): void;
   /** What a view says it shows (island/screen.ts). */
   screen(view: IslandViewName): Partial<ScreenContext> | undefined;
-  /** Peika's face for a result. */
+  /** Koro's face for a result. */
   resultFace(result: VoiceResult): void;
   ears(on: boolean): void;
   words(some: boolean): void;

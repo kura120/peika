@@ -1,5 +1,5 @@
 // The screen capture (`capture-taken`, from the Rust side once the user has
-// selected part of the screen): Peika swallows the picture the way he swallows a
+// selected part of the screen): Koro swallows the picture the way he swallows a
 // dropped file, and the capture card opens on it. Port of ScreenCapture on the
 // Mac. Nothing is captured here, and nothing leaves the computer unless the user
 // chooses Ask (the picture then goes to a fresh chat, as a dropped file does).
@@ -16,7 +16,7 @@ export interface CaptureHost {
   alert(view: IslandViewName): void;
   setView(view: IslandViewName): void;
   collapse(): void;
-  /** Peika gulps the picture down, as he does a dropped file. */
+  /** Koro gulps the picture down, as he does a dropped file. */
   gulpCapture(): void;
 }
 

@@ -1,4 +1,4 @@
-// "OK Peika" → the page (src-tauri/src/voice/mod.rs). Rust owns the
+// "OK Koro" → the page (src-tauri/src/voice/mod.rs). Rust owns the
 // microphone and the recogniser; one `voice` event tells the page what was
 // heard. What a sentence means and what is done for it is worked out in three
 // tiers (voice/turn.ts) over what the app declared it can do (voice/app.ts).
@@ -77,17 +77,17 @@ export interface VoiceHost {
   voiceCancelled(): void;
   /** Another command may follow without the wake phrase, or that time is over. */
   voiceFollowing(on: boolean): void;
-  /** A sentence said in that time: for Peika, or for nobody. `sure`: how sure the speech model was of each word. */
+  /** A sentence said in that time: for Koro, or for nobody. `sure`: how sure the speech model was of each word. */
   voiceAgain(text: string, sure?: readonly number[]): void;
   /** A voice started in the follow-up time: the listening view comes back while it is written down. */
   voiceHearing(): void;
-  /** How loud the microphone hears while Peika listens, 0…1. */
+  /** How loud the microphone hears while Koro listens, 0…1. */
   voiceLevel(level: number): void;
   /** Ctrl+Shift+number or Ctrl+Shift+Enter, pressed while a question is on screen: "1"…"9" or "enter". */
   voiceAskKey(key: string): void;
-  /** Peika started saying an answer (its length in ms), or finished (null). */
+  /** Koro started saying an answer (its length in ms), or finished (null). */
   voiceSpoken(ms: number | null): void;
-  /** How loud Peika is now as he says it, 0…1. Measured only for a page that has this. */
+  /** How loud Koro is now as he says it, 0…1. Measured only for a page that has this. */
   voiceSaying?(level: number): void;
   /** A cloud model asked for a capability through its endpoint: the text it is given back. */
   voiceCapabilityCall(name: string, args: unknown): Promise<string>;
@@ -95,7 +95,7 @@ export interface VoiceHost {
 
 /**
  * Why a wake phrase is ignored right now, or null when it may open the
- * listening view. Only a paused Peika ignores it: over a permission request
+ * listening view. Only a paused Koro ignores it: over a permission request
  * or a question that waits, the wake phrase is heard — the request keeps
  * waiting under the listening view, voice may read it out, and declining it
  * takes a click like any change that cannot be put back.
@@ -192,7 +192,7 @@ function debugTrace(line: string) {
 }
 
 /**
- * What Peika says when the model server chosen for voice cannot be reached at
+ * What Koro says when the model server chosen for voice cannot be reached at
  * all. A server of this computer is named when it is a known one ("Start
  * Ollama"), and told to be started; a custom one on this computer, with no
  * name to give, is "it"; one that is not this computer is not something to
@@ -231,9 +231,9 @@ export function createTurns(registry: Registry): VoiceTurns {
   }));
 }
 
-// ── Peika's voice (src-tauri/src/voice/speak.rs) ──────────────────────────────
+// ── Koro's voice (src-tauri/src/voice/speak.rs) ──────────────────────────────
 
-/** The sound effects' default volume: Peika speaks at full level there. */
+/** The sound effects' default volume: Koro speaks at full level there. */
 const USUAL_VOLUME = 0.12;
 
 let speechContext: AudioContext | null = null;
@@ -250,7 +250,7 @@ export function decodeSpeech(pcm: string): Float32Array {
   return samples;
 }
 
-/** How loud Peika speaks for a Sound volume: the usual volume and above is full. */
+/** How loud Koro speaks for a Sound volume: the usual volume and above is full. */
 export function speechGain(soundVolume: number): number {
   return Math.max(0, Math.min(1, soundVolume / USUAL_VOLUME));
 }
@@ -295,7 +295,7 @@ export function stopSpeaking() {
 }
 
 function playSpeech(speech: { sampleRate: number; pcm: string }) {
-  // Muted is muted, for Peika's voice like for his sounds.
+  // Muted is muted, for Koro's voice like for his sounds.
   if (!State.settings.soundEnabled || !speech.sampleRate) return;
   const samples = decodeSpeech(speech.pcm);
   if (!samples.length) return;
@@ -320,12 +320,12 @@ function playSpeech(speech: { sampleRate: number; pcm: string }) {
   if (saying) tellSaying(source, speechContext, speechLevels(samples, speech.sampleRate));
 }
 
-/** Told when Peika starts saying something (how long it is, in ms) and when he has finished (null). */
+/** Told when Koro starts saying something (how long it is, in ms) and when he has finished (null). */
 let spoken: ((ms: number | null) => void) | null = null;
 /** Told how loud he is while he says it, for a page that draws it. */
 let saying: ((level: number) => void) | null = null;
 
-/** How long the card waits for Peika's voice to be made before it stops waiting for it. */
+/** How long the card waits for Koro's voice to be made before it stops waiting for it. */
 export const SPEECH_WAITED_MS = 6000;
 
 /** Whether this result will be said out loud: the card then stays until it has been. */
@@ -333,7 +333,7 @@ export const willSpeak = (result: VoiceResult) =>
   State.settings.voice.speak && State.settings.soundEnabled && language() === "en" && result.message.trim() !== "";
 
 /**
- * Has Peika say what a command did, when speaking is on. English only for
+ * Has Koro say what a command did, when speaking is on. English only for
  * now, like listening: in another language the card says it.
  */
 export function sayResult(result: VoiceResult) {

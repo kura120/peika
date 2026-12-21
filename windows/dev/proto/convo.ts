@@ -46,7 +46,7 @@ export type Part =
       live?: boolean;
     };
 
-/** Who holds a conversation: Peika (deletable here), or Claude Code from a terminal or its app (not). */
+/** Who holds a conversation: Koro (deletable here), or Claude Code from a terminal or its app (not). */
 export type Owner = "peika" | "terminal" | "app";
 
 export interface ClaudeOpts {

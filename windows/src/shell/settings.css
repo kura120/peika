@@ -1,4 +1,4 @@
-/* Settings in the Peika glass look, as the prototype draws it (dev/proto/proto.css:
+/* Settings in the Koro glass look, as the prototype draws it (dev/proto/proto.css:
    Settings): a title, a sidebar with the search and the sections, and the
    section's cards in a column that scrolls. The stage, the scrim and the cards'
    glass are Home's (bar-home.css); this file is the layout and the controls.
@@ -810,7 +810,7 @@
   }
 }
 
-/* A row this Peika cannot keep yet: drawn as usual, dimmed, with its note. */
+/* A row this Koro cannot keep yet: drawn as usual, dimmed, with its note. */
 .pk-look .pk-set-na {
   display: none;
   font: 500 .6875rem/14px var(--look-font-ui);

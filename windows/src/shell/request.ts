@@ -1,5 +1,5 @@
 // State 2 of the island: a request waits. The theme is told only that one
-// exists and one line about it. Peika's own window draws the request and its
+// exists and one line about it. Koro's own window draws the request and its
 // buttons; this row only lets the user open the island.
 
 import type { RequestInfo, SessionRow } from "../contract/index";

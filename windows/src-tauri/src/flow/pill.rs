@@ -1,5 +1,5 @@
 // The Flow pill: a small window at the bottom centre of the display the cursor
-// is on, with Peika, the level of the voice, and a line for whatever needs
+// is on, with Koro, the level of the voice, and a line for whatever needs
 // saying ("copied: press Ctrl+V"). It takes no focus, since the words must go
 // to the window the user is typing in; it is not in the taskbar; it is
 // see-through.
@@ -94,7 +94,7 @@ pub fn ensure(app: &AppHandle) -> Option<WebviewWindow> {
     }
     let mut builder = WebviewWindowBuilder::new(app, LABEL, page_url(app))
         .additional_browser_args(crate::BROWSER_ARGS)
-        .title("Peika")
+        .title("Koro")
         .inner_size(WIDTH, HEIGHT)
         .resizable(cfg!(target_os = "linux"))
         .decorations(false)

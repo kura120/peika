@@ -26,10 +26,10 @@ export const SHORTCUT_TEXT = {
   attachFrontWindow: N_("Attach the front window to the chat"),
   nextPill: N_("Next pill"),
   prevPill: N_("Previous pill"),
-  muteToggle: N_("Mute or unmute Peika"),
-  desktopToggle: N_("Send Peika to the desktop"),
+  muteToggle: N_("Mute or unmute Koro"),
+  desktopToggle: N_("Send Koro to the desktop"),
   wardrobeToggle: N_("Open the wardrobe"),
-  talkToPeika: N_("Talk to Peika"),
+  talkToPeika: N_("Talk to Koro"),
   captureScreen: N_("Capture part of the screen"),
   island: {
     nextPrev: N_("Next or previous pill"),
@@ -302,7 +302,7 @@ export function duplicates(entries: Iterable<[string, string]>): Set<string> {
   return dups;
 }
 
-/** The (id, keys) pairs Peika would register with `stored`. */
+/** The (id, keys) pairs Koro would register with `stored`. */
 export function activeKeys(stored: Bindings | undefined): [string, string][] {
   return SHORTCUTS.filter((d) => d.ported)
     .map((d) => [d.id, effective(d, stored)] as const)

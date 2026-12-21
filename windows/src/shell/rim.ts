@@ -1,4 +1,4 @@
-// The light on the bar's glass rim. The pointer, or Peika's cursor feed while
+// The light on the bar's glass rim. The pointer, or Koro's cursor feed while
 // the window lets clicks through, sets where the light is (--mx, --my: the
 // point of the rim nearest it, at once) and how bright it should be there; the
 // brightness (--la) eases towards that, a little fast going up and slower

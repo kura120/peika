@@ -9,7 +9,7 @@
 //     stays sharp;
 //   * tells the shell where the page takes the mouse (the rest of the window
 //     is click-through): the press areas the shell itself sends its host
-//     (`set-press-areas`), what of the bar at rest is on show, Peika's request
+//     (`set-press-areas`), what of the bar at rest is on show, Koro's request
 //     window and the dev panel; and, while Home, Settings or a page is up,
 //     that the whole window takes it (`full`), so the shell takes the mouse at
 //     once, before the opening's first frame. A DOM change reports at once;

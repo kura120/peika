@@ -1,5 +1,5 @@
 // The fourth addition to the contract (src/contract/): the `prefs` area
-// (auto-shrink, the status chip, until when Peika is hidden), the asks
+// (auto-shrink, the status chip, until when Koro is hidden), the asks
 // `set-pref` and `hide-for`, and the `cursor` stream. Plain Node, no DOM.
 
 import { test } from "node:test";
@@ -11,7 +11,7 @@ import { sample } from "../src/contract/sample.ts";
 const NOW = 1_700_000_000_000;
 const LIVE = { state: "live" };
 
-test("prefs are read by known keys, and anything Peika does not offer falls back", () => {
+test("prefs are read by known keys, and anything Koro does not offer falls back", () => {
   assert.deepEqual(readPrefs(sample().prefs), sample().prefs);
   assert.deepEqual([sample().prefs.shrinkAfter, sample().prefs.statusChip, sample().prefs.hiddenUntil, sample().prefs.foldAfter], [60, "always", null, 6]);
   assert.deepEqual(SHRINK_CHOICES, [0, 30, 60, 300]);

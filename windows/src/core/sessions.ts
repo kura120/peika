@@ -58,7 +58,7 @@ export class PillSessions {
   /**
    * A session ended. True when the pill is now empty, so its card, steps and
    * diffs may go; false while another session is still behind it. An ending
-   * session nobody has heard (Peika started in the middle of it) takes nothing
+   * session nobody has heard (Koro started in the middle of it) takes nothing
    * from the others.
    */
   ended(pill: string, session: string): boolean {

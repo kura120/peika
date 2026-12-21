@@ -1,7 +1,7 @@
 // What is typed in the bar or in Chats, sent to the chat: the areas `line`,
 // `turn`, `answer`, `conversations`, `chats` and `details` (chats.ts makes the
 // last two), and their asks. A message goes only when the user's ask to send it
-// comes, through Peika's one guarded command, whose rules and click are Rust's.
+// comes, through Koro's one guarded command, whose rules and click are Rust's.
 // Opening a conversation only reads it. One question at a time. Nothing is
 // timed: an answer is followed while it is written, and the open conversation
 // is read again when its session says something, never on a clock.
@@ -112,7 +112,7 @@ const textOf = (value: unknown): string => (typeof value === "string" ? value.tr
 const ID = /^[A-Za-z0-9._:-]+$/;
 const NEW_CHAT = { id: null, said: null, steps: [], goesTo: null, answer: null } as const;
 const NO_TURN: TurnState = { feed: live, ...NEW_CHAT, stop: no("Nothing is being asked.") };
-const KEEP_HERE = no("Choose who answers in Peika's own window.");
+const KEEP_HERE = no("Choose who answers in Koro's own window.");
 
 const refuse = (reason: string): AskResult => ({ ok: false, reason });
 const OK: AskResult = { ok: true };
@@ -154,7 +154,7 @@ export const conversationRows = (list: unknown): ConversationRow[] =>
       with: { id: row.with?.id ?? null, name: ours(row.with?.name ?? "") },
       updatedAt: row.updatedAt,
       held: row.external ? "agent-app" : "peika",
-      goOn: row.with ? yes : no("Peika does not know who this one was with."),
+      goOn: row.with ? yes : no("Koro does not know who this one was with."),
     }));
 
 const chatsAway = (why: string): Pick<ChatAreas, "chats" | "details"> => ({
@@ -213,7 +213,7 @@ export function hostChat(deps: ChatDeps): HostChat {
   const opened = new Map<string, OpenChat>();
   let draft: Draft | null = null;
   let drafts = 0;
-  /** A new chat keeps its id once Peika has saved it under another: saved id to shown id. */
+  /** A new chat keeps its id once Koro has saved it under another: saved id to shown id. */
   const alias = new Map<string, string>();
   const realId = (id: string): string => [...alias].find(([, shownId]) => shownId === id)?.[0] ?? id;
   /** The next question would go on in the new chat, and in nothing else. */
@@ -238,7 +238,7 @@ export function hostChat(deps: ChatDeps): HostChat {
 
   const lineNow = (): LineState => {
     const who = answererOf(deps.settings());
-    if (who === null) return { feed: unavailable("Peika cannot say who answers yet."), answerer: null, goesWith: [], keepHere: KEEP_HERE };
+    if (who === null) return { feed: unavailable("Koro cannot say who answers yet."), answerer: null, goesWith: [], keepHere: KEEP_HERE };
     return { feed: live, answerer: { id: who.id, name: ours(who.name), place: who.place }, goesWith: [], keepHere: KEEP_HERE };
   };
 
@@ -259,7 +259,7 @@ export function hostChat(deps: ChatDeps): HostChat {
       return who === null ? [] : [who];
     });
   };
-  let areas: ChatAreas = { answer: null, line: lineNow(), conversations: { feed: unavailable("Peika has not read the conversations yet."), items: [] }, turn: NO_TURN, ...chatsAway("Peika has not read the conversations yet.") };
+  let areas: ChatAreas = { answer: null, line: lineNow(), conversations: { feed: unavailable("Koro has not read the conversations yet."), items: [] }, turn: NO_TURN, ...chatsAway("Koro has not read the conversations yet.") };
 
   const set = (change: Partial<ChatAreas>): void => {
     if (disposed) return;
@@ -314,7 +314,7 @@ export function hostChat(deps: ChatDeps): HostChat {
     const list = await port.conversations().catch(() => null);
     if (disposed || turn !== listing) return;
     if (!Array.isArray(list)) {
-      const why = "Peika could not read the conversations.";
+      const why = "Koro could not read the conversations.";
       if (areas.conversations.feed.state !== "live") set({ conversations: { feed: unavailable(why), items: [] }, ...chatsAway(why) });
       return;
     }
@@ -336,7 +336,7 @@ export function hostChat(deps: ChatDeps): HostChat {
 
   /** Why a question cannot go now; null when it can. */
   const notNow = (): AskResult | null =>
-    running !== null ? refuse(running.stopped ? "Peika is still stopping the last one." : "Peika is still answering the last one.") : opening ? refuse("Peika is still opening a conversation.") : null;
+    running !== null ? refuse(running.stopped ? "Koro is still stopping the last one." : "Koro is still answering the last one.") : opening ? refuse("Koro is still opening a conversation.") : null;
 
   const send = (text: string): AskResult => {
     const words = text.trim();
@@ -344,7 +344,7 @@ export function hostChat(deps: ChatDeps): HostChat {
     const wait = notNow();
     if (wait !== null) return wait;
     const who = answererOf(deps.settings());
-    if (who === null) return refuse("Choose who answers in Peika's own window first.");
+    if (who === null) return refuse("Choose who answers in Koro's own window first.");
     const run: Run = { stopped: false, chat: null, code: who.id === CLAUDE_CODE };
     running = run;
     // It goes on where the chat is: a new chat with nothing in it starts over when it is used.
@@ -381,7 +381,7 @@ export function hostChat(deps: ChatDeps): HostChat {
           const why = reasonOf(err, MAX_ANSWER);
           // The click Rust asked for was not given: nothing went.
           if (why === "not confirmed") set({ turn: NO_TURN });
-          else over("failed", `${who.name} did not answer`, why === "not allowed" || why === "" ? "Peika could not send this." : why);
+          else over("failed", `${who.name} did not answer`, why === "not allowed" || why === "" ? "Koro could not send this." : why);
         },
       )
       .then(() => {
@@ -414,14 +414,14 @@ export function hostChat(deps: ChatDeps): HostChat {
       saved = await port.open(realId(id));
     } catch (err) {
       const why = reasonOf(err, 160);
-      return { refused: refuse(why === "" || why === "not allowed" ? "Peika could not open this conversation." : why) };
+      return { refused: refuse(why === "" || why === "not allowed" ? "Koro could not open this conversation." : why) };
     }
     leaveDraft();
     const choice = { provider: saved.provider, model: picked.get(id) ?? (saved.model || opened.get(id)?.facts?.model || ""), dir: saved.dir };
     if (!Object.hasOwn(ANSWERERS, saved.provider) || !(await deps.choose(choice).catch(() => false))) {
       // It must never go on with another one than it was with.
       await port.reset().catch(() => undefined);
-      return { refused: refuse("Peika could not open this conversation.") };
+      return { refused: refuse("Koro could not open this conversation.") };
     }
     return saved;
   };
@@ -451,8 +451,8 @@ export function hostChat(deps: ChatDeps): HostChat {
     const wait = notNow();
     if (wait !== null) return wait;
     const row = listed.find((one) => one.id === id);
-    if (row === undefined) return refuse("Peika has no such conversation.");
-    if (row.with === null) return refuse("Peika does not know who this one was with.");
+    if (row === undefined) return refuse("Koro has no such conversation.");
+    if (row.with === null) return refuse("Koro does not know who this one was with.");
     const settings = box(deps.settings());
     const to = answererOf({ ...settings, chatProvider: row.with.id });
     const from = answererOf(settings);
@@ -480,7 +480,7 @@ export function hostChat(deps: ChatDeps): HostChat {
     onShow = id;
     if (draft?.id === id) return OK;
     const row = listed.find((one) => one.id === id);
-    if (row === undefined) return refuse("Peika has no such conversation.");
+    if (row === undefined) return refuse("Koro has no such conversation.");
     // An answer on its way there is newer than what is saved.
     if (opened.get(id)?.busy) return OK;
     const turn = ++reading;
@@ -492,7 +492,7 @@ export function hostChat(deps: ChatDeps): HostChat {
       readTook = deps.now() - readAt;
     } catch (err) {
       const why = reasonOf(err, 160);
-      return refuse(why === "" || why === "not allowed" ? "Peika could not read this conversation." : why);
+      return refuse(why === "" || why === "not allowed" ? "Koro could not read this conversation." : why);
     }
     // Another was asked for since, or a question went: that one is on show.
     if (disposed || turn !== reading || opened.get(id)?.busy) return OK;
@@ -611,7 +611,7 @@ export function hostChat(deps: ChatDeps): HostChat {
     if (wait !== null) return wait;
     const settings = box(deps.settings());
     const who = answererOf(settings);
-    if (who === null) return refuse("Choose who answers in Peika's own window first.");
+    if (who === null) return refuse("Choose who answers in Koro's own window first.");
     if (!inDraft) {
       opening = true;
       try {
@@ -638,7 +638,7 @@ export function hostChat(deps: ChatDeps): HostChat {
 
   /** The models of a provider, asked for when the user picks it. */
   const listModels = async (id: string): Promise<AskResult> => {
-    if (!answerers().some((one) => one.id === id)) return refuse("Peika does not have this one.");
+    if (!answerers().some((one) => one.id === id)) return refuse("Koro does not have this one.");
     if ((offered.get(id)?.models.length ?? 0) > 0) return OK;
     offered.set(id, { models: [], note: "Asking for its models…" });
     drawChats();
@@ -661,12 +661,12 @@ export function hostChat(deps: ChatDeps): HostChat {
 
   /** The user picked a model, or one of Claude Code's options. A new chat may change who answers; a saved one keeps who it is with. */
   const chooseModel = async (ask: Extract<Ask, { type: "choose-chat-model" }>): Promise<AskResult> => {
-    const fail = refuse("Peika could not save this just now.");
+    const fail = refuse("Koro could not save this just now.");
     const claude = claudeOf(ask);
-    if (claude === null) return refuse("Peika does not have this option.");
+    if (claude === null) return refuse("Koro does not have this option.");
     const isNew = draft?.id === ask.id;
     const row = listed.find((one) => one.id === ask.id);
-    if (!isNew && row === undefined) return refuse("Peika has no such conversation.");
+    if (!isNew && row === undefined) return refuse("Koro has no such conversation.");
     const settings = box(deps.settings());
     const from = answererOf(settings);
     const holder = isNew ? from?.id : row?.with?.id;
@@ -675,7 +675,7 @@ export function hostChat(deps: ChatDeps): HostChat {
     if (row !== undefined && heldBy(row, running?.chat === row.id, deps.sessions()) !== null) return refuse("A running session keeps its own model.");
     const model = offered.get(ask.providerId)?.models.find((one) => modelKey(one.id) === ask.modelId)?.id;
     const onlyOptions = Object.keys(claude).length > 0;
-    if (model === undefined && !onlyOptions) return refuse("Peika has no such model.");
+    if (model === undefined && !onlyOptions) return refuse("Koro has no such model.");
     if (onlyOptions && !(await deps.chooseClaude(claude))) return fail;
     if (model === undefined || onlyOptions) return OK;
     if (!isNew) {
@@ -701,12 +701,12 @@ export function hostChat(deps: ChatDeps): HostChat {
     let dir: string | null = "";
     if (folder === undefined) dir = await port.pickFolder();
     else if (folder !== NO_FOLDER) dir = [...folderIds].find(([, one]) => one === folder)?.[0] ?? null;
-    if (dir === null) return folder === undefined ? OK : refuse("Peika does not know this folder.");
-    return (await deps.chooseClaude({ dir })) ? OK : refuse("Peika could not save this just now.");
+    if (dir === null) return folder === undefined ? OK : refuse("Koro does not know this folder.");
+    return (await deps.chooseClaude({ dir })) ? OK : refuse("Koro could not save this just now.");
   };
 
   const remove = async (id: string): Promise<AskResult> => {
-    if (running?.chat === id) return refuse("Peika is still answering in this one.");
+    if (running?.chat === id) return refuse("Koro is still answering in this one.");
     if (draft?.id === id) {
       const used = draft.title !== "";
       draft = null;
@@ -717,7 +717,7 @@ export function hostChat(deps: ChatDeps): HostChat {
       return OK;
     }
     const row = listed.find((one) => one.id === id);
-    if (row === undefined) return refuse("Peika has no such conversation.");
+    if (row === undefined) return refuse("Koro has no such conversation.");
     if (row.external) return refuse("Claude Code keeps this one: delete it in Claude Code.");
     await port.remove(realId(id));
     opened.delete(id);
@@ -738,16 +738,16 @@ export function hostChat(deps: ChatDeps): HostChat {
 
   const openSession = async (id: string): Promise<AskResult> => {
     const session = /^claude-code:(.+)$/.exec(id)?.[1];
-    if (session === undefined || !deps.sessions().some((one) => one.id === id)) return refuse("Peika cannot open this one from here yet.");
+    if (session === undefined || !deps.sessions().some((one) => one.id === id)) return refuse("Koro cannot open this one from here yet.");
     const dir = listed.find((one) => one.session === session)?.dir ?? "";
-    return (await port.openSession(session, dir === "" ? null : dir)) ? OK : refuse("Peika could not find its window.");
+    return (await port.openSession(session, dir === "" ? null : dir)) ? OK : refuse("Koro could not find its window.");
   };
 
   let sessionsKey = "[]";
 
   const startNew = async (): Promise<AskResult> => {
-    if (running !== null) return refuse("Peika is still answering the last one.");
-    if (opening) return refuse("Peika is still opening a conversation.");
+    if (running !== null) return refuse("Koro is still answering the last one.");
+    if (opening) return refuse("Koro is still opening a conversation.");
     await port.reset();
     if (draft !== null) opened.delete(draft.id);
     draft = { id: `new-${++drafts}`, title: "", at: deps.now() };
@@ -783,7 +783,7 @@ export function hostChat(deps: ChatDeps): HostChat {
       if (disposed) return null;
       switch (ask.type) {
         case "send-words":
-          return ask.to.kind === "peika" ? send(ask.text) : refuse("Peika cannot write to an agent from here yet.");
+          return ask.to.kind === "peika" ? send(ask.text) : refuse("Koro cannot write to an agent from here yet.");
         case "stop-turn":
           return stop();
         case "go-on":
@@ -813,7 +813,7 @@ export function hostChat(deps: ChatDeps): HostChat {
           return ask.providerId === undefined && ask.folderId === undefined ? startNew() : null;
         case "choose-answerer":
         case "keep-here":
-          return refuse("Choose who answers in Peika's own window.");
+          return refuse("Choose who answers in Koro's own window.");
         default:
           return null;
       }

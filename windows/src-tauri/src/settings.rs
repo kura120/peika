@@ -12,7 +12,7 @@ use crate::lock::MutexExt;
 
 /// The format of settings.json this build writes. A file with no `version` is
 /// version 0, from before there was one; `migrate` brings it up one step at a
-/// time. A file with a higher number was written by a newer Peika.
+/// time. A file with a higher number was written by a newer Koro.
 pub const SETTINGS_VERSION: u32 = 1;
 
 /// A field the file lacks takes its value from `Default`, so a settings.json
@@ -54,7 +54,7 @@ pub struct Settings {
     /// Show the Claude plan pill (5 h and weekly limits) in the island's header.
     /// Off until the user turns it on, so the header stays as it shipped.
     pub show_plan_in_notch: bool,
-    /// Peika's status line relay is the one in Claude Code's settings.json.
+    /// Koro's status line relay is the one in Claude Code's settings.json.
     /// Like `hooks_installed`, the real state wins at launch over what was stored.
     pub plan_relay_installed: bool,
     /// Show the Codex plan pill (5 h / weekly limits from `codex app-server`).
@@ -81,11 +81,11 @@ pub struct Settings {
     /// Global shortcuts the user changed, by action id; the others keep their
     /// default (see shortcuts.rs).
     pub shortcuts: crate::shortcuts::Bindings,
-    /// Peika's outfit, picked in the wardrobe: "auto" (dresses for the
+    /// Koro's outfit, picked in the wardrobe: "auto" (dresses for the
     /// season), "none" or an outfit id — the Mac's raw values. The island reads
     /// anything it doesn't know as "auto", so the value is stored as it comes.
     pub peika_outfit: String,
-    /// A colour of the user's own for a pill's Peika, by pill ID ("#RRGGBB"),
+    /// A colour of the user's own for a pill's Koro, by pill ID ("#RRGGBB"),
     /// picked in Settings → Active pills. Empty means the catalog's colours.
     /// Kept as it comes, like `peika_outfit`: src/core/pill-colors.ts reads
     /// whatever is not a colour as "no choice".
@@ -94,10 +94,10 @@ pub struct Settings {
     /// ("fr", "pt-BR", "zh-Hans"…). Kept as it comes, like `peika_outfit`: a
     /// code this build doesn't know reads as "".
     pub language: String,
-    /// Peika on the desktop: whether he lives there, and his spot. Owned by
+    /// Koro on the desktop: whether he lives there, and his spot. Owned by
     /// the Rust side (desktop.rs) — what a webview sends back is ignored.
     pub desktop_peika: DesktopPeikaPref,
-    /// "OK Peika" (voice/mod.rs). Off until the user turns it on: off means
+    /// "OK Koro" (voice/mod.rs). Off until the user turns it on: off means
     /// the microphone is closed and nothing runs.
     pub voice: VoicePref,
     /// The search engine the browser opens a search on: "google" until the
@@ -237,7 +237,7 @@ impl Default for FlowPref {
 pub struct VoicePref {
     pub enabled: bool,
     /// Listen for the wake phrase all the time. Off: the microphone opens only
-    /// for the "Talk to Peika" shortcut.
+    /// for the "Talk to Koro" shortcut.
     pub wake: bool,
     /// The model server that is asked what a sentence means when the parser
     /// does not know (voice/brain.rs): "ollama", "lmstudio", "custom", or ""
@@ -255,7 +255,7 @@ pub struct VoicePref {
     /// Seconds after a command during which another may be said without the
     /// wake phrase. 0 turns it off. Only with the bundled engine.
     pub follow_up: u32,
-    /// Peika says what a command did, out loud (voice/speak.rs). Off by default.
+    /// Koro says what a command did, out loud (voice/speak.rs). Off by default.
     pub speak: bool,
     /// "female" or "male".
     pub speaker: String,
@@ -515,7 +515,7 @@ fn stored_version(fields: &Map<String, Value>) -> u32 {
 
 /// Brings the fields of a file of version `from` up to `SETTINGS_VERSION`, one
 /// step per version. A file already at or above it is left as it is: a higher
-/// one was written by a newer Peika and its `version` is never lowered.
+/// one was written by a newer Koro and its `version` is never lowered.
 fn migrate(fields: &mut Map<String, Value>, from: u32) {
     for step in from..SETTINGS_VERSION {
         match step {
@@ -572,7 +572,7 @@ fn load_from(path: &Path) -> Settings {
     let loaded = parse(&bytes);
     if let Some(settings) = loaded.as_ref().filter(|s| s.version > SETTINGS_VERSION) {
         // The number only: nothing else from the file goes into the log.
-        note(format!("settings.json was written by a newer Peika (version {})", settings.version));
+        note(format!("settings.json was written by a newer Koro (version {})", settings.version));
         // This build's first save writes only what it understands, so the
         // original is kept beside it first (once: `set_aside` skips a copy
         // whose contents are already there).
@@ -831,7 +831,7 @@ mod tests {
   "cryptoCurrency": "EUR",
   "cryptoCoins": "DOGE, ADA",
   "awayMinutes": 25,
-  "flow": { "enabled": true, "key": "RightAlt", "replacements": [["cloud code", "Claude Code"]], "dictionary": ["Supabase", "Peika"], "snippets": [["my address", "12 Rue Pasteur"]], "styles": [["slack", "sentences"]], "keepHistory": true, "cleanup": true, "translateTo": "French", "cleanupProvider": "ollama" },
+  "flow": { "enabled": true, "key": "RightAlt", "replacements": [["cloud code", "Claude Code"]], "dictionary": ["Supabase", "Koro"], "snippets": [["my address", "12 Rue Pasteur"]], "styles": [["slack", "sentences"]], "keepHistory": true, "cleanup": true, "translateTo": "French", "cleanupProvider": "ollama" },
   "theme": "plain",
   "themeFailedStarts": 1,
   "plain": { "quiet": true, "mode": "dark", "motion": "full", "look": "other", "bar": { "music": "never" }, "shrinkAfter": 30, "statusChip": "busy", "foldAfter": 9 }

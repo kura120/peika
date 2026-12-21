@@ -5,7 +5,7 @@ use keyring::Entry;
 
 const SERVICE: &str = "dev.kura120.peika";
 
-/// Every key Peika may store. Anything outside this list is refused.
+/// Every key Koro may store. Anything outside this list is refused.
 pub const KNOWN_KEYS: &[&str] = &[
     "anthropic-api-key",
     "openai-api-key",

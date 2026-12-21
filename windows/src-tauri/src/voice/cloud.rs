@@ -2,7 +2,7 @@
 // the user chose for chat. Off unless `voice.cloud` is on in Settings.
 //
 // Version one is Claude Code only — the provider that answers with the
-// user's own Claude plan, with no key of Peika's (claude_code.rs). For any
+// user's own Claude plan, with no key of Koro's (claude_code.rs). For any
 // other chat provider nothing is asked, and the log says it is not supported
 // yet. A turn counts against the plan's limits like a chat turn does.
 //
@@ -10,7 +10,7 @@
 // the last turns, the sentence — and reaches the app only through the MCP
 // endpoint (mcp.rs): Claude Code is started with that one server and nothing
 // else. No tool of its own (no file, shell or web tool), no settings read (so
-// Peika's hooks do not fire for it), nothing saved to disk, and only that
+// Koro's hooks do not fire for it), nothing saved to disk, and only that
 // server's tools allowed without a prompt. The island still guards every
 // call; a `confirm` capability still takes its click.
 //
@@ -104,7 +104,7 @@ fn mcp_config(relay: &Path, secret: &str) -> String {
 /// sentence. The oldest turns go first when there are too many.
 fn message(system: &str, history: &[brain::Turn], said: &str) -> Vec<String> {
     let cut = |text: &str, most: usize| text.chars().take(most).collect::<String>();
-    let mut parts = vec![format!("Peika's briefing:\n{}", system.trim())];
+    let mut parts = vec![format!("Koro's briefing:\n{}", system.trim())];
     let turns: Vec<&brain::Turn> = history[history.len().saturating_sub(MAX_TURNS)..].iter().filter(|turn| !turn.said.trim().is_empty()).collect();
     if !turns.is_empty() {
         let mut earlier = String::from("Earlier in this conversation, oldest first:");
@@ -266,8 +266,8 @@ mod tests {
 
     #[test]
     fn the_message_is_the_briefing_the_turns_so_far_and_the_sentence() {
-        let alone = message(" You are in Peika. ", &[], " pause the music ");
-        assert_eq!(alone, ["Peika's briefing:\nYou are in Peika.", "The user now says:\npause the music"]);
+        let alone = message(" You are in Koro. ", &[], " pause the music ");
+        assert_eq!(alone, ["Koro's briefing:\nYou are in Koro.", "The user now says:\npause the music"]);
 
         let history: Vec<brain::Turn> = serde_json::from_value(json!([
             { "said": "open figma", "calls": [{ "name": "open_app", "arguments": { "app": "Figma" } }], "result": "Opened Figma." },
@@ -329,7 +329,7 @@ mod tests {
     /// What it shows: Claude Code takes the command line (the MCP server as
     /// its only configuration, no tool of its own, no settings) and answers
     /// in words. What it cannot show: a tool call. The relay it starts talks
-    /// to whichever Peika is running, not to this test, and that Peika has
+    /// to whichever Koro is running, not to this test, and that Koro has
     /// no turn with this test's secret: it answers "no voice turn is running"
     /// (or nothing at all, if it is an older build, which takes the line for
     /// a hook event it does not know). So the model is offered no tool here

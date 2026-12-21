@@ -1,6 +1,6 @@
 // The words of the plain theme in ten languages (src/shell/words.json,
 // words.ts, locale.ts): that every English text has every language, the same
-// placeholders and a length that fits, that no word of the inside of Peika is
+// placeholders and a length that fits, that no word of the inside of Koro is
 // shown, and that every mount draws the language it is given and nothing else.
 
 import { test, afterEach } from "node:test";
@@ -49,7 +49,7 @@ function stringsOf(value, out = []) {
   return out;
 }
 
-const ENGLISH = [...new Set(stringsOf([ISLAND_TEXT, WINDOW_TEXT, PILL_TEXT, PILL_MESSAGES, CAPTURE_TEXT, BAR_TEXT]))].filter((text) => text !== "Peika");
+const ENGLISH = [...new Set(stringsOf([ISLAND_TEXT, WINDOW_TEXT, PILL_TEXT, PILL_MESSAGES, CAPTURE_TEXT, BAR_TEXT]))].filter((text) => text !== "Koro");
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const length = (text) => Array.from(text).length;
 
@@ -59,7 +59,7 @@ test("every English text of the five objects has an entry, and every entry is st
   assert.ok(ENGLISH.length > 80);
   for (const text of ENGLISH) assert.ok(Object.hasOwn(WORDS, text), `no entry for ${JSON.stringify(text)}`);
   for (const key of Object.keys(WORDS)) assert.ok(ENGLISH.includes(key), `the entry ${JSON.stringify(key)} is no longer used: remove it`);
-  assert.ok(!Object.hasOwn(WORDS, "Peika"), "the brand name is not an entry");
+  assert.ok(!Object.hasOwn(WORDS, "Koro"), "the brand name is not an entry");
 });
 
 test("every entry has the nine other languages, no more, none empty", () => {
@@ -75,7 +75,7 @@ test("every entry has the nine other languages, no more, none empty", () => {
 
 /** Where a value may be the English text, and why. Anything else must differ. */
 const SAME_AS_ENGLISH = {
-  "Hey Peika": { "zh-Hans": "the wake phrase", "hi": "the wake phrase", "es": "the wake phrase", "ar": "the wake phrase", "fr": "the wake phrase", "bn": "the wake phrase", "pt-BR": "the wake phrase", "ru": "the wake phrase", "id": "the wake phrase" },
+  "Hey Koro": { "zh-Hans": "the wake phrase", "hi": "the wake phrase", "es": "the wake phrase", "ar": "the wake phrase", "fr": "the wake phrase", "bn": "the wake phrase", "pt-BR": "the wake phrase", "ru": "the wake phrase", "id": "the wake phrase" },
   General: { es: "the same word, as in the app" },
   Secrets: { fr: "the same word" },
   Volume: { fr: "the same word", "pt-BR": "the same word", id: "the same word" },
@@ -185,7 +185,7 @@ test("localeOf reads a tag as the app reads a language", () => {
   for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans-CN"]) assert.equal(localeOf(tag), "zh-Hans", tag);
   for (const tag of ["zh-Hant", "zh-TW", "zh-HK", "zh-MO", "zh-Hant-TW"]) assert.equal(localeOf(tag), "en", tag);
   for (const tag of ["fr-CA", "ar-EG", "es-419", "ru-RU"]) assert.equal(localeOf(tag), tag.slice(0, 2), tag);
-  for (const tag of [undefined, "", "xx", "de", "klingon", "Peika"]) assert.equal(localeOf(tag), "en", String(tag));
+  for (const tag of [undefined, "", "xx", "de", "klingon", "Koro"]) assert.equal(localeOf(tag), "en", String(tag));
 });
 
 test("fill replaces {name} and leaves what it does not know", () => {
@@ -219,7 +219,7 @@ test("translate and shellWords fall back to English, and walk what they are give
   assert.deepEqual(shellWords("zh-Hant").capture.copy, CAPTURE_TEXT.copy);
   assert.equal(shellWords("peika").pill.cancel, "Cancel");
   const fr = shellWords("fr");
-  assert.equal(fr.island.name, "Peika", "the brand name stays");
+  assert.equal(fr.island.name, "Koro", "the brand name stays");
   assert.equal(fr.window.permissions.levels.allow, "Autoriser");
   assert.equal(fr.capture.size(640, 480), "640 × 480", "a function is copied as it is");
   // Arrays and nested objects.
@@ -273,7 +273,7 @@ test("the bar's button words, part names and item names fit their boxes", (t) =>
 
 // -------------------------------------------------- the scan for inner words
 
-/** Words of the inside of Peika, in Latin script, as whole words. */
+/** Words of the inside of Koro, in Latin script, as whole words. */
 const LATIN = /\b(?:kernel|capabilit(?:y|ies)|manifests?|tiers?|mcp|pipes?|shells?|hooks?)\b/i;
 /** The technical loan words for hook, kernel and shell, by language. */
 const LOAN = {
@@ -292,7 +292,7 @@ const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const loanPattern = (word, code) =>
   code === "zh-Hans" || code === "ar" ? new RegExp(escape(word), "iu") : new RegExp(`(?<![\\p{L}\\p{M}])${escape(word)}(?![\\p{L}\\p{M}])`, "iu");
 
-/** What `text` holds that belongs to the inside of Peika, in `code`'s language. */
+/** What `text` holds that belongs to the inside of Koro, in `code`'s language. */
 function innerWords(text, code) {
   const hits = [];
   const latin = LATIN.exec(text);
@@ -303,7 +303,7 @@ function innerWords(text, code) {
 
 /** An ordinary word in a sentence, or a name the design gives: { text, word, reason }. */
 const EXCEPTIONS = [
-  { text: "Capabilities", word: "Capabilities", reason: "the design's own name for what Peika may see, hear and do (Home's Capabilities card, the menu's row and flyout)" },
+  { text: "Capabilities", word: "Capabilities", reason: "the design's own name for what Koro may see, hear and do (Home's Capabilities card, the menu's row and flyout)" },
   { text: "More: Quiet, capabilities, Home and Settings", word: "capabilities", reason: "the menu's Capabilities row, named as the design names it" },
 ];
 
@@ -311,7 +311,7 @@ test("the scan hits what it must and spares what it must", () => {
   for (const text of ["Open the kernel", "the Kernel's door", "MCP server", "a hook", "Hooks", "the shell", "capability", "Capabilities", "manifest", "tier 2", "pipe"]) {
     assert.ok(innerWords(text, "en").length > 0, text);
   }
-  for (const text of ["shellfish and pipelines", "a skeleton hooked", "tiered", "Peika"]) assert.deepEqual(innerWords(text, "en"), [], text);
+  for (const text of ["shellfish and pipelines", "a skeleton hooked", "tiered", "Koro"]) assert.deepEqual(innerWords(text, "en"), [], text);
   const loan = { "zh-Hans": "打开内核", hi: "यह हुक है", es: "el gancho", ar: "أضف الخطافات", fr: "le noyau", bn: "এই শেল", "pt-BR": "um gancho", ru: "это хук", id: "ini kait" };
   for (const [code, text] of Object.entries(loan)) assert.ok(innerWords(text, code).length > 0, `${code} ${text}`);
   for (const [code, text] of Object.entries({ hi: "शेल्फ पर", es: "un ganchoso", id: "terkait dengan itu", ru: "хукер", fr: "un noyaux" })) {
@@ -320,7 +320,7 @@ test("the scan hits what it must and spares what it must", () => {
   assert.deepEqual(innerWords("el gancho", "fr"), [], "a loan word is read in its own language only");
 });
 
-test("no shown text, in any of the ten languages, holds a word of the inside of Peika", () => {
+test("no shown text, in any of the ten languages, holds a word of the inside of Koro", () => {
   const used = new Set();
   for (const key of ENGLISH) {
     for (const code of LOCALES) {
@@ -411,8 +411,8 @@ test("the open island draws its words in every language, and its element carries
     assert.equal(island.getAttribute("dir"), code === "ar" ? "rtl" : "ltr", code);
     assert.equal(root.getAttribute("lang"), null, "the root is the page's");
     assert.equal(root.getAttribute("dir"), null, "the root is the page's");
-    assert.equal(withClass(root, "pk-open-input")[0].placeholder, say("Ask, or tell Peika what to do", code), code);
-    assert.equal(withClass(root, "pk-open")[0].getAttribute("aria-label"), "Peika");
+    assert.equal(withClass(root, "pk-open-input")[0].placeholder, say("Ask, or tell Koro what to do", code), code);
+    assert.equal(withClass(root, "pk-open")[0].getAttribute("aria-label"), "Koro");
     const recap = withClass(root, "pk-open-recap")[0].textContent;
     assert.ok(recap.startsWith(`${say("While you were out:", code)} `), `${code}: ${recap}`);
     const statuses = withClass(root, "pk-open-status").map((s) => s.textContent);
@@ -441,7 +441,7 @@ test("the closed and request islands draw their hidden words in the language", (
     const stop = mountIsland(root, host, { locale: code });
     // The stand-in starts with a request.
     const hidden = withClass(root, "pk-hidden").map((n) => n.textContent);
-    assert.ok(hidden.includes(say("Open Peika", code)), `${code}: ${hidden}`);
+    assert.ok(hidden.includes(say("Open Koro", code)), `${code}: ${hidden}`);
     assert.equal(withClass(root, "pk-island")[0].getAttribute("dir"), code === "ar" ? "rtl" : "ltr");
     stop();
   }
@@ -456,7 +456,7 @@ test("the window draws its frame and every page in the language, right to left o
     assert.equal(win.getAttribute("dir"), code === "ar" ? "rtl" : "ltr");
     assert.equal(root.getAttribute("lang"), null);
     assert.equal(root.getAttribute("dir"), null);
-    assert.equal(win.getAttribute("aria-label"), "Peika");
+    assert.equal(win.getAttribute("aria-label"), "Koro");
     assert.equal(win.find("nav")[0].getAttribute("aria-label"), say("Pages", code));
     assert.deepEqual(
       withClass(root, "pk-win-group").map((n) => n.textContent),
@@ -577,15 +577,15 @@ test("two mounts in two languages on one page do not change each other", () => {
   pillFr.show({ state: "listening", message: "", detail: "" });
   pillEn.show({ state: "listening", message: "", detail: "" });
   const placeholder = (root) => withClass(root, "pk-open-input")[0].placeholder;
-  assert.equal(placeholder(rootEn), "Ask, or tell Peika what to do");
-  assert.equal(placeholder(rootAr), WORDS["Ask, or tell Peika what to do"].ar);
+  assert.equal(placeholder(rootEn), "Ask, or tell Koro what to do");
+  assert.equal(placeholder(rootAr), WORDS["Ask, or tell Koro what to do"].ar);
   assert.equal(withClass(winRu, "pk-win-item")[0].textContent, "Модели");
   assert.equal(withClass(pillFr.node, "pk-pill-caption")[0].textContent, "Je t’écoute…");
   assert.equal(withClass(pillEn.node, "pk-pill-caption")[0].textContent, "Listening…");
   assert.equal(withClass(rootEn, "pk-island")[0].getAttribute("dir"), "ltr");
   assert.equal(withClass(rootAr, "pk-island")[0].getAttribute("dir"), "rtl");
   stopAr();
-  assert.equal(placeholder(rootEn), "Ask, or tell Peika what to do");
+  assert.equal(placeholder(rootEn), "Ask, or tell Koro what to do");
   assert.equal(withClass(winRu, "pk-win-item")[0].textContent, "Модели");
   stopEn();
   stopRu();
@@ -629,7 +629,7 @@ test("French speaks to the user as tu, with the straight apostrophe, in every te
     assert.ok(!/\b(?:vous|votre|vos)\b|[a-zé]ez\b|ez-/i.test(fr.replace(/\b(?:Réglages|Sessions|Modèles|Permissions|Pages|Extensions|Pilotes|Prêt|Vérifié|Arrêté|Échoué|Intégré|Ajouté|Annuler|Répondez)\b/g, "")), `${JSON.stringify(fr)} is formal`);
     if (!APP[key]) assert.ok(!fr.includes("\u2019"), `${JSON.stringify(fr)} has a curly apostrophe`);
   }
-  assert.equal(WORDS["Peika could not do that. Try again."].fr, "Peika n'a pas pu le faire. Réessaie.");
+  assert.equal(WORDS["Koro could not do that. Try again."].fr, "Koro n'a pas pu le faire. Réessaie.");
 });
 
 test("a count of working agents is one text, filled", () => {

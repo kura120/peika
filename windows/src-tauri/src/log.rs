@@ -1,4 +1,4 @@
-// Small append-only log at %LOCALAPPDATA%\Peika\peika.log (Windows) or
+// Small append-only log at %LOCALAPPDATA%\Koro\peika.log (Windows) or
 // ~/.local/share/peika/peika.log (Linux) — the equivalent of nbLog() in
 // HookServer.swift. Nothing leaves the machine.
 //

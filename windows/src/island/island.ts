@@ -1,4 +1,4 @@
-// The island: DOM shell, sizing animation, Peika placement, mouse handling.
+// The island: DOM shell, sizing animation, Koro placement, mouse handling.
 // Mirrors IslandRootView.swift + IslandWindowController.swift.
 
 import { Tracked, Spring, clamp } from "../core/anim";
@@ -43,7 +43,7 @@ import type { OutfitSelection } from "../peika/wardrobe";
 
 const BOT_OVERHANG = 40;
 const CLAUDE_DESKTOP_ID = "agent_claude-desktop";
-/** Extra canvas on each side of Peika, for the witch hat's brim and the Santa hat's tip. */
+/** Extra canvas on each side of Koro, for the witch hat's brim and the Santa hat's tip. */
 const BOT_SIDE = 24;
 /** Same margin as the Rust hit test (src-tauri/src/island.rs). */
 const HIT_MARGIN = 14;
@@ -54,7 +54,7 @@ const UPLOAD_VIEWS: ReadonlySet<IslandViewName> = new Set(["upload", "uploading"
 /** Seconds between the drop and the moment the progress bar starts filling. */
 const PRE_PROGRESS = USC.T_PROG_START - USC.T_DROP;
 
-/** A little Peika of the compact island and the gap after it (#mini-grid). */
+/** A little Koro of the compact island and the gap after it (#mini-grid). */
 const MINI_PITCH = 16;
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -64,7 +64,7 @@ const HOVER_GLOW_BURST_MS = 520;
 
 export class Island {
   readonly fsm = new IslandStateMachine();
-  /** Peika on the desktop: his life cycle and the drag out of the island. */
+  /** Koro on the desktop: his life cycle and the drag out of the island. */
   readonly desktop: DesktopLink;
 
   private root: HTMLElement;
@@ -81,12 +81,12 @@ export class Island {
   private greetingCanvas!: HTMLCanvasElement;
   private miniGrid!: HTMLElement;
   private miniColumns = 2;
-  /** The colour Peika is on his way to: the pill's in front, null for his own. */
+  /** The colour Koro is on his way to: the pill's in front, null for his own. */
   private bodyHex: string | null = null;
   private bodyTarget: RGB | null = null;
   /** What is playing, passing through the middle of the compact island. */
   private nowPlaying = createMarquee("now-playing");
-  /** The microphone dot beside Peika while another command may follow. */
+  /** The microphone dot beside Koro while another command may follow. */
   private listenGlow!: HTMLElement;
   /** The music card was there at the last sync: the island is wider with it. */
   private hadMusicCard = false;
@@ -192,7 +192,7 @@ export class Island {
   onGreetingDone: (() => void) | null = null;
   onWake: (() => void) | null = null;
 
-  /** Where a press on Peika started: moving past DRAG_THRESHOLD drags him out. */
+  /** Where a press on Koro started: moving past DRAG_THRESHOLD drags him out. */
   private botPress: { x: number; y: number } | null = null;
 
   /** The next reveal from hidden makes no peek (music starting, as on macOS). */
@@ -413,7 +413,7 @@ export class Island {
     for (const v of this.views.values()) this.viewsEl.append(v.el);
     this.contentEl = h("div", { id: "content" }, this.header.el, this.viewsEl);
 
-    // The drop sequence draws the card, the bar and its own Peika. It sits under
+    // The drop sequence draws the card, the bar and its own Koro. It sits under
     // the header, which stays visible on top of it exactly as on macOS.
     this.uploadCanvas = new UploadCanvas({
       ask: () => {
@@ -437,7 +437,7 @@ export class Island {
       "div",
       { id: "island" },
       this.clipEl,
-      // Under Peika, who hangs below the compact island.
+      // Under Koro, who hangs below the compact island.
       this.listenGlow,
       this.botGlow,
       this.botCanvas,
@@ -613,17 +613,17 @@ export class Island {
     this.silentReveal = false;
   }
 
-  /** Right-click on Peika: wardrobe open ↔ back to the usual view. */
+  /** Right-click on Koro: wardrobe open ↔ back to the usual view. */
   toggleWardrobe() {
     if (State.paused || State.mode === "hidden") return;
-    // The greeting and the drop sequence draw a Peika of their own.
+    // The greeting and the drop sequence draw a Koro of their own.
     if (State.mode === "expanded" && (State.view === "greeting" || this.uploadActive)) return;
     if (State.mode === "expanded" && State.view === "wardrobe") this.setView(State.defaultView());
     else this.setView("wardrobe");
   }
 
   /**
-   * Right-click on the desktop Peika (macOS openWardrobeFromDesktop): opens the
+   * Right-click on the desktop Koro (macOS openWardrobeFromDesktop): opens the
    * wardrobe from any state, or goes back if it is already open.
    */
   wardrobeFromDesktop() {
@@ -632,7 +632,7 @@ export class Island {
 
   /**
    * The wardrobe from any state — compact or hidden island included — or back
-   * to the usual view if it is already open. The desktop Peika's right-click
+   * to the usual view if it is already open. The desktop Koro's right-click
    * and the wardrobe shortcut (`open-wardrobe`) both land here.
    */
   wardrobeAnywhere() {
@@ -705,7 +705,7 @@ export class Island {
     this.ensureRunning();
   }
 
-  /** A screen capture landed: Peika gulps it down, as he does a dropped file (island/capture.ts). */
+  /** A screen capture landed: Koro gulps it down, as he does a dropped file (island/capture.ts). */
   gulpCapture() {
     this.engine.gulp();
     Sound.play("approve");
@@ -732,14 +732,14 @@ export class Island {
     void Bridge.focusWindow(true);
   }
 
-  /** The desktop shortcut needs a desktop Peika: none on GNOME's Wayland. */
+  /** The desktop shortcut needs a desktop Koro: none on GNOME's Wayland. */
   canLeaveIsland(): boolean {
     return this.desktop.supported;
   }
 
   /** The desktop shortcut (macOS DesktopPeikaController.flyOutOrHome). */
   flyOutOrHome() {
-    // The greeting and the drop sequence draw a Peika of their own: he stays
+    // The greeting and the drop sequence draw a Koro of their own: he stays
     // for them, as he does for a drag (canDragOut).
     const busy = State.mode === "expanded" && (State.view === "greeting" || this.uploadActive);
     if (busy && !State.peikaOnDesktop) return;
@@ -792,7 +792,7 @@ export class Island {
   }
 
   /**
-   * Peika eats the file. Nothing here waits on the file system: the copy into
+   * Koro eats the file. Nothing here waits on the file system: the copy into
    * the inbox runs in the background and swaps the path in when it lands, so a
    * slow disk can never stall the animation — same as FileDropHandler on macOS.
    */
@@ -844,7 +844,7 @@ export class Island {
 
   /**
    * Sounds and view changes hung off the canvas timeline: a `tick` every 10 %,
-   * the ✓ chime when the bar completes, then `choose` once Peika has grown back.
+   * the ✓ chime when the bar completes, then `choose` once Koro has grown back.
    */
   private stepSequence() {
     const since = UploadSeq.sinceDrop();
@@ -878,7 +878,7 @@ export class Island {
     if (State.mode === "expanded" && State.view === "question" && State.pendingApproval?.questions) {
       h = QUESTION_PICKER_H;
     }
-    // A question Peika asks brings its choices, its buttons or its field.
+    // A question Koro asks brings its choices, its buttons or its field.
     if (State.mode === "expanded" && State.view === "listening") h += askRoom(State.voice.ask ?? null);
     // An answer is shown whole: the result card grows by its lines.
     if (State.mode === "expanded" && State.view === "voiceResult") h += resultRoom(State.voiceResult?.message);
@@ -1038,11 +1038,11 @@ export class Island {
         this.dirty = true;
         this.ensureRunning();
       }
-      // A press on Peika may become a drag out to the desktop.
+      // A press on Koro may become a drag out to the desktop.
       if (e.button === 0 && this.isBotHit(e.clientX, e.clientY)) {
         this.botPress = { x: e.clientX, y: e.clientY };
       }
-      // Right-click on Peika opens the wardrobe, and closes it again.
+      // Right-click on Koro opens the wardrobe, and closes it again.
       if (e.button === 2 && this.isBotHit(e.clientX, e.clientY)) {
         this.cancelBotHover();
         this.toggleWardrobe();
@@ -1058,8 +1058,8 @@ export class Island {
       }
     });
 
-    // Never the webview's own menu: Peika's, made of what the thing under the
-    // pointer offers (views/menu.ts). Over Peika a right-click is the wardrobe.
+    // Never the webview's own menu: Koro's, made of what the thing under the
+    // pointer offers (views/menu.ts). Over Koro a right-click is the wardrobe.
     this.menu = installContextMenu(this.root, {
       skip: (e) => this.isBotHit(e.clientX, e.clientY),
       clipboardText: () => Bridge.clipboardText(),
@@ -1076,7 +1076,7 @@ export class Island {
       shown = now;
     });
 
-    // Dragging Peika out of the island puts him on the desktop.
+    // Dragging Koro out of the island puts him on the desktop.
     window.addEventListener("mousemove", (e) => {
       if (this.desktop.carrying) {
         this.desktop.carry(e.clientX, e.clientY);
@@ -1194,14 +1194,14 @@ export class Island {
     this.ensureRunning();
   }
 
-  /** The greeting and the drop sequence draw a Peika of their own: not that one. */
+  /** The greeting and the drop sequence draw a Koro of their own: not that one. */
   private canDragOut(): boolean {
     if (State.mode === "hidden" || !this.desktop.canPickUp()) return false;
     return !(State.mode === "expanded" && (State.view === "greeting" || this.uploadActive));
   }
 
   private isBotHit(x: number, y: number): boolean {
-    // Out on the desktop, the island's Peika is invisible: nothing to hit.
+    // Out on the desktop, the island's Koro is invisible: nothing to hit.
     if (State.peikaOnDesktop) return false;
     const rect = this.islandRect();
     const cx = rect.x + this.botCx.value;
@@ -1357,7 +1357,7 @@ export class Island {
         this.greeting.draw(gctx);
       }
     } else {
-      // Kept running even while the drop canvas is up, so the island's own Peika
+      // Kept running even while the drop canvas is up, so the island's own Koro
       // is already in the right place the moment the canvas fades out.
       this.drawBot(dt);
     }
@@ -1403,7 +1403,7 @@ export class Island {
     this.botSize.target = p.diameter / 0.6;
 
     const greetingActive = State.mode === "expanded" && State.view === "greeting";
-    // The drop canvas draws its own Peika; two of them would overlap. Out on the
+    // The drop canvas draws its own Koro; two of them would overlap. Out on the
     // desktop, he isn't here at all.
     const away = State.peikaOnDesktop;
     const visible = p.opacity > 0 && !greetingActive && !this.uploadActive && !away;
@@ -1444,7 +1444,7 @@ export class Island {
     if (!ctx) return;
 
     const focus = State.focusTask;
-    // While a plan card is open Peika wears the plan's colour, like its pill.
+    // While a plan card is open Koro wears the plan's colour, like its pill.
     const wears = planCardOpen() ? openPlanColor() : focus?.isIntegration ? focus.color : null;
     if (wears !== this.bodyHex) {
       this.bodyHex = wears;
@@ -1467,7 +1467,7 @@ export class Island {
         this.engine.slotHVel = 0;
       }
     }
-    // Only the main Peika is dressed — the one of the main tool's pill (Settings →
+    // Only the main Koro is dressed — the one of the main tool's pill (Settings →
     // Active pills): a focused integration pill shows its own colours, unless
     // the wardrobe is open (BotCanvasView.showOutfit, macOS).
     // In the wardrobe the hovered outfit swaps in at once, without the drop-in.
@@ -1592,7 +1592,7 @@ export class Island {
       const key = others.map((t) => t.id).join("|");
       if (this.miniGrid.dataset.key !== key) {
         this.miniGrid.dataset.key = key;
-        // Two rows always: a fifth and a sixth Peika make a third column.
+        // Two rows always: a fifth and a sixth Koro make a third column.
         this.miniColumns = miniGridColumns(others.length);
         this.miniGrid.style.gridTemplateColumns = `repeat(${this.miniColumns}, 13px)`;
         this.miniGrid.style.width = `${this.miniColumns * MINI_PITCH - 3}px`;
@@ -1632,7 +1632,7 @@ export class Island {
     const line = State.mode !== "compact"
       ? ""
       : inWindow > 0
-        ? t("Waiting in Peika's window: {count}", { count: inWindow })
+        ? t("Waiting in Koro's window: {count}", { count: inWindow })
         : State.spotifyPlaying
           ? nowPlayingLine(Spotify.state.track, t("Advertisement"))
           : "";

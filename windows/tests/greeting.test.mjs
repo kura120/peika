@@ -1,4 +1,4 @@
-// The launch greeting (src/peika/greeting.ts): Peika must never be cut off by
+// The launch greeting (src/peika/greeting.ts): Koro must never be cut off by
 // the island while it grows, while he bounces and waves, or while it shrinks
 // back to the compact island.
 
@@ -11,7 +11,7 @@ import { COMPACT_W, NOTCH_H, NOTCH_W, VIEW_LAYOUTS } from "../src/core/layout.ts
 const FRAME = 1 / 60;
 const SLACK = 0.5; // anti-aliasing
 
-/** Peika's box against the island's, which is centred in the 640 px greeting canvas. */
+/** Koro's box against the island's, which is centred in the 640 px greeting canvas. */
 function assertInside(t, tc, w, h) {
   const b = peikaBounds(greetingPose(t, tc));
   if (!b) return;
@@ -46,11 +46,11 @@ function run(tc) {
   }
 }
 
-test("Peika stays inside the island for the whole greeting", () => {
+test("Koro stays inside the island for the whole greeting", () => {
   run(Number.POSITIVE_INFINITY);
 });
 
-test("Peika stays inside the island when the greeting is cut short", () => {
+test("Koro stays inside the island when the greeting is cut short", () => {
   for (let tc = 0.3; tc < GREETING_END + 0.4; tc += 0.1) run(tc);
 });
 
@@ -64,7 +64,7 @@ test("he slides to the side to wave, then comes back to the middle", () => {
   assert.equal(back.handL, 0);
 });
 
-test("he lands where the compact island's Peika sits", () => {
+test("he lands where the compact island's Koro sits", () => {
   const end = greetingPose(10, 5);
   assert.equal(end.y, NOTCH_H / 2);
   assert.equal(end.x, GREETING_W / 2 - COMPACT_W / 2 + 40);

@@ -1,7 +1,7 @@
-// The Plain theme in the island's window: Peika glass (src/shell/) over the
-// real host (src/host/), which reads Peika's tables of sessions and requests.
+// The Plain theme in the island's window: Koro glass (src/shell/) over the
+// real host (src/host/), which reads Koro's tables of sessions and requests.
 // Loaded by main.ts when this run's theme is Plain. Requests are answered in
-// Peika's own request window, never here: this page never says island_ready,
+// Koro's own request window, never here: this page never says island_ready,
 // so a request that window cannot hold goes to the agent's own prompt.
 //
 // What it does for the window: the theme's press areas become where the
@@ -97,7 +97,7 @@ export async function start(boot: BootInfo): Promise<void> {
     );
 
     await host.ready();
-    // Light or dark as the quick controls say, on the page's root; Peika glass is dark whatever it says.
+    // Light or dark as the quick controls say, on the page's root; Koro glass is dark whatever it says.
     const mode = (): void => {
       const now = host.snapshot().quick.mode;
       if (now === "dark" || now === "light") document.documentElement.dataset["theme"] = now;

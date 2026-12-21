@@ -6,7 +6,7 @@
 // - small: as small as Quiet's dot, the dog's head asleep and the number of what
 //   runs beside it (just the head when nothing runs; he looks over the full bar's
 //   edge: dog.ts). Nothing happening on the bar
-//   for a while (auto-shrink) or hiding Peika for an hour folds it there.
+//   for a while (auto-shrink) or hiding Koro for an hour folds it there.
 // - quiet: only Quiet's dot; the bar goes.
 // Hovering the small form or Quiet's dot peeks at the full bar.
 
@@ -15,7 +15,7 @@ export type RestForm = "full" | "small" | "quiet";
 export interface FormInput {
   /** Quiet mode is on. */
   readonly quiet: boolean;
-  /** Hidden for a while ("Hide Peika for 1 hour"). */
+  /** Hidden for a while ("Hide Koro for 1 hour"). */
   readonly hidden: boolean;
   /** Shrunk after a while with nothing happening. */
   readonly shrunk: boolean;

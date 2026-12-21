@@ -31,7 +31,7 @@ const FLUSH_AFTER: Duration = Duration::from_millis(100);
 const LONGEST_WAKE: Duration = Duration::from_secs(12 * 60 * 60);
 pub(super) const NOT_A_SHELL: &str = "not a shell";
 
-/// The agents Peika knows: id, name, colour (src/island/agents.ts).
+/// The agents Koro knows: id, name, colour (src/island/agents.ts).
 const AGENTS: [(&str, &str, &str); 11] = [
     ("claude-code", "Claude Code", "#D97757"),
     ("cursor", "Cursor", "#C0C4CC"),

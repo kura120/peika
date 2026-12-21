@@ -2,7 +2,7 @@
 // has them (src/views/chat.ts), in Home's glass. On the left the list, by
 // folder, newest first, with a search: each with its agent's or provider's
 // mark; Claude Code's own sessions (from a terminal, from the Claude app) say
-// so and are Claude Code's to delete, not Peika's. On the right the open
+// so and are Claude Code's to delete, not Koro's. On the right the open
 // conversation: its folder and branch, the folder's pull requests, the
 // history (the same one a running session's detail shows), and the box to
 // write in with the model picker — provider chips, then their models, and for
@@ -66,7 +66,7 @@ interface Provider {
   models: ReadonlyArray<readonly [string, string]>;
 }
 const PROVIDERS: Provider[] = [
-  { name: "Peika", note: "On this computer", models: [["Llama 3.2 3B", "On this computer · fast"], ["Qwen 2.5 Coder 7B", "On this computer · code"]] },
+  { name: "Koro", note: "On this computer", models: [["Llama 3.2 3B", "On this computer · fast"], ["Qwen 2.5 Coder 7B", "On this computer · code"]] },
   { name: "Claude Code", note: "Works in a folder", models: [["Sonnet 5.5", "Default"], ["Opus 5", "Most capable"], ["Haiku 4.5", "Fastest"]] },
   { name: "Anthropic", note: "API key", models: [["Claude Opus 5", ""], ["Claude Sonnet 5.5", ""], ["Claude Haiku 4.5", ""]] },
   { name: "OpenAI", note: "API key", models: [["GPT-4o", ""], ["GPT-4o mini", "Fast"]] },
@@ -182,7 +182,7 @@ export function buildChats(hooks: ChatsHooks): Chats {
     else rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
   });
 
-  /** Deleting one of Peika's: it goes at once, with Undo for a few seconds. */
+  /** Deleting one of Koro's: it goes at once, with Undo for a few seconds. */
   let undoTimer = 0;
   function remove(c: Convo): void {
     const i = chats.indexOf(c);
@@ -260,8 +260,8 @@ export function buildChats(hooks: ChatsHooks): Chats {
     pkChips.replaceChildren(
       ...PROVIDERS.map((p) => {
         const off = Boolean(cur.session) || (onlyCC && p.name !== "Claude Code");
-        const b = h("button", { class: `pk-chip${p.name === pkProvider ? " on" : ""}`, type: "button", role: "radio", "aria-checked": String(p.name === pkProvider), disabled: off }, agentMark(p.name, 16), span("m12", p.name === "Peika" ? "This computer" : p.name));
-        setTip(b, p.name === "Peika" ? "Peika's own model, on this computer: nothing leaves it" : `${p.name} · ${p.note}`);
+        const b = h("button", { class: `pk-chip${p.name === pkProvider ? " on" : ""}`, type: "button", role: "radio", "aria-checked": String(p.name === pkProvider), disabled: off }, agentMark(p.name, 16), span("m12", p.name === "Koro" ? "This computer" : p.name));
+        setTip(b, p.name === "Koro" ? "Koro's own model, on this computer: nothing leaves it" : `${p.name} · ${p.note}`);
         b.addEventListener("click", () => {
           pkProvider = p.name;
           drawPicker();
@@ -321,15 +321,15 @@ export function buildChats(hooks: ChatsHooks): Chats {
       lock ??
       (cur.who === "Claude Code"
         ? cur.folder
-          ? "Claude Code can read, edit and run commands in this folder. What it must ask for shows in Peika's request window."
+          ? "Claude Code can read, edit and run commands in this folder. What it must ask for shows in Koro's request window."
           : "Without a folder, Claude Code only chats and searches the web."
-        : cur.who === "Peika"
+        : cur.who === "Koro"
           ? "Answers on this computer; nothing is sent anywhere."
           : `Sent to ${cur.who} with your key from Windows Credential Manager.`);
   }
   function syncPick(): void {
     pickMark.replaceChildren(agentMark(cur.who, 16));
-    pickName.textContent = cur.who === "Peika" ? `This computer · ${cur.model}` : `${cur.who} · ${cur.model}`;
+    pickName.textContent = cur.who === "Koro" ? `This computer · ${cur.model}` : `${cur.who} · ${cur.model}`;
     const o = cur.claude;
     optLine.textContent =
       cur.who === "Claude Code" && o && !cur.session
@@ -369,7 +369,7 @@ export function buildChats(hooks: ChatsHooks): Chats {
     cWhere.replaceChildren(
       ...(cur.folder
         ? [icon("folder", 13), h("span", { class: "mono12", "data-tip": pathOf(cur.folder) }, cur.folder), cur.branch ? icon("branch", 13) : null, cur.branch ? span("mono12", cur.branch) : null].filter((x): x is HTMLElement | SVGSVGElement => Boolean(x))
-        : [span("", cur.who === "Claude Code" ? "Chat only, no folder" : `${cur.who === "Peika" ? "This computer" : cur.who} · ${cur.model}`)]),
+        : [span("", cur.who === "Claude Code" ? "Chat only, no folder" : `${cur.who === "Koro" ? "This computer" : cur.who} · ${cur.model}`)]),
       cur.owner !== "peika" ? span("ch-tag m10", TAG[cur.owner]) : "",
     );
     sessBtn.hidden = !cur.session;
@@ -424,7 +424,7 @@ export function buildChats(hooks: ChatsHooks): Chats {
       }
     });
     composer.busy(isBusy(c));
-    composer.setPlaceholder(c.parts.length ? `Continue with ${c.who === "Peika" ? "Peika" : c.who}…` : "Ask anything…");
+    composer.setPlaceholder(c.parts.length ? `Continue with ${c.who === "Koro" ? "Koro" : c.who}…` : "Ask anything…");
     if (focus && el.classList.contains("on")) composer.focus();
   }
   function newChat(o: { who?: ProviderName } = {}): void {

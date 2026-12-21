@@ -226,7 +226,7 @@ test("the relay feeds the table once, and does not own it", () => {
   assert.equal(lib.split("kernel::session_host::kernel_sessions,").length, 2);
 });
 
-test("the read command is asked by a caller Peika makes", () => {
+test("the read command is asked by a caller Koro makes", () => {
   assert.ok(takesCaller(read(HOST)));
   const bridge = read("src/core/bridge.ts");
   assert.ok(bridge.includes('kernelSessions: () => call<KernelSessions>("kernel_sessions"),'));

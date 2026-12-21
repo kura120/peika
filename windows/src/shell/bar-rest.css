@@ -1,4 +1,4 @@
-/* The bar at rest (bar-rest.ts) in the Peika glass look, as the prototype
+/* The bar at rest (bar-rest.ts) in the Koro glass look, as the prototype
    draws it (dev/proto/proto.css: the bar, the small form, Quiet, the status
    chip, the suggestions, the quick menu, the tooltip and the rim light). Every
    number is the prototype's, but for the dog's room: the pill is 500 x 52 at
@@ -11,7 +11,7 @@
 
 /* Inter, as the prototype sets it (glass-tokens.css names it first). */
 @font-face {
-  font-family: "Peika Inter";
+  font-family: "Koro Inter";
   src: url("../assets/fonts/InterVariable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;

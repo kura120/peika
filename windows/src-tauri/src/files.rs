@@ -1,4 +1,4 @@
-// Dropped files are copied into %LOCALAPPDATA%\Peika\inbox so the original is
+// Dropped files are copied into %LOCALAPPDATA%\Koro\inbox so the original is
 // never touched and the copy survives the drag source going away.
 // The inbox is swept of anything older than a week, as on macOS.
 
@@ -112,7 +112,7 @@ pub fn ingest(source: &str) -> Result<DroppedFile, String> {
     })
 }
 
-/// Deletes Peika's copy of a dropped file. Only a file directly inside `dir`
+/// Deletes Koro's copy of a dropped file. Only a file directly inside `dir`
 /// (the inbox) is removed: anything else, the inbox itself, a folder, or a path
 /// that leaves it by `..` or a link, is refused.
 pub fn remove_copy_in(dir: &Path, path: &str) -> Result<(), String> {
@@ -167,7 +167,7 @@ pub fn open_copy(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Deletes Peika's copy in the inbox; see `remove_copy_in`.
+/// Deletes Koro's copy in the inbox; see `remove_copy_in`.
 pub fn remove_copy(path: &str) -> Result<(), String> {
     remove_copy_in(&inbox_dir(), path)
 }

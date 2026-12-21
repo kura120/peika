@@ -1,15 +1,15 @@
 // What a theme may ask. The list is closed: one `switch` over the contract's
 // asks, and a type that is added there does not build until it is here.
 // Every ask comes back as a value, in plain words, and none throws. Nothing in
-// this file answers a request or a question: those are answered in Peika's own
+// this file answers a request or a question: those are answered in Koro's own
 // window, and the contract has no ask that could.
 
 import { readAsk, type Ask, type AskResult } from "../contract/index";
 
 const refuse = (reason: string): AskResult => ({ ok: false, reason });
 
-const NOT_YET = "Peika cannot do this from here yet.";
-const WINDOW = "Answer this in Peika's own window.";
+const NOT_YET = "Koro cannot do this from here yet.";
+const WINDOW = "Answer this in Koro's own window.";
 
 export const answerAsk = (value: unknown): AskResult => {
   let ask: Ask | null;
@@ -18,7 +18,7 @@ export const answerAsk = (value: unknown): AskResult => {
   } catch {
     ask = null;
   }
-  if (ask === null) return refuse("Peika did not understand this.");
+  if (ask === null) return refuse("Koro did not understand this.");
   return refusalFor(ask);
 };
 
@@ -41,7 +41,7 @@ const refusalFor = (ask: Ask): AskResult => {
     case "choose-answerer":
     case "keep-here":
     case "run-result":
-      return refuse("Asking Peika from here is not built yet.");
+      return refuse("Asking Koro from here is not built yet.");
     case "open-session":
     case "set-permission":
     case "set-driver":
@@ -80,7 +80,7 @@ const refusalFor = (ask: Ask): AskResult => {
     case "set-voice":
       return refuse("The voice is not here yet.");
     case "stop-turn":
-      return refuse("Asking Peika from here is not built yet.");
+      return refuse("Asking Koro from here is not built yet.");
     case "set-quiet":
     case "set-look":
     case "set-mode":

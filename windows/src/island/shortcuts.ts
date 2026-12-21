@@ -26,9 +26,9 @@ export interface ShortcutHost {
   takeKeyboard(): void;
   /** The wardrobe from any state, or back if it is open (Island.wardrobeAnywhere). */
   wardrobeAnywhere(): void;
-  /** False where Peika can't leave the island (GNOME on Wayland). */
+  /** False where Koro can't leave the island (GNOME on Wayland). */
   canLeaveIsland(): boolean;
-  /** Peika out to the desktop, or home (DesktopPeikaController.flyOutOrHome). */
+  /** Koro out to the desktop, or home (DesktopPeikaController.flyOutOrHome). */
   flyOutOrHome(): void;
   /** Hands Ctrl+O / Ctrl+E to the view on screen (the Mac posts notifications). */
   viewCommand(command: ViewCommand): void;
@@ -82,7 +82,7 @@ export function runGlobalShortcut(host: ShortcutHost, action: string, resume: ()
         host.alert("question");
         host.takeKeyboard();
       } else {
-        // Nothing is waiting: Peika says so.
+        // Nothing is waiting: Koro says so.
         host.emote("annoyed");
         Sound.play("error");
       }
@@ -122,7 +122,7 @@ export function runGlobalShortcut(host: ShortcutHost, action: string, resume: ()
     }
 
     // The Mac's ⌃⌥D. Sending him out lifts Pause, as the other shortcuts do;
-    // where he can't leave the island, Peika says so.
+    // where he can't leave the island, Koro says so.
     case "desktopToggle":
       if (!host.canLeaveIsland()) {
         host.emote("annoyed");
@@ -197,10 +197,10 @@ export interface AttachedWindow {
 }
 
 /**
- * The attach shortcut, or Peika let go over a window with Ctrl held, read a
+ * The attach shortcut, or Koro let go over a window with Ctrl held, read a
  * window: a new chat about it, since the context rides with a conversation's
  * first message (IslandWindowController.performAttachFrontWindow). Nothing
- * readable, or an answer still on its way, and Peika says no.
+ * readable, or an answer still on its way, and Koro says no.
  */
 export function attachWindow(host: ShortcutHost, found: AttachedWindow | null, resume: () => void) {
   if (!found || State.stateOverride === "thinking") {

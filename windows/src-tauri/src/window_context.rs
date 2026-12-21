@@ -2,7 +2,7 @@
 //
 // What is attached: the app's name, the window's title and, for a browser, the
 // address in its address bar. Nothing is read from a window without the attach
-// shortcut (Ctrl+Alt+F) or Peika dropped on it with Ctrl held, and the chat
+// shortcut (Ctrl+Alt+F) or Koro dropped on it with Ctrl held, and the chat
 // shows what is attached, removable, before anything is sent.
 //
 // Windows only. The title and the process need no permission there; a
@@ -118,7 +118,7 @@ pub fn attach_front<R: Runtime>(app: &AppHandle<R>) {
     std::thread::spawn(move || send(&app, target.and_then(imp::read)));
 }
 
-/// Peika dropped with Ctrl held: the window under the drop point (physical pixels).
+/// Koro dropped with Ctrl held: the window under the drop point (physical pixels).
 pub fn attach_at<R: Runtime>(app: &AppHandle<R>, x: f64, y: f64) {
     let target = imp::at_point(x as i32, y as i32);
     let app = app.clone();
@@ -153,8 +153,8 @@ mod imp {
 
     use super::{app_name, is_browser, web_address, WindowContext};
 
-    /// The last window in front that was not Peika's, kept when the island
-    /// takes the keyboard: then the window in front is Peika's own.
+    /// The last window in front that was not Koro's, kept when the island
+    /// takes the keyboard: then the window in front is Koro's own.
     static LAST_EXTERNAL: AtomicIsize = AtomicIsize::new(0);
 
     /// How long a browser's address bar gets before the title goes alone.
@@ -225,7 +225,7 @@ mod imp {
         got.is_ok() && value != 0
     }
 
-    /// The topmost window under the point that is someone's app: not Peika,
+    /// The topmost window under the point that is someone's app: not Koro,
     /// not the desktop or the taskbar, not minimised or cloaked.
     pub fn at_point(x: i32, y: i32) -> Option<isize> {
         struct Search {

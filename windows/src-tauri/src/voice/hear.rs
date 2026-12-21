@@ -187,7 +187,7 @@ static WARMING: AtomicBool = AtomicBool::new(false);
 /// lets go of a model nobody asked for a few minutes (Ollama: five), loading
 /// it again takes longer than `TIMEOUT`, and a request given up on stops the
 /// loading. So the model is asked for one word — no sound, nothing of the
-/// user's — when the listener starts and each time Peika is woken; the
+/// user's — when the listener starts and each time Koro is woken; the
 /// sentence that follows too soon is the bundled model's.
 pub fn warm(ear: Ear) {
     let Some(warming) = Busy::take(&WARMING) else { return };
@@ -364,7 +364,7 @@ mod tests {
         settings.voice.brain_model = std::env::var("PEIKA_VOICE_SERVER_MODEL").unwrap_or_else(|_| "gemma4:e4b".into());
         let heard_by = ear(&settings).expect("a server on this computer");
 
-        // As the listener does when Peika is woken, but waited for here.
+        // As the listener does when Koro is woken, but waited for here.
         let started = std::time::Instant::now();
         tauri::async_runtime::block_on(one_word(&heard_by)).expect("the model server answers");
         println!("{} · in memory after {:.2} s · {} names told", heard_by.model(), started.elapsed().as_secs_f64(), names.len());

@@ -152,7 +152,7 @@ export interface TurnStep {
   readonly label: Label;
   readonly state: StepState;
 }
-/** Where the ask goes: Peika on this computer, or an agent or a model. */
+/** Where the ask goes: Koro on this computer, or an agent or a model. */
 export type GoesTo = { readonly kind: "here" } | { readonly kind: "agent" | "model"; readonly id: string; readonly name: Label };
 export interface TurnAnswer {
   /** One line: what was done. */
@@ -193,7 +193,7 @@ export interface QuickState {
   readonly voiceOn: boolean;
   readonly voice: Support;
   readonly mode: "follow" | "light" | "dark" | "unknown";
-  /** Peika's own motion setting; `unknown` behaves as `follow`. */
+  /** Koro's own motion setting; `unknown` behaves as `follow`. */
   readonly motion: "follow" | "full" | "reduced" | "unknown";
   /** The id of the look in use. */
   readonly look: string;
@@ -214,14 +214,14 @@ export interface BarState {
   readonly choices: readonly BarChoice[];
 }
 
-// (r) Peika's own preferences that a theme draws by
+// (r) Koro's own preferences that a theme draws by
 export interface PrefsState {
   readonly feed: Feed;
   /** Auto-shrink after, in seconds; 0 is never. One of `SHRINK_CHOICES`. */
   readonly shrinkAfter: number;
   /** When the status shows under the resting bar. */
   readonly statusChip: "always" | "busy" | "never" | "unknown";
-  /** Milliseconds since 1970 until which Peika is hidden ("Hide Peika for 1 hour"), or null. */
+  /** Milliseconds since 1970 until which Koro is hidden ("Hide Koro for 1 hour"), or null. */
   readonly hiddenUntil: number | null;
   /** Seconds before Done folds away, `FOLD_MIN` to `FOLD_MAX`; `FOLD_DEFAULT` when not fed. */
   readonly foldAfter: number;
@@ -252,7 +252,7 @@ export interface Found {
   readonly name: Label;
   /** A place's name such as "Documents", never a path. */
   readonly place: Label | null;
-  /** Running it is asked in Peika's own window. */
+  /** Running it is asked in Koro's own window. */
   readonly needsClick: boolean;
 }
 export type FindResult =

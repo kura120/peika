@@ -329,9 +329,9 @@ test("a global shortcut arrives as an event and opens the chat", () => {
 test("an attached window starts a chat about it, shown before anything is sent", () => {
   State.chatHistory = [{ id: 1, role: "user", content: "earlier" }];
   State.droppedFile = { name: "a.txt", path: "C:\\a.txt" };
-  emit("window-context", { appName: "Google Chrome", title: "Peika — GitHub", url: "https://github.com/kura120/peika" });
+  emit("window-context", { appName: "Google Chrome", title: "Koro — GitHub", url: "https://github.com/kura120/peika" });
   assert.deepEqual(State.promptContext, {
-    kind: "window", appName: "Google Chrome", title: "Peika — GitHub", url: "https://github.com/kura120/peika",
+    kind: "window", appName: "Google Chrome", title: "Koro — GitHub", url: "https://github.com/kura120/peika",
   });
   // Its context rides with the first message of a conversation: a new one.
   assert.deepEqual(State.chatHistory, []);
@@ -397,7 +397,7 @@ test("the island toggle opens with the keyboard, and closes an open island", () 
   assert.deepEqual(did, ["collapse"]);
 });
 
-test("go to alert: the permission first, then a question, else Peika is annoyed", () => {
+test("go to alert: the permission first, then a question, else Koro is annoyed", () => {
   runGlobalShortcut(host, "goToAlert", resume);
   assert.deepEqual(did, ["emote:annoyed"]);
 
@@ -473,7 +473,7 @@ test("next and previous pill wrap around and open the overview", () => {
   assert.deepEqual(did, ["resume", "alert:overview", "resume", "alert:overview"]);
 });
 
-test("mute flips the sound, saves it, and Peika reacts", () => {
+test("mute flips the sound, saves it, and Koro reacts", () => {
   runGlobalShortcut(host, "muteToggle", resume);
   assert.equal(State.settings.soundEnabled, false);
   assert.equal(sent("save_settings").at(-1).settings.soundEnabled, false);
@@ -482,7 +482,7 @@ test("mute flips the sound, saves it, and Peika reacts", () => {
   assert.deepEqual(did, ["emote:annoyed", "emote:happy"]);
 });
 
-test("the desktop shortcut sends Peika out, lifting Pause, and brings him home", () => {
+test("the desktop shortcut sends Koro out, lifting Pause, and brings him home", () => {
   runGlobalShortcut(host, "desktopToggle", resume);
   assert.deepEqual(did, ["resume", "desktop"]);
   // Out there already: home, and Pause stays as it is.
@@ -493,7 +493,7 @@ test("the desktop shortcut sends Peika out, lifting Pause, and brings him home",
   assert.deepEqual(calls, []);
 });
 
-test("where Peika can't leave the island (GNOME on Wayland), he says so", () => {
+test("where Koro can't leave the island (GNOME on Wayland), he says so", () => {
   desktopSupported = false;
   runGlobalShortcut(host, "desktopToggle", resume);
   assert.deepEqual(did, ["emote:annoyed"]);

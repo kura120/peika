@@ -1,5 +1,5 @@
-// Peika's wardrobe: season → outfit, stored preference → outfit (src/peika/wardrobe.ts).
-// Mirrors tests/MochiWardrobeTests.swift so both platforms dress Peika alike.
+// Koro's wardrobe: season → outfit, stored preference → outfit (src/peika/wardrobe.ts).
+// Mirrors tests/MochiWardrobeTests.swift so both platforms dress Koro alike.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

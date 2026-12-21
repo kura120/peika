@@ -3,7 +3,7 @@
 // The capture shortcut (Ctrl+Alt+X) copies the whole screen at once, then a
 // see-through window over every monitor dims it and lets a part be dragged
 // out (capture.html, src/capture/); Esc, a right click or a click without a
-// drag cancels. The part is written as a PNG to Peika's own temp folder, and
+// drag cancels. The part is written as a PNG to Koro's own temp folder, and
 // the island shows it on its capture card (src/island/capture.ts): paste it
 // back into the window that was in front, copy it, open it in Paint to draw
 // on it, or ask the chat about it.
@@ -81,7 +81,7 @@ struct Taken {
     thumb: String,
 }
 
-/// Peika's temp folder for captures.
+/// Koro's temp folder for captures.
 pub fn dir() -> PathBuf {
     std::env::temp_dir().join("Peika").join("captures")
 }
@@ -193,7 +193,7 @@ static OVERLAY_GENERATION: AtomicU64 = AtomicU64::new(0);
 fn make_overlay<R: Runtime>(app: &AppHandle<R>) -> Option<tauri::WebviewWindow<R>> {
     let built = tauri::WebviewWindowBuilder::new(app, LABEL, page_url(app))
         .additional_browser_args(crate::BROWSER_ARGS)
-        .title("Peika")
+        .title("Koro")
         .decorations(false)
         .transparent(true)
         .shadow(false)

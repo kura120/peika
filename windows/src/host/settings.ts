@@ -1,8 +1,8 @@
 // The quick controls, the bar's choices and the preferences a theme draws by,
-// from Peika's own settings (settings.json, its `plain` part and the voice
+// from Koro's own settings (settings.json, its `plain` part and the voice
 // switch), and what an ask changes in them. Pure: the port reads and saves
 // (port.ts). A value that is missing or not one of the contract's is the
-// default, so an older file, or one written by a newer Peika, still reads.
+// default, so an older file, or one written by a newer Koro, still reads.
 
 import {
   FOLD_DEFAULT,
@@ -102,7 +102,7 @@ export function settingsAreas(settings: unknown, hiddenUntil: number | null, ext
       mode: oneOf(MODES, plain["mode"], "follow"),
       motion: oneOf(MOTIONS, plain["motion"], "follow"),
       look: LOOK,
-      looks: [{ id: LOOK, name: ours("Peika glass"), ready: true }],
+      looks: [{ id: LOOK, name: ours("Koro glass"), ready: true }],
     },
     bar: {
       feed: live,
@@ -128,9 +128,9 @@ export function settingsChange(ask: Ask): SettingsChange | { readonly reason: st
     case "set-motion":
       return { plain: { motion: ask.motion } };
     case "set-mode":
-      return ask.mode === "light" ? { reason: "Peika glass has no light version yet." } : { plain: { mode: ask.mode } };
+      return ask.mode === "light" ? { reason: "Koro glass has no light version yet." } : { plain: { mode: ask.mode } };
     case "set-look":
-      return ask.id === LOOK ? { plain: { look: LOOK } } : { reason: "Peika does not have this look." };
+      return ask.id === LOOK ? { plain: { look: LOOK } } : { reason: "Koro does not have this look." };
     case "set-bar-choice": {
       const part = PARTS.find((one) => one.part === ask.part);
       if (part === undefined || part.locked || ask.mode === "unknown") return { reason: "This part of the bar always shows." };

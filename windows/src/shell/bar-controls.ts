@@ -4,7 +4,7 @@
 // changes `aria-checked` only when it is drawn again from a snapshot, and says
 // it is busy between the press and the answer. The choice group is a row of
 // radio buttons that follow the snapshot the same way. `dropTarget` marks and
-// accepts a drop without ever reading what was dropped: Peika takes what the
+// accepts a drop without ever reading what was dropped: Koro takes what the
 // system handed it.
 
 import { actionWith, h } from "./bar-dom";

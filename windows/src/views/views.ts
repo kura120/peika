@@ -37,7 +37,7 @@ import { VIEW_SCREENS, type Shown } from "../island/screen";
 
 export interface ViewActions {
   setView(v: IslandViewName): void;
-  /** The answer to the question Peika has on screen: a click on a choice, a button, the field confirmed. */
+  /** The answer to the question Koro has on screen: a click on a choice, a button, the field confirmed. */
   voiceAnswer(answer: Answer): void;
   /** The question's text field was edited by hand: what it holds now. */
   voiceDraft(value: string): void;
@@ -68,14 +68,14 @@ export interface ViewActions {
   toggleSound(): void;
   setVolume(v: number): void;
   setAutoClose(seconds: number): void;
-  /** Opens the Peika window, on a page when one is given (a leaf id of the settings tree). */
+  /** Opens the Koro window, on a page when one is given (a leaf id of the settings tree). */
   openSettingsWindow(page?: string): void;
   blip(): void;
   /** One of the app's capabilities, asked for by a card's own button: the interface's own call (core/capabilities). */
   capability(call: { name: string; arguments: Record<string, unknown> }): Promise<ToolResult>;
   /** Wardrobe click: keeps the outfit ("auto" and "none" included). */
   chooseOutfit(selection: OutfitSelection): void;
-  /** Wardrobe hover: shows an outfit on Peika without keeping it; null ends it. */
+  /** Wardrobe hover: shows an outfit on Koro without keeping it; null ends it. */
   previewOutfit(outfit: Outfit | null): void;
   /** The capture card's Ask: the picture goes to a fresh chat (island/capture.ts). */
   captureAsk(): void;
@@ -196,7 +196,7 @@ export function buildHeader(actions: ViewActions): ViewHost {
       clear(soundBtn);
       soundBtn.append(svg(State.settings.soundEnabled ? ICONS.speakerOn : ICONS.speakerOff, ACTION_ICON));
       syncPlanPills();
-      // Nothing to navigate to while Peika is dizzy or listening.
+      // Nothing to navigate to while Koro is dizzy or listening.
       const voice = v === "listening" || v === "voiceResult";
       el.style.opacity = v === "confused" || voice ? "0" : "1";
       el.style.pointerEvents = voice ? "none" : "";
@@ -918,7 +918,7 @@ function buildConfused(): ViewHost {
 
 // ── Note ──────────────────────────────────────────────────────────────────────
 
-/** "OK Peika": what Peika hears, as he hears it (VoiceListeningView). */
+/** "OK Koro": what Koro hears, as he hears it (VoiceListeningView). */
 function buildListening(actions: ViewActions): ViewHost {
   const asking = buildAsk((answer) => actions.voiceAnswer(answer), (value) => actions.voiceDraft(value), () => actions.voiceField());
   const micDot = h("span", { class: "mic-dot" });
@@ -942,7 +942,7 @@ function buildListening(actions: ViewActions): ViewHost {
       hearing.style.setProperty("--wash", washRGBA(thinking ? "soft" : "cyan"));
       hearing.classList.toggle("working", Boolean(thinking));
       title.textContent = thinking ? (working || t("Thinking…")) : t("Listening…");
-      // A question Peika asked stays until its answer is being said.
+      // A question Koro asked stays until its answer is being said.
       line.textContent = text || question || t("Say your command");
       line.classList.toggle("heard", text !== "");
       line.classList.toggle("asked", text === "" && question !== "");

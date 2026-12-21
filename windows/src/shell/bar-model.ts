@@ -1,7 +1,7 @@
 // What the bar decides, as pure functions: no DOM, no clock, no ask. Which
 // parts show, which are dropped on a small screen, where a panel goes, what
 // counts as a press elsewhere, what Esc closes, where the arrows move, and the
-// geometry the bar tells Peika. bar.ts only draws what these say.
+// geometry the bar tells Koro. bar.ts only draws what these say.
 
 import type { BarMode, BarPart, Feed, Label, LightId, MusicState, Point, Rect, RequestRoom, Snapshot, TimerItem } from "../contract/index";
 import { MAX_AREAS, MAX_COORD, MAX_NAME, MAX_TIMER_MINUTES } from "../contract/index";
@@ -245,7 +245,7 @@ const GAP_BELOW_REQUEST = 12;
 
 const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** Where Peika's request window is, in the theme's window (centred at the top), or null. */
+/** Where Koro's request window is, in the theme's window (centred at the top), or null. */
 export function requestRect(room: RequestRoom | null, screenWidth: number): Rect | null {
   if (!room || !room.shown || !room.place) return null;
   const { width, height, top } = room.place;
@@ -259,7 +259,7 @@ export type Align = "edge" | "centre";
  * and then kept 8 from each edge. Otherwise, on the start half of the screen its start edge is
  * the item's start edge minus 8, else its end edge is the item's end edge plus
  * 8 (so a right-to-left bar mirrors), then it is kept 8 from each edge. It sits
- * 10 below the bar, and 12 below Peika's request window if it would cover it.
+ * 10 below the bar, and 12 below Koro's request window if it would cover it.
  */
 export function placePanel(item: PanelAnchor, size: Size, screen: Size, room: RequestRoom | null, rtl = false, align: Align = "edge"): Point {
   const centre = item.x + item.width / 2;
@@ -339,7 +339,7 @@ function without(rect: Rect, hole: Rect): Rect[] {
 
 /**
  * The press areas of one size, in whole logical pixels: each rectangle grown to
- * whole pixels, kept in 0 to MAX_COORD, never empty, never over Peika's request
+ * whole pixels, kept in 0 to MAX_COORD, never empty, never over Koro's request
  * window, at most MAX_AREAS of them.
  */
 export function pressAreas(rects: readonly Rect[], room: RequestRoom | null, screenWidth: number): Rect[] {

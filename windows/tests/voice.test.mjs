@@ -1,4 +1,4 @@
-// "OK Peika": the island's listening state (src/island/fsm.ts), when a wake
+// "OK Koro": the island's listening state (src/island/fsm.ts), when a wake
 // phrase is ignored and what each report from Rust does (src/voice/listen.ts).
 // The session itself is tested in Rust (src-tauri/src/voice/session.rs).
 
@@ -116,7 +116,7 @@ test("the wake phrase is heard whatever is on screen: a request that waits, a qu
   assert.equal(wakeBlocked(false), null);
 });
 
-test("a paused Peika does not wake", () => {
+test("a paused Koro does not wake", () => {
   assert.equal(wakeBlocked(true), "paused");
 });
 
@@ -163,7 +163,7 @@ test("each report reaches the island as what it is", () => {
   assert.deepEqual(calls.slice(8), ["final:uh place it:0.9,0.3,0.2", "partial:uh"]);
 });
 
-// ── Peika's voice ─────────────────────────────────────────────────────────────
+// ── Koro's voice ─────────────────────────────────────────────────────────────
 
 test("speech arrives as 16-bit samples in base64 and plays as it was made", () => {
   // 0, full scale up, full scale down, a quarter: little-endian, as Rust writes them.
@@ -189,7 +189,7 @@ test("how loud each step of a speech is: its loudest step is 1, silence is 0", (
   assert.deepEqual(speechLevels(new Float32Array(step), rate), [0]);
 });
 
-test("Peika speaks at full level at the usual volume, quieter below, never louder", () => {
+test("Koro speaks at full level at the usual volume, quieter below, never louder", () => {
   assert.equal(speechGain(0.12), 1);
   assert.equal(speechGain(0.2), 1);
   assert.equal(speechGain(0.06), 0.5);
@@ -198,7 +198,7 @@ test("Peika speaks at full level at the usual volume, quieter below, never loude
 
 // ── The view, the shortcut, the setting ───────────────────────────────────────
 
-test("the listening view is the Mac's: 160 high, Peika at 68, 58 wide", () => {
+test("the listening view is the Mac's: 160 high, Koro at 68, 58 wide", () => {
   assert.deepEqual(VIEW_LAYOUTS.listening, { height: 160, botX: 68, botY: null, botDiameter: 58, agentMode: "none" });
   assert.deepEqual(islandSize("expanded", "listening"), { w: 640, h: 160 });
 });
@@ -214,7 +214,7 @@ test("the voice views are neither a place the island comes back to nor a card ov
   }
 });
 
-test("talking to Peika has the Mac's key and is off until turned on", () => {
+test("talking to Koro has the Mac's key and is off until turned on", () => {
   const talk = SHORTCUTS.find((d) => d.id === "talkToPeika");
   assert.deepEqual(talk, { id: "talkToPeika", defaultKeys: "Ctrl+Alt+V", enabledByDefault: false, ported: true });
   assert.ok(!activeKeys({}).some(([id]) => id === "talkToPeika"));
@@ -239,7 +239,7 @@ test("a model server that is off is said so, by name when it is a known one on t
   for (const brain of ["ollama", "lmstudio", "custom"]) {
     assert.equal(serverOffWords(brain, false), "The model server can't be reached. Check that it is running, then try again.");
   }
-  // Peika's voice says at most 220 characters (src-tauri/src/voice/speak.rs).
+  // Koro's voice says at most 220 characters (src-tauri/src/voice/speak.rs).
   for (const [brain, here] of [["ollama", true], ["lmstudio", true], ["custom", true], ["custom", false]]) {
     const words = serverOffWords(brain, here);
     assert.ok(words.length <= 220);

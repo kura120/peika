@@ -1,4 +1,4 @@
-// The real port: Peika's own commands and events, through the page's bridge.
+// The real port: Koro's own commands and events, through the page's bridge.
 // Both commands refuse a window that is not a shell, and say so by giving null.
 
 import { Bridge, onDragDrop, onEvent, type BootInfo, type ChatEdit, type ShownConversation } from "../core/bridge";
@@ -85,14 +85,14 @@ export const realPort = (): HostPort => ({
   requests: () => Bridge.kernelRequests(),
   settings: {
     read: readSettings,
-    // Read again just before: Peika's window may have changed another setting since.
+    // Read again just before: Koro's window may have changed another setting since.
     save: async (change) => {
       const now = await readSettings();
       if (now !== null) await Bridge.saveSettings(withChange(now, change));
     },
   },
   chat: {
-    // Words, and a file of Peika's inbox when the shelf holds one for them; never a window.
+    // Words, and a file of Koro's inbox when the shelf holds one for them; never a window.
     send: (text, file) => Bridge.chatSend(text, file ? { kind: "file", name: file.name, path: file.path } : null),
     stop: async () => void (await Bridge.chatStop()),
     reset: async () => void (await Bridge.chatReset()),

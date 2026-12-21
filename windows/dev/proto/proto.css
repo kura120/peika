@@ -1,10 +1,10 @@
-/* Peika glass, the interactive prototype. Every number comes from the Figma
-   file bJPpftkTUehDzizdTMCyEd, page "Peika glass — states": a Figma blur
+/* Koro glass, the interactive prototype. Every number comes from the Figma
+   file bJPpftkTUehDzizdTMCyEd, page "Koro glass — states": a Figma blur
    radius r is a CSS blur of r/2 (background and layer blur) and a CSS shadow
    blur of r (drop shadow), as Figma's own CSS export writes them. */
 
 @font-face {
-  font-family: "Peika Inter";
+  font-family: "Koro Inter";
   src: url("../../src/assets/fonts/InterVariable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
@@ -34,7 +34,7 @@ html, body {
   height: 100%;
   background: #08090f;
   overflow: hidden;
-  font-family: "Peika Inter", system-ui, sans-serif;
+  font-family: "Koro Inter", system-ui, sans-serif;
   /* Figma sets Inter at its text optical size (14) at every size: measured, "Run this command?" is 228 px there and here. */
   font-optical-sizing: none;
   -webkit-font-smoothing: antialiased;

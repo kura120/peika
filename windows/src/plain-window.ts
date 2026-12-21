@@ -1,6 +1,6 @@
 // The island's window as the Plain theme drives it (boot-plain.ts): the
 // theme's press areas become where the window takes the mouse, the window has
-// the keyboard while the bar or Home is open, and show, hide and Peika's
+// the keyboard while the bar or Home is open, and show, hide and Koro's
 // window go to the app. Nothing here answers a request.
 
 import type { IslandSize, Rect } from "./contract/index";

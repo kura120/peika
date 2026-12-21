@@ -1,9 +1,9 @@
-/* Needs you (bar-needs.ts) in the Peika glass look, as the prototype draws it
+/* Needs you (bar-needs.ts) in the Koro glass look, as the prototype draws it
    (dev/proto/proto.css: the needs bar 620 x 56, its warm edge, Review, the
    queue and the "more waiting" pill). Amber, pink and gold run left to right in
    the 1 px rim; the glow breathes four times and stays.
    While it shows it is in the resting bar's place. Nothing here answers a
-   request: Review only opens Peika's own window. Motion only under
+   request: Review only opens Koro's own window. Motion only under
    [data-motion="full"]; reduced shows the same state without moving. */
 
 .pk-look[data-needs="on"] .pk-bar-stage-bar {

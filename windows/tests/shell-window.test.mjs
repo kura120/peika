@@ -1,4 +1,4 @@
-// The Peika window of the plain theme (src/shell/window.ts and its pages) on a
+// The Koro window of the plain theme (src/shell/window.ts and its pages) on a
 // fake DOM, against a host of the test's own whose snapshot can change: what
 // the frame lists and removes, what the Models page draws, and that nothing is
 // left behind when the window goes.
@@ -262,7 +262,7 @@ test("Permissions: a click asks once, changes nothing by itself, and waits for t
   await settle();
   assert.deepEqual(host.asks, [{ type: "set-permission", modelId: "m-chat", group: "read-memory", level: "never" }]);
   assert.deepEqual(checked(rows(root)[2]), []);
-  assert.deepEqual(noteOf(rows(root)[2]), ["Waiting for your click in Peika's window."]);
+  assert.deepEqual(noteOf(rows(root)[2]), ["Waiting for your click in Koro's window."]);
   assert.ok(radios(rows(root)[2]).every((b) => !b.disabled));
   host.change({ permissions: [...host.snapshot().permissions, { modelId: "m-chat", group: "read-memory", level: "never" }] });
   assert.deepEqual(checked(rows(root)[2]), ["Never"]);
@@ -368,10 +368,10 @@ test("Permissions: a change clears the note only of rows whose level changed", a
   radios(rows(root)[1])[0].fire("click");
   radios(rows(root)[2])[0].fire("click");
   await settle();
-  assert.deepEqual(noteOf(rows(root)[1]), ["Waiting for your click in Peika's window."]);
-  assert.deepEqual(noteOf(rows(root)[2]), ["Waiting for your click in Peika's window."]);
+  assert.deepEqual(noteOf(rows(root)[1]), ["Waiting for your click in Koro's window."]);
+  assert.deepEqual(noteOf(rows(root)[2]), ["Waiting for your click in Koro's window."]);
   host.change({ permissions: [...host.snapshot().permissions, { modelId: "m-chat", group: "read-memory", level: "allow" }] });
-  assert.deepEqual(noteOf(rows(root)[1]), ["Waiting for your click in Peika's window."]);
+  assert.deepEqual(noteOf(rows(root)[1]), ["Waiting for your click in Koro's window."]);
   assert.deepEqual(noteOf(rows(root)[2]), []);
   win.dispose();
 });
@@ -437,7 +437,7 @@ test("Drivers: a click asks once with the opposite, the switch follows the snaps
   await settle();
   assert.deepEqual(host.asks, [{ type: "set-driver", id: "d-helper", on: true }]);
   assert.equal(switchOf(cards(root)[2]).getAttribute("aria-checked"), "false");
-  assert.deepEqual(drvNote(cards(root)[2]), ["Waiting for your click in Peika's window."]);
+  assert.deepEqual(drvNote(cards(root)[2]), ["Waiting for your click in Koro's window."]);
   host.change({ drivers: host.snapshot().drivers.map((d) => (d.id === "d-helper" ? { ...d, on: true } : d)) });
   assert.equal(switchOf(cards(root)[2]).getAttribute("aria-checked"), "true");
   assert.deepEqual(drvNote(cards(root)[2]), []);
@@ -549,7 +549,7 @@ test("History: a refusal shows its reason; waiting ends when the row goes; dispo
     const second = openHistory(waiting);
     hrows(second.root)[0].find("button")[1].fire("click");
     await settle();
-    assert.deepEqual(hnote(hrows(second.root)[0]), ["Waiting for your click in Peika's window."]);
+    assert.deepEqual(hnote(hrows(second.root)[0]), ["Waiting for your click in Koro's window."]);
     waiting.change({ history: waiting.snapshot().history.filter((h) => h.id !== "h-2") });
     assert.equal(hrows(second.root).length, 1);
     assert.deepEqual(hnote(hrows(second.root)[0]), []);

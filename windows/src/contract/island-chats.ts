@@ -127,7 +127,7 @@ export interface ChatRow {
   readonly branch: Label | null;
   readonly providerId: string;
   readonly model: ChatModel;
-  /** Who keeps it: Peika, or Claude Code from a terminal or its app (it goes on there). */
+  /** Who keeps it: Koro, or Claude Code from a terminal or its app (it goes on there). */
   readonly owner: ChatOwner;
   /** The running session it is, if it is one. */
   readonly sessionId: string | null;

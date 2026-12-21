@@ -8,7 +8,7 @@
 //   * click-through is the window's input region, set to the island shape, so
 //     the compositor itself sends every other click to whatever is underneath;
 //   * the cursor comes from the page's own mouse events, which only fire over
-//     the island — Peika's eyes follow the pointer there, not across the screen.
+//     the island — Koro's eyes follow the pointer there, not across the screen.
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -97,7 +97,7 @@ fn xdg_user_dir(text: &str, key: &str, home: &Path) -> Option<PathBuf> {
 /// keeps its plugin registry in ~/.cache/gstreamer-1.0 by default — the same
 /// file the system's GStreamer uses. The AppImage is mounted somewhere new on
 /// every launch, so each launch would rewrite the system's registry with
-/// plugin paths that vanish once Peika quits. Give ours its own file.
+/// plugin paths that vanish once Koro quits. Give ours its own file.
 pub fn prepare_environment() {
     prefer_x11_on_gnome();
     follow_gnome_text_scaling();
@@ -689,7 +689,7 @@ pub fn ctrl_alt_types(_vk: u16, _shift: bool) -> Option<String> {
     None
 }
 
-// ── Desktop Peika window ──────────────────────────────────────────────────────
+// ── Desktop Koro window ──────────────────────────────────────────────────────
 //
 // Where the window may go decides everything here:
 //   * X11 places any window where it is asked: an ordinary always-on-top
@@ -697,7 +697,7 @@ pub fn ctrl_alt_types(_vk: u16, _shift: bool) -> Option<String> {
 //   * a layer-shell compositor won't move a toplevel, but anchors a layer
 //     surface wherever its margins say, on the island's display;
 //   * GNOME on Wayland has neither, so the feature is off there.
-// In every case the input region is Peika's body, so clicks anywhere else go
+// In every case the input region is Koro's body, so clicks anywhere else go
 // to the desktop underneath without any cursor polling.
 
 /// Which of the three applies. Must run on the GTK main thread.
@@ -718,7 +718,7 @@ pub fn desktop_mode() -> super::DesktopMode {
     }
 }
 
-/// The input shape last asked for the desktop Peika, re-applied on every map.
+/// The input shape last asked for the desktop Koro, re-applied on every map.
 static PEIKA_SHAPE: Mutex<super::MouseShape> = Mutex::new(super::MouseShape::Empty);
 
 /// Sets the window up for `mode` before it is ever shown. False means it can't
@@ -729,7 +729,7 @@ pub fn prepare_desktop_window(win: &WebviewWindow, mode: super::DesktopMode) -> 
     match mode {
         super::DesktopMode::Layer => {
             if gw.is_realized() {
-                crate::log::line("desktop Peika: window already shown, no layer surface");
+                crate::log::line("desktop Koro: window already shown, no layer surface");
                 return false;
             }
             gw.set_titlebar(None::<&gtk::Widget>);
@@ -778,7 +778,7 @@ pub fn prepare_desktop_window(win: &WebviewWindow, mode: super::DesktopMode) -> 
     }
 }
 
-/// Which part of the desktop Peika takes the mouse. Main thread.
+/// Which part of the desktop Koro takes the mouse. Main thread.
 pub fn set_desktop_shape(win: &WebviewWindow, shape: super::MouseShape) {
     *PEIKA_SHAPE.locked() = shape;
     let Ok(gw) = win.gtk_window() else { return };
@@ -834,7 +834,7 @@ pub fn set_layer_margins(win: &WebviewWindow, x: f64, y: f64) {
 
 /// Layer surface only: `on` stretches it over the whole display — how a drag
 /// gets exact pointer positions on Wayland, where a surface that moves under
-/// the pointer can't tell where it is — and `off` folds it back to Peika's
+/// the pointer can't tell where it is — and `off` folds it back to Koro's
 /// size in the corner. Main thread.
 pub fn set_layer_overlay(win: &WebviewWindow, on: bool) {
     let Ok(gw) = win.gtk_window() else { return };
@@ -911,7 +911,7 @@ pub fn prepare_toast_window(win: &WebviewWindow, mode: super::DesktopMode, margi
     true
 }
 
-/// Layer surface only: puts the desktop Peika on the island's display and
+/// Layer surface only: puts the desktop Koro on the island's display and
 /// returns that display's logical size. Main thread.
 pub fn layer_display(island: &WebviewWindow, peika: &WebviewWindow) -> Option<(f64, f64)> {
     let island_gw = island.gtk_window().ok()?;

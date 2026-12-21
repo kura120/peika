@@ -135,7 +135,7 @@ test("the five commands are the guard's, and each is told who calls", () => {
   const lib = code(read(LIB));
   for (const { name, args } of commands) {
     assert.ok(callerFirst(args), name);
-    // Told by Peika whether a voice turn is live; deleting is a click, never voice's.
+    // Told by Koro whether a voice turn is live; deleting is a click, never voice's.
     const body = block(guard, `pub ${name === "chat_send" ? "async " : ""}fn ${name}(`);
     if (name === "chat_send") {
       assert.match(body, /^\{\s*let surface = Surface::of\(&voice_host::who\(caller\)\);\s*send\(&Live \{ app: &app, shared: &shared, chat: &chat \}, &Toasted\(&app\), surface, query, context\)\.await\s*\}$/, name);
@@ -221,7 +221,7 @@ test("no page but the island's names the five", () => {
   // The command strings are the bridge's alone.
   assert.deepEqual(said[BRIDGE_FILE].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
   for (const file of [PLAIN_PORT, ...ISLAND_PAGES]) assert.ok(said[file].every((name) => BRIDGE.includes(name)), file);
-  // The send is the chat view's, from `submit` only, and the Plain port's: words, with a file of Peika's inbox only when the shelf holds one for them, never a window; asked for once, by the `send-words` ask.
+  // The send is the chat view's, from `submit` only, and the Plain port's: words, with a file of Koro's inbox only when the shelf holds one for them, never a window; asked for once, by the `send-words` ask.
   assert.deepEqual(Object.entries(said).filter(([, names]) => names.includes("chatSend")).map(([file]) => file).toSorted(), [BRIDGE_FILE, PLAIN_PORT, "src/views/chat.ts"].toSorted());
   assert.equal(read(PLAIN_PORT).match(/\bBridge\.chatSend\(/g)?.length, 1);
   assert.match(read(PLAIN_PORT), /send: \(text, file\) => Bridge\.chatSend\(text, file \? \{ kind: "file", name: file\.name, path: file\.path \} : null\),/);

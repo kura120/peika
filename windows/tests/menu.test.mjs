@@ -108,17 +108,17 @@ test("paste takes the clipboard from Rust and puts it where the selection was", 
     },
     dispatchEvent: (e) => typed.push(e.type),
   });
-  const paste = collectMenu(field, h("div", {}, field), {}, { clipboardText: async () => "Peika\r\n  and friends" })[0][2];
+  const paste = collectMenu(field, h("div", {}, field), {}, { clipboardText: async () => "Koro\r\n  and friends" })[0][2];
   paste.action();
   await new Promise((resolve) => setTimeout(resolve, 0));
   // A one-line field takes a pasted paragraph on one line.
-  assert.equal(field.value, "hello Peika and friends");
+  assert.equal(field.value, "hello Koro and friends");
   assert.deepEqual(typed, ["input"]);
 
   // An empty clipboard changes nothing.
   collectMenu(field, h("div", {}, field), {}, { clipboardText: async () => null })[0][2].action();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(field.value, "hello Peika and friends");
+  assert.equal(field.value, "hello Koro and friends");
 
   // A multi-line field keeps the lines.
   const area = h("textarea");
@@ -133,7 +133,7 @@ test("the menu opens at the pointer, pulled back inside the window", () => {
   assert.deepEqual(placeMenu(-20, 2, 150, 90, 720, 640), { x: 6, y: 6 });
 });
 
-test("the webview's menu never shows, whether or not Peika has one to show", () => {
+test("the webview's menu never shows, whether or not Koro has one to show", () => {
   const row = h("div");
   const plain = h("div");
   const root = h("div", {}, row, plain);

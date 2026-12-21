@@ -1,6 +1,6 @@
 // Wardrobe view — port of WardrobeView (IslandViewContent.swift). Opened with a
-// right-click on Peika or from the tray menu. Resting the pointer on a button
-// tries the outfit on Peika; a click keeps it.
+// right-click on Koro or from the tray menu. Resting the pointer on a button
+// tries the outfit on Koro; a click keeps it.
 
 import { h } from "./dom";
 import { State } from "../core/state";

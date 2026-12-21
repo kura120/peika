@@ -3,7 +3,7 @@
 // colour, as the prototype draws them (dev/proto/agents.ts). Logo paths from
 // Simple Icons (simpleicons.org, CC0 1.0); the logos are trademarks of their
 // owners (Anthropic, OpenAI, Google) and are used only to identify each
-// product. Antigravity is not in Simple Icons: a small drawn arch. Peika's own
+// product. Antigravity is not in Simple Icons: a small drawn arch. Koro's own
 // mark is its orb. Sizes and tiles are set through the style object, never a
 // style attribute.
 
@@ -38,7 +38,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   Codex: { logo: "openai", tile: "#0f1016", ink: "#fff" },
   "Gemini CLI": { logo: "gemini", tile: DARK, ink: "gemini" },
   Antigravity: { logo: "antigravity", tile: DARK, ink: "#f472b6" },
-  Peika: { logo: "peika", tile: "transparent", ink: "" },
+  Koro: { logo: "peika", tile: "transparent", ink: "" },
   Anthropic: { logo: "anthropic", tile: "#cc785c", ink: "#f0eee6" },
   OpenAI: { logo: "openai", tile: "#0f1016", ink: "#fff" },
   Google: { logo: "google", tile: DARK, ink: "four" },
@@ -93,9 +93,9 @@ function logoSvg(look: Look, px: number): SVGSVGElement {
   return root;
 }
 
-/** An agent's or a provider's mark: a rounded tile with its logo; Peika is its orb. An unknown name gets Peika's. */
+/** An agent's or a provider's mark: a rounded tile with its logo; Koro is its orb. An unknown name gets Koro's. */
 export function agentMarkOf(name: string, size = 30): HTMLElement {
-  const look = LOOKS[name] ?? LOOKS["Peika"]!;
+  const look = LOOKS[name] ?? LOOKS["Koro"]!;
   const px = look.logo === "peika" ? size : Math.round(size * (look.logo === "anthropic" ? 0.62 : look.logo === "openai" || look.logo === "claude" ? 0.6 : 0.58));
   const tile = document.createElement("i");
   tile.className = `pk-amk pk-amk-${look.logo}`;

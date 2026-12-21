@@ -1,7 +1,7 @@
 // The one way to a request that waits: every answer goes through `send` (the
 // request window's) or `send_asked` (the island's and voice's), and the
 // island's "Answer in the terminal" through `terminal`. Each is told where it
-// comes from by Peika (the window, and whether a voice turn is live), looks it
+// comes from by Koro (the window, and whether a voice turn is live), looks it
 // up in the table (answers.rs), then asks whether the request was given to that
 // surface (`assigned`: the window's to the window, the card's to the island and
 // to voice, none to anyone else), and only then reaches pipe.rs. Where the

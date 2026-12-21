@@ -22,7 +22,7 @@ export interface SessionRow {
 /**
  * A request that waits for the user's answer. A theme is told only that it
  * exists and this one line. Its full text, and the buttons that answer it,
- * belong to Peika's own window, never to a theme.
+ * belong to Koro's own window, never to a theme.
  */
 export interface RequestInfo {
   readonly id: string;
@@ -35,14 +35,14 @@ export interface RequestInfo {
   readonly risk?: RequestRisk;
   /** What "Allow always" would cover, in a few words. Left out when the agent offers no such choice. */
   readonly scope?: string;
-  /** True when Peika's window can send a note to the agent with a no. Left out otherwise. */
+  /** True when Koro's window can send a note to the agent with a no. Left out otherwise. */
   readonly canNote?: boolean;
 }
 
 /** What a request may do: it only reads, changes files, runs a command, uses the network, or asks a question. */
 export type RequestRisk = (typeof REQUEST_RISKS)[number];
 
-/** What waits for the user, and the things Peika was asked to watch. */
+/** What waits for the user, and the things Koro was asked to watch. */
 export interface WaitingItem {
   readonly id: string;
   readonly kind: "finished" | "failed" | "needs-you" | "watch";

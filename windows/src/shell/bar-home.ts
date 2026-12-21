@@ -1,10 +1,10 @@
-// Home, in the Peika glass look: the greeting, three icon buttons at its end
+// Home, in the Koro glass look: the greeting, three icon buttons at its end
 // (Quiet, Chats, Settings) and three columns of glass cards under the resting
 // bar, which stays on top as the ask line. The cards surface one after the
 // other from the top left and leave in the same order backwards; the screen
 // dims under them. Every card is built from the snapshot (home-cards.ts and
 // home-cards-day.ts), a press is one ask, and nothing here answers a request
-// or a question: those open Peika's own window.
+// or a question: those open Koro's own window.
 //
 // Motion is CSS (bar-home.css) with delays set here as custom properties; the
 // only frames are the cards' rim light, which draws while a light moves; the
@@ -41,7 +41,7 @@ export interface HomeDeps {
   readonly retain: (update: (now: number) => void) => () => void;
   /** A card's "+" and the Talk card listen. Without it they are not there. */
   readonly onTalk?: (() => void) | undefined;
-  /** The gear: Settings opens in the theme. Without it the gear asks Peika to open its own window. */
+  /** The gear: Settings opens in the theme. Without it the gear asks Koro to open its own window. */
   readonly onSettings?: ((section?: "permissions") => void) | undefined;
   /** A Running row opens its session's detail. Without it the row opens the session where it runs. */
   readonly openDetail?: ((id: string) => void) | undefined;
@@ -141,7 +141,7 @@ export function buildHome(deps: HomeDeps): HomeView {
   const shelf = buildLinks(cardDeps, ["shelf"]);
   const cards: Card[] = [running, questions, plan, shelf, talk, caps, conversations, happened, today, timers, music];
   // One section a column: your work (agents, their questions, the plan, the files you put aside),
-  // Peika itself (talking to it, what it may do, what it did), and your own day.
+  // Koro itself (talking to it, what it may do, what it did), and your own day.
   const colL = h("div", "pk-home-col pk-home-col-l", running.el, questions.el, plan.el, shelf.el);
   const colC = h("div", "pk-home-col pk-home-col-c", talk.el, caps.el, conversations.el, happened.el);
   const colR = h("div", "pk-home-col pk-home-col-r", today.el, timers.el, music.el);
@@ -175,7 +175,7 @@ export function buildHome(deps: HomeDeps): HomeView {
     if (e.pointerType === "mouse") aim(e.clientX, e.clientY);
   });
   own.listen(stage, "pointerleave", release);
-  // Away from the cards the window lets clicks through, so the page sees no pointer: Peika sends it.
+  // Away from the cards the window lets clicks through, so the page sees no pointer: Koro sends it.
   if (typeof deps.host.streams.cursor === "function") {
     own.add(
       deps.host.streams.cursor((p) => {

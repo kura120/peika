@@ -1,4 +1,4 @@
-// How much memory does a RUNNING Peika use? Finds the Peika process and every
+// How much memory does a RUNNING Koro use? Finds the Koro process and every
 // process below it (the web page processes: WebView2 on Windows, WebKitGTK on
 // Linux), reads their memory a few times and prints the median, so that later
 // work has a baseline to compare against.
@@ -9,8 +9,8 @@
 // `--label "<text>"` (says which state is measured; printed and put in the
 // JSON), `--json` (one JSON object in place of the table, to save and compare).
 //
-// It only reads. It never starts, stops or changes Peika, and it needs no
-// build: start Peika yourself, put it in the state you want to measure, wait
+// It only reads. It never starts, stops or changes Koro, and it needs no
+// build: start Koro yourself, put it in the state you want to measure, wait
 // for it to settle, then run this. Windows reads the process list with one
 // PowerShell call (Get-CimInstance); Linux reads /proc. Other systems are not
 // supported. The numbers of a debug build are not a baseline (it is bigger and
@@ -29,7 +29,7 @@ import { resolve } from "node:path";
 
 const MB = 1024 * 1024;
 
-// What the Peika process itself is called. Compared without case, because
+// What the Koro process itself is called. Compared without case, because
 // Windows does not care and `peika-hook` must not match.
 export const PEIKA_NAMES = ["peika.exe", "peika"];
 
@@ -61,10 +61,10 @@ export function roleOf(name, commandLine) {
   return "browser";
 }
 
-// Which Peika processes are there, and everything below each, parent to child
+// Which Koro processes are there, and everything below each, parent to child
 // all the way down. `list` is [{ pid, ppid, name, commandLine, path, workingSet,
-// privateBytes }] for the whole machine. A Peika that is itself below another
-// Peika is not a second root. The `seen` set stops a loop: process ids are
+// privateBytes }] for the whole machine. A Koro that is itself below another
+// Koro is not a second root. The `seen` set stops a loop: process ids are
 // reused, so an old parent id can point back down the tree.
 export function buildTree(list) {
   const byParent = new Map();
@@ -97,7 +97,7 @@ export function buildTree(list) {
   return rows;
 }
 
-// Sums in bytes: Peika itself (the Rust process), the pages (everything below
+// Sums in bytes: Koro itself (the Rust process), the pages (everything below
 // it) and both together.
 export function totalsOf(rows) {
   const sum = (part) => ({
@@ -163,7 +163,7 @@ export function buildKind(path) {
 export const toMB = (bytes) => Math.round((bytes / MB) * 10) / 10;
 const mb = (bytes) => toMB(bytes).toFixed(1);
 
-// The table, as plain lines. One row for Peika itself, one for each page
+// The table, as plain lines. One row for Koro itself, one for each page
 // process with its role, then the totals.
 export function formatTable({ label, build, executable, samples, rows, totals }) {
   const lines = [];
@@ -178,14 +178,14 @@ export function formatTable({ label, build, executable, samples, rows, totals })
   lines.push("");
   const head = ["Process", "Role", "Pid", "Private MB", "Working set MB"];
   const body = rows.map((row) => [
-    row.role === "peika" ? "Peika itself" : "  " + row.name,
+    row.role === "peika" ? "Koro itself" : "  " + row.name,
     row.role === "peika" ? "peika" : row.role,
     String(row.pid),
     mb(row.privateBytes),
     mb(row.workingSet),
   ]);
   const total = (name, t) => [name, "", "", mb(t.privateBytes), mb(t.workingSet)];
-  const all = [head, ...body, total("Total: Peika itself", totals.peika), total("Total: the pages", totals.pages), total("Total: everything", totals.all)];
+  const all = [head, ...body, total("Total: Koro itself", totals.peika), total("Total: the pages", totals.pages), total("Total: everything", totals.all)];
   const widths = head.map((_, i) => Math.max(...all.map((r) => r[i].length)));
   const fmt = (r) => r.map((cell, i) => (i < 3 ? cell.padEnd(widths[i]) : cell.padStart(widths[i]))).join("  ");
   const rule = widths.map((w) => "-".repeat(w)).join("  ");
@@ -343,7 +343,7 @@ async function main() {
     for (let i = 0; i < args.samples; i++) {
       if (i > 0) await sleep(args.every);
       const rows = buildTree(await listProcesses());
-      if (!rows.length) return fail("Peika is not running. Start it, put it in the state to measure, and run this again.");
+      if (!rows.length) return fail("Koro is not running. Start it, put it in the state to measure, and run this again.");
       if (!executable) executable = rows.find((row) => row.role === "peika")?.path || "";
       samples.push(rows);
     }

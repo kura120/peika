@@ -36,7 +36,7 @@ export interface PlainSettings {
 /** What to change; everything else stays as it is, and the bar's choices are added to the ones kept. */
 export interface SettingsChange {
   readonly plain?: Partial<PlainSettings>;
-  /** Only ever off: turning the voice on gives the microphone, which is the user's click in Peika's window. */
+  /** Only ever off: turning the voice on gives the microphone, which is the user's click in Koro's window. */
   readonly voiceOff?: true;
   /** Who answers the chat from now on. */
   readonly chat?: ChatChoice;
@@ -116,9 +116,9 @@ export interface Pulls {
 /** An answer as it comes: the whole text so far, or a file changed on the way. */
 export type LiveAnswer = { readonly text: string } | { readonly change: FileChange };
 
-/** The chat, through Peika's guarded commands. */
+/** The chat, through Koro's guarded commands. */
 export interface ChatPort {
-  /** One question to whoever the settings say, with a file of Peika's when one is held; the whole answer. Rejects with the reason, in words. */
+  /** One question to whoever the settings say, with a file of Koro's when one is held; the whole answer. Rejects with the reason, in words. */
   send(text: string, file?: { readonly name: string; readonly path: string }): Promise<{ readonly text: string; readonly conversationId?: string | null }>;
   /** Follows the answer that is being written. Resolves to the function that stops following. */
   live(handler: (part: LiveAnswer) => void): Promise<() => void>;
@@ -132,7 +132,7 @@ export interface ChatPort {
   read(id: string): Promise<ReadChat>;
   /** The chat carries on from a saved one. Rejects with the reason. */
   open(id: string): Promise<SavedChat>;
-  /** Forgets a conversation Peika keeps. */
+  /** Forgets a conversation Koro keeps. */
   remove(id: string): Promise<void>;
   /** The models a provider offers. Rejects with the reason. */
   models(provider: string): Promise<readonly { readonly id: string; readonly label: string }[]>;
@@ -144,12 +144,12 @@ export interface ChatPort {
   openSession(session: string, dir: string | null): Promise<boolean>;
   /** Opens a web address in the browser. */
   openUrl(url: string): Promise<void>;
-  /** The user's click on a toast Peika draws itself: true for that click only. */
+  /** The user's click on a toast Koro draws itself: true for that click only. */
   confirm(title: string, change: string, action: string): Promise<boolean>;
 }
 
 export interface SettingsPort {
-  /** All of Peika's settings now; null when the app did not answer. Never throws. */
+  /** All of Koro's settings now; null when the app did not answer. Never throws. */
   read(): Promise<unknown>;
   /** Saves a change over the settings as they are now. */
   save(change: SettingsChange): Promise<void>;
@@ -179,17 +179,17 @@ export interface VoicePort {
   now(): VoiceReport;
   /** Told at each change. Returns the function that stops following. */
   follow(handler: () => void): () => void;
-  /** How loud the microphone hears, or Peika speaks, 0 to 1. */
+  /** How loud the microphone hears, or Koro speaks, 0 to 1. */
   level(handler: (level: number, who: "you" | "peika") => void): () => void;
   /** Ends the command under way. */
   stop(): void;
-  /** Peika stops talking. */
+  /** Koro stops talking. */
   hush(): void;
   /** Answers voice's question: the answer at this place, or words. */
   answer(answer: { readonly at: number } | { readonly text: string }): void;
 }
 
-/** A file Peika copied into its inbox. */
+/** A file Koro copied into its inbox. */
 export interface DroppedCopy {
   readonly name: string;
   readonly path: string;
@@ -208,13 +208,13 @@ export interface MusicPort {
   control(action: "playPause" | "next" | "previous"): Promise<boolean>;
 }
 
-/** Files dropped on the theme, through Peika's inbox. Nothing here reads a file the system did not hand over in a drop. */
+/** Files dropped on the theme, through Koro's inbox. Nothing here reads a file the system did not hand over in a drop. */
 export interface ShelfPort {
   /** Follows drops: the paths the system handed over. Resolves to the function that stops following. */
   drops(handler: (paths: readonly string[]) => void): Promise<() => void>;
   /** Copies a dropped path into the inbox (once per drop). Rejects with the reason. */
   take(path: string): Promise<DroppedCopy>;
-  /** Deletes Peika's copy, only inside the inbox. */
+  /** Deletes Koro's copy, only inside the inbox. */
   remove(path: string): Promise<void>;
   /** Opens Koro's copy in the user's app, or shows a program in its folder; the app refuses anything outside the inbox. */
   open(path: string): Promise<void>;

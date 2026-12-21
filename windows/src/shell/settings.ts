@@ -1,4 +1,4 @@
-// Settings, in the Peika glass look: a title with Home and close at its end,
+// Settings, in the Koro glass look: a title with Home and close at its end,
 // a sidebar of sections with a search at its top, and on the right the
 // section's cards, in a column that scrolls and fades at its soft edges. It
 // opens as Home does (the scrim dims, the cards surface from the top left, and
@@ -40,7 +40,7 @@ export interface SettingsDeps {
   readonly onHome: () => void;
   /** The close button. */
   readonly onClose: () => void;
-  /** Peika's own settings window. */
+  /** Koro's own settings window. */
   readonly onWindow: () => void;
   /** Tests: a clock for the rim light's loop. */
   readonly clock?: () => number;

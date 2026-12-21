@@ -4,7 +4,7 @@
 //
 // pure and must stay so: no window, no task, no file, no clock, nothing logged.
 // Nothing here reads a page's text to know who is asking: a surface is made from
-// a `Caller`, which Peika makes from the window a command came from and from
+// a `Caller`, which Koro makes from the window a command came from and from
 // whether a voice turn it began is live (voice_turns.rs).
 
 use super::caller::{Caller, Id, Kind};
@@ -45,7 +45,7 @@ impl Verb {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Surface {
     Island,
-    /// Settings, the Peika window, the pill, the capture window.
+    /// Settings, the Koro window, the pill, the capture window.
     OtherShell,
     /// Voice, local or cloud: the island while a turn is live.
     Voice,

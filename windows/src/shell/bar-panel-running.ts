@@ -1,7 +1,7 @@
 // What's running: the jobs, each with its own Stop, one "Stop everything", and
 // the questions agents ask. A question can only be answered here by proposing
-// a choice: the user's click in Peika's own window decides, so the panel says
-// "Confirm in Peika's window" and never that anything was sent or done.
+// a choice: the user's click in Koro's own window decides, so the panel says
+// "Confirm in Koro's window" and never that anything was sent or done.
 
 import type { AgentQuestion, Job } from "../contract/index";
 import { MAX_CHOICE_LABEL } from "../contract/index";
@@ -13,7 +13,7 @@ const qKey = (id: string): string => `q:${id}`;
 
 /**
  * Proposes an answer to a question: one `answer-question` through `send`. The
- * host holds it for the user's click in Peika's window, so the proposal is only
+ * host holds it for the user's click in Koro's window, so the proposal is only
  * remembered, never shown as answered.
  */
 export function proposeAnswer(ctx: PanelContext, question: AgentQuestion, choiceIds: readonly string[], render: () => void, text?: string): void {
@@ -25,7 +25,7 @@ export function proposeAnswer(ctx: PanelContext, question: AgentQuestion, choice
   });
 }
 
-/** The choices of a one-answer question, at most `max`, each a proposal; and the words "Confirm in Peika's window" once one is made. */
+/** The choices of a one-answer question, at most `max`, each a proposal; and the words "Confirm in Koro's window" once one is made. */
 export function questionChoices(ctx: PanelContext, question: AgentQuestion, reg: <T extends HTMLElement>(key: string, node: T) => T, render: () => void, max: number): HTMLElement {
   const key = qKey(question.id);
   const proposal = ctx.memory.proposed.get(key);

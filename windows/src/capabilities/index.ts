@@ -1,4 +1,4 @@
-// Everything Peika lets its assistant see and do, declared in one place:
+// Everything Koro lets its assistant see and do, declared in one place:
 // each area's file says what it has, and this registers it all. A function of
 // the app that no file here declares does not exist for the assistant.
 
@@ -30,7 +30,7 @@ export function appAreas(host: AppHost, registry: Pick<Registry, "undo" | "areas
     settings(host), chat(host), wardrobe(host), recap(host), peika(host), services(host), web(host),
   ];
   const names = new Set(declared.flatMap((area) => area.capabilities.map((c) => c.area)));
-  // Peika's own area is declared last: `more_tools` is told the names of all of them.
+  // Koro's own area is declared last: `more_tools` is told the names of all of them.
   return [...declared, system(host, registry, [...names, "app"])];
 }
 

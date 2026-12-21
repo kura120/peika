@@ -1,4 +1,4 @@
-/* The notification cards (notes.ts) in the Peika glass look, as the prototype
+/* The notification cards (notes.ts) in the Koro glass look, as the prototype
    draws them (dev/proto/proto.css: .ncard, .n-more). Glass cards under the bar,
    400 wide, the newest on top, 18 px radius; the kind tints the well and the
    countdown line. The countdown is a CSS transition on a line, started by the

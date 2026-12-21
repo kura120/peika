@@ -74,7 +74,7 @@ export function registerVoiceCards(views: Map<IslandViewName, ViewHost>, actions
       if (!IS_TAURI) window.open(url, "_blank", "noopener");
     },
     say(text) {
-      // English only, like the rest of Peika's voice (voice/listen.ts `sayResult`).
+      // English only, like the rest of Koro's voice (voice/listen.ts `sayResult`).
       if (!State.settings.voice.speak || language() !== "en" || !text) return;
       void Bridge.voiceSay(text.slice(0, MAX_SPOKEN));
     },

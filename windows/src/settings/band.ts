@@ -1,4 +1,4 @@
-// The band of mini Peikas at the top of the Peika window's pane: three tiny
+// The band of mini Peikas at the top of the Koro window's pane: three tiny
 // clouds that walk slowly left and right, drawn by the same BotEngine as the
 // island's pills (src/peika/minibots.ts) on canvases of their own.
 //

@@ -2,7 +2,7 @@
 // card of two rows, What happened and Shelf. Each says what the snapshot says;
 // the time left and the track's position run on through the bar's one ticker,
 // held only while one is on show. Nothing here answers a request: a review's
-// mark opens Peika's own window on it.
+// mark opens Koro's own window on it.
 
 import type { ShelfItem, ShelfState } from "../contract/index";
 import { h, keyedRender, labelNode, send } from "./bar-dom";
@@ -42,7 +42,7 @@ function holder(deps: CardDeps, update: (now: number) => void): (want: boolean) 
 
 // ------------------------------------------------------------------ Today
 
-/** What the day holds: the cards of Today. One that needs you carries the amber mark, and opens Peika's window when it is a review. */
+/** What the day holds: the cards of Today. One that needs you carries the amber mark, and opens Koro's window when it is a review. */
 export function buildToday(deps: CardDeps): Card {
   const { words } = deps;
   const shell = cardShell(deps, { cls: "pk-hc-today", title: words.yours.parts.today, plus: words.home.addReminder });

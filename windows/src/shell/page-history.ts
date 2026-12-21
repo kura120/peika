@@ -1,5 +1,5 @@
 // The History page: what was done, newest first. Undo (only where the entry
-// can be undone) and Forget ask Peika and change nothing here: the row goes
+// can be undone) and Forget ask Koro and change nothing here: the row goes
 // when the snapshot says so. The ability's name (`what`) is never shown.
 
 import type { HistoryEntry, Snapshot, ThemeHost } from "../contract/index";

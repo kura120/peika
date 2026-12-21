@@ -1,5 +1,5 @@
 // The English words of a session's detail and Chats (the source and the keys;
-// the other nine languages are in words.json). First person where Peika
+// the other nine languages are in words.json). First person where Koro
 // speaks, short, and only what is true.
 
 export const CHATS_TEXT = {
@@ -41,12 +41,12 @@ export const CHATS_TEXT = {
     review2: "Review",
     answer: "Answer",
     reviewTip2: "Open the request window to allow or deny",
-    answerTip: "Open Peika's window to answer",
-    answerHere: "Answer it in Peika's window",
+    answerTip: "Open Koro's window to answer",
+    answerHere: "Answer it in Koro's window",
     waitingFor: "Waiting for your word",
     sendTo: "Send a message to {agent}",
     now: "now",
-    nothing: "Peika has nothing to show about this session yet.",
+    nothing: "Koro has nothing to show about this session yet.",
   },
   chats: {
     title: "Chats",
@@ -89,7 +89,7 @@ export const CHATS_TEXT = {
     modes: { ask: "Ask", "accept-edits": "Accept edits", plan: "Plan", auto: "Auto" },
     lockedSession: "{name} runs in {agent}: its model is the session's. Start a new chat to pick another.",
     lockedKept: "Claude Code keeps this conversation: it goes on in Claude Code, with its models.",
-    noteCode: "Claude Code can read, edit and run commands in this folder. What it must ask for shows in Peika's request window.",
+    noteCode: "Claude Code can read, edit and run commands in this folder. What it must ask for shows in Koro's request window.",
     noteNoFolder: "Without a folder, Claude Code only chats and searches the web.",
     noteHere: "Answers on this computer; nothing is sent anywhere.",
     noteOnline: "Sent to {name} with your key from the system's credential store.",

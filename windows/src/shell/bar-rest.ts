@@ -1,5 +1,5 @@
-// The bar at rest, in the Peika glass look: the 500 x 52 pill you type in,
-// with the dog looking over its top edge (dog.ts), "Ask Peika anything", Ctrl K and, on hover,
+// The bar at rest, in the Koro glass look: the 500 x 52 pill you type in,
+// with the dog looking over its top edge (dog.ts), "Ask Koro anything", Ctrl K and, on hover,
 // "···". Under it the status chip; typing opens the suggestions; "···" opens
 // the menu and its Capabilities flyout. With nothing happening for a while
 // (or hidden for an hour) it folds into its small form and colours up again
@@ -84,7 +84,7 @@ export interface RestView {
   areas(): HTMLElement[];
   /** The snapshot changed. */
   refresh(): void;
-  /** Ctrl K: the caret in the bar, wherever Peika was (unhidden, woken, peeked at). */
+  /** Ctrl K: the caret in the bar, wherever Koro was (unhidden, woken, peeked at). */
   focusAsk(): void;
   /** Ask a follow-up: the caret in the field, which says what it follows (`placeholder`) until it is left empty. */
   followUp(placeholder: string): void;
@@ -98,7 +98,7 @@ export interface RestView {
   readonly dev: { frames(): number; pending(): boolean; shrinkNow(): void; wakeAt(ms: number): void };
 }
 
-/** Auto-shrink when Peika's preference is not fed: the prototype's default. */
+/** Auto-shrink when Koro's preference is not fed: the prototype's default. */
 const DEFAULT_SHRINK_S = 60;
 const PEEK_FOLD_MS = 500;
 /** The frame's own spring (bar-rest.css) has ended. */
@@ -181,7 +181,7 @@ export function buildRest(deps: RestDeps): RestView {
   quietDot.setAttribute("role", "button");
 
   let menuOpen = false;
-  // The Ask Peika row leads with his head: one picture, moved into the row each time the list is drawn.
+  // The Ask Koro row leads with his head: one picture, moved into the row each time the list is drawn.
   const askDog = miniDog(18, true).node;
   const suggest = buildSuggest(
     own,
@@ -660,7 +660,7 @@ export function buildRest(deps: RestDeps): RestView {
     if (peek && !hovered) foldPeekLater();
   };
   own.listen(input, "blur", letGo);
-  // A click outside Peika takes the window's focus but leaves the caret in the box: let go of it, so the bar stops looking typed in.
+  // A click outside Koro takes the window's focus but leaves the caret in the box: let go of it, so the bar stops looking typed in.
   // The page sends no second blur for it (the box had its blur as the window lost the keyboard), so it lets go here too.
   own.listen(window, "blur", () => {
     if (document.activeElement !== input) return;
@@ -817,7 +817,7 @@ export function buildRest(deps: RestDeps): RestView {
     deps.pointer?.(null);
     rim.release();
   });
-  // Away from what the theme draws the window lets clicks through, so the page sees no pointer: Peika sends it.
+  // Away from what the theme draws the window lets clicks through, so the page sees no pointer: Koro sends it.
   let cursorOff: (() => void) | null = null;
   function syncCursor(): void {
     // A host from before the cursor stream has none: the rim then follows the page's own pointer only.

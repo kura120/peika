@@ -1,6 +1,6 @@
 // The tray's glyph: the dog's head, white on a dark taskbar and ink on a light
 // one. It says one thing at a time, the most pressing first: an amber dot when
-// something waits for you, an arc while Peika listens to a command, dimmed in
+// something waits for you, an arc while Koro listens to a command, dimmed in
 // Quiet or while paused.
 //
 // The glyphs are drawn by scripts/gen-icons.mjs, white, at the sizes Windows

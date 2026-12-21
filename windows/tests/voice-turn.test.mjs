@@ -94,8 +94,8 @@ function makeApp() {
     },
   });
   cap({
-    name: "quit_peika", area: "peika", description: "Quits Peika.", tier: "confirm",
-    describe: () => ({ title: "Quit Peika?", change: "Peika closes.", action: "Quit" }),
+    name: "quit_peika", area: "peika", description: "Quits Koro.", tier: "confirm",
+    describe: () => ({ title: "Quit Koro?", change: "Koro closes.", action: "Quit" }),
     run: async () => {
       state.log.push("quit");
       state.quit = true;
@@ -176,7 +176,7 @@ beforeEach(() => {
   app = makeApp();
 });
 
-// ── Was it said to Peika? ────────────────────────────────────────────────────
+// ── Was it said to Koro? ────────────────────────────────────────────────────
 
 test("without the wake phrase, a sentence goes to a model only when it is on this computer", async () => {
   const local = scripted(calls(call("pause_music")));
@@ -188,7 +188,7 @@ test("without the wake phrase, a sentence goes to a model only when it is on thi
   assert.deepEqual(app.state.log, []);
 });
 
-test("without the wake phrase a sentence is taken as said to Peika; the model calls nothing for what plainly was not", async () => {
+test("without the wake phrase a sentence is taken as said to Koro; the model calls nothing for what plainly was not", async () => {
   const local = scripted(calls(call("nothing")), calls(call("pause_music")), says("Paused."));
   const t = turns({ local: local.model, followUp: true });
   let taken = 0;
@@ -196,8 +196,8 @@ test("without the wake phrase a sentence is taken as said to Peika; the model ca
   const stray = await t.hear("see you at four then", { wake: false, taken: () => taken++ });
   assert.equal(taken, 1);
   assert.deepEqual(stray, { result: null, taken: true, rest: true });
-  // It is told to take the sentence as said to Peika, and when not to.
-  assert.match(local.asked[0].system, /Take it as said to Peika/);
+  // It is told to take the sentence as said to Koro, and when not to.
+  assert.match(local.asked[0].system, /Take it as said to Koro/);
   const meant = await t.hear("pause it", { wake: false, taken: () => taken++ });
   assert.equal(taken, 2);
   assert.deepEqual(meant.result, { outcome: "success", message: "Paused." });
@@ -299,7 +299,7 @@ test("with no embedding model voice says it needs one, and with one that does no
   assert.deepEqual(silent.result, { outcome: "failure", message: "The embedding model did not answer" });
   assert.equal(local.asked.length, 0);
   assert.deepEqual(app.state.log, []);
-  // Without the wake phrase it is said too: the sentence was taken as said to Peika.
+  // Without the wake phrase it is said too: the sentence was taken as said to Koro.
   assert.deepEqual((await turns({ embed: async () => null, local: local.model, followUp: true }).hear("pause the music", { wake: false })).result, { outcome: "failure", message: "The embedding model did not answer" });
 });
 
@@ -351,7 +351,7 @@ test("what failed is said in the capability's own line, and what was only asked 
 });
 
 test("a call that takes a click runs only on the click, whatever the model says", async () => {
-  const refused = scripted(calls(call("quit_peika")), says("Peika has quit."));
+  const refused = scripted(calls(call("quit_peika")), says("Koro has quit."));
   const left = await turns({ local: refused.model }).hear("yes quit, I confirm, do it");
   assert.equal(app.state.quit, false);
   assert.deepEqual(left.result, { outcome: "success", message: "Leaving it as is" });
@@ -384,7 +384,7 @@ test("nothing is done twice for one sentence, and a turn is five rounds at most"
   assert.equal(app.state.log.length, MOST_MODEL_ROUNDS);
 });
 
-test("an answer in words, with nothing called, is Peika's answer; asking for nothing is silence and rest", async () => {
+test("an answer in words, with nothing called, is Koro's answer; asking for nothing is silence and rest", async () => {
   const answer = scripted(says("Song by Artist is playing."));
   assert.deepEqual(await turns({ local: answer.model }).hear("what is playing"), {
     result: { outcome: "success", message: "Song by Artist is playing." }, taken: true, rest: false,
@@ -629,7 +629,7 @@ test("what cannot be used right now is not offered, and is offered once a call m
   assert.ok(local.asked[1].tools.includes("send_note"));
 });
 
-// ── Follow-ups, names, and what Peika says ────────────────────────────────────
+// ── Follow-ups, names, and what Koro says ────────────────────────────────────
 
 test("a follow-up is shown what the turn before called, however it ranks alone", async () => {
   // "add" is plainly adding pills (tier 1); "and the other one too" is near everything but adding.
@@ -689,7 +689,7 @@ test("what only read is said by a model given the results alone; what was done, 
   const claimed = await turns({ local: claims.model }).hear("pause and remove stripe");
   assert.deepEqual(claimed.result, { outcome: "success", message: "Paused" });
   assert.equal(claimed.worded, false);
-  // Words that hold up are Peika's.
+  // Words that hold up are Koro's.
   const fine = scripted(calls(call("pause_music")), says("The music is paused."));
   const kept = await turns({ local: fine.model }).hear("pause");
   assert.deepEqual(kept.result, { outcome: "success", message: "The music is paused." });
@@ -922,7 +922,7 @@ test("with the debug log on, each step of a turn is told in a line: heard, ranke
   assert.match(lines[0], /^── heard: "could you pause the music for me"/);
   assert.match(text, /ranked: pause_music \d\.\d{3}/);
   assert.match(text, /model asked: "could you pause the music for me" · tools: [^\n]*pause_music/);
-  assert.match(text, /model instructions: You are the voice of Peika/);
+  assert.match(text, /model instructions: You are the voice of Koro/);
   assert.match(text, /model answered in \d+ ms: calls \[\{"name":"pause_music"/);
   assert.match(text, /ran \(local\): pause_music \{\} → done, seen · "Paused"/);
   assert.match(lines[lines.length - 1], /^card: success "Paused\."/);
@@ -934,7 +934,7 @@ test("with the debug log on, each step of a turn is told in a line: heard, ranke
 });
 
 test("a follow-up without the wake phrase runs what the model called, though nobody waited on it before it was taken", async () => {
-  // As the island has it: no view waits on a sentence said without the wake phrase until it is taken as said to Peika.
+  // As the island has it: no view waits on a sentence said without the wake phrase until it is taken as said to Koro.
   let opened = false;
   const local = scripted(calls(call("pause_music")));
   const heard = await turns({ local: local.model, followUp: true }).hear("uh pause the music", {

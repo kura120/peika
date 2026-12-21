@@ -2,7 +2,7 @@
 //
 // A part is a long-running thread or task: the relay listener (pipe.rs), the
 // voice listener (voice/mod.rs), Flow (flow/mod.rs), the cursor polls of the
-// island and of desktop Peika (island.rs, desktop.rs), the Spotify listener
+// island and of desktop Koro (island.rs, desktop.rs), the Spotify listener
 // (spotify.rs), and the voice that speaks (voice/speak.rs: it starts again at its
 // next sentence, by a rule of its own). One that panics, or ends when nobody
 // asked it to, is started again after 1, 5 and 30 seconds; after that it is

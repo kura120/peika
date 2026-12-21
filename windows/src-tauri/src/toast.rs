@@ -244,7 +244,7 @@ fn page_url(app: &AppHandle) -> WebviewUrl {
 fn create_window(app: &AppHandle) -> Option<WebviewWindow> {
     let mut builder = WebviewWindowBuilder::new(app, LABEL, page_url(app))
         .additional_browser_args(crate::BROWSER_ARGS)
-        .title("Peika")
+        .title("Koro")
         .inner_size(WIDTH, 1.0)
         // GTK won't size a non-resizable window below its natural size (see
         // island::apply_geometry). Windows would grow resize borders instead.
@@ -517,7 +517,7 @@ fn answer_accepted(label: &str) -> bool {
 
 const RESERVED_PREFIX: &str = "confirm-";
 
-/// The ids a page may not use: `confirm-<n>` is for the confirmations Peika
+/// The ids a page may not use: `confirm-<n>` is for the confirmations Koro
 /// itself makes, so a page cannot show, ask or dismiss one. Every id that
 /// starts with `confirm-` is held back, not only the digits.
 fn reserved_id(id: &str) -> bool {
@@ -559,7 +559,7 @@ pub fn toast_dismiss(app: AppHandle, id: String) {
 }
 
 /// The toast page: how a toast ended. Taken only from the toasts' own window,
-/// by the label Peika sees, never by what the page says.
+/// by the label Koro sees, never by what the page says.
 #[tauri::command]
 pub fn toast_answer(window: WebviewWindow, toasts: State<Arc<Toasts>>, id: String, answer: Answer) {
     if !answer_accepted(window.label()) {
@@ -595,7 +595,7 @@ pub fn sample_from_args(args: &[String]) -> Option<String> {
 pub fn show_sample(app: &AppHandle, which: &str) {
     let all = which == "all";
     if all || which == "info" {
-        show(app, Toast::new(Kind::Info, "Sample: info").text("Peika has something to tell you. It goes away by itself."));
+        show(app, Toast::new(Kind::Info, "Sample: info").text("Koro has something to tell you. It goes away by itself."));
     }
     if all || which == "success" {
         show(app, Toast::new(Kind::Success, "Sample: success").text("Everything went well.").pill("integration_github"));

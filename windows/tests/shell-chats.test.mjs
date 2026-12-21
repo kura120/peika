@@ -1,4 +1,4 @@
-// A session's detail and Chats in the Peika glass look (src/shell/detail.ts,
+// A session's detail and Chats in the Koro glass look (src/shell/detail.ts,
 // chats.ts, convo.ts, folders.ts, markdown.ts, bar-pages.ts and their CSS): the
 // Markdown a model's text goes through, that a session and a chat show the same
 // conversation, that nothing is drawn that the contract does not say is

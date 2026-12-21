@@ -187,7 +187,7 @@ export function buildDone(deps: DoneDeps): DoneView {
 
   own.listen(copyButton, "click", () => {
     if (answer === null) return;
-    // The answer itself; the line above it is Peika's own, and is copied only when there is nothing else.
+    // The answer itself; the line above it is Koro's own, and is copied only when there is nothing else.
     const text = answer.text.text === "" ? answer.line.text : answer.text.text;
     const shown = (): void => {
       copyButton.textContent = v.copied;
@@ -236,7 +236,7 @@ export function buildDone(deps: DoneDeps): DoneView {
       icon.replaceChildren(restIcon(away ? "chat" : "sparkle", 14));
       by.textContent = turn.said?.by === "voice" ? v.youSaid : turn.said?.by === "typed" ? v.youTyped : v.youAsked;
       title.textContent = said;
-      // With no text of its own, Peika's line is the answer.
+      // With no text of its own, Koro's line is the answer.
       who.hidden = !question || text === "";
       whoText.textContent = line;
       drawText(text !== "" ? text : question ? line : "");

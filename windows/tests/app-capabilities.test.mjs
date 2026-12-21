@@ -179,7 +179,7 @@ function fake(change = {}) {
     refreshService: async (id) => act(`refresh:${id}`, () => {}),
 
     webSearch: async (query) => (act(`search:${query}`, () => {})
-      ? { results: [{ title: "Peika", url: "https://example.org/peika", snippet: "A rice cake." }] }
+      ? { results: [{ title: "Koro", url: "https://example.org/peika", snippet: "A rice cake." }] }
       : { error: "No search key is stored." }),
     openWebSearch: (query) => act(`browse:${query}`, () => {}),
 
@@ -733,7 +733,7 @@ test("only an http(s) address is opened", async () => {
   assert.deepEqual(log, []);
 });
 
-test("Peika: where the desktop cannot have him, and asleep only out there", async () => {
+test("Koro: where the desktop cannot have him, and asleep only out there", async () => {
   const stuck = app({ peika: { supported: false, onDesktop: false, asleep: false } });
   for (const name of ["peika_to_desktop", "peika_come_home", "set_peika_asleep"]) {
     assert.equal(typeof stuck.get(name).available(), "string", name);
@@ -780,7 +780,7 @@ function real(made) {
 }
 
 const turned = (name, s) => (name === "stop_listening" ? !s.settings.voice.enabled : s.paused);
-const ASKED = { stop_listening: ["Turn voice off?", "Turn off", "Keep listening"], pause_peika: ["Pause Peika?", "Pause", "Keep going"] };
+const ASKED = { stop_listening: ["Turn voice off?", "Turn off", "Keep listening"], pause_peika: ["Pause Koro?", "Pause", "Keep going"] };
 
 for (const name of ["stop_listening", "pause_peika"]) {
   test(`${name}: asked first, and done on a yes`, async () => {

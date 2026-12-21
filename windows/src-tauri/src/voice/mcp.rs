@@ -299,10 +299,10 @@ impl Endpoint {
         match tokio::time::timeout(wait, answered).await {
             Ok(Ok(result)) => said(id, &result.chars().take(MAX_RESULT).collect::<String>(), false),
             // The turn ended (stopped, or out of time) while the island was at it.
-            Ok(Err(_)) => said(id, "The turn ended before Peika answered.", true),
+            Ok(Err(_)) => said(id, "The turn ended before Koro answered.", true),
             Err(_) => {
                 self.state().waiting.remove(&call_id);
-                said(id, "Peika did not answer in time.", true)
+                said(id, "Koro did not answer in time.", true)
             }
         }
     }
@@ -550,7 +550,7 @@ mod tests {
         // No arguments at all is an empty object.
         let call = request(1, "tools/call", json!({ "name": "music_next" }));
         let answer = endpoint.answer(&turn.secret, &call, SOON, emit_to(&calls)).await.unwrap();
-        assert_eq!(text(&answer), ("Peika did not answer in time.", true));
+        assert_eq!(text(&answer), ("Koro did not answer in time.", true));
         let told = calls.lock().unwrap()[0].clone();
         assert_eq!(told.arguments, json!({}));
         // The island's answer comes after all: there is nobody to give it to.
@@ -626,7 +626,7 @@ mod tests {
         }
         drop(turn);
         let answer = asking.await.unwrap().unwrap();
-        assert_eq!(text(&answer), ("The turn ended before Peika answered.", true));
+        assert_eq!(text(&answer), ("The turn ended before Koro answered.", true));
     }
 
     #[tokio::test]

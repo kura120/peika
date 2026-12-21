@@ -1,6 +1,6 @@
 // The Plain theme's sounds: one when a request first appears, one when a
 // session finishes or fails. Nothing that was already there when the page
-// loaded sounds, and nothing sounds while Peika is paused. In Quiet, or hidden
+// loaded sounds, and nothing sounds while Koro is paused. In Quiet, or hidden
 // for an hour, only a request sounds: an agent is blocked on it. Over a
 // fullscreen app a finished or failed session is silent, as in Classic
 // (island/quiet.ts, Settings → General → "Quiet over fullscreen apps").
@@ -15,7 +15,7 @@ import { quietDecision, mayBeQuiet } from "./island/quiet";
 export type PlainSound = "approval" | "question" | "finish" | "error";
 
 export interface SoundPorts {
-  /** The user's switch and volume, the fullscreen setting, and whether Peika is paused. */
+  /** The user's switch and volume, the fullscreen setting, and whether Koro is paused. */
   now(): { readonly paused: boolean; readonly quietWhenBusy: boolean };
   /** Whether a fullscreen app is in front, asked only when it matters. */
   busy(): Promise<boolean>;

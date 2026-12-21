@@ -1,4 +1,4 @@
-/* The Peika glass look: colours, shapes and type as custom properties on an
+/* The Koro glass look: colours, shapes and type as custom properties on an
    element, never on :root, so the plain theme is untouched. Dark only: the
    look ignores the system's colour scheme and the page's data-theme. A second
    look replaces the values by another data-look. The window is transparent, so
@@ -64,8 +64,8 @@
   --look-radius-chip: 99px;
 
   /* Inter, at its text optical size, as the prototype and the Figma file set it (bar-rest.css loads it). */
-  --look-font-display: "Peika Inter", system-ui, "Segoe UI", sans-serif;
-  --look-font-ui: "Peika Inter", system-ui, "Segoe UI", sans-serif;
+  --look-font-display: "Koro Inter", system-ui, "Segoe UI", sans-serif;
+  --look-font-ui: "Koro Inter", system-ui, "Segoe UI", sans-serif;
   --look-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   color-scheme: dark;
 }

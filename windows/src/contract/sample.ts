@@ -37,7 +37,7 @@ export const sample = (now: number = NOW): Snapshot => ({
   ],
   drivers: [
     { id: "d-notes", name: "Notes", kind: "service", origin: "built-in", on: true, state: "running", needs: [], adds: ["Keeps short notes for you."] },
-    { id: "d-voice", name: "Voice", kind: "model", origin: "verified", on: true, state: "stopped", needs: ["Uses the microphone."], adds: ["Lets you talk to Peika."] },
+    { id: "d-voice", name: "Voice", kind: "model", origin: "verified", on: true, state: "stopped", needs: ["Uses the microphone."], adds: ["Lets you talk to Koro."] },
     { id: "d-helper", name: "My helper", kind: "agent", origin: "added-by-you", on: false, state: "stopped", needs: ["Reads your folders."], adds: ["Runs a helper you added."] },
   ],
   marks: [],
@@ -71,16 +71,16 @@ export const sample = (now: number = NOW): Snapshot => ({
         uses: [
           {
             id: "u-hear-1",
-            who: { kind: "peika", id: null, name: ours("Peika") },
+            who: { kind: "peika", id: null, name: ours("Koro") },
             what: ours("Hears you while you talk"),
             job: null,
             since: NOW - 30_000,
-            stop: no("Peika stops listening when you stop talking."),
+            stop: no("Koro stops listening when you stop talking."),
           },
         ],
         turnOff: yes,
       },
-      { id: "act", feed: unavailable("Peika cannot type or click for a model yet."), state: "unknown", uses: [], turnOff: no("Nothing can act for a model yet.") },
+      { id: "act", feed: unavailable("Koro cannot type or click for a model yet."), state: "unknown", uses: [], turnOff: no("Nothing can act for a model yet.") },
     ],
   },
   jobs: {
@@ -177,7 +177,7 @@ export const sample = (now: number = NOW): Snapshot => ({
         multi: false,
         freeText: true,
         at: NOW - 45_000,
-        answerHere: no("Answer this one in Peika's own window."),
+        answerHere: no("Answer this one in Koro's own window."),
       },
     ],
   },
@@ -355,7 +355,7 @@ export const sample = (now: number = NOW): Snapshot => ({
     motion: "follow",
     look: "glass",
     looks: [
-      { id: "glass", name: ours("Peika glass"), ready: true },
+      { id: "glass", name: ours("Koro glass"), ready: true },
     ],
   },
   bar: {

@@ -82,7 +82,7 @@ const pastClick = () => (clock += 700); // past the card's 600 ms guard
 
 // ── The event ─────────────────────────────────────────────────────────────────
 
-test("a capture fills State.capture, Peika swallows it, and the capture card comes up", () => {
+test("a capture fills State.capture, Koro swallows it, and the capture card comes up", () => {
   const first = shot();
   emit("capture-taken", first);
   assert.deepEqual(State.capture, first);

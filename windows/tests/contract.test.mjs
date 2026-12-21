@@ -24,7 +24,7 @@ test("the first snapshot has three sessions, one that needs the user, one reques
   assert.equal(snapshot.answer, null);
 });
 
-test("words sent to Peika are accepted and an answer follows", async () => {
+test("words sent to Koro are accepted and an answer follows", async () => {
   const host = createStandIn();
   const heard = [];
   host.subscribe((change) => heard.push(change));

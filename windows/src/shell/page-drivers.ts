@@ -1,6 +1,6 @@
 // The Drivers page: one card per driver. The switch shows the snapshot's value;
-// a click asks Peika, which asks the user for a click in its own window, and the
-// switch follows the snapshot. A driver is added in Peika's own window: the
+// a click asks Koro, which asks the user for a click in its own window, and the
+// switch follows the snapshot. A driver is added in Koro's own window: the
 // contract has no ask for it, so there is no button here. A driver's id is
 // never shown, and its kind only as a plain word from the table below.
 

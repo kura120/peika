@@ -14,7 +14,7 @@
 //   * peika-hook gives the connection 300 ms and exits cleanly if we are closed;
 //   * we only wait for a human once the kernel has decided that one can see the
 //     request (kernel/decisions.rs): the acknowledgement is sent here, in the
-//     connection's own task, without waiting for any page. A paused Peika, an
+//     connection's own task, without waiting for any page. A paused Koro, an
 //     agent with no card, a full queue or an island page that is not listening
 //     sends the request to the terminal at once, and a page that never draws its
 //     card does so within a few seconds (kernel/decisions_host.rs);
@@ -161,8 +161,8 @@ pub fn part() -> Part<AppHandle> {
         failed: |app, _why| {
             crate::toast::warn(
                 app,
-                crate::i18n::t("Claude Code can't reach Peika"),
-                Some(crate::i18n::t("Permission requests will be asked in the terminal. Restart Peika to try again.")),
+                crate::i18n::t("Claude Code can't reach Koro"),
+                Some(crate::i18n::t("Permission requests will be asked in the terminal. Restart Koro to try again.")),
             );
         },
     }
@@ -557,11 +557,11 @@ async fn serve(app: AppHandle) -> How {
         return How::NotStarted;
     };
     // A socket file left behind by a crash answers nothing and can go. One
-    // that answers belongs to a Peika that is still running: like
+    // that answers belongs to a Koro that is still running: like
     // first_pipe_instance on Windows, we refuse to serve on top of it.
     if path.exists() {
         if std::os::unix::net::UnixStream::connect(&path).is_ok() {
-            log::line("another Peika already serves the relay socket");
+            log::line("another Koro already serves the relay socket");
             return How::NotStarted;
         }
         let _ = std::fs::remove_file(&path);
@@ -762,7 +762,7 @@ async fn ask(
     drop(waiting);
 
     // No decision: say nothing at all. peika-hook then writes nothing to stdout
-    // and Claude Code asks in the terminal, exactly as if Peika were closed.
+    // and Claude Code asks in the terminal, exactly as if Koro were closed.
     if let Some(d) = decision {
         let _ = pipe.write_all(format!("{d}\n").as_bytes()).await;
         let _ = pipe.flush().await;
@@ -1535,7 +1535,7 @@ mod tests {
             }
         }
 
-        /// Whatever the agent sent in those fields, the island hears Peika's.
+        /// Whatever the agent sent in those fields, the island hears Koro's.
         #[test]
         fn an_acknowledged_request_is_marked_with_its_place() {
             for (place, word) in [(Place::Window, "window"), (Place::Island, "island")] {

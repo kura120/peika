@@ -165,8 +165,8 @@ export type IslandAreas = Pick<
 
 /** A list is walked this far past its bound, so a bad item cannot make the walk long. */
 const MARGIN = 8;
-const NOTHING_YET = "Peika has nothing to say about this yet.";
-const NO_WHY = "Peika does not say why.";
+const NOTHING_YET = "Koro has nothing to say about this yet.";
+const NO_WHY = "Koro does not say why.";
 const MAX_LEVEL = 4000;
 
 // ---- safe reading -----------------------------------------------------------
@@ -865,7 +865,7 @@ export const readBar = (value: unknown): BarState => {
     seen.add(part);
     return { part, mode: oneOf(get(choice, "mode"), BAR_MODES), locked: flag(get(choice, "locked")) };
   });
-  if (choices.length === 0) return { feed: unavailable("Peika has no choices for the bar yet."), choices };
+  if (choices.length === 0) return { feed: unavailable("Koro has no choices for the bar yet."), choices };
   return { feed, choices };
 };
 
@@ -881,7 +881,7 @@ export const readPrefs = (value: unknown): PrefsState => {
   return {
     ...readMorePrefs(box),
     feed,
-    // A value Peika does not offer is "never": the bar does not shrink on a number it cannot show.
+    // A value Koro does not offer is "never": the bar does not shrink on a number it cannot show.
     shrinkAfter: typeof shrink === "number" && SHRINK_CHOICES.includes(shrink) ? shrink : 0,
     statusChip: oneOf(get(box, "statusChip"), STATUS_CHIP),
     hiddenUntil: typeof until === "number" && Number.isFinite(until) && until > 0 ? until : null,

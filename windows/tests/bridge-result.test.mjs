@@ -54,7 +54,7 @@ test("callOrThrow: rejects with the very value that was thrown", async () => {
 });
 
 test("describeCallError: two lines, never the command", () => {
-  assert.equal(describeCallError({ kind: "no-app" }), "Peika is not running");
+  assert.equal(describeCallError({ kind: "no-app" }), "Koro is not running");
   const line = describeCallError({ kind: "failed", command: "secret_cmd", message: "went wrong", cause: 1 });
   assert.equal(line, "went wrong");
   assert.ok(!line.includes("secret_cmd"));

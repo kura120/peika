@@ -1,7 +1,7 @@
 // The start of the app as a list of named units, started one after the other in
 // `setup`, with a record of how it went.
 //
-// Each unit says what it needs, whether Peika can run without it, and how it is
+// Each unit says what it needs, whether Koro can run without it, and how it is
 // started. Units keep the order they are listed in, except that one listed
 // before what it needs comes after it. One that fails is logged and the start
 // goes on without it and without what needs it, unless it is essential: that
@@ -17,7 +17,7 @@
 use std::fmt;
 use std::sync::Mutex;
 
-/// Whether Peika can run without the unit.
+/// Whether Koro can run without the unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
     Essential,

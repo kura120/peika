@@ -1,4 +1,4 @@
-// Notification-area icon: Open, Weekly recap, Wardrobe, Settings (the Peika
+// Notification-area icon: Open, Weekly recap, Wardrobe, Settings (the Koro
 // window), Pause, Quit. Its picture is tray_icon.rs. With the Plain theme, no Weekly recap and no Wardrobe.
 
 use std::sync::Mutex;
@@ -16,10 +16,10 @@ pub const TRAY_ID: &str = "peika";
 /// The menu's items, id and English label, in order. The labels are shown in
 /// the interface language (i18n.rs) and follow it when it changes.
 const ITEMS: [(&str, &str); 6] = [
-    ("open", n_("Open Peika")),
+    ("open", n_("Open Koro")),
     ("recap", n_("Weekly recap")),
     ("wardrobe", n_("Wardrobe…")),
-    // "Open Peika" above is the island: this one stays "Settings…".
+    // "Open Koro" above is the island: this one stays "Settings…".
     ("settings", n_("Settings…")),
     ("pause", n_("Pause")),
     ("quit", n_("Quit")),
@@ -64,7 +64,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     crate::tray_icon::start(app);
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(crate::tray_icon::now())
-        .tooltip("Peika")
+        .tooltip("Koro")
         .menu(&menu)
         .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
             "quit" => crate::stop::quit(app),

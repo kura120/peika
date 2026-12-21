@@ -1,5 +1,5 @@
 // The Permissions page: for each model, one row per group with Allow, Ask and
-// Never. The page never sets a level itself: a click asks Peika, Peika asks
+// Never. The page never sets a level itself: a click asks Koro, Koro asks
 // the user for a click in its own window, and the selected button follows the
 // snapshot. The four always-your-click actions are not here, so no control can
 // set them to Allow.

@@ -1,4 +1,4 @@
-// Peika on the desktop, island side: runs his life cycle (the controller in
+// Koro on the desktop, island side: runs his life cycle (the controller in
 // peika/desktop-logic.ts) against the real app, tells the desktop window what
 // to show, and handles the drag out of the island. The window itself lives in
 // src-tauri/src/desktop.rs and draws him in src/desktop/main.ts.
@@ -13,16 +13,16 @@ import {
 } from "../peika/desktop-logic";
 import { SeasonCache, parseOutfit } from "../peika/wardrobe";
 
-/** Label of the desktop Peika's window (desktop.rs LABEL). */
+/** Label of the desktop Koro's window (desktop.rs LABEL). */
 const WINDOW = "peika";
 
 /** What the life cycle needs from the island. */
 export interface DesktopHost {
   /** Shows the island (compact) if it is hidden. */
   reveal(): void;
-  /** Right-click on the desktop Peika: the wardrobe, or back. */
+  /** Right-click on the desktop Koro: the wardrobe, or back. */
   wardrobeFromDesktop(): void;
-  /** Three pokes on the desktop Peika. */
+  /** Three pokes on the desktop Koro. */
   dizzyFromDesktop(): void;
 }
 
@@ -30,7 +30,7 @@ export class DesktopLink {
   mode: DesktopMode = "off";
   readonly controller: DesktopPeikaController;
 
-  /** The pointer is dragging Peika out of the island. */
+  /** The pointer is dragging Koro out of the island. */
   carrying = false;
 
   private seasons = new SeasonCache();
@@ -102,7 +102,7 @@ export class DesktopLink {
 
   // ── Drag out of the island ──────────────────────────────────────────────────
 
-  /** Whether Peika can be picked up from the island right now. */
+  /** Whether Koro can be picked up from the island right now. */
   canPickUp(): boolean {
     return this.supported && !State.paused && !State.peikaOnDesktop && this.controller.phase === "home";
   }

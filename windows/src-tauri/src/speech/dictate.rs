@@ -2,7 +2,7 @@
 // (the chat's microphone, Flow). One at a time.
 //
 // It runs on a thread of its own, holding the microphone's lease (mic.rs), so
-// "OK Peika" stands aside meanwhile. The microphone opens first and what it
+// "OK Koro" stands aside meanwhile. The microphone opens first and what it
 // hears is kept while the hearing model loads, so the first words are not
 // lost; the model (speech/models.rs, shared with voice) then stays loaded a little
 // while after, for the next one.

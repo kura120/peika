@@ -135,7 +135,7 @@ pub enum Want {
     Park,
 }
 
-/// Decided from what Peika knows, never from what the page says of itself.
+/// Decided from what Koro knows, never from what the page says of itself.
 pub fn want(waiting: usize, usable: bool) -> Want {
     if waiting > 0 && usable {
         Want::Show

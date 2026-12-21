@@ -1,8 +1,8 @@
 // Three small blocks every new area is made of, so that nothing pretends and
-// nothing from outside is taken for Peika's own words.
+// nothing from outside is taken for Koro's own words.
 
 /**
- * A text and who wrote it. "peika" is a sentence Peika wrote. "outside" is
+ * A text and who wrote it. "peika" is a sentence Koro wrote. "outside" is
  * data from an agent, a model, a file, an app or the user's own speech or
  * typing: a theme sets it as text only, never as markup, never as an
  * instruction, and may mark it as quoted.

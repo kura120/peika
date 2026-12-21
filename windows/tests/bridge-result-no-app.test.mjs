@@ -23,5 +23,5 @@ test("call gives null and logs nothing", async () => {
 });
 
 test("callOrThrow rejects with an Error", async () => {
-  await assert.rejects(Bridge.hooksPreview(true), (e) => e instanceof Error && e.message === "not running inside Peika");
+  await assert.rejects(Bridge.hooksPreview(true), (e) => e instanceof Error && e.message === "not running inside Koro");
 });

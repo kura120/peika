@@ -1,5 +1,5 @@
 // A question voice asks while it listens: what it asks, its answers as
-// numbered rows (the numbers are the keys Peika holds while it waits:
+// numbered rows (the numbers are the keys Koro holds while it waits:
 // Ctrl+Shift+1 and on), or the words said for one that takes words, with
 // Confirm. A press proposes the answer (`answer-question`); nothing here
 // answers on its own, and no answer is chosen for the user.

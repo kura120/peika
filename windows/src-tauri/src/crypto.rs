@@ -3,7 +3,7 @@
 // Prices of the coins the user picked, from Coinbase or OKX public market data:
 // no key and no account. The only hosts reached are the two exchanges. Prices
 // are read every minute and the 24-hour hourly curve every ten minutes, and
-// only while the pill is on and Peika is not paused (integrations::spawn).
+// only while the pill is on and Koro is not paused (integrations::spawn).
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};

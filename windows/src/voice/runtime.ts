@@ -24,7 +24,7 @@ export const ASK_WAITS_MS = 45_000;
 
 export class VoiceRuntime implements VoiceHost {
   /**
-   * Everything Peika lets its assistant see and do (voice/app.ts): made once,
+   * Everything Koro lets its assistant see and do (voice/app.ts): made once,
    * and the only way anything it asks for runs.
    */
   readonly registry: Registry;
@@ -84,7 +84,7 @@ export class VoiceRuntime implements VoiceHost {
 
   // ── What Rust reports (voice/listen.ts) ─────────────────────────────────────
 
-  /** The wake phrase, or the "Talk to Peika" shortcut. */
+  /** The wake phrase, or the "Talk to Koro" shortcut. */
   voiceWoke() {
     const { show, tell } = this.ports;
     if (wakeBlocked(this.ports.ask.paused())) {
@@ -92,7 +92,7 @@ export class VoiceRuntime implements VoiceHost {
       return;
     }
     this.clearEnd();
-    // A question is on screen and Peika listens for its answer: the turn that asked goes on.
+    // A question is on screen and Koro listens for its answer: the turn that asked goes on.
     if (this.now.ask && this.onScreen) {
       stopSpeaking();
       this.say({ ...this.now, text: "" });
@@ -143,7 +143,7 @@ export class VoiceRuntime implements VoiceHost {
 
   /**
    * After a command, another may follow without the wake phrase: the view
-   * closes as usual, and Peika keeps his listening look until that time is over.
+   * closes as usual, and Koro keeps his listening look until that time is over.
    */
   voiceFollowing(on: boolean) {
     const { show, tell } = this.ports;
@@ -164,7 +164,7 @@ export class VoiceRuntime implements VoiceHost {
 
   /**
    * A voice started in the follow-up time: the listening view comes back at
-   * once, so it is plain that Peika hears and is writing it down — not only
+   * once, so it is plain that Koro hears and is writing it down — not only
    * once the sentence is in and the model has answered.
    */
   voiceHearing() {
@@ -176,7 +176,7 @@ export class VoiceRuntime implements VoiceHost {
 
   /**
    * A sentence said in that time. Typing, a cough or a word to someone else is
-   * cut out as a sentence too: whether it was for Peika is decided on this
+   * cut out as a sentence too: whether it was for Koro is decided on this
    * computer (voice/rank.ts `directed`), and nothing shows unless it was.
    */
   voiceAgain(said: string, sure?: readonly number[]) {
@@ -213,7 +213,7 @@ export class VoiceRuntime implements VoiceHost {
     if (answer) this.answer(answer);
   }
 
-  /** Peika started saying the answer (`ms` long), or finished: the card stays for it, then a moment more. */
+  /** Koro started saying the answer (`ms` long), or finished: the card stays for it, then a moment more. */
   voiceSpoken(ms: number | null) {
     if (!this.ports.show.listening() || this.ports.show.face() !== "result") return;
     this.endsIn(ms == null ? 600 : ms + 600);
@@ -332,7 +332,7 @@ export class VoiceRuntime implements VoiceHost {
    * waited for shows "Thinking…" at once, and is waited for a few seconds at
    * most: then the card says so, and whatever answer comes later is for
    * nobody. A sentence said without the wake phrase shows nothing until it is
-   * taken as said to Peika.
+   * taken as said to Koro.
    */
   private async understand(said: string, heard: { wake: boolean; sure?: readonly number[] } = { wake: true }) {
     const { show, tell } = this.ports;
@@ -395,7 +395,7 @@ export class VoiceRuntime implements VoiceHost {
       this.next = null;
       this.web = null;
     }
-    // Not for Peika, or the page moved on meanwhile: the answer is for nobody.
+    // Not for Koro, or the page moved on meanwhile: the answer is for nobody.
     if (!came?.taken || late || !here()) return;
     this.say({ ...this.now, thinking: false });
     const result = came.result;
@@ -428,7 +428,7 @@ export class VoiceRuntime implements VoiceHost {
     sayResult(result);
     if (!this.followed) this.ports.tell.ears(false);
     this.ports.show.result(result);
-    // Read at about fifteen characters a second, and never under two seconds. When Peika says it out
+    // Read at about fifteen characters a second, and never under two seconds. When Koro says it out
     // loud the card stays until he has finished (`voiceSpoken`): what is on screen is what is being said.
     const reading = Math.max(RESULT_SHOWN_MS, Math.min(12_000, result.message.length * 65));
     this.endsIn(willSpeak(result) ? Math.max(reading, SPEECH_WAITED_MS) : reading);

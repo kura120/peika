@@ -1,4 +1,4 @@
-// Capabilities (round 12): what Peika may do, as one list. Home's
+// Capabilities (round 12): what Koro may do, as one list. Home's
 // Capabilities card, the bar's "···" menu (its Capabilities flyout) and
 // Settings → Permissions all draw from it and share one state, so a new
 // capability is one more entry here: no new button, no new space. Past
@@ -22,7 +22,7 @@ export interface CapDef {
 
 export const CAPS = [
   { id: "screen", icon: "screen", label: "Screen", on: "Watching the Claude window", off: "Off · sees nothing", turnOff: "Stop looking at the Claude window", turnOn: "Let me see the Claude window", start: true },
-  { id: "voice", icon: "voice", label: "Voice", on: "Listening for “Hey Peika”", off: "Off · not listening", turnOff: "Stop listening for “Hey Peika”", turnOn: "Listen for “Hey Peika” again", start: true },
+  { id: "voice", icon: "voice", label: "Voice", on: "Listening for “Hey Koro”", off: "Off · not listening", turnOff: "Stop listening for “Hey Koro”", turnOn: "Listen for “Hey Koro” again", start: true },
   { id: "control", icon: "control", label: "Control", on: "Clicks and types for you", off: "Off · can’t click", turnOff: "Stop me from clicking and typing", turnOn: "Let me click and type for you", start: false },
 ] as const satisfies readonly CapDef[];
 

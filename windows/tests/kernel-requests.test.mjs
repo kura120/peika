@@ -274,7 +274,7 @@ test("pipe.rs tells the mirror twice, and its guard does the rest", () => {
   assert.equal(lib.split("kernel::requests_host::kernel_requests,").length, 2);
 });
 
-test("the read command is asked by a caller Peika makes", () => {
+test("the read command is asked by a caller Koro makes", () => {
   assert.ok(takesCaller(read(HOST)));
   const bridge = read("src/core/bridge.ts");
   assert.ok(bridge.includes('kernelRequests: () => call<KernelRequests>("kernel_requests"),'));

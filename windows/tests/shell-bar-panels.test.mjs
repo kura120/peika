@@ -298,7 +298,7 @@ test("a paused track is dimmed and says paused; a done timer says Done; no count
 
   const down = setup({
     patch: (snap) => {
-      const feed = { state: "unavailable", words: ours("Peika cannot say this yet.") };
+      const feed = { state: "unavailable", words: ours("Koro cannot say this yet.") };
       return {
         bar: { feed: snap.bar.feed, choices: snap.bar.choices.map((c) => ({ ...c, mode: ["music", "timers", "usage", "today", "happened", "shelf"].includes(c.part) ? "always" : c.mode })) },
         music: { ...snap.music, feed, track: null, playing: false },
@@ -312,7 +312,7 @@ test("a paused track is dimmed and says paused; a done timer says Done; no count
   });
   down.open();
   const bar = textOf(byClass(down.toolbar, "pk-bar-extras")[0]);
-  assert.equal((bar.match(/Peika cannot say this yet\./g) ?? []).length, 6);
+  assert.equal((bar.match(/Koro cannot say this yet\./g) ?? []).length, 6);
   assert.ok(!/\d/.test(bar), `no number in ${bar}`);
   down.bar.dispose();
 });
@@ -596,13 +596,13 @@ test("results: a press on a row runs it once; a result that needs a click only s
   s.typeText("send");
   await wait(230);
   const row = byRole(s.panel(), "option")[0];
-  assert.ok(textOf(row).includes("Send the draft") && textOf(row).includes("Asks for your click in Peika's window"));
+  assert.ok(textOf(row).includes("Send the draft") && textOf(row).includes("Asks for your click in Koro's window"));
   row.fire("click");
   row.fire("click");
   await flush();
   assert.deepEqual(real(s.calls).map((c) => c.type), ["run-result"], "once");
   const status = byRole(s.panel(), "status")[0];
-  assert.equal(textOf(status), "Confirm in Peika's window");
+  assert.equal(textOf(status), "Confirm in Koro's window");
   assert.ok(!/sent|done|ran|opened/i.test(textOf(status)));
   s.bar.dispose();
 
@@ -612,7 +612,7 @@ test("results: a press on a row runs it once; a result that needs a click only s
   await wait(230);
   byRole(waiting.panel(), "option")[0].fire("click");
   await flush();
-  assert.equal(textOf(byRole(waiting.panel(), "status")[0]), "Confirm in Peika's window", "waitingForClick in the answer says the same");
+  assert.equal(textOf(byRole(waiting.panel(), "status")[0]), "Confirm in Koro's window", "waitingForClick in the answer says the same");
   waiting.bar.dispose();
 });
 
@@ -667,9 +667,9 @@ test("a question: Enter with no active row sends the words once; the field clear
   refused.key(refused.input(), "Enter");
   await flush();
   assert.equal(refused.input().value, "keep me", "a refusal keeps the text");
-  assert.ok(textOf(refused.panel()).includes("Peika could not do that."));
+  assert.ok(textOf(refused.panel()).includes("Koro could not do that."));
   refused.typeText("keep me!");
-  assert.ok(!textOf(refused.panel()).includes("Peika could not do that."), "typing clears the words");
+  assert.ok(!textOf(refused.panel()).includes("Koro could not do that."), "typing clears the words");
   refused.bar.dispose();
 });
 
@@ -685,7 +685,7 @@ test("where it goes: the line, the chips and Keep it here follow the snapshot; k
   keep.fire("click");
   await flush();
   assert.equal(real(s.calls).filter((c) => c.type === "keep-here").length, 1);
-  assert.ok(textOf(s.panel()).includes("Confirm in Peika's window"));
+  assert.ok(textOf(s.panel()).includes("Confirm in Koro's window"));
   s.bar.dispose();
 
   const plain = setup({ patch: (snap) => ({ line: { ...snap.line, answerer: { ...snap.line.answerer, place: "this-computer" }, goesWith: [] } }) });
@@ -930,7 +930,7 @@ test("what happened: Undo sends one undo; undone and none have no button; waitin
   undo.fire("click");
   await flush();
   assert.deepEqual(real(s.calls), [{ type: "undo", entryId: "ha-3" }], "once per press");
-  assert.ok(textOf(s.panel()).includes("Confirm in Peika's window"));
+  assert.ok(textOf(s.panel()).includes("Confirm in Koro's window"));
   assert.ok(!textOf(s.panel()).includes("Undone Undone"), "the row did not guess");
   s.bar.dispose();
 
@@ -1039,7 +1039,7 @@ test("shelf: items with their facts; Send once for the next words; Remove once a
 
 // ============================================================ quick controls
 
-test("quick controls: a switch changes only from the snapshot and is busy between; the voice waits for Peika's window; a look not ready is disabled", async () => {
+test("quick controls: a switch changes only from the snapshot and is busy between; the voice waits for Koro's window; a look not ready is disabled", async () => {
   const gate = deferred();
   const s = setup({
     ask: (request, standIn) => (request.type === "set-quiet" ? gate.promise : request.type === "set-voice" ? Promise.resolve({ ok: true, waitingForClick: true }) : standIn.ask(request)),
@@ -1089,7 +1089,7 @@ test("quick controls: a switch changes only from the snapshot and is busy betwee
   s.bar.dispose();
 });
 
-test("quick controls: turning the voice on shows Confirm in Peika's window, and it stays off until the snapshot says on", async () => {
+test("quick controls: turning the voice on shows Confirm in Koro's window, and it stays off until the snapshot says on", async () => {
   const s = setup({
     ask: (request, standIn) => (request.type === "set-voice" ? Promise.resolve({ ok: true, waitingForClick: true }) : standIn.ask(request)),
     patch: (snap) => ({ quick: { ...snap.quick, voiceOn: false } }),
@@ -1099,7 +1099,7 @@ test("quick controls: turning the voice on shows Confirm in Peika's window, and 
   byText(s.panel(), "Quick controls").fire("click");
   byLabel(s.panel(), "Voice").fire("click");
   await flush();
-  assert.ok(textOf(s.panel()).includes("Confirm in Peika's window"));
+  assert.ok(textOf(s.panel()).includes("Confirm in Koro's window"));
   assert.equal(byLabel(s.panel(), "Voice").getAttribute("aria-checked"), "false");
   s.bar.dispose();
 
@@ -1173,7 +1173,7 @@ test("outside text in every new field is text: no img, no attribute from it, one
 });
 
 test("each of the nine areas unavailable shows its words, no zero and no row", () => {
-  const feed = { state: "unavailable", words: ours("Peika cannot say this yet.") };
+  const feed = { state: "unavailable", words: ours("Koro cannot say this yet.") };
   const s = setup({
     patch: (snap) => ({
       bar: { feed: snap.bar.feed, choices: snap.bar.choices.map((c) => ({ ...c, mode: c.locked ? c.mode : "always" })) },
@@ -1190,14 +1190,14 @@ test("each of the nine areas unavailable shows its words, no zero and no row", (
   s.open();
   for (const label of ["Music", "Timers", "Plan used", "Today", "What happened", "Shelf"]) {
     const panel = s.press(label);
-    assert.ok(textOf(panel).includes("Peika cannot say this yet."), label);
+    assert.ok(textOf(panel).includes("Koro cannot say this yet."), label);
     assert.equal(byClass(panel, "pk-bar-row").length, 0, `${label} has no row`);
     assert.ok(!/\b0\b/.test(textOf(panel)), `${label} has no zero`);
     assert.equal(buttons(panel).filter((b) => b.getAttribute("aria-label") !== "Close").length, 0, `${label} has nothing to press`);
   }
   s.press("Your bar");
   byText(s.panel(), "Quick controls").fire("click");
-  assert.ok(textOf(s.panel()).includes("Peika cannot say this yet."));
+  assert.ok(textOf(s.panel()).includes("Koro cannot say this yet."));
   assert.equal(byRole(s.panel(), "switch").length, 0);
   const ask = askPanelFrom(s);
   assert.ok(textOf(ask).includes("Where it goes is not known."));

@@ -75,7 +75,7 @@ export function dot(state: DotState): SVGSVGElement {
   }
 }
 
-/** The dot while Peika speaks: a small mark with two soft rings. */
+/** The dot while Koro speaks: a small mark with two soft rings. */
 export function talkingDot(): SVGSVGElement {
   const ringAt = (r: number, opacity: number) =>
     node("circle", { cx: 15, cy: 15, r, fill: "none", stroke: "currentColor", "stroke-width": 1.5, opacity });

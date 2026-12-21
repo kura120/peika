@@ -264,7 +264,7 @@ test("done: Undo is one undo with its id; Copy writes the answer on the click on
     await flush();
     assert.equal(written.length, 1);
     const now = s.standIn.snapshot().turn.answer;
-    assert.equal(written[0], now.text.text, "the answer as the snapshot has it (the contract bounds it), without Peika's own line");
+    assert.equal(written[0], now.text.text, "the answer as the snapshot has it (the contract bounds it), without Koro's own line");
     assert.ok(byText(s.box(), "Copied"), "says Copied");
     s.controls.setTurn(ANSWER());
     await flush();
@@ -295,7 +295,7 @@ test("done: the question is the quiet line and the answer the card's; Close and 
     assert.equal(s.box(), undefined, "gone at once, not after its own six seconds");
   }
   assert.deepEqual(real(s.calls), []);
-  // Only Peika's line: it is the answer. Nothing asked: it is the first line.
+  // Only Koro's line: it is the answer. Nothing asked: it is the first line.
   s.controls.setTurn(ANSWER({ id: "t-line", answer: { line: ours("Done."), text: outside(""), undo: null, timerId: null } }));
   await flush();
   assert.deepEqual([byClass(s.box(), "pk-done-who")[0].hidden, byClass(s.box(), "pk-done-sub")[0].textContent], [true, "Done."]);

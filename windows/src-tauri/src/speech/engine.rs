@@ -52,7 +52,7 @@ impl Archive {
 }
 
 /// A file of Parakeet 0.6b v3, which is published file by file (the k2-fsa
-/// project's own copy on Hugging Face), at the revision upstream Peika pins too.
+/// project's own copy on Hugging Face), at the revision upstream Koro pins too.
 macro_rules! parakeet_v3 {
     ($file:literal) => {
         concat!("https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/2bda32ec70b097a55adaa07d9a7173915b43cc78/", $file)
@@ -145,7 +145,7 @@ pub const HEARING_MODELS: &[Hearing] = &[
     },
     // The same model trained on 25 European languages, which it tells apart
     // by itself. Not measured here yet. Published as separate files, pinned
-    // to one revision with each file's SHA-256 (as upstream Peika's speech/mod.rs).
+    // to one revision with each file's SHA-256 (as upstream Koro's speech/mod.rs).
     Hearing {
         id: "parakeet-0.6b-v3",
         name: "Parakeet 0.6b v3 (25 languages)",

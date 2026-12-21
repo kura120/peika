@@ -203,7 +203,7 @@ export function buildHome(hooks: HomeHooks): Home {
     rows.filter((r) => r.dataset.stop === "1").forEach((r, i) => window.setTimeout(() => removeRow(r), i * 60));
   }, "ib red");
   const runFold = div("fold", "", runBody);
-  const running = card("", div("hd", "", span("b13 c1", "Running"), div("full-only", "display:flex;align-items:center;gap:6px", runCount, stopAll), ...emptyLine("Nothing is running", "Start a task — say “Hey Peika” and ask for it")), runFold);
+  const running = card("", div("hd", "", span("b13 c1", "Running"), div("full-only", "display:flex;align-items:center;gap:6px", runCount, stopAll), ...emptyLine("Nothing is running", "Start a task — say “Hey Koro” and ask for it")), runFold);
   running.style.gap = "4px";
 
   const rows: HTMLElement[] = [];
@@ -299,7 +299,7 @@ export function buildHome(hooks: HomeHooks): Home {
   const questions = card(
     "fold",
     div("hd", "", span("b13 c1", "Questions"), qCount),
-    div("", "display:flex;flex-direction:column;gap:4px;line-height:normal", qWho, qTitle, span("r12 c2", "Answer this one in Peika's own window.")),
+    div("", "display:flex;flex-direction:column;gap:4px;line-height:normal", qWho, qTitle, span("r12 c2", "Answer this one in Koro's own window.")),
   );
   questions.style.gap = "10px";
   questions.style.cursor = "pointer";
@@ -326,7 +326,7 @@ export function buildHome(hooks: HomeHooks): Home {
     foldBox(questions, Boolean(qs[0]) && !questionsOff, 14);
   };
 
-  // ── Say "Hey Peika" ──
+  // ── Say "Hey Koro" ──
   const orb = new Orb({ max: 96, margin: 40, homeGlow: 28 });
   orb.el.style.cssText += ";position:absolute;left:0;top:0;pointer-events:none";
   const small = wave(false);
@@ -335,7 +335,7 @@ export function buildHome(hooks: HomeHooks): Home {
       "button",
       { class: "card glass h reveal", style: "flex-direction:row;align-items:center;gap:16px;padding:17px;height:82px;text-align:left;width:500px", onclick: () => hooks.listen() },
       h("i", { style: "width:48px;height:48px;flex:none" }),
-      div("", "position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:2px;line-height:normal", span("b16 c1", "Say “Hey Peika”"), span("r12 c2", "I'm all ears. Or press Ctrl K and type.")),
+      div("", "position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:2px;line-height:normal", span("b16 c1", "Say “Hey Koro”"), span("r12 c2", "I'm all ears. Or press Ctrl K and type.")),
       small.el,
     ),
   );
@@ -384,7 +384,7 @@ export function buildHome(hooks: HomeHooks): Home {
     syncQuiet(!quiet.classList.contains("on"));
     changed();
   });
-  const settings = iconButton("settings", "Open Peika's settings", () => hooks.settings(), "ib sq reveal hd-ib");
+  const settings = iconButton("settings", "Open Koro's settings", () => hooks.settings(), "ib sq reveal hd-ib");
   const chatsBtn = iconButton("chat", "Open Chats", () => hooks.chats(), "ib sq reveal hd-ib");
   const header = div("home-hd", "", greet, div("hd-acts", "", quiet, chatsBtn, settings));
 
@@ -404,7 +404,7 @@ export function buildHome(hooks: HomeHooks): Home {
     }
   });
   const todayFold = div("fold", "", reviewLine);
-  const today = card("", div("hd", "", span("b13 c1", "Today"), ...emptyLine("Nothing else today", "Add a reminder — say “Hey Peika, remind me…”")), todayFold);
+  const today = card("", div("hd", "", span("b13 c1", "Today"), ...emptyLine("Nothing else today", "Add a reminder — say “Hey Koro, remind me…”")), todayFold);
   today.style.gap = "10px";
   let todayOff = false;
   const syncToday = (): void => {
@@ -433,7 +433,7 @@ export function buildHome(hooks: HomeHooks): Home {
 
   const timerBody = div("", "display:flex;flex-direction:column;gap:6px");
   const timerFold = div("fold", "", timerBody);
-  const timers = card("", div("hd", "", span("b13 c1", "Timers"), ...emptyLine("No timers running", "Set a timer — say “Hey Peika, set a timer”")), timerFold);
+  const timers = card("", div("hd", "", span("b13 c1", "Timers"), ...emptyLine("No timers running", "Set a timer — say “Hey Koro, set a timer”")), timerFold);
   timers.style.gap = "6px";
   interface Tm {
     name: string;

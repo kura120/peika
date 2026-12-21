@@ -218,7 +218,7 @@ test("the chat keeps the height it was dragged to, within what the window shows"
 test("an empty chat says what it is for, until the first question", async () => {
   const empty = () => view.el.find(".chat-empty");
   assert.equal(empty().length, 1);
-  assert.equal($(".chat-empty-title").textContent, "Ask Peika anything");
+  assert.equal($(".chat-empty-title").textContent, "Ask Koro anything");
   assert.equal($(".chat-empty-sub").textContent, "Pick a model below, or just start typing.");
   // With Claude Code in a folder, it says where it works.
   State.settings = { ...State.settings, chatProvider: "claudecode", claudeCodeDir: "C:\\dev\\peika" };
@@ -528,7 +528,7 @@ test("a conversation opened again shows the files its answers edited", async () 
           { tool: "Edit", input: { file_path: "/w/src/app.rs", old_string: "let a = 1;", new_string: "let b = 1;" } },
           // Too large to have been kept: its file's name only.
           { tool: "Write", path: "/w/big.json", tooLarge: true },
-          // Nothing Peika can draw.
+          // Nothing Koro can draw.
           { tool: "Bash", input: { command: "ls" } },
           null,
         ],
@@ -601,10 +601,10 @@ test("the folder's pull requests are listed in two halves, and only asked for wh
 });
 
 test("an attached window shows on its chip, can be taken off, and goes with the first question only", async () => {
-  State.promptContext = { kind: "window", appName: "Google Chrome", title: "Peika — GitHub", url: "https://github.com/kura120/peika" };
+  State.promptContext = { kind: "window", appName: "Google Chrome", title: "Koro — GitHub", url: "https://github.com/kura120/peika" };
   view.sync();
   // The label, then the × that takes it off.
-  assert.equal($(".chip").textContent, "Google Chrome · Peika — GitHub×");
+  assert.equal($(".chip").textContent, "Google Chrome · Koro — GitHub×");
   answers.chat_send = { text: "ok" };
   $(".chat-input").value = "what is this?";
   $(".send-btn").fire("click");
@@ -613,7 +613,7 @@ test("an attached window shows on its chip, can be taken off, and goes with the 
   $(".send-btn").fire("click");
   await flush();
   assert.deepEqual(sent("chat_send").map((s) => s.context), [
-    { kind: "window", appName: "Google Chrome", title: "Peika — GitHub", url: "https://github.com/kura120/peika" },
+    { kind: "window", appName: "Google Chrome", title: "Koro — GitHub", url: "https://github.com/kura120/peika" },
     null,
   ]);
 

@@ -18,7 +18,7 @@ import { SPOTIFY_ID } from "./core/spotify";
 import { Recap } from "./recap/recap";
 import { loadLanguage, onLanguageChange, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
 
-/** Shows the language Settings asks for ("" = the system's, when Peika has it). */
+/** Shows the language Settings asks for ("" = the system's, when Koro has it). */
 function applyLanguage() {
   setLanguage(resolveLanguage(State.settings.language, systemLanguages()));
 }
@@ -91,7 +91,7 @@ export async function start(): Promise<void> {
   });
 
   // The settings window writes preferences; apply them here without a restart.
-  // The app's own capabilities change a setting or pause Peika the way Settings and the tray do (voice/app.ts).
+  // The app's own capabilities change a setting or pause Koro the way Settings and the tray do (voice/app.ts).
   island.onVoiceSettings = () => {
     applyLanguage();
     island.applySettings();
@@ -147,7 +147,7 @@ export async function start(): Promise<void> {
     Object.assign(window, {
       peikaVoice: (event: VoiceEvent) => applyVoice(island.voice, event),
       peikaLevel: (level: number) => island.voice.voiceLevel(level),
-      // A question as Peika would ask it, e.g. peikaAsk({ kind: "choice", question: "Which account?",
+      // A question as Koro would ask it, e.g. peikaAsk({ kind: "choice", question: "Which account?",
       // options: [{ id: "a", label: "Work" }, { id: "b", label: "Home" }] }), and the gray card: peikaWorking("Opening Spotify…").
       peikaAsk: (ask: Ask) => island.voice.previewAsk(ask),
       peikaAskKey: (key: string) => island.voice.voiceAskKey(key),

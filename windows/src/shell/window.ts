@@ -1,4 +1,4 @@
-// The Peika window of the plain theme: a list of pages on the left, the page
+// The Koro window of the plain theme: a list of pages on the left, the page
 // shown on the right. Only the page shown exists; choosing another removes the
 // old one and releases what it started. The window keeps the id of the page
 // shown and nothing else: data is read from the snapshot, and changes reach

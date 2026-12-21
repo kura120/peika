@@ -1,5 +1,5 @@
 // Home's one new ask, `show-request`: it names a request or a question and
-// brings Peika's own window forward on it. It answers nothing. Plain Node.
+// brings Koro's own window forward on it. It answers nothing. Plain Node.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

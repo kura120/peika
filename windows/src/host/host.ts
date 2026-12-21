@@ -37,7 +37,7 @@ import { nextWaiting } from "./waiting";
 export interface HostOptions {
   /** The clock, in ms since 1970, for the rate limit; the real one without it. */
   readonly now?: () => number;
-  /** What drives the theme's own window (show, hide, Peika's window, the geometry); without it those asks are refused. */
+  /** What drives the theme's own window (show, hide, Koro's window, the geometry); without it those asks are refused. */
   readonly window?: WindowDrive;
   /** The language on show, for a file that says "the system's". */
   readonly locale?: string;
@@ -86,7 +86,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
-  /** The settings as last read, and until when Peika is hidden (kept here only: a restart shows it). */
+  /** The settings as last read, and until when Koro is hidden (kept here only: a restart shows it). */
   let settings: unknown = null;
   let settingsKey = "";
   let hiddenUntil: number | null = null;
@@ -187,13 +187,13 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
 
   /** One change of the settings at a time: each is saved over what the one before left. */
   let saving: Promise<unknown> = Promise.resolve();
-  const FAILED: AskResult = { ok: false, reason: "Peika could not save this just now." };
+  const FAILED: AskResult = { ok: false, reason: "Koro could not save this just now." };
 
   const hideFor = (minutes: number): AskResult => {
     if (unhide !== null) clearTimeout(unhide);
     unhide = null;
     hiddenUntil = minutes === 0 ? null : now() + minutes * 60_000;
-    // The one timer of a hidden Peika: it ends the hour.
+    // The one timer of a hidden Koro: it ends the hour.
     if (hiddenUntil !== null) {
       unhide = setTimeout(() => {
         unhide = null;
@@ -216,9 +216,9 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     if (ask.type === "set-voice") {
       if (ask.on) {
         if (kept.quick.voiceOn) return { ok: true };
-        // The microphone is given back by the user's own click, in Peika's window.
+        // The microphone is given back by the user's own click, in Koro's window.
         const opened = options.window ? await options.window.openSettings("voice") : false;
-        return opened ? { ok: true, waitingForClick: true } : { ok: false, reason: "Turn the voice on in Peika's own window." };
+        return opened ? { ok: true, waitingForClick: true } : { ok: false, reason: "Turn the voice on in Koro's own window." };
       }
       change = { voiceOff: true };
     }
@@ -465,7 +465,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       const drive = options.window;
       const driven = drive && !disposed ? await driveAsk(drive, ask) : null;
       if (driven !== null) return driven;
-      return voiceAsk(ask) ?? (await shelfAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
+      return voiceAsk(ask) ?? (await shelfAsk(ask).catch((): AskResult => ({ ok: false, reason: "Koro could not do this just now." }))) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Koro could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
     },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
     streams: { voiceLevel: (listener) => (voice === null || disposed || typeof listener !== "function" ? NOOP : voice.level(listener)), cursor: followCursor },

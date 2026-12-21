@@ -271,7 +271,7 @@ test("the structure: roles, one tab stop, the items in order, nothing drawn for 
   assert.equal(s.theme.dataset.look, "glass");
   assert.equal(s.theme.lang, "en");
   assert.equal(s.theme.dir, "ltr");
-  assert.equal(s.toolbar.getAttribute("aria-label"), "Peika");
+  assert.equal(s.toolbar.getAttribute("aria-label"), "Koro");
   assert.equal(s.toolbar.getAttribute("aria-orientation"), "horizontal");
   const items = walk(s.toolbar).filter((e) => e.tagName === "BUTTON");
   assert.deepEqual(items.map((e) => e.getAttribute("aria-label")), ["Open Home. Something needs you", WHO_LABEL, RUNNING_LABEL, "Seeing: In use", "Hearing: In use", null, "Your bar"]);
@@ -489,7 +489,7 @@ test("a panel follows its item, clears the request window, and closes when its d
   s.open();
   const panel = openPanel(s, RUNNING_LABEL);
   assert.equal(panel.style.left, "392px", "under the item (left half): its left minus 8");
-  assert.equal(panel.style.top, "284px", "below Peika's request window");
+  assert.equal(panel.style.top, "284px", "below Koro's request window");
   s.controls.setRequestRoom({ ...SAMPLE.requestRoom, shown: false, count: 0, place: null });
   await flush();
   assert.equal(byRole(s.theme, "dialog")[0].style.top, "56px", "back under the bar once the request is gone");
@@ -560,7 +560,7 @@ test("Stop everything is one ask, one press, no confirmation; refusals disable w
   refused.bar.dispose();
 });
 
-test("Questions: a choice sends answer-question with its id only; the panel asks for Peika's window and never says answered, sent or done", async () => {
+test("Questions: a choice sends answer-question with its id only; the panel asks for Koro's window and never says answered, sent or done", async () => {
   const s = setup();
   s.open();
   const panel = openPanel(s, RUNNING_LABEL);
@@ -581,7 +581,7 @@ test("Questions: a choice sends answer-question with its id only; the panel asks
   after[0].fire("click");
   assert.equal(real(s.calls).length, 1, "no second press");
   const text = textOf(byRole(s.theme, "dialog")[0]);
-  assert.ok(text.includes("Confirm in Peika's window"));
+  assert.ok(text.includes("Confirm in Koro's window"));
   assert.ok(!/answered|\bsent\b|\bdone\b|sending/i.test(text), text);
   assert.ok(!/all/i.test(walk(panel).filter((e) => e.tagName === "BUTTON").map((b) => b.textContent).join(" ")), "no answer-all");
   // Closing and opening again does not forget what is already proposed.
@@ -595,7 +595,7 @@ test("Questions: a choice sends answer-question with its id only; the panel asks
   s.bar.dispose();
 });
 
-test("Questions: multi sends the ticked choices once; free text sends the words; a question answered in Peika's window is disabled with its reason; a refusal is shown in the shared words", async () => {
+test("Questions: multi sends the ticked choices once; free text sends the words; a question answered in Koro's window is disabled with its reason; a refusal is shown in the shared words", async () => {
   const s = setup();
   s.controls.addQuestion({
     id: "q-multi", from: { kind: "agent", id: null, name: outside("Gemini CLI") }, sessionId: null, jobId: null, text: outside("Which pages?"),
@@ -630,7 +630,7 @@ test("Questions: multi sends the ticked choices once; free text sends the words;
   await flush();
 
   const locked = byClass(byRole(s.theme, "dialog")[0], "pk-bar-q").find((q) => textOf(q).includes("What should the new page be called?"));
-  assert.ok(textOf(locked).includes("Answer this one in Peika's own window."));
+  assert.ok(textOf(locked).includes("Answer this one in Koro's own window."));
   assert.ok(byClass(locked, "pk-bar-field")[0].disabled);
   assert.ok(walk(locked).filter((e) => e.tagName === "BUTTON").every((b) => b.disabled), "no button can answer it here");
   s.bar.dispose();
@@ -641,9 +641,9 @@ test("Questions: multi sends the ticked choices once; free text sends the words;
   byClass(view, "pk-bar-choices")[0].children[0].fire("click");
   await flush();
   const text = textOf(byRole(refusing.theme, "dialog")[0]);
-  assert.ok(text.includes("Peika could not do that."));
+  assert.ok(text.includes("Koro could not do that."));
   assert.ok(!text.includes("RAW HOST REASON"));
-  assert.ok(!text.includes("Confirm in Peika's window"), "a refused proposal is not waiting for a click");
+  assert.ok(!text.includes("Confirm in Koro's window"), "a refused proposal is not waiting for a click");
   assert.ok(!byClass(byRole(refusing.theme, "dialog")[0], "pk-bar-choices")[0].children[0].disabled, "and it may be tried again");
   refusing.bar.dispose();
 });
@@ -652,15 +652,15 @@ test("What they can touch: Stop, Turn off and Turn on each send one ask; the sta
   const s = setup();
   s.open();
   const panel = openPanel(s, "Seeing: In use");
-  assert.deepEqual(byClass(panel, "pk-bar-light-section").map((e) => textOf(e).slice(0, 22)), ["SeeingIn useClaudeRead", "HearingIn usePeikaHear", "ActingNot availablePei"]);
+  assert.deepEqual(byClass(panel, "pk-bar-light-section").map((e) => textOf(e).slice(0, 22)), ["SeeingIn useClaudeRead", "HearingIn useKoroHears", "ActingNot availableKor"]);
   assert.equal(byClass(panel, "pk-bar-light-section")[0].classList.contains("is-here"), true, "opened on that row");
   const sections = () => byClass(byRole(s.theme, "dialog")[0], "pk-bar-light-section");
   const button = (section, label) => walk(section).find((e) => e.tagName === "BUTTON" && e.textContent === label);
   assert.ok(textOf(sections()[0]).includes("since"), "the time");
   assert.equal(button(sections()[1], "Stop").disabled, true, "a use that cannot be stopped says why");
-  assert.equal(button(sections()[1], "Stop").title, "Peika stops listening when you stop talking.");
+  assert.equal(button(sections()[1], "Stop").title, "Koro stops listening when you stop talking.");
   assert.equal(walk(sections()[2]).filter((e) => e.tagName === "BUTTON").length, 0, "an unavailable light has its words and no button");
-  assert.ok(textOf(sections()[2]).includes("Peika cannot type or click for a model yet."));
+  assert.ok(textOf(sections()[2]).includes("Koro cannot type or click for a model yet."));
 
   button(sections()[0], "Stop").fire("click");
   assert.deepEqual(real(s.calls), [{ type: "stop-use", light: "see", useId: "u-see-1" }]);
@@ -678,7 +678,7 @@ test("What they can touch: Stop, Turn off and Turn on each send one ask; the sta
   button(sections()[0], "Turn on").fire("click");
   assert.deepEqual(real(s.calls).at(-1), { type: "set-light", light: "see", on: true });
   await flush();
-  assert.ok(textOf(sections()[0]).includes("Confirm in Peika's window"), "turning on waits for Peika's window");
+  assert.ok(textOf(sections()[0]).includes("Confirm in Koro's window"), "turning on waits for Koro's window");
   assert.ok(textOf(sections()[0]).includes("Turned off by you"), "and the state did not change by itself");
   assert.equal(button(sections()[0], "Turn on").disabled, true);
   s.bar.dispose();
@@ -710,7 +710,7 @@ test("Your bar: the parts in contract order; locked ones have no choice; one set
   radios(byClass(byRole(refusing.theme, "dialog")[0], "pk-bar-part")[1])[0].fire("click");
   await flush();
   const text = textOf(byRole(refusing.theme, "dialog")[0]);
-  assert.ok(text.includes("Peika could not do that."));
+  assert.ok(text.includes("Koro could not do that."));
   assert.ok(!text.includes("RAW REASON"));
   refusing.bar.dispose();
 });
@@ -762,7 +762,7 @@ test("text from outside is text: no markup, no attribute, one bdi per label", as
 });
 
 test("each of the five areas unavailable shows its words, no zero and no row", () => {
-  const words = ours("Peika cannot say this yet.");
+  const words = ours("Koro cannot say this yet.");
   const feed = { state: "unavailable", words };
   const s = setup({
     patch: (snap) => ({
@@ -776,11 +776,11 @@ test("each of the five areas unavailable shows its words, no zero and no row", (
   s.open();
   const bar = textOf(s.toolbar);
   assert.ok(bar.includes("Who's here") && bar.includes("Running"));
-  assert.equal((bar.match(/Peika cannot say this yet\./g) ?? []).length, 3, "the words stand in for the name, the count and the lights");
+  assert.equal((bar.match(/Koro cannot say this yet\./g) ?? []).length, 3, "the words stand in for the name, the count and the lights");
   assert.ok(!/\d/.test(bar.replace("Ctrl K", "")), `no number in ${bar}`);
   for (const label of ["Running", "Who's here"]) {
     const panel = openPanel(s, label);
-    assert.ok(textOf(panel).includes("Peika cannot say this yet."));
+    assert.ok(textOf(panel).includes("Koro cannot say this yet."));
     assert.equal(byClass(panel, "pk-bar-row").length, 0);
     assert.equal(byClass(panel, "pk-bar-person").length, 0);
   }
@@ -789,7 +789,7 @@ test("each of the five areas unavailable shows its words, no zero and no row", (
   const quiet = setup({ patch: (snap) => ({ bar: { feed, choices: [] }, jobs: { ...snap.jobs, feed, jobs: [] } }) });
   quiet.open();
   const panel = openPanel(quiet, "Your bar");
-  assert.ok(textOf(panel).includes("Peika cannot say this yet."));
+  assert.ok(textOf(panel).includes("Koro cannot say this yet."));
   assert.equal(byClass(panel, "pk-bar-part").length, 0, "no rows when the choices are unavailable");
   assert.equal(quiet.item(RUNNING_LABEL), undefined, "when in use shows nothing when its feed is unavailable");
   quiet.bar.dispose();
@@ -803,7 +803,7 @@ test("in the ten languages: lang, dir, and every label is the table's text", asy
     assert.equal(s.theme.lang, code);
     assert.equal(s.theme.dir, code === "ar" ? "rtl" : "ltr", code);
     assert.equal(s.theme.dir, dirOf(code));
-    assert.equal(s.toolbar.getAttribute("aria-label"), "Peika", "the brand stays");
+    assert.equal(s.toolbar.getAttribute("aria-label"), "Koro", "the brand stays");
     const labels = walk(s.toolbar).filter((e) => e.tagName === "BUTTON").map((e) => e.getAttribute("aria-label"));
     assert.deepEqual(labels, [
       translate("Open Home. Something needs you", code),
@@ -820,7 +820,7 @@ test("in the ten languages: lang, dir, and every label is the table's text", asy
     const panel = openPanel(s, labels[2]);
     assert.equal(panel.getAttribute("aria-label"), translate("What's running", code));
     const text = textOf(panel);
-    assert.ok(text.includes(translate("Confirm in Peika's window", code)) === false, "before a press, nothing waits");
+    assert.ok(text.includes(translate("Confirm in Koro's window", code)) === false, "before a press, nothing waits");
     byClass(panel, "pk-bar-choices")[0].children[0].fire("click");
     await flushAndCheck(s, code);
   }
@@ -829,7 +829,7 @@ test("in the ten languages: lang, dir, and every label is the table's text", asy
 async function flushAndCheck(s, code) {
   await flush();
   const text = textOf(byRole(s.theme, "dialog")[0]);
-  assert.ok(text.includes(translate("Confirm in Peika's window", code)), code);
+  assert.ok(text.includes(translate("Confirm in Koro's window", code)), code);
   for (const word of ["Done", "Send", "Failed"]) assert.ok(!text.includes(translate(word, code)), `${code} says ${word}`);
   assert.ok(!/answered|\bsent\b/i.test(text));
   s.bar.dispose();
@@ -841,7 +841,7 @@ test("every language sets the dot's need words and the group and level words by 
   assert.equal(en.who.levels.allow, "Allow");
   assert.equal(en.who.groups["see-screen"], "See the screen");
   assert.equal(shellWords("fr").bar.who.levels.allow, "Autoriser");
-  assert.equal(shellWords("fr").bar.name, "Peika");
+  assert.equal(shellWords("fr").bar.name, "Koro");
 });
 
 // ============================================================ css and sources

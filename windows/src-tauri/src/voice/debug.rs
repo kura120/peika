@@ -1,6 +1,6 @@
 // The voice debug log, opt-in (Settings → Voice → "Keep a debug log"): every
 // turn — what was heard, what the embedding model ranked, what the models
-// were asked and answered, what ran and what came of it, what Peika said — is
+// were asked and answered, what ran and what came of it, what Koro said — is
 // written to voice-debug.log beside peika.log, on this computer only. It is
 // the one place what was said is written down, and only while the user has
 // it on: turning it off deletes the file. peika.log still never holds it.

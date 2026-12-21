@@ -1,12 +1,12 @@
 // Which frames of the island's loop are drawn.
 //
-// While anything moves quickly (the island growing or shrinking, Peika
+// While anything moves quickly (the island growing or shrinking, Koro
 // travelling, the greeting, the drop sequence, a view's ticker, a tween, a mouse
 // follow) every animation frame is drawn, at the screen's rate. While the only
-// thing moving is a slow loop (the breathing of the sleeping Peika, its z's, the
+// thing moving is a slow loop (the breathing of the sleeping Koro, its z's, the
 // sweat of a rate limit) the loop still ticks, but a frame is drawn only about
 // every 1/30 s: the loop would otherwise run at 60 to 144 Hz for as long as the
-// island is on screen and Peika sleeps. The skipped frames cost almost nothing,
+// island is on screen and Koro sleeps. The skipped frames cost almost nothing,
 // and `dt` is measured from the last frame that was drawn, so speed is unchanged.
 //
 // Upstream's cap on the Mac app (Mochi at 60 fps on ProMotion) was taken back
@@ -34,7 +34,7 @@ export const TIMER_LEAD_MS = 8;
 export interface Motion {
   /** The island's width, height or corner radius is still settling. */
   geometry: boolean;
-  /** Peika's position or size is still settling. */
+  /** Koro's position or size is still settling. */
   bot: boolean;
   /** The launch greeting is on. */
   greeting: boolean;
@@ -42,9 +42,9 @@ export interface Motion {
   upload: boolean;
   /** The current view's ticker asked for more frames. */
   view: boolean;
-  /** A little Peika bounces, scans or dances (`miniBotsFast`); the rest of what they do is slow. */
+  /** A little Koro bounces, scans or dances (`miniBotsFast`); the rest of what they do is slow. */
   miniBots: boolean;
-  /** Peika's engine moves with more than a slow loop (`BotEngine.fastMotion`). */
+  /** Koro's engine moves with more than a slow loop (`BotEngine.fastMotion`). */
   engine: boolean;
   /** Something just changed (a state update, an event): draw it at once. */
   wake: boolean;

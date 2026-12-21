@@ -98,7 +98,7 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
     if (e.pointerType === "mouse") aim(e.clientX, e.clientY);
   });
   own.listen(node, "pointerleave", release);
-  // Away from the cards the window lets clicks through, so the page sees no pointer: Peika sends it.
+  // Away from the cards the window lets clicks through, so the page sees no pointer: Koro sends it.
   if (typeof deps.host.streams.cursor === "function") {
     own.add(
       deps.host.streams.cursor((p) => {
@@ -111,7 +111,7 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
 
   const layout = (): void => {
     const box = theme.getBoundingClientRect();
-    // A page keeps its place when Peika's request window comes up: the window sits over it, and the page dims behind.
+    // A page keeps its place when Koro's request window comes up: the window sits over it, and the page dims behind.
     const top = HOME_TOP;
     node.dataset["behind"] = requestRect(deps.snapshot().requestRoom, box.width) === null ? "off" : "on";
     const width = Math.max(0, Math.min(o.width ?? PAGE_WIDTH, box.width - 32));

@@ -51,7 +51,7 @@ export function homeLayout(screenWidth: number): HomeLayout {
   return { mode: "wide", width: 2 * side + centre + 2 * HOME_GAP, side, centre };
 }
 
-/** Where the greeting's line is: the prototype's place, or just under Peika's request window when one is shown. */
+/** Where the greeting's line is: the prototype's place, or just under Koro's request window when one is shown. */
 export function homeTop(room: RequestRoom | null, screenWidth: number): number {
   const request = requestRect(room, screenWidth);
   return request === null ? HOME_TOP : Math.max(HOME_TOP, Math.round(request.y + request.height + 24));

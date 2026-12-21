@@ -1,5 +1,5 @@
-// Peika's orb on a 2D canvas, from the numbers in the Figma component set
-// "Peika orb" (7:16): an angular aurora, a glow (drop shadow behind the node),
+// Koro's orb on a 2D canvas, from the numbers in the Figma component set
+// "Koro orb" (7:16): an angular aurora, a glow (drop shadow behind the node),
 // two inner shadows, and per state the rings (Listening) or the arc (Thinking).
 // Geometry scales with the instance like Figma's does (the core is half the
 // box); stroke widths and shadow radii do not, as in Figma.

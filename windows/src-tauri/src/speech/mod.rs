@@ -1,6 +1,6 @@
 // The speech service: turning the microphone into text, for whoever asks.
 //
-// Voice ("OK Peika") was its first user and these parts were written for it
+// Voice ("OK Koro") was its first user and these parts were written for it
 // (src/voice/). They live here so dictation and the Notetaker use the same
 // engine, the same downloaded models and the same microphone code, rather
 // than a second copy of each:

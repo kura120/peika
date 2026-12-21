@@ -170,7 +170,7 @@ export function buildSuggest(input: HTMLInputElement, onRun: () => void): Sugges
     const order: Group[] = ["Actions", "Sessions"];
     matched.sort((a, b) => order.indexOf(a.row.group) - order.indexOf(b.row.group) || b.score - a.score);
     const asks = rows.filter((r) => r.always);
-    // With no match, one row: Ask Peika. Otherwise the asks close the list.
+    // With no match, one row: Ask Koro. Otherwise the asks close the list.
     const tail = matched.length ? asks : asks.filter((r) => r.icon === "sparkle");
     const room = Math.max(0, MAX - tail.length);
     // The best rows first, then kept in their groups.

@@ -69,7 +69,7 @@ export interface Memory {
   readonly pending: Set<string>;
   /** Keys of asks the host refused. */
   readonly failed: Set<string>;
-  /** Keys of proposals that wait for the user's click in Peika's window, with the ids chosen. */
+  /** Keys of proposals that wait for the user's click in Koro's window, with the ids chosen. */
   readonly proposed: Map<string, readonly string[]>;
 }
 

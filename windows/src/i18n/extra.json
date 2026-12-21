@@ -276,16 +276,16 @@
    "ru": "Заготовки",
    "id": "Cuplikan"
   },
-  "Say a short phrase, get a whole text: say “my address” and Peika writes your address, alone or in the middle of a sentence. Write \\n where the text needs a line break. A snippet is pasted as written: replacements, the dictionary and styles never change it.": {
-   "zh-Hans": "说一句短语，得到完整文本：说“我的地址”，Peika 就写出你的地址，单独说或放在句子中间都可以。文本需要换行的地方写 \\n。片段按原样粘贴：替换、词典和风格都不会改动它。",
-   "hi": "एक छोटा वाक्यांश बोलें, पूरा पाठ पाएँ: “मेरा पता” कहें और Peika आपका पता लिख देता है, अकेले या वाक्य के बीच में भी। जहाँ पाठ में नई पंक्ति चाहिए वहाँ \\n लिखें। स्निपेट जैसा लिखा है वैसा ही चिपकाया जाता है: बदलाव, शब्दकोश और शैलियाँ इसे कभी नहीं बदलतीं।",
-   "es": "Di una frase corta y obtén un texto completo: di “mi dirección” y Peika escribe tu dirección, sola o en medio de una frase. Escribe \\n donde el texto necesite un salto de línea. Un fragmento se pega tal cual: los reemplazos, el diccionario y los estilos nunca lo modifican.",
-   "ar": "قل عبارة قصيرة واحصل على نص كامل: قل «عنواني» فيكتب Peika عنوانك، وحدها أو في وسط جملة. اكتب \\n حيث يحتاج النص إلى سطر جديد. يُلصق المقتطف كما كُتب: لا تغيّره الاستبدالات ولا القاموس ولا الأنماط.",
-   "fr": "Dites une courte phrase, obtenez un texte entier : dites « mon adresse » et Peika écrit votre adresse, seule ou au milieu d’une phrase. Écrivez \\n là où le texte doit passer à la ligne. Un extrait est collé tel quel : les remplacements, le dictionnaire et les styles ne le modifient jamais.",
-   "bn": "একটি ছোট বাক্যাংশ বলুন, পুরো লেখা পান: “আমার ঠিকানা” বললে Peika আপনার ঠিকানা লেখে, একা বা বাক্যের মাঝখানে। যেখানে লেখায় নতুন লাইন লাগে সেখানে \\n লিখুন। স্নিপেট যেমন লেখা তেমনই পেস্ট হয়: প্রতিস্থাপন, অভিধান ও শৈলী কখনও এটি বদলায় না।",
-   "pt-BR": "Diga uma frase curta e receba um texto inteiro: diga “meu endereço” e o Peika escreve o seu endereço, sozinho ou no meio de uma frase. Escreva \\n onde o texto precisar de uma quebra de linha. Um trecho é colado como foi escrito: as substituições, o dicionário e os estilos nunca o alteram.",
-   "ru": "Скажите короткую фразу и получите целый текст: скажите «мой адрес», и Peika напишет ваш адрес — отдельно или посреди предложения. Пишите \\n там, где в тексте нужен перенос строки. Заготовка вставляется как написана: замены, словарь и стили её никогда не меняют.",
-   "id": "Ucapkan frasa pendek, dapatkan teks utuh: ucapkan “alamat saya” dan Peika menulis alamat Anda, sendiri atau di tengah kalimat. Tulis \\n di tempat teks perlu pindah baris. Cuplikan ditempel apa adanya: penggantian, kamus, dan gaya tidak pernah mengubahnya."
+  "Say a short phrase, get a whole text: say “my address” and Koro writes your address, alone or in the middle of a sentence. Write \\n where the text needs a line break. A snippet is pasted as written: replacements, the dictionary and styles never change it.": {
+   "zh-Hans": "说一句短语，得到完整文本：说“我的地址”，Koro 就写出你的地址，单独说或放在句子中间都可以。文本需要换行的地方写 \\n。片段按原样粘贴：替换、词典和风格都不会改动它。",
+   "hi": "एक छोटा वाक्यांश बोलें, पूरा पाठ पाएँ: “मेरा पता” कहें और Koro आपका पता लिख देता है, अकेले या वाक्य के बीच में भी। जहाँ पाठ में नई पंक्ति चाहिए वहाँ \\n लिखें। स्निपेट जैसा लिखा है वैसा ही चिपकाया जाता है: बदलाव, शब्दकोश और शैलियाँ इसे कभी नहीं बदलतीं।",
+   "es": "Di una frase corta y obtén un texto completo: di “mi dirección” y Koro escribe tu dirección, sola o en medio de una frase. Escribe \\n donde el texto necesite un salto de línea. Un fragmento se pega tal cual: los reemplazos, el diccionario y los estilos nunca lo modifican.",
+   "ar": "قل عبارة قصيرة واحصل على نص كامل: قل «عنواني» فيكتب Koro عنوانك، وحدها أو في وسط جملة. اكتب \\n حيث يحتاج النص إلى سطر جديد. يُلصق المقتطف كما كُتب: لا تغيّره الاستبدالات ولا القاموس ولا الأنماط.",
+   "fr": "Dites une courte phrase, obtenez un texte entier : dites « mon adresse » et Koro écrit votre adresse, seule ou au milieu d’une phrase. Écrivez \\n là où le texte doit passer à la ligne. Un extrait est collé tel quel : les remplacements, le dictionnaire et les styles ne le modifient jamais.",
+   "bn": "একটি ছোট বাক্যাংশ বলুন, পুরো লেখা পান: “আমার ঠিকানা” বললে Koro আপনার ঠিকানা লেখে, একা বা বাক্যের মাঝখানে। যেখানে লেখায় নতুন লাইন লাগে সেখানে \\n লিখুন। স্নিপেট যেমন লেখা তেমনই পেস্ট হয়: প্রতিস্থাপন, অভিধান ও শৈলী কখনও এটি বদলায় না।",
+   "pt-BR": "Diga uma frase curta e receba um texto inteiro: diga “meu endereço” e o Koro escreve o seu endereço, sozinho ou no meio de uma frase. Escreva \\n onde o texto precisar de uma quebra de linha. Um trecho é colado como foi escrito: as substituições, o dicionário e os estilos nunca o alteram.",
+   "ru": "Скажите короткую фразу и получите целый текст: скажите «мой адрес», и Koro напишет ваш адрес — отдельно или посреди предложения. Пишите \\n там, где в тексте нужен перенос строки. Заготовка вставляется как написана: замены, словарь и стили её никогда не меняют.",
+   "id": "Ucapkan frasa pendek, dapatkan teks utuh: ucapkan “alamat saya” dan Koro menulis alamat Anda, sendiri atau di tengah kalimat. Tulis \\n di tempat teks perlu pindah baris. Cuplikan ditempel apa adanya: penggantian, kamus, dan gaya tidak pernah mengubahnya."
   },
   "Phrase to say": {
    "zh-Hans": "要说的短语",
@@ -463,27 +463,27 @@
    "ru": "Модель эмбеддингов",
    "id": "Model embedding"
   },
-  "Finds which of Peika's commands a sentence is closest to, before any model is asked. It runs on the server chosen above.": {
-   "zh-Hans": "在询问任何模型之前，先找出一句话最接近 Peika 的哪条命令。它运行在上面选择的服务器上。",
-   "hi": "किसी मॉडल से पूछने से पहले यह पता लगाता है कि वाक्य Peika के किस आदेश के सबसे करीब है। यह ऊपर चुने गए सर्वर पर चलता है।",
-   "es": "Encuentra a cuál de las órdenes de Peika se parece más una frase, antes de preguntar a ningún modelo. Funciona en el servidor elegido arriba.",
-   "ar": "يجد أي أوامر Peika أقرب إلى الجملة، قبل سؤال أي نموذج. يعمل على الخادم المختار أعلاه.",
-   "fr": "Trouve de quelle commande de Peika une phrase est la plus proche, avant d’interroger un modèle. Il tourne sur le serveur choisi ci-dessus.",
-   "bn": "কোনো মডেলকে জিজ্ঞাসা করার আগে খুঁজে বের করে বাক্যটি Peika-র কোন কমান্ডের সবচেয়ে কাছাকাছি। এটি উপরে বেছে নেওয়া সার্ভারে চলে।",
-   "pt-BR": "Encontra de qual comando do Peika uma frase está mais próxima, antes de perguntar a qualquer modelo. Roda no servidor escolhido acima.",
-   "ru": "Находит, к какой из команд Peika ближе всего фраза, ещё до обращения к модели. Работает на сервере, выбранном выше.",
-   "id": "Mencari perintah Peika mana yang paling dekat dengan sebuah kalimat, sebelum model mana pun ditanya. Berjalan di server yang dipilih di atas."
+  "Finds which of Koro's commands a sentence is closest to, before any model is asked. It runs on the server chosen above.": {
+   "zh-Hans": "在询问任何模型之前，先找出一句话最接近 Koro 的哪条命令。它运行在上面选择的服务器上。",
+   "hi": "किसी मॉडल से पूछने से पहले यह पता लगाता है कि वाक्य Koro के किस आदेश के सबसे करीब है। यह ऊपर चुने गए सर्वर पर चलता है।",
+   "es": "Encuentra a cuál de las órdenes de Koro se parece más una frase, antes de preguntar a ningún modelo. Funciona en el servidor elegido arriba.",
+   "ar": "يجد أي أوامر Koro أقرب إلى الجملة، قبل سؤال أي نموذج. يعمل على الخادم المختار أعلاه.",
+   "fr": "Trouve de quelle commande de Koro une phrase est la plus proche, avant d’interroger un modèle. Il tourne sur le serveur choisi ci-dessus.",
+   "bn": "কোনো মডেলকে জিজ্ঞাসা করার আগে খুঁজে বের করে বাক্যটি Koro-র কোন কমান্ডের সবচেয়ে কাছাকাছি। এটি উপরে বেছে নেওয়া সার্ভারে চলে।",
+   "pt-BR": "Encontra de qual comando do Koro uma frase está mais próxima, antes de perguntar a qualquer modelo. Roda no servidor escolhido acima.",
+   "ru": "Находит, к какой из команд Koro ближе всего фраза, ещё до обращения к модели. Работает на сервере, выбранном выше.",
+   "id": "Mencari perintah Koro mana yang paling dekat dengan sebuah kalimat, sebelum model mana pun ditanya. Berjalan di server yang dipilih di atas."
   },
-  "This server has no embedding model. You install one on your server yourself: Peika downloads nothing here.": {
-   "zh-Hans": "此服务器没有嵌入模型。请自行在服务器上安装一个：Peika 在这里不会下载任何东西。",
-   "hi": "इस सर्वर पर कोई एम्बेडिंग मॉडल नहीं है। आप अपने सर्वर पर इसे खुद इंस्टॉल करते हैं: Peika यहाँ कुछ भी डाउनलोड नहीं करता।",
-   "es": "Este servidor no tiene ningún modelo de embeddings. Lo instalas tú en tu servidor: Peika no descarga nada aquí.",
-   "ar": "لا يوجد نموذج تضمين على هذا الخادم. تثبّته أنت بنفسك على خادمك: لا ينزّل Peika شيئًا هنا.",
-   "fr": "Ce serveur n’a aucun modèle d’embedding. Vous en installez un vous-même sur votre serveur : Peika ne télécharge rien ici.",
-   "bn": "এই সার্ভারে কোনো এমবেডিং মডেল নেই। আপনি নিজেই আপনার সার্ভারে একটি ইনস্টল করবেন: Peika এখানে কিছুই ডাউনলোড করে না।",
-   "pt-BR": "Este servidor não tem nenhum modelo de embeddings. Você mesmo instala um no seu servidor: o Peika não baixa nada aqui.",
-   "ru": "На этом сервере нет модели эмбеддингов. Вы устанавливаете её на свой сервер сами: Peika здесь ничего не загружает.",
-   "id": "Server ini tidak punya model embedding. Anda memasangnya sendiri di server Anda: Peika tidak mengunduh apa pun di sini."
+  "This server has no embedding model. You install one on your server yourself: Koro downloads nothing here.": {
+   "zh-Hans": "此服务器没有嵌入模型。请自行在服务器上安装一个：Koro 在这里不会下载任何东西。",
+   "hi": "इस सर्वर पर कोई एम्बेडिंग मॉडल नहीं है। आप अपने सर्वर पर इसे खुद इंस्टॉल करते हैं: Koro यहाँ कुछ भी डाउनलोड नहीं करता।",
+   "es": "Este servidor no tiene ningún modelo de embeddings. Lo instalas tú en tu servidor: Koro no descarga nada aquí.",
+   "ar": "لا يوجد نموذج تضمين على هذا الخادم. تثبّته أنت بنفسك على خادمك: لا ينزّل Koro شيئًا هنا.",
+   "fr": "Ce serveur n’a aucun modèle d’embedding. Vous en installez un vous-même sur votre serveur : Koro ne télécharge rien ici.",
+   "bn": "এই সার্ভারে কোনো এমবেডিং মডেল নেই। আপনি নিজেই আপনার সার্ভারে একটি ইনস্টল করবেন: Koro এখানে কিছুই ডাউনলোড করে না।",
+   "pt-BR": "Este servidor não tem nenhum modelo de embeddings. Você mesmo instala um no seu servidor: o Koro não baixa nada aqui.",
+   "ru": "На этом сервере нет модели эмбеддингов. Вы устанавливаете её на свой сервер сами: Koro здесь ничего не загружает.",
+   "id": "Server ini tidak punya model embedding. Anda memasangnya sendiri di server Anda: Koro tidak mengunduh apa pun di sini."
   },
   "Use the cloud when needed": {
    "zh-Hans": "需要时使用云端",
@@ -496,16 +496,16 @@
    "ru": "Использовать облако при необходимости",
    "id": "Gunakan cloud bila perlu"
   },
-  "When the local model cannot handle a request, the sentence and a description of Peika's state are sent to the provider chosen for chat ({provider}). It counts against your plan or key with that provider. Off: nothing is sent to it.": {
-   "zh-Hans": "当本地模型无法处理某个请求时，这句话和对 Peika 状态的描述会发送给为聊天选择的提供商（{provider}）。这会计入你在该提供商的套餐或密钥用量。关闭时：不会向它发送任何内容。",
-   "hi": "जब लोकल मॉडल कोई अनुरोध नहीं संभाल पाता, तो वाक्य और Peika की स्थिति का विवरण चैट के लिए चुने गए प्रदाता ({provider}) को भेजा जाता है। यह उस प्रदाता के आपके प्लान या कुंजी में गिना जाता है। बंद: उसे कुछ नहीं भेजा जाता।",
-   "es": "Cuando el modelo local no puede con una petición, la frase y una descripción del estado de Peika se envían al proveedor elegido para el chat ({provider}). Cuenta para tu plan o tu clave con ese proveedor. Desactivado: no se le envía nada.",
-   "ar": "عندما لا يستطيع النموذج المحلي معالجة طلب، تُرسل الجملة ووصف لحالة Peika إلى المزوّد المختار للدردشة ({provider}). يُحتسب ذلك من خطتك أو مفتاحك لدى ذلك المزوّد. عند الإيقاف: لا يُرسل إليه شيء.",
-   "fr": "Quand le modèle local ne sait pas traiter une demande, la phrase et une description de l’état de Peika sont envoyées au fournisseur choisi pour le chat ({provider}). Cela compte dans votre forfait ou votre clé chez ce fournisseur. Désactivé : rien ne lui est envoyé.",
-   "bn": "লোকাল মডেল কোনো অনুরোধ সামলাতে না পারলে বাক্যটি এবং Peika-র অবস্থার একটি বিবরণ চ্যাটের জন্য বেছে নেওয়া প্রোভাইডারের ({provider}) কাছে পাঠানো হয়। এটি ওই প্রোভাইডারে আপনার প্ল্যান বা কী-র হিসাবে গণনা হয়। বন্ধ থাকলে: তার কাছে কিছুই পাঠানো হয় না।",
-   "pt-BR": "Quando o modelo local não consegue lidar com um pedido, a frase e uma descrição do estado do Peika são enviadas ao provedor escolhido para o chat ({provider}). Isso conta no seu plano ou na sua chave com esse provedor. Desligado: nada é enviado a ele.",
-   "ru": "Когда локальная модель не справляется с запросом, фраза и описание состояния Peika отправляются провайдеру, выбранному для чата ({provider}). Это расходует ваш тариф или ключ у этого провайдера. Выключено: ему ничего не отправляется.",
-   "id": "Saat model lokal tidak sanggup menangani permintaan, kalimat itu dan deskripsi keadaan Peika dikirim ke penyedia yang dipilih untuk obrolan ({provider}). Ini dihitung pada paket atau kunci Anda di penyedia tersebut. Mati: tidak ada yang dikirim ke sana."
+  "When the local model cannot handle a request, the sentence and a description of Koro's state are sent to the provider chosen for chat ({provider}). It counts against your plan or key with that provider. Off: nothing is sent to it.": {
+   "zh-Hans": "当本地模型无法处理某个请求时，这句话和对 Koro 状态的描述会发送给为聊天选择的提供商（{provider}）。这会计入你在该提供商的套餐或密钥用量。关闭时：不会向它发送任何内容。",
+   "hi": "जब लोकल मॉडल कोई अनुरोध नहीं संभाल पाता, तो वाक्य और Koro की स्थिति का विवरण चैट के लिए चुने गए प्रदाता ({provider}) को भेजा जाता है। यह उस प्रदाता के आपके प्लान या कुंजी में गिना जाता है। बंद: उसे कुछ नहीं भेजा जाता।",
+   "es": "Cuando el modelo local no puede con una petición, la frase y una descripción del estado de Koro se envían al proveedor elegido para el chat ({provider}). Cuenta para tu plan o tu clave con ese proveedor. Desactivado: no se le envía nada.",
+   "ar": "عندما لا يستطيع النموذج المحلي معالجة طلب، تُرسل الجملة ووصف لحالة Koro إلى المزوّد المختار للدردشة ({provider}). يُحتسب ذلك من خطتك أو مفتاحك لدى ذلك المزوّد. عند الإيقاف: لا يُرسل إليه شيء.",
+   "fr": "Quand le modèle local ne sait pas traiter une demande, la phrase et une description de l’état de Koro sont envoyées au fournisseur choisi pour le chat ({provider}). Cela compte dans votre forfait ou votre clé chez ce fournisseur. Désactivé : rien ne lui est envoyé.",
+   "bn": "লোকাল মডেল কোনো অনুরোধ সামলাতে না পারলে বাক্যটি এবং Koro-র অবস্থার একটি বিবরণ চ্যাটের জন্য বেছে নেওয়া প্রোভাইডারের ({provider}) কাছে পাঠানো হয়। এটি ওই প্রোভাইডারে আপনার প্ল্যান বা কী-র হিসাবে গণনা হয়। বন্ধ থাকলে: তার কাছে কিছুই পাঠানো হয় না।",
+   "pt-BR": "Quando o modelo local não consegue lidar com um pedido, a frase e uma descrição do estado do Koro são enviadas ao provedor escolhido para o chat ({provider}). Isso conta no seu plano ou na sua chave com esse provedor. Desligado: nada é enviado a ele.",
+   "ru": "Когда локальная модель не справляется с запросом, фраза и описание состояния Koro отправляются провайдеру, выбранному для чата ({provider}). Это расходует ваш тариф или ключ у этого провайдера. Выключено: ему ничего не отправляется.",
+   "id": "Saat model lokal tidak sanggup menangani permintaan, kalimat itu dan deskripsi keadaan Koro dikirim ke penyedia yang dipilih untuk obrolan ({provider}). Ini dihitung pada paket atau kunci Anda di penyedia tersebut. Mati: tidak ada yang dikirim ke sana."
   },
   "Web answers": {
    "zh-Hans": "网络回答",
@@ -540,38 +540,38 @@
    "ru": "Никто: открывается браузер",
    "id": "Tidak ada: browser dibuka"
   },
-  "Peika sends nothing: your browser opens on the search.": {
-   "zh-Hans": "Peika 不发送任何内容：浏览器会打开搜索页面。",
-   "hi": "Peika कुछ नहीं भेजता: आपका ब्राउज़र खोज पर खुलता है।",
-   "es": "Peika no envía nada: tu navegador se abre en la búsqueda.",
-   "ar": "لا يرسل Peika شيئًا: يفتح متصفحك على البحث.",
-   "fr": "Peika n’envoie rien : votre navigateur s’ouvre sur la recherche.",
-   "bn": "Peika কিছুই পাঠায় না: আপনার ব্রাউজার সার্চে খোলে।",
-   "pt-BR": "O Peika não envia nada: seu navegador abre na busca.",
-   "ru": "Peika ничего не отправляет: браузер открывается на поиске.",
-   "id": "Peika tidak mengirim apa pun: browser Anda dibuka pada pencarian."
+  "Koro sends nothing: your browser opens on the search.": {
+   "zh-Hans": "Koro 不发送任何内容：浏览器会打开搜索页面。",
+   "hi": "Koro कुछ नहीं भेजता: आपका ब्राउज़र खोज पर खुलता है।",
+   "es": "Koro no envía nada: tu navegador se abre en la búsqueda.",
+   "ar": "لا يرسل Koro شيئًا: يفتح متصفحك على البحث.",
+   "fr": "Koro n’envoie rien : votre navigateur s’ouvre sur la recherche.",
+   "bn": "Koro কিছুই পাঠায় না: আপনার ব্রাউজার সার্চে খোলে।",
+   "pt-BR": "O Koro não envia nada: seu navegador abre na busca.",
+   "ru": "Koro ничего не отправляет: браузер открывается на поиске.",
+   "id": "Koro tidak mengirim apa pun: browser Anda dibuka pada pencarian."
   },
-  "What you ask is sent to Brave Search with your own key, and the results are read on this computer. Peika keeps nothing.": {
-   "zh-Hans": "你的问题会用你自己的密钥发送给 Brave Search，结果在这台电脑上读取。Peika 不保留任何内容。",
-   "hi": "आप जो पूछते हैं वह आपकी अपनी कुंजी के साथ Brave Search को भेजा जाता है, और नतीजे इसी कंप्यूटर पर पढ़े जाते हैं। Peika कुछ नहीं रखता।",
-   "es": "Lo que preguntas se envía a Brave Search con tu propia clave, y los resultados se leen en este ordenador. Peika no guarda nada.",
-   "ar": "يُرسل ما تسأل عنه إلى Brave Search بمفتاحك الخاص، وتُقرأ النتائج على هذا الحاسوب. لا يحتفظ Peika بشيء.",
-   "fr": "Ce que vous demandez est envoyé à Brave Search avec votre propre clé, et les résultats sont lus sur cet ordinateur. Peika ne garde rien.",
-   "bn": "আপনি যা জিজ্ঞাসা করেন তা আপনার নিজের কী দিয়ে Brave Search-এ পাঠানো হয়, আর ফলাফল এই কম্পিউটারেই পড়া হয়। Peika কিছুই রাখে না।",
-   "pt-BR": "O que você pergunta é enviado ao Brave Search com a sua própria chave, e os resultados são lidos neste computador. O Peika não guarda nada.",
-   "ru": "Ваш вопрос отправляется в Brave Search с вашим собственным ключом, а результаты читаются на этом компьютере. Peika ничего не хранит.",
-   "id": "Yang Anda tanyakan dikirim ke Brave Search dengan kunci Anda sendiri, dan hasilnya dibaca di komputer ini. Peika tidak menyimpan apa pun."
+  "What you ask is sent to Brave Search with your own key, and the results are read on this computer. Koro keeps nothing.": {
+   "zh-Hans": "你的问题会用你自己的密钥发送给 Brave Search，结果在这台电脑上读取。Koro 不保留任何内容。",
+   "hi": "आप जो पूछते हैं वह आपकी अपनी कुंजी के साथ Brave Search को भेजा जाता है, और नतीजे इसी कंप्यूटर पर पढ़े जाते हैं। Koro कुछ नहीं रखता।",
+   "es": "Lo que preguntas se envía a Brave Search con tu propia clave, y los resultados se leen en este ordenador. Koro no guarda nada.",
+   "ar": "يُرسل ما تسأل عنه إلى Brave Search بمفتاحك الخاص، وتُقرأ النتائج على هذا الحاسوب. لا يحتفظ Koro بشيء.",
+   "fr": "Ce que vous demandez est envoyé à Brave Search avec votre propre clé, et les résultats sont lus sur cet ordinateur. Koro ne garde rien.",
+   "bn": "আপনি যা জিজ্ঞাসা করেন তা আপনার নিজের কী দিয়ে Brave Search-এ পাঠানো হয়, আর ফলাফল এই কম্পিউটারেই পড়া হয়। Koro কিছুই রাখে না।",
+   "pt-BR": "O que você pergunta é enviado ao Brave Search com a sua própria chave, e os resultados são lidos neste computador. O Koro não guarda nada.",
+   "ru": "Ваш вопрос отправляется в Brave Search с вашим собственным ключом, а результаты читаются на этом компьютере. Koro ничего не хранит.",
+   "id": "Yang Anda tanyakan dikirim ke Brave Search dengan kunci Anda sendiri, dan hasilnya dibaca di komputer ini. Koro tidak menyimpan apa pun."
   },
-  "What you ask and the last few turns are sent to Anthropic, which searches the web. It counts against your Claude plan or key. Peika keeps nothing.": {
-   "zh-Hans": "你的问题和最近几轮对话会发送给 Anthropic，由它搜索网络。这会计入你的 Claude 套餐或密钥用量。Peika 不保留任何内容。",
-   "hi": "आप जो पूछते हैं वह और पिछली कुछ बातें Anthropic को भेजी जाती हैं, जो वेब पर खोजता है। यह आपके Claude प्लान या कुंजी में गिना जाता है। Peika कुछ नहीं रखता।",
-   "es": "Lo que preguntas y los últimos turnos se envían a Anthropic, que busca en la web. Cuenta para tu plan o tu clave de Claude. Peika no guarda nada.",
-   "ar": "يُرسل ما تسأل عنه وآخر بضع جولات إلى Anthropic التي تبحث في الويب. يُحتسب ذلك من خطة Claude أو مفتاحك. لا يحتفظ Peika بشيء.",
-   "fr": "Ce que vous demandez et les derniers échanges sont envoyés à Anthropic, qui cherche sur le web. Cela compte dans votre forfait ou votre clé Claude. Peika ne garde rien.",
-   "bn": "আপনি যা জিজ্ঞাসা করেন তা এবং শেষ কয়েকটি কথোপকথন Anthropic-এ পাঠানো হয়, যা ওয়েবে খোঁজে। এটি আপনার Claude প্ল্যান বা কী-র হিসাবে গণনা হয়। Peika কিছুই রাখে না।",
-   "pt-BR": "O que você pergunta e as últimas trocas são enviados à Anthropic, que pesquisa na web. Isso conta no seu plano ou na sua chave do Claude. O Peika não guarda nada.",
-   "ru": "Ваш вопрос и несколько последних реплик отправляются в Anthropic, которая ищет в интернете. Это расходует ваш тариф или ключ Claude. Peika ничего не хранит.",
-   "id": "Yang Anda tanyakan dan beberapa giliran terakhir dikirim ke Anthropic, yang mencari di web. Ini dihitung pada paket atau kunci Claude Anda. Peika tidak menyimpan apa pun."
+  "What you ask and the last few turns are sent to Anthropic, which searches the web. It counts against your Claude plan or key. Koro keeps nothing.": {
+   "zh-Hans": "你的问题和最近几轮对话会发送给 Anthropic，由它搜索网络。这会计入你的 Claude 套餐或密钥用量。Koro 不保留任何内容。",
+   "hi": "आप जो पूछते हैं वह और पिछली कुछ बातें Anthropic को भेजी जाती हैं, जो वेब पर खोजता है। यह आपके Claude प्लान या कुंजी में गिना जाता है। Koro कुछ नहीं रखता।",
+   "es": "Lo que preguntas y los últimos turnos se envían a Anthropic, que busca en la web. Cuenta para tu plan o tu clave de Claude. Koro no guarda nada.",
+   "ar": "يُرسل ما تسأل عنه وآخر بضع جولات إلى Anthropic التي تبحث في الويب. يُحتسب ذلك من خطة Claude أو مفتاحك. لا يحتفظ Koro بشيء.",
+   "fr": "Ce que vous demandez et les derniers échanges sont envoyés à Anthropic, qui cherche sur le web. Cela compte dans votre forfait ou votre clé Claude. Koro ne garde rien.",
+   "bn": "আপনি যা জিজ্ঞাসা করেন তা এবং শেষ কয়েকটি কথোপকথন Anthropic-এ পাঠানো হয়, যা ওয়েবে খোঁজে। এটি আপনার Claude প্ল্যান বা কী-র হিসাবে গণনা হয়। Koro কিছুই রাখে না।",
+   "pt-BR": "O que você pergunta e as últimas trocas são enviados à Anthropic, que pesquisa na web. Isso conta no seu plano ou na sua chave do Claude. O Koro não guarda nada.",
+   "ru": "Ваш вопрос и несколько последних реплик отправляются в Anthropic, которая ищет в интернете. Это расходует ваш тариф или ключ Claude. Koro ничего не хранит.",
+   "id": "Yang Anda tanyakan dan beberapa giliran terakhir dikirim ke Anthropic, yang mencari di web. Ini dihitung pada paket atau kunci Claude Anda. Koro tidak menyimpan apa pun."
   },
   "Brave Search key": {
    "zh-Hans": "Brave Search 密钥",
@@ -661,16 +661,16 @@
    "ru": "+ субагент",
    "id": "+ subagen"
   },
-  "An entry named \"peika\" that Peika did not write is already there — Peika has not touched it.": {
-   "zh-Hans": "已存在一个并非 Peika 写入的名为“peika”的条目 — Peika 没有修改它。",
-   "hi": "“peika” नाम की एक प्रविष्टि पहले से है जिसे Peika ने नहीं लिखा — Peika ने इसे नहीं छुआ।",
-   "es": "Ya existe una entrada llamada «peika» que no escribió Peika — Peika no la ha tocado.",
-   "ar": "يوجد بالفعل إدخال باسم «peika» لم يكتبه Peika — لم يمسّه Peika.",
-   "fr": "Une entrée nommée « peika » que Peika n'a pas écrite existe déjà — Peika n'y a pas touché.",
-   "bn": "“peika” নামে একটি এন্ট্রি আগে থেকেই আছে যা Peika লেখেনি — Peika এতে হাত দেয়নি।",
-   "pt-BR": "Já existe uma entrada chamada “peika” que não foi escrita pelo Peika — o Peika não mexeu nela.",
-   "ru": "Уже есть запись «peika», которую написал не Peika, — Peika её не трогал.",
-   "id": "Sudah ada entri bernama “peika” yang tidak ditulis Peika — Peika tidak menyentuhnya."
+  "An entry named \"peika\" that Koro did not write is already there — Koro has not touched it.": {
+   "zh-Hans": "已存在一个并非 Koro 写入的名为“peika”的条目 — Koro 没有修改它。",
+   "hi": "“peika” नाम की एक प्रविष्टि पहले से है जिसे Koro ने नहीं लिखा — Koro ने इसे नहीं छुआ।",
+   "es": "Ya existe una entrada llamada «peika» que no escribió Koro — Koro no la ha tocado.",
+   "ar": "يوجد بالفعل إدخال باسم «peika» لم يكتبه Koro — لم يمسّه Koro.",
+   "fr": "Une entrée nommée « peika » que Koro n'a pas écrite existe déjà — Koro n'y a pas touché.",
+   "bn": "“peika” নামে একটি এন্ট্রি আগে থেকেই আছে যা Koro লেখেনি — Koro এতে হাত দেয়নি।",
+   "pt-BR": "Já existe uma entrada chamada “peika” que não foi escrita pelo Koro — o Koro não mexeu nela.",
+   "ru": "Уже есть запись «peika», которую написал не Koro, — Koro её не трогал.",
+   "id": "Sudah ada entri bernama “peika” yang tidak ditulis Koro — Koro tidak menyentuhnya."
   },
   "AI for the chat": {
    "zh-Hans": "聊天用的 AI",
@@ -1112,16 +1112,16 @@
    "ru": "Использование тарифа Codex",
    "id": "Pemakaian paket Codex"
   },
-  "Codex connects only once you trust Peika: start Codex and review it once with /hooks.": {
-   "zh-Hans": "Codex 只有在你信任 Peika 之后才会连接：启动 Codex，并用 /hooks 检查一次。",
-   "hi": "Codex तभी कनेक्ट होता है जब आप Peika पर भरोसा करें: Codex शुरू करें और /hooks से एक बार उसकी समीक्षा करें।",
-   "es": "Codex solo se conecta cuando confías en Peika: abre Codex y revísalo una vez con /hooks.",
-   "ar": "لا يتصل Codex إلا بعد أن تثق بـ Peika: شغّل Codex وراجعه مرة واحدة بالأمر /hooks.",
-   "fr": "Codex ne se connecte qu'une fois que tu fais confiance à Peika : lance Codex et passe-le en revue une fois avec /hooks.",
-   "bn": "Codex তখনই সংযুক্ত হয় যখন আপনি Peika-কে বিশ্বাস করেন: Codex চালু করে /hooks দিয়ে একবার পর্যালোচনা করুন।",
-   "pt-BR": "O Codex só se conecta depois que você confia no Peika: abra o Codex e revise-o uma vez com /hooks.",
-   "ru": "Codex подключается только после того, как вы доверитесь Peika: откройте Codex и один раз проверьте его через /hooks.",
-   "id": "Codex baru terhubung setelah Anda memercayai Peika: buka Codex dan tinjau sekali dengan /hooks."
+  "Codex connects only once you trust Koro: start Codex and review it once with /hooks.": {
+   "zh-Hans": "Codex 只有在你信任 Koro 之后才会连接：启动 Codex，并用 /hooks 检查一次。",
+   "hi": "Codex तभी कनेक्ट होता है जब आप Koro पर भरोसा करें: Codex शुरू करें और /hooks से एक बार उसकी समीक्षा करें।",
+   "es": "Codex solo se conecta cuando confías en Koro: abre Codex y revísalo una vez con /hooks.",
+   "ar": "لا يتصل Codex إلا بعد أن تثق بـ Koro: شغّل Codex وراجعه مرة واحدة بالأمر /hooks.",
+   "fr": "Codex ne se connecte qu'une fois que tu fais confiance à Koro : lance Codex et passe-le en revue une fois avec /hooks.",
+   "bn": "Codex তখনই সংযুক্ত হয় যখন আপনি Koro-কে বিশ্বাস করেন: Codex চালু করে /hooks দিয়ে একবার পর্যালোচনা করুন।",
+   "pt-BR": "O Codex só se conecta depois que você confia no Koro: abra o Codex e revise-o uma vez com /hooks.",
+   "ru": "Codex подключается только после того, как вы доверитесь Koro: откройте Codex и один раз проверьте его через /hooks.",
+   "id": "Codex baru terhubung setelah Anda memercayai Koro: buka Codex dan tinjau sekali dengan /hooks."
   },
   "Connect {name} in Settings → Local models first.": {
    "zh-Hans": "请先在“设置 → 本地模型”中连接 {name}。",
@@ -1167,27 +1167,27 @@
    "ru": "Копировать изображения здесь нельзя — используйте «Сохранить изображение».",
    "id": "Menyalin gambar tidak tersedia di sini — gunakan Simpan gambar."
   },
-  "Peika could not list the agents.": {
-   "zh-Hans": "Peika 无法列出代理。",
-   "hi": "Peika एजेंटों की सूची नहीं बना सका।",
-   "es": "Peika no pudo listar los agentes.",
-   "ar": "تعذّر على Peika سرد الوكلاء.",
-   "fr": "Peika n'a pas pu lister les agents.",
-   "bn": "Peika এজেন্টদের তালিকা করতে পারেনি।",
-   "pt-BR": "O Peika não conseguiu listar os agentes.",
-   "ru": "Peika не удалось получить список агентов.",
-   "id": "Peika tidak dapat menampilkan daftar agen."
+  "Koro could not list the agents.": {
+   "zh-Hans": "Koro 无法列出代理。",
+   "hi": "Koro एजेंटों की सूची नहीं बना सका।",
+   "es": "Koro no pudo listar los agentes.",
+   "ar": "تعذّر على Koro سرد الوكلاء.",
+   "fr": "Koro n'a pas pu lister les agents.",
+   "bn": "Koro এজেন্টদের তালিকা করতে পারেনি।",
+   "pt-BR": "O Koro não conseguiu listar os agentes.",
+   "ru": "Koro не удалось получить список агентов.",
+   "id": "Koro tidak dapat menampilkan daftar agen."
   },
-  "Peika counts your agent sessions as they happen — check back next Monday.": {
-   "zh-Hans": "Peika 会实时统计你的代理会话 — 下周一再来看看吧。",
-   "hi": "Peika आपके एजेंट सत्रों को होते-होते गिनता है — अगले सोमवार फिर देखें।",
-   "es": "Peika cuenta tus sesiones de agentes a medida que ocurren — vuelve el próximo lunes.",
-   "ar": "يحسب Peika جلسات وكلائك أثناء حدوثها — عُد يوم الاثنين القادم.",
-   "fr": "Peika compte tes sessions d'agents au fil de l'eau — reviens lundi prochain.",
-   "bn": "Peika আপনার এজেন্ট সেশন ঘটার সঙ্গে সঙ্গে গোনে — পরের সোমবার আবার দেখুন।",
-   "pt-BR": "O Peika conta suas sessões de agentes conforme acontecem — volte na próxima segunda-feira.",
-   "ru": "Peika считает ваши сессии агентов по ходу дела — загляните в следующий понедельник.",
-   "id": "Peika menghitung sesi agen Anda saat berlangsung — cek lagi Senin depan."
+  "Koro counts your agent sessions as they happen — check back next Monday.": {
+   "zh-Hans": "Koro 会实时统计你的代理会话 — 下周一再来看看吧。",
+   "hi": "Koro आपके एजेंट सत्रों को होते-होते गिनता है — अगले सोमवार फिर देखें।",
+   "es": "Koro cuenta tus sesiones de agentes a medida que ocurren — vuelve el próximo lunes.",
+   "ar": "يحسب Koro جلسات وكلائك أثناء حدوثها — عُد يوم الاثنين القادم.",
+   "fr": "Koro compte tes sessions d'agents au fil de l'eau — reviens lundi prochain.",
+   "bn": "Koro আপনার এজেন্ট সেশন ঘটার সঙ্গে সঙ্গে গোনে — পরের সোমবার আবার দেখুন।",
+   "pt-BR": "O Koro conta suas sessões de agentes conforme acontecem — volte na próxima segunda-feira.",
+   "ru": "Koro считает ваши сессии агентов по ходу дела — загляните в следующий понедельник.",
+   "id": "Koro menghitung sesi agen Anda saat berlangsung — cek lagi Senin depan."
   },
   "Claude Code is connected. Tool calls, questions and permission requests show up in the island, and you can answer them there.": {
    "zh-Hans": "Claude Code 已连接。工具调用、问题和权限请求都会显示在岛中，你可以直接在那里回应。",
@@ -1871,16 +1871,16 @@
    "ru": "Без звука",
    "id": "Bisukan"
   },
-  "Mute or unmute Peika": {
-   "zh-Hans": "静音或取消静音 Peika",
-   "hi": "Peika को म्यूट या अनम्यूट करें",
-   "es": "Silenciar o activar a Peika",
-   "ar": "كتم صوت Peika أو إلغاء كتمه",
-   "fr": "Couper ou remettre le son de Peika",
-   "bn": "Peika-কে মিউট বা আনমিউট করুন",
-   "pt-BR": "Silenciar ou ativar o som do Peika",
-   "ru": "Выключить или включить звук Peika",
-   "id": "Bisukan atau bunyikan Peika"
+  "Mute or unmute Koro": {
+   "zh-Hans": "静音或取消静音 Koro",
+   "hi": "Koro को म्यूट या अनम्यूट करें",
+   "es": "Silenciar o activar a Koro",
+   "ar": "كتم صوت Koro أو إلغاء كتمه",
+   "fr": "Couper ou remettre le son de Koro",
+   "bn": "Koro-কে মিউট বা আনমিউট করুন",
+   "pt-BR": "Silenciar ou ativar o som do Koro",
+   "ru": "Выключить или включить звук Koro",
+   "id": "Bisukan atau bunyikan Koro"
   },
   "Quiet over fullscreen apps": {
    "zh-Hans": "全屏应用前保持安静",
@@ -1926,16 +1926,16 @@
    "ru": "Запросы разрешений и вопросы появляются в небольшом окне под островом. Если выключено, они появляются на острове, как раньше.",
    "id": "Permintaan izin dan pertanyaan muncul di jendela kecil di bawah pulau. Jika mati, semuanya muncul di pulau seperti sebelumnya."
   },
-  "Waiting in Peika's window: {count}": {
-   "zh-Hans": "在 Peika 的窗口中等待：{count}",
-   "hi": "Peika की विंडो में प्रतीक्षा में: {count}",
-   "es": "Esperando en la ventana de Peika: {count}",
-   "ar": "في الانتظار في نافذة Peika: {count}",
-   "fr": "En attente dans la fenêtre de Peika : {count}",
-   "bn": "Peika-র উইন্ডোতে অপেক্ষায়: {count}",
-   "pt-BR": "Aguardando na janela da Peika: {count}",
-   "ru": "Ожидает в окне Peika: {count}",
-   "id": "Menunggu di jendela Peika: {count}"
+  "Waiting in Koro's window: {count}": {
+   "zh-Hans": "在 Koro 的窗口中等待：{count}",
+   "hi": "Koro की विंडो में प्रतीक्षा में: {count}",
+   "es": "Esperando en la ventana de Koro: {count}",
+   "ar": "في الانتظار في نافذة Koro: {count}",
+   "fr": "En attente dans la fenêtre de Koro : {count}",
+   "bn": "Koro-র উইন্ডোতে অপেক্ষায়: {count}",
+   "pt-BR": "Aguardando na janela da Koro: {count}",
+   "ru": "Ожидает в окне Koro: {count}",
+   "id": "Menunggu di jendela Koro: {count}"
   },
   "Network error: {error}": {
    "zh-Hans": "网络错误：{error}",
@@ -2344,16 +2344,16 @@
    "ru": "Правый Alt во многих раскладках — это AltGr, и он вводит символы: выберите другую клавишу, если пользуетесь им.",
    "id": "Alt kanan adalah AltGr di banyak tata letak keyboard dan mengetik karakter: pilih tombol lain jika Anda memakainya."
   },
-  "Peika looks at key presses on this computer only to know when you press this key, and Esc or another key while you are dictating. Nothing is recorded or stored; only the text is pasted.": {
-   "zh-Hans": "Peika 查看这台电脑上的按键，只是为了知道你何时按下这个键，以及听写时是否按了 Esc 或其他键。不会录音或保存任何内容；只会粘贴文字。",
-   "hi": "Peika इस कंप्यूटर पर कुंजी दबाने को केवल यह जानने के लिए देखता है कि आपने यह कुंजी कब दबाई, और डिक्टेशन के दौरान Esc या कोई दूसरी कुंजी कब दबाई। कुछ भी रिकॉर्ड या सेव नहीं होता; केवल टेक्स्ट पेस्ट होता है।",
-   "es": "Peika observa las pulsaciones de este equipo solo para saber cuándo pulsas esta tecla, y Esc u otra tecla mientras dictas. No se graba ni se guarda nada; solo se pega el texto.",
-   "ar": "يراقب Peika ضغطات المفاتيح على هذا الحاسوب فقط ليعرف متى تضغط هذا المفتاح، ومتى تضغط Esc أو مفتاحًا آخر أثناء الإملاء. لا يُسجَّل شيء ولا يُخزَّن؛ يُلصق النص فقط.",
-   "fr": "Peika regarde les frappes de cet ordinateur uniquement pour savoir quand vous appuyez sur cette touche, et sur Esc ou une autre touche pendant la dictée. Rien n’est enregistré ni conservé ; seul le texte est collé.",
-   "bn": "Peika এই কম্পিউটারের কী চাপ কেবল জানার জন্য দেখে যে আপনি কখন এই কী চেপেছেন, এবং ডিকটেশনের সময় কখন Esc বা অন্য কী চেপেছেন। কিছুই রেকর্ড বা সংরক্ষণ করা হয় না; শুধু টেক্সট পেস্ট হয়।",
-   "pt-BR": "O Peika observa as teclas pressionadas neste computador apenas para saber quando você aperta esta tecla, e Esc ou outra tecla enquanto você dita. Nada é gravado nem guardado; só o texto é colado.",
-   "ru": "Peika следит за нажатиями клавиш на этом компьютере только затем, чтобы знать, когда вы нажимаете эту клавишу, а во время диктовки — Esc или другую клавишу. Ничего не записывается и не сохраняется; вставляется только текст.",
-   "id": "Peika memperhatikan penekanan tombol di komputer ini hanya untuk tahu kapan Anda menekan tombol ini, serta Esc atau tombol lain saat Anda mendikte. Tidak ada yang direkam atau disimpan; hanya teks yang ditempel."
+  "Koro looks at key presses on this computer only to know when you press this key, and Esc or another key while you are dictating. Nothing is recorded or stored; only the text is pasted.": {
+   "zh-Hans": "Koro 查看这台电脑上的按键，只是为了知道你何时按下这个键，以及听写时是否按了 Esc 或其他键。不会录音或保存任何内容；只会粘贴文字。",
+   "hi": "Koro इस कंप्यूटर पर कुंजी दबाने को केवल यह जानने के लिए देखता है कि आपने यह कुंजी कब दबाई, और डिक्टेशन के दौरान Esc या कोई दूसरी कुंजी कब दबाई। कुछ भी रिकॉर्ड या सेव नहीं होता; केवल टेक्स्ट पेस्ट होता है।",
+   "es": "Koro observa las pulsaciones de este equipo solo para saber cuándo pulsas esta tecla, y Esc u otra tecla mientras dictas. No se graba ni se guarda nada; solo se pega el texto.",
+   "ar": "يراقب Koro ضغطات المفاتيح على هذا الحاسوب فقط ليعرف متى تضغط هذا المفتاح، ومتى تضغط Esc أو مفتاحًا آخر أثناء الإملاء. لا يُسجَّل شيء ولا يُخزَّن؛ يُلصق النص فقط.",
+   "fr": "Koro regarde les frappes de cet ordinateur uniquement pour savoir quand vous appuyez sur cette touche, et sur Esc ou une autre touche pendant la dictée. Rien n’est enregistré ni conservé ; seul le texte est collé.",
+   "bn": "Koro এই কম্পিউটারের কী চাপ কেবল জানার জন্য দেখে যে আপনি কখন এই কী চেপেছেন, এবং ডিকটেশনের সময় কখন Esc বা অন্য কী চেপেছেন। কিছুই রেকর্ড বা সংরক্ষণ করা হয় না; শুধু টেক্সট পেস্ট হয়।",
+   "pt-BR": "O Koro observa as teclas pressionadas neste computador apenas para saber quando você aperta esta tecla, e Esc ou outra tecla enquanto você dita. Nada é gravado nem guardado; só o texto é colado.",
+   "ru": "Koro следит за нажатиями клавиш на этом компьютере только затем, чтобы знать, когда вы нажимаете эту клавишу, а во время диктовки — Esc или другую клавишу. Ничего не записывается и не сохраняется; вставляется только текст.",
+   "id": "Koro memperhatikan penekanan tombol di komputer ini hanya untuk tahu kapan Anda menekan tombol ini, serta Esc atau tombol lain saat Anda mendikte. Tidak ada yang direkam atau disimpan; hanya teks yang ditempel."
   },
   "Replacements": {
    "zh-Hans": "替换",
@@ -2366,16 +2366,16 @@
    "ru": "Замены",
    "id": "Penggantian"
   },
-  "Words Peika writes another way: say “cloud code”, get “Claude Code”. Case and hyphens do not matter, and only whole words match.": {
-   "zh-Hans": "Peika 换一种写法的词：说“cloud code”，写出“Claude Code”。大小写和连字符不影响匹配，且只匹配完整的词。",
-   "hi": "वे शब्द जिन्हें Peika दूसरे तरीके से लिखता है: “cloud code” बोलें, “Claude Code” पाएँ। अक्षरों का केस और हाइफ़न मायने नहीं रखते, और केवल पूरे शब्द मेल खाते हैं।",
-   "es": "Palabras que Peika escribe de otra manera: di “cloud code” y obtén “Claude Code”. No importan las mayúsculas ni los guiones, y solo coinciden palabras completas.",
-   "ar": "كلمات يكتبها Peika بطريقة أخرى: قل “cloud code” لتحصل على “Claude Code”. لا يهمّ حجم الأحرف ولا الشرطات، وتُطابَق الكلمات الكاملة فقط.",
-   "fr": "Des mots que Peika écrit autrement : dites « cloud code », obtenez « Claude Code ». La casse et les traits d’union n’ont pas d’importance, et seuls les mots entiers correspondent.",
-   "bn": "যে শব্দগুলো Peika অন্যভাবে লেখে: “cloud code” বললে “Claude Code” পাবেন। বড়-ছোট হাতের অক্ষর ও হাইফেন বিবেচ্য নয়, আর শুধু পুরো শব্দ মেলে।",
-   "pt-BR": "Palavras que o Peika escreve de outro jeito: diga “cloud code” e receba “Claude Code”. Maiúsculas e hifens não importam, e só palavras inteiras coincidem.",
-   "ru": "Слова, которые Peika пишет иначе: скажите «cloud code» — получите «Claude Code». Регистр и дефисы не важны, совпадают только целые слова.",
-   "id": "Kata yang ditulis Peika dengan cara lain: ucapkan “cloud code”, hasilnya “Claude Code”. Huruf besar dan tanda hubung tidak berpengaruh, dan hanya kata utuh yang cocok."
+  "Words Koro writes another way: say “cloud code”, get “Claude Code”. Case and hyphens do not matter, and only whole words match.": {
+   "zh-Hans": "Koro 换一种写法的词：说“cloud code”，写出“Claude Code”。大小写和连字符不影响匹配，且只匹配完整的词。",
+   "hi": "वे शब्द जिन्हें Koro दूसरे तरीके से लिखता है: “cloud code” बोलें, “Claude Code” पाएँ। अक्षरों का केस और हाइफ़न मायने नहीं रखते, और केवल पूरे शब्द मेल खाते हैं।",
+   "es": "Palabras que Koro escribe de otra manera: di “cloud code” y obtén “Claude Code”. No importan las mayúsculas ni los guiones, y solo coinciden palabras completas.",
+   "ar": "كلمات يكتبها Koro بطريقة أخرى: قل “cloud code” لتحصل على “Claude Code”. لا يهمّ حجم الأحرف ولا الشرطات، وتُطابَق الكلمات الكاملة فقط.",
+   "fr": "Des mots que Koro écrit autrement : dites « cloud code », obtenez « Claude Code ». La casse et les traits d’union n’ont pas d’importance, et seuls les mots entiers correspondent.",
+   "bn": "যে শব্দগুলো Koro অন্যভাবে লেখে: “cloud code” বললে “Claude Code” পাবেন। বড়-ছোট হাতের অক্ষর ও হাইফেন বিবেচ্য নয়, আর শুধু পুরো শব্দ মেলে।",
+   "pt-BR": "Palavras que o Koro escreve de outro jeito: diga “cloud code” e receba “Claude Code”. Maiúsculas e hifens não importam, e só palavras inteiras coincidem.",
+   "ru": "Слова, которые Koro пишет иначе: скажите «cloud code» — получите «Claude Code». Регистр и дефисы не важны, совпадают только целые слова.",
+   "id": "Kata yang ditulis Koro dengan cara lain: ucapkan “cloud code”, hasilnya “Claude Code”. Huruf besar dan tanda hubung tidak berpengaruh, dan hanya kata utuh yang cocok."
   },
   "You say": {
    "zh-Hans": "你说的",
@@ -2388,16 +2388,16 @@
    "ru": "Вы говорите",
    "id": "Anda ucapkan"
   },
-  "Peika writes": {
-   "zh-Hans": "Peika 写成",
-   "hi": "Peika लिखता है",
-   "es": "Peika escribe",
-   "ar": "يكتب Peika",
-   "fr": "Peika écrit",
-   "bn": "Peika লেখে",
-   "pt-BR": "O Peika escreve",
-   "ru": "Peika пишет",
-   "id": "Peika menulis"
+  "Koro writes": {
+   "zh-Hans": "Koro 写成",
+   "hi": "Koro लिखता है",
+   "es": "Koro escribe",
+   "ar": "يكتب Koro",
+   "fr": "Koro écrit",
+   "bn": "Koro লেখে",
+   "pt-BR": "O Koro escreve",
+   "ru": "Koro пишет",
+   "id": "Koro menulis"
   },
   "Add": {
    "zh-Hans": "添加",
@@ -2421,16 +2421,16 @@
    "ru": "Словарь",
    "id": "Kamus"
   },
-  "Words spelled your way: names, products, terms. When Peika hears one, it uses your capitals and hyphens.": {
-   "zh-Hans": "按你的写法拼写的词：人名、产品、术语。Peika 听到时，会使用你的大小写和连字符。",
-   "hi": "आपकी वर्तनी में लिखे शब्द: नाम, उत्पाद, शब्दावली। जब Peika इनमें से कोई शब्द सुनता है, तो आपके अक्षर-केस और हाइफ़न इस्तेमाल करता है।",
-   "es": "Palabras escritas a tu manera: nombres, productos, términos. Cuando Peika oye una, usa tus mayúsculas y guiones.",
-   "ar": "كلمات مكتوبة بطريقتك: أسماء ومنتجات ومصطلحات. عندما يسمع Peika إحداها يستخدم حالة أحرفك وشرطاتك.",
-   "fr": "Des mots écrits à votre façon : noms, produits, termes. Quand Peika en entend un, il reprend vos majuscules et vos traits d’union.",
-   "bn": "আপনার বানানে লেখা শব্দ: নাম, পণ্য, পরিভাষা। Peika এর কোনোটি শুনলে আপনার বড় হাতের অক্ষর ও হাইফেন ব্যবহার করে।",
-   "pt-BR": "Palavras escritas do seu jeito: nomes, produtos, termos. Quando o Peika ouve uma, usa suas maiúsculas e hifens.",
-   "ru": "Слова в вашем написании: имена, продукты, термины. Услышав такое слово, Peika использует ваши заглавные буквы и дефисы.",
-   "id": "Kata yang dieja menurut Anda: nama, produk, istilah. Saat Peika mendengar salah satunya, ia memakai huruf kapital dan tanda hubung Anda."
+  "Words spelled your way: names, products, terms. When Koro hears one, it uses your capitals and hyphens.": {
+   "zh-Hans": "按你的写法拼写的词：人名、产品、术语。Koro 听到时，会使用你的大小写和连字符。",
+   "hi": "आपकी वर्तनी में लिखे शब्द: नाम, उत्पाद, शब्दावली। जब Koro इनमें से कोई शब्द सुनता है, तो आपके अक्षर-केस और हाइफ़न इस्तेमाल करता है।",
+   "es": "Palabras escritas a tu manera: nombres, productos, términos. Cuando Koro oye una, usa tus mayúsculas y guiones.",
+   "ar": "كلمات مكتوبة بطريقتك: أسماء ومنتجات ومصطلحات. عندما يسمع Koro إحداها يستخدم حالة أحرفك وشرطاتك.",
+   "fr": "Des mots écrits à votre façon : noms, produits, termes. Quand Koro en entend un, il reprend vos majuscules et vos traits d’union.",
+   "bn": "আপনার বানানে লেখা শব্দ: নাম, পণ্য, পরিভাষা। Koro এর কোনোটি শুনলে আপনার বড় হাতের অক্ষর ও হাইফেন ব্যবহার করে।",
+   "pt-BR": "Palavras escritas do seu jeito: nomes, produtos, termos. Quando o Koro ouve uma, usa suas maiúsculas e hifens.",
+   "ru": "Слова в вашем написании: имена, продукты, термины. Услышав такое слово, Koro использует ваши заглавные буквы и дефисы.",
+   "id": "Kata yang dieja menurut Anda: nama, produk, istilah. Saat Koro mendengar salah satunya, ia memakai huruf kapital dan tanda hubung Anda."
   },
   "A word or name": {
    "zh-Hans": "一个词或名称",
@@ -2498,27 +2498,27 @@
    "ru": "Ещё записываю последние слова.",
    "id": "Masih menuliskan kata-kata terakhir."
   },
-  "That window runs as administrator, so Peika cannot type into it. The words are copied: press Ctrl+V.": {
-   "zh-Hans": "该窗口以管理员身份运行，Peika 无法向其输入。文字已复制：请按 Ctrl+V。",
-   "hi": "वह विंडो व्यवस्थापक के रूप में चल रही है, इसलिए Peika उसमें टाइप नहीं कर सकता। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
-   "es": "Esa ventana se ejecuta como administrador, así que Peika no puede escribir en ella. Las palabras están copiadas: pulsa Ctrl+V.",
-   "ar": "تعمل تلك النافذة بصلاحيات المسؤول، لذا لا يستطيع Peika الكتابة فيها. نُسخت الكلمات: اضغط Ctrl+V.",
-   "fr": "Cette fenêtre s’exécute en administrateur, Peika ne peut donc pas y écrire. Les mots sont copiés : appuyez sur Ctrl+V.",
-   "bn": "ওই উইন্ডোটি অ্যাডমিনিস্ট্রেটর হিসেবে চলছে, তাই Peika তাতে টাইপ করতে পারে না। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
-   "pt-BR": "Essa janela é executada como administrador, então o Peika não consegue digitar nela. As palavras foram copiadas: pressione Ctrl+V.",
-   "ru": "Это окно запущено от имени администратора, поэтому Peika не может в него печатать. Слова скопированы: нажмите Ctrl+V.",
-   "id": "Jendela itu berjalan sebagai administrator, jadi Peika tidak dapat mengetik di dalamnya. Kata-katanya sudah disalin: tekan Ctrl+V."
+  "That window runs as administrator, so Koro cannot type into it. The words are copied: press Ctrl+V.": {
+   "zh-Hans": "该窗口以管理员身份运行，Koro 无法向其输入。文字已复制：请按 Ctrl+V。",
+   "hi": "वह विंडो व्यवस्थापक के रूप में चल रही है, इसलिए Koro उसमें टाइप नहीं कर सकता। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
+   "es": "Esa ventana se ejecuta como administrador, así que Koro no puede escribir en ella. Las palabras están copiadas: pulsa Ctrl+V.",
+   "ar": "تعمل تلك النافذة بصلاحيات المسؤول، لذا لا يستطيع Koro الكتابة فيها. نُسخت الكلمات: اضغط Ctrl+V.",
+   "fr": "Cette fenêtre s’exécute en administrateur, Koro ne peut donc pas y écrire. Les mots sont copiés : appuyez sur Ctrl+V.",
+   "bn": "ওই উইন্ডোটি অ্যাডমিনিস্ট্রেটর হিসেবে চলছে, তাই Koro তাতে টাইপ করতে পারে না। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
+   "pt-BR": "Essa janela é executada como administrador, então o Koro não consegue digitar nela. As palavras foram copiadas: pressione Ctrl+V.",
+   "ru": "Это окно запущено от имени администратора, поэтому Koro не может в него печатать. Слова скопированы: нажмите Ctrl+V.",
+   "id": "Jendela itu berjalan sebagai administrator, jadi Koro tidak dapat mengetik di dalamnya. Kata-katanya sudah disalin: tekan Ctrl+V."
   },
-  "Peika could not go back to the window you were in. The words are copied: press Ctrl+V.": {
-   "zh-Hans": "Peika 无法回到你之前所在的窗口。文字已复制：请按 Ctrl+V。",
-   "hi": "Peika आप जिस विंडो में थे उस पर वापस नहीं जा सका। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
-   "es": "Peika no pudo volver a la ventana en la que estabas. Las palabras están copiadas: pulsa Ctrl+V.",
-   "ar": "تعذّر على Peika العودة إلى النافذة التي كنت فيها. نُسخت الكلمات: اضغط Ctrl+V.",
-   "fr": "Peika n’a pas pu revenir à la fenêtre où vous étiez. Les mots sont copiés : appuyez sur Ctrl+V.",
-   "bn": "Peika আপনার আগের উইন্ডোতে ফিরে যেতে পারেনি। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
-   "pt-BR": "O Peika não conseguiu voltar à janela em que você estava. As palavras foram copiadas: pressione Ctrl+V.",
-   "ru": "Peika не смог вернуться в окно, где вы были. Слова скопированы: нажмите Ctrl+V.",
-   "id": "Peika tidak dapat kembali ke jendela tempat Anda tadi. Kata-katanya sudah disalin: tekan Ctrl+V."
+  "Koro could not go back to the window you were in. The words are copied: press Ctrl+V.": {
+   "zh-Hans": "Koro 无法回到你之前所在的窗口。文字已复制：请按 Ctrl+V。",
+   "hi": "Koro आप जिस विंडो में थे उस पर वापस नहीं जा सका। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
+   "es": "Koro no pudo volver a la ventana en la que estabas. Las palabras están copiadas: pulsa Ctrl+V.",
+   "ar": "تعذّر على Koro العودة إلى النافذة التي كنت فيها. نُسخت الكلمات: اضغط Ctrl+V.",
+   "fr": "Koro n’a pas pu revenir à la fenêtre où vous étiez. Les mots sont copiés : appuyez sur Ctrl+V.",
+   "bn": "Koro আপনার আগের উইন্ডোতে ফিরে যেতে পারেনি। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
+   "pt-BR": "O Koro não conseguiu voltar à janela em que você estava. As palavras foram copiadas: pressione Ctrl+V.",
+   "ru": "Koro не смог вернуться в окно, где вы были. Слова скопированы: нажмите Ctrl+V.",
+   "id": "Koro tidak dapat kembali ke jendela tempat Anda tadi. Kata-katanya sudah disalin: tekan Ctrl+V."
   },
   "Windows refused the keystroke. The words are copied: press Ctrl+V.": {
    "zh-Hans": "Windows 拒绝了该按键。文字已复制：请按 Ctrl+V。",
@@ -2564,16 +2564,16 @@
    "ru": "Не удалось запустить Flow",
    "id": "Flow tidak dapat dimulai"
   },
-  "Windows did not let Peika listen for the dictation key: {why}": {
-   "zh-Hans": "Windows 不允许 Peika 监听听写键：{why}",
-   "hi": "Windows ने Peika को डिक्टेशन कुंजी सुनने नहीं दिया: {why}",
-   "es": "Windows no dejó que Peika escuchara la tecla de dictado: {why}",
-   "ar": "لم يسمح Windows لـ Peika بالاستماع إلى مفتاح الإملاء: {why}",
-   "fr": "Windows n'a pas laissé Peika écouter la touche de dictée : {why}",
-   "bn": "Windows Peika-কে ডিক্টেশন কী শুনতে দেয়নি: {why}",
-   "pt-BR": "O Windows não deixou o Peika escutar a tecla de ditado: {why}",
-   "ru": "Windows не разрешил Peika отслеживать клавишу диктовки: {why}",
-   "id": "Windows tidak mengizinkan Peika memantau tombol dikte: {why}"
+  "Windows did not let Koro listen for the dictation key: {why}": {
+   "zh-Hans": "Windows 不允许 Koro 监听听写键：{why}",
+   "hi": "Windows ने Koro को डिक्टेशन कुंजी सुनने नहीं दिया: {why}",
+   "es": "Windows no dejó que Koro escuchara la tecla de dictado: {why}",
+   "ar": "لم يسمح Windows لـ Koro بالاستماع إلى مفتاح الإملاء: {why}",
+   "fr": "Windows n'a pas laissé Koro écouter la touche de dictée : {why}",
+   "bn": "Windows Koro-কে ডিক্টেশন কী শুনতে দেয়নি: {why}",
+   "pt-BR": "O Windows não deixou o Koro escutar a tecla de ditado: {why}",
+   "ru": "Windows не разрешил Koro отслеживать клавишу диктовки: {why}",
+   "id": "Windows tidak mengizinkan Koro memantau tombol dikte: {why}"
   },
   "OpenAI-compatible": {
    "zh-Hans": "兼容 OpenAI",
@@ -2652,16 +2652,16 @@
    "ru": "Выберите модель {name} над полем чата.",
    "id": "Pilih model {name} di atas kotak obrolan."
   },
-  "Pick up to {max} pills to show next to Peika — {used}/{max} in use. Keys are stored in the {store}, never on disk.": {
-   "zh-Hans": "最多选择 {max} 个标签显示在 Peika 旁边 — 已用 {used}/{max}。密钥保存在 {store} 中，绝不写入磁盘。",
-   "hi": "Peika के बगल में दिखाने के लिए अधिकतम {max} टैब चुनें — {used}/{max} उपयोग में। कुंजियाँ {store} में रखी जाती हैं, डिस्क पर कभी नहीं।",
-   "es": "Elige hasta {max} pestañas para mostrar junto a Peika — {used}/{max} en uso. Las claves se guardan en {store}, nunca en el disco.",
-   "ar": "اختر حتى {max} تبويبات لعرضها بجانب Peika — {used}/{max} مستخدمة. تُحفظ المفاتيح في {store}، ولا تُكتب على القرص أبدًا.",
-   "fr": "Choisis jusqu'à {max} onglets à afficher à côté de Peika — {used}/{max} utilisés. Les clés sont stockées dans {store}, jamais sur le disque.",
-   "bn": "Peika-র পাশে দেখাতে সর্বোচ্চ {max}টি ট্যাব বেছে নিন — {used}/{max} ব্যবহৃত। কী {store}-এ রাখা হয়, কখনো ডিস্কে নয়।",
-   "pt-BR": "Escolha até {max} abas para mostrar ao lado do Peika — {used}/{max} em uso. As chaves ficam em {store}, nunca no disco.",
-   "ru": "Выберите до {max} вкладок рядом с Peika — занято {used}/{max}. Ключи хранятся в {store}, никогда на диске.",
-   "id": "Pilih hingga {max} tab untuk ditampilkan di samping Peika — {used}/{max} terpakai. Kunci disimpan di {store}, tidak pernah di disk."
+  "Pick up to {max} pills to show next to Koro — {used}/{max} in use. Keys are stored in the {store}, never on disk.": {
+   "zh-Hans": "最多选择 {max} 个标签显示在 Koro 旁边 — 已用 {used}/{max}。密钥保存在 {store} 中，绝不写入磁盘。",
+   "hi": "Koro के बगल में दिखाने के लिए अधिकतम {max} टैब चुनें — {used}/{max} उपयोग में। कुंजियाँ {store} में रखी जाती हैं, डिस्क पर कभी नहीं।",
+   "es": "Elige hasta {max} pestañas para mostrar junto a Koro — {used}/{max} en uso. Las claves se guardan en {store}, nunca en el disco.",
+   "ar": "اختر حتى {max} تبويبات لعرضها بجانب Koro — {used}/{max} مستخدمة. تُحفظ المفاتيح في {store}، ولا تُكتب على القرص أبدًا.",
+   "fr": "Choisis jusqu'à {max} onglets à afficher à côté de Koro — {used}/{max} utilisés. Les clés sont stockées dans {store}, jamais sur le disque.",
+   "bn": "Koro-র পাশে দেখাতে সর্বোচ্চ {max}টি ট্যাব বেছে নিন — {used}/{max} ব্যবহৃত। কী {store}-এ রাখা হয়, কখনো ডিস্কে নয়।",
+   "pt-BR": "Escolha até {max} abas para mostrar ao lado do Koro — {used}/{max} em uso. As chaves ficam em {store}, nunca no disco.",
+   "ru": "Выберите до {max} вкладок рядом с Koro — занято {used}/{max}. Ключи хранятся в {store}, никогда на диске.",
+   "id": "Pilih hingga {max} tab untuk ditampilkan di samping Koro — {used}/{max} terpakai. Kunci disimpan di {store}, tidak pernah di disk."
   },
   "Press keys…": {
    "zh-Hans": "请按键…",
@@ -2960,16 +2960,16 @@
    "ru": "Секретный ключ",
    "id": "Kunci rahasia"
   },
-  "Send Peika to the desktop": {
-   "zh-Hans": "把 Peika 送到桌面",
-   "hi": "Peika को डेस्कटॉप पर भेजें",
-   "es": "Enviar a Peika al escritorio",
-   "ar": "إرسال Peika إلى سطح المكتب",
-   "fr": "Envoyer Peika sur le bureau",
-   "bn": "Peika-কে ডেস্কটপে পাঠান",
-   "pt-BR": "Enviar o Peika para a área de trabalho",
-   "ru": "Отправить Peika на рабочий стол",
-   "id": "Kirim Peika ke desktop"
+  "Send Koro to the desktop": {
+   "zh-Hans": "把 Koro 送到桌面",
+   "hi": "Koro को डेस्कटॉप पर भेजें",
+   "es": "Enviar a Koro al escritorio",
+   "ar": "إرسال Koro إلى سطح المكتب",
+   "fr": "Envoyer Koro sur le bureau",
+   "bn": "Koro-কে ডেস্কটপে পাঠান",
+   "pt-BR": "Enviar o Koro para a área de trabalho",
+   "ru": "Отправить Koro на рабочий стол",
+   "id": "Kirim Koro ke desktop"
   },
   "Capture part of the screen": {
    "zh-Hans": "截取屏幕的一部分",
@@ -3224,16 +3224,16 @@
    "ru": "и ещё {count}",
    "id": "dan {count} lagi"
   },
-  "minutes away, then Peika tells what happened (0: never)": {
-   "zh-Hans": "分钟后，Peika 会告诉你发生了什么（0：从不）",
-   "hi": "मिनट दूर रहने पर Peika बताएगा कि क्या हुआ (0: कभी नहीं)",
-   "es": "minutos fuera, y Peika te cuenta lo que pasó (0: nunca)",
-   "ar": "دقيقة من الغياب، ثم يخبرك Peika بما حدث (0: أبداً)",
-   "fr": "minutes d'absence, puis Peika raconte ce qui s'est passé (0 : jamais)",
-   "bn": "মিনিট দূরে থাকলে Peika কী ঘটেছে জানাবে (0: কখনও না)",
-   "pt-BR": "minutos fora, e o Peika conta o que aconteceu (0: nunca)",
-   "ru": "минут отсутствия, затем Peika расскажет, что произошло (0: никогда)",
-   "id": "menit pergi, lalu Peika menceritakan apa yang terjadi (0: tidak pernah)"
+  "minutes away, then Koro tells what happened (0: never)": {
+   "zh-Hans": "分钟后，Koro 会告诉你发生了什么（0：从不）",
+   "hi": "मिनट दूर रहने पर Koro बताएगा कि क्या हुआ (0: कभी नहीं)",
+   "es": "minutos fuera, y Koro te cuenta lo que pasó (0: nunca)",
+   "ar": "دقيقة من الغياب، ثم يخبرك Koro بما حدث (0: أبداً)",
+   "fr": "minutes d'absence, puis Koro raconte ce qui s'est passé (0 : jamais)",
+   "bn": "মিনিট দূরে থাকলে Koro কী ঘটেছে জানাবে (0: কখনও না)",
+   "pt-BR": "minutos fora, e o Koro conta o que aconteceu (0: nunca)",
+   "ru": "минут отсутствия, затем Koro расскажет, что произошло (0: никогда)",
+   "id": "menit pergi, lalu Koro menceritakan apa yang terjadi (0: tidak pernah)"
   },
   "Sending by email isn't in this version.": {
    "zh-Hans": "此版本暂不支持通过邮件发送。",
@@ -3334,38 +3334,38 @@
    "ru": "Показать в папке",
    "id": "Tampilkan di folder"
   },
-  "Show other coding agents in the island. Peika adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Peika added.": {
-   "zh-Hans": "在岛中显示其他编程代理。Peika 会把自己的条目添加到各代理的配置中：写入之前，你会看到确切的改动和备份位置；卸载只会移除 Peika 添加的内容。",
-   "hi": "दूसरे कोडिंग एजेंटों को आइलैंड में दिखाएँ। Peika हर एजेंट की अपनी कॉन्फ़िग में अपनी प्रविष्टियाँ जोड़ता है: कुछ भी लिखे जाने से पहले आप सटीक बदलाव और बैकअप की जगह देखते हैं, और अनइंस्टॉल करने पर केवल वही हटता है जो Peika ने जोड़ा था।",
-   "es": "Muestra otros agentes de programación en la isla. Peika añade sus entradas a la configuración de cada agente: ves el cambio exacto y dónde va la copia de seguridad antes de que se escriba nada, y al desinstalar solo se quita lo que añadió Peika.",
-   "ar": "اعرض وكلاء البرمجة الآخرين في الشريط. يضيف Peika إدخالاته إلى إعدادات كل وكيل: ترى التغيير بالضبط ومكان النسخة الاحتياطية قبل كتابة أي شيء، وإلغاء التثبيت يزيل فقط ما أضافه Peika.",
-   "fr": "Affiche les autres agents de code dans l'île. Peika ajoute ses entrées à la configuration de chaque agent : tu vois la modification exacte et l'emplacement de la sauvegarde avant que quoi que ce soit soit écrit, et la désinstallation ne retire que ce que Peika a ajouté.",
-   "bn": "অন্যান্য কোডিং এজেন্টকে আইল্যান্ডে দেখান। Peika প্রতিটি এজেন্টের নিজস্ব কনফিগে তার এন্ট্রি যোগ করে: কিছু লেখার আগে আপনি সঠিক পরিবর্তন এবং ব্যাকআপ কোথায় যাবে তা দেখতে পান, আর আনইনস্টল করলে শুধু Peika যা যোগ করেছিল তা-ই সরানো হয়।",
-   "pt-BR": "Mostre outros agentes de programação na ilha. O Peika adiciona as próprias entradas à configuração de cada agente: você vê a alteração exata e para onde vai o backup antes de qualquer gravação, e desinstalar remove só o que o Peika adicionou.",
-   "ru": "Показывайте другие агенты для кода в острове. Peika добавляет свои записи в конфигурацию каждого агента: до любой записи вы видите точное изменение и куда пойдёт резервная копия, а удаление убирает только то, что добавил Peika.",
-   "id": "Tampilkan agen coding lain di pulau. Peika menambahkan entrinya ke konfigurasi masing-masing agen: Anda melihat perubahan persisnya dan lokasi cadangan sebelum apa pun ditulis, dan mencopot pemasangan hanya menghapus yang ditambahkan Peika."
+  "Show other coding agents in the island. Koro adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Koro added.": {
+   "zh-Hans": "在岛中显示其他编程代理。Koro 会把自己的条目添加到各代理的配置中：写入之前，你会看到确切的改动和备份位置；卸载只会移除 Koro 添加的内容。",
+   "hi": "दूसरे कोडिंग एजेंटों को आइलैंड में दिखाएँ। Koro हर एजेंट की अपनी कॉन्फ़िग में अपनी प्रविष्टियाँ जोड़ता है: कुछ भी लिखे जाने से पहले आप सटीक बदलाव और बैकअप की जगह देखते हैं, और अनइंस्टॉल करने पर केवल वही हटता है जो Koro ने जोड़ा था।",
+   "es": "Muestra otros agentes de programación en la isla. Koro añade sus entradas a la configuración de cada agente: ves el cambio exacto y dónde va la copia de seguridad antes de que se escriba nada, y al desinstalar solo se quita lo que añadió Koro.",
+   "ar": "اعرض وكلاء البرمجة الآخرين في الشريط. يضيف Koro إدخالاته إلى إعدادات كل وكيل: ترى التغيير بالضبط ومكان النسخة الاحتياطية قبل كتابة أي شيء، وإلغاء التثبيت يزيل فقط ما أضافه Koro.",
+   "fr": "Affiche les autres agents de code dans l'île. Koro ajoute ses entrées à la configuration de chaque agent : tu vois la modification exacte et l'emplacement de la sauvegarde avant que quoi que ce soit soit écrit, et la désinstallation ne retire que ce que Koro a ajouté.",
+   "bn": "অন্যান্য কোডিং এজেন্টকে আইল্যান্ডে দেখান। Koro প্রতিটি এজেন্টের নিজস্ব কনফিগে তার এন্ট্রি যোগ করে: কিছু লেখার আগে আপনি সঠিক পরিবর্তন এবং ব্যাকআপ কোথায় যাবে তা দেখতে পান, আর আনইনস্টল করলে শুধু Koro যা যোগ করেছিল তা-ই সরানো হয়।",
+   "pt-BR": "Mostre outros agentes de programação na ilha. O Koro adiciona as próprias entradas à configuração de cada agente: você vê a alteração exata e para onde vai o backup antes de qualquer gravação, e desinstalar remove só o que o Koro adicionou.",
+   "ru": "Показывайте другие агенты для кода в острове. Koro добавляет свои записи в конфигурацию каждого агента: до любой записи вы видите точное изменение и куда пойдёт резервная копия, а удаление убирает только то, что добавил Koro.",
+   "id": "Tampilkan agen coding lain di pulau. Koro menambahkan entrinya ke konfigurasi masing-masing agen: Anda melihat perubahan persisnya dan lokasi cadangan sebelum apa pun ditulis, dan mencopot pemasangan hanya menghapus yang ditambahkan Koro."
   },
-  "Shows your Claude plan usage (5-hour and weekly limits) in the island's header. Peika adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.": {
-   "zh-Hans": "在岛的顶栏显示你的 Claude 套餐用量（5 小时和每周限额）。Peika 会在 ~/.claude/settings.json 中添加一个状态栏中继。如果你已有状态栏，它会照常工作。仅限 Pro 和 Max 套餐。",
-   "hi": "आइलैंड के हेडर में आपके Claude प्लान का उपयोग (5 घंटे और साप्ताहिक सीमा) दिखाता है। Peika ~/.claude/settings.json में एक स्टेटस लाइन रिले जोड़ता है। अगर आपके पास पहले से स्टेटस लाइन है, तो वह पहले की तरह चलती रहेगी। केवल Pro और Max प्लान।",
-   "es": "Muestra el uso de tu plan de Claude (límites de 5 horas y semanal) en la cabecera de la isla. Peika añade un relay de línea de estado en ~/.claude/settings.json. Si ya tienes una línea de estado, sigue funcionando como antes. Solo planes Pro y Max.",
-   "ar": "يعرض استخدام خطة Claude (حدّا الخمس ساعات والأسبوع) في رأس الشريط. يضيف Peika مُرحِّلًا لسطر الحالة في ~/.claude/settings.json. إن كان لديك سطر حالة فسيستمر في العمل كما كان. لخطتَي Pro وMax فقط.",
-   "fr": "Affiche l'utilisation de ton forfait Claude (limites sur 5 heures et à la semaine) dans l'en-tête de l'île. Peika ajoute un relais de ligne d'état dans ~/.claude/settings.json. Si tu as déjà une ligne d'état, elle continue de fonctionner comme avant. Forfaits Pro et Max uniquement.",
-   "bn": "আইল্যান্ডের হেডারে আপনার Claude প্ল্যানের ব্যবহার (৫ ঘণ্টা ও সাপ্তাহিক সীমা) দেখায়। Peika ~/.claude/settings.json-এ একটি স্ট্যাটাস লাইন রিলে যোগ করে। আপনার আগে থেকে স্ট্যাটাস লাইন থাকলে সেটি আগের মতোই চলবে। শুধু Pro ও Max প্ল্যান।",
-   "pt-BR": "Mostra o uso do seu plano Claude (limites de 5 horas e semanal) no cabeçalho da ilha. O Peika adiciona um relay de linha de status em ~/.claude/settings.json. Se você já tem uma linha de status, ela continua funcionando como antes. Apenas planos Pro e Max.",
-   "ru": "Показывает использование тарифа Claude (лимиты на 5 часов и на неделю) в заголовке острова. Peika добавляет ретранслятор строки состояния в ~/.claude/settings.json. Если у вас уже есть строка состояния, она работает как прежде. Только тарифы Pro и Max.",
-   "id": "Menampilkan pemakaian paket Claude Anda (batas 5 jam dan mingguan) di header pulau. Peika menambahkan relay baris status di ~/.claude/settings.json. Jika Anda sudah punya baris status, baris itu tetap berjalan seperti biasa. Khusus paket Pro dan Max."
+  "Shows your Claude plan usage (5-hour and weekly limits) in the island's header. Koro adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.": {
+   "zh-Hans": "在岛的顶栏显示你的 Claude 套餐用量（5 小时和每周限额）。Koro 会在 ~/.claude/settings.json 中添加一个状态栏中继。如果你已有状态栏，它会照常工作。仅限 Pro 和 Max 套餐。",
+   "hi": "आइलैंड के हेडर में आपके Claude प्लान का उपयोग (5 घंटे और साप्ताहिक सीमा) दिखाता है। Koro ~/.claude/settings.json में एक स्टेटस लाइन रिले जोड़ता है। अगर आपके पास पहले से स्टेटस लाइन है, तो वह पहले की तरह चलती रहेगी। केवल Pro और Max प्लान।",
+   "es": "Muestra el uso de tu plan de Claude (límites de 5 horas y semanal) en la cabecera de la isla. Koro añade un relay de línea de estado en ~/.claude/settings.json. Si ya tienes una línea de estado, sigue funcionando como antes. Solo planes Pro y Max.",
+   "ar": "يعرض استخدام خطة Claude (حدّا الخمس ساعات والأسبوع) في رأس الشريط. يضيف Koro مُرحِّلًا لسطر الحالة في ~/.claude/settings.json. إن كان لديك سطر حالة فسيستمر في العمل كما كان. لخطتَي Pro وMax فقط.",
+   "fr": "Affiche l'utilisation de ton forfait Claude (limites sur 5 heures et à la semaine) dans l'en-tête de l'île. Koro ajoute un relais de ligne d'état dans ~/.claude/settings.json. Si tu as déjà une ligne d'état, elle continue de fonctionner comme avant. Forfaits Pro et Max uniquement.",
+   "bn": "আইল্যান্ডের হেডারে আপনার Claude প্ল্যানের ব্যবহার (৫ ঘণ্টা ও সাপ্তাহিক সীমা) দেখায়। Koro ~/.claude/settings.json-এ একটি স্ট্যাটাস লাইন রিলে যোগ করে। আপনার আগে থেকে স্ট্যাটাস লাইন থাকলে সেটি আগের মতোই চলবে। শুধু Pro ও Max প্ল্যান।",
+   "pt-BR": "Mostra o uso do seu plano Claude (limites de 5 horas e semanal) no cabeçalho da ilha. O Koro adiciona um relay de linha de status em ~/.claude/settings.json. Se você já tem uma linha de status, ela continua funcionando como antes. Apenas planos Pro e Max.",
+   "ru": "Показывает использование тарифа Claude (лимиты на 5 часов и на неделю) в заголовке острова. Koro добавляет ретранслятор строки состояния в ~/.claude/settings.json. Если у вас уже есть строка состояния, она работает как прежде. Только тарифы Pro и Max.",
+   "id": "Menampilkan pemakaian paket Claude Anda (batas 5 jam dan mingguan) di header pulau. Koro menambahkan relay baris status di ~/.claude/settings.json. Jika Anda sudah punya baris status, baris itu tetap berjalan seperti biasa. Khusus paket Pro dan Max."
   },
-  "Shows your Codex plan usage (weekly limit and free resets left) in the island's header. Peika asks the Codex CLI (codex app-server) when the pill shows; nothing is installed. Codex must be signed in with ChatGPT.": {
-   "zh-Hans": "在岛的顶栏显示你的 Codex 套餐用量（每周限额和剩余的免费重置次数）。标签显示时，Peika 会询问 Codex CLI（codex app-server），不会安装任何东西。Codex 必须已用 ChatGPT 登录。",
-   "hi": "आइलैंड के हेडर में आपके Codex प्लान का उपयोग (साप्ताहिक सीमा और बचे मुफ़्त रीसेट) दिखाता है। टैब दिखने पर Peika Codex CLI (codex app-server) से पूछता है; कुछ भी इंस्टॉल नहीं होता। Codex में ChatGPT से साइन इन होना ज़रूरी है।",
-   "es": "Muestra el uso de tu plan de Codex (límite semanal y reinicios gratuitos restantes) en la cabecera de la isla. Peika consulta a la CLI de Codex (codex app-server) cuando aparece la pestaña; no se instala nada. Codex debe tener la sesión iniciada con ChatGPT.",
-   "ar": "يعرض استخدام خطة Codex (الحد الأسبوعي وإعادات التعيين المجانية المتبقية) في رأس الشريط. يسأل Peika واجهة Codex CLI (codex app-server) عند ظهور التبويب، ولا يُثبَّت أي شيء. يجب تسجيل الدخول إلى Codex بحساب ChatGPT.",
-   "fr": "Affiche l'utilisation de ton forfait Codex (limite hebdomadaire et réinitialisations gratuites restantes) dans l'en-tête de l'île. Peika interroge la CLI Codex (codex app-server) quand l'onglet s'affiche ; rien n'est installé. Codex doit être connecté avec ChatGPT.",
-   "bn": "আইল্যান্ডের হেডারে আপনার Codex প্ল্যানের ব্যবহার (সাপ্তাহিক সীমা ও বাকি ফ্রি রিসেট) দেখায়। ট্যাব দেখা গেলে Peika Codex CLI (codex app-server)-কে জিজ্ঞেস করে; কিছুই ইনস্টল হয় না। Codex-এ ChatGPT দিয়ে সাইন ইন থাকতে হবে।",
-   "pt-BR": "Mostra o uso do seu plano Codex (limite semanal e redefinições grátis restantes) no cabeçalho da ilha. O Peika consulta a CLI do Codex (codex app-server) quando a aba aparece; nada é instalado. O Codex precisa estar conectado com o ChatGPT.",
-   "ru": "Показывает использование тарифа Codex (недельный лимит и оставшиеся бесплатные сбросы) в заголовке острова. Peika спрашивает Codex CLI (codex app-server), когда видна вкладка; ничего не устанавливается. В Codex нужно войти через ChatGPT.",
-   "id": "Menampilkan pemakaian paket Codex Anda (batas mingguan dan sisa reset gratis) di header pulau. Peika menanyakan Codex CLI (codex app-server) saat tab tampil; tidak ada yang dipasang. Codex harus masuk dengan ChatGPT."
+  "Shows your Codex plan usage (weekly limit and free resets left) in the island's header. Koro asks the Codex CLI (codex app-server) when the pill shows; nothing is installed. Codex must be signed in with ChatGPT.": {
+   "zh-Hans": "在岛的顶栏显示你的 Codex 套餐用量（每周限额和剩余的免费重置次数）。标签显示时，Koro 会询问 Codex CLI（codex app-server），不会安装任何东西。Codex 必须已用 ChatGPT 登录。",
+   "hi": "आइलैंड के हेडर में आपके Codex प्लान का उपयोग (साप्ताहिक सीमा और बचे मुफ़्त रीसेट) दिखाता है। टैब दिखने पर Koro Codex CLI (codex app-server) से पूछता है; कुछ भी इंस्टॉल नहीं होता। Codex में ChatGPT से साइन इन होना ज़रूरी है।",
+   "es": "Muestra el uso de tu plan de Codex (límite semanal y reinicios gratuitos restantes) en la cabecera de la isla. Koro consulta a la CLI de Codex (codex app-server) cuando aparece la pestaña; no se instala nada. Codex debe tener la sesión iniciada con ChatGPT.",
+   "ar": "يعرض استخدام خطة Codex (الحد الأسبوعي وإعادات التعيين المجانية المتبقية) في رأس الشريط. يسأل Koro واجهة Codex CLI (codex app-server) عند ظهور التبويب، ولا يُثبَّت أي شيء. يجب تسجيل الدخول إلى Codex بحساب ChatGPT.",
+   "fr": "Affiche l'utilisation de ton forfait Codex (limite hebdomadaire et réinitialisations gratuites restantes) dans l'en-tête de l'île. Koro interroge la CLI Codex (codex app-server) quand l'onglet s'affiche ; rien n'est installé. Codex doit être connecté avec ChatGPT.",
+   "bn": "আইল্যান্ডের হেডারে আপনার Codex প্ল্যানের ব্যবহার (সাপ্তাহিক সীমা ও বাকি ফ্রি রিসেট) দেখায়। ট্যাব দেখা গেলে Koro Codex CLI (codex app-server)-কে জিজ্ঞেস করে; কিছুই ইনস্টল হয় না। Codex-এ ChatGPT দিয়ে সাইন ইন থাকতে হবে।",
+   "pt-BR": "Mostra o uso do seu plano Codex (limite semanal e redefinições grátis restantes) no cabeçalho da ilha. O Koro consulta a CLI do Codex (codex app-server) quando a aba aparece; nada é instalado. O Codex precisa estar conectado com o ChatGPT.",
+   "ru": "Показывает использование тарифа Codex (недельный лимит и оставшиеся бесплатные сбросы) в заголовке острова. Koro спрашивает Codex CLI (codex app-server), когда видна вкладка; ничего не устанавливается. В Codex нужно войти через ChatGPT.",
+   "id": "Menampilkan pemakaian paket Codex Anda (batas mingguan dan sisa reset gratis) di header pulau. Koro menanyakan Codex CLI (codex app-server) saat tab tampil; tidak ada yang dipasang. Codex harus masuk dengan ChatGPT."
   },
   "Start a new Antigravity conversation to finish connecting.": {
    "zh-Hans": "开启新的 Antigravity 对话即可完成连接。",
@@ -3532,16 +3532,16 @@
    "ru": "Ретранслятор ещё не установлен.",
    "id": "Relay belum terpasang."
   },
-  "The relay isn't installed yet. Restart Peika.": {
-   "zh-Hans": "中继尚未安装。请重启 Peika。",
-   "hi": "रिले अभी इंस्टॉल नहीं है। Peika को फिर से शुरू करें।",
-   "es": "El relay aún no está instalado. Reinicia Peika.",
-   "ar": "المُرحِّل غير مثبَّت بعد. أعد تشغيل Peika.",
-   "fr": "Le relais n'est pas encore installé. Redémarre Peika.",
-   "bn": "রিলে এখনো ইনস্টল হয়নি। Peika আবার চালু করুন।",
-   "pt-BR": "O relay ainda não está instalado. Reinicie o Peika.",
-   "ru": "Ретранслятор ещё не установлен. Перезапустите Peika.",
-   "id": "Relay belum terpasang. Mulai ulang Peika."
+  "The relay isn't installed yet. Restart Koro.": {
+   "zh-Hans": "中继尚未安装。请重启 Koro。",
+   "hi": "रिले अभी इंस्टॉल नहीं है। Koro को फिर से शुरू करें।",
+   "es": "El relay aún no está instalado. Reinicia Koro.",
+   "ar": "المُرحِّل غير مثبَّت بعد. أعد تشغيل Koro.",
+   "fr": "Le relais n'est pas encore installé. Redémarre Koro.",
+   "bn": "রিলে এখনো ইনস্টল হয়নি। Koro আবার চালু করুন।",
+   "pt-BR": "O relay ainda não está instalado. Reinicie o Koro.",
+   "ru": "Ретранслятор ещё не установлен. Перезапустите Koro.",
+   "id": "Relay belum terpasang. Mulai ulang Koro."
   },
   "The server refused the key. Check it, then connect again.": {
    "zh-Hans": "服务器拒绝了该密钥。请检查后重新连接。",
@@ -3620,16 +3620,16 @@
    "ru": "Вот что именно изменится в вашем settings.json. Всё остальное в файле не затрагивается.",
    "id": "Inilah persisnya yang akan berubah di settings.json Anda. Isi file lainnya tidak disentuh."
   },
-  "This is exactly what will change: only the status line. If you already have one it keeps working, Peika's relay runs it for you.": {
-   "zh-Hans": "这正是将发生的改动：只涉及状态栏。如果你已有状态栏，它会照常工作，由 Peika 的中继替你运行。",
-   "hi": "ठीक यही बदलेगा: केवल स्टेटस लाइन। अगर आपके पास पहले से एक है तो वह चलती रहेगी, Peika का रिले उसे आपके लिए चलाता है।",
-   "es": "Esto es exactamente lo que cambiará: solo la línea de estado. Si ya tienes una, sigue funcionando: el relay de Peika la ejecuta por ti.",
-   "ar": "هذا بالضبط ما سيتغيّر: سطر الحالة فقط. إن كان لديك سطر حالة فسيستمر في العمل، إذ يشغّله مُرحِّل Peika نيابةً عنك.",
-   "fr": "Voici exactement ce qui va changer : seulement la ligne d'état. Si tu en as déjà une, elle continue de fonctionner, le relais de Peika la lance pour toi.",
-   "bn": "ঠিক এটাই বদলাবে: শুধু স্ট্যাটাস লাইন। আপনার আগে থেকে একটি থাকলে সেটি চলতেই থাকবে, Peika-র রিলে আপনার হয়ে সেটি চালায়।",
-   "pt-BR": "Isto é exatamente o que vai mudar: apenas a linha de status. Se você já tem uma, ela continua funcionando: o relay do Peika a executa para você.",
-   "ru": "Вот что именно изменится: только строка состояния. Если она у вас уже есть, она продолжит работать — её запускает ретранслятор Peika.",
-   "id": "Inilah persisnya yang akan berubah: hanya baris status. Jika Anda sudah punya, baris itu tetap berjalan, relay Peika menjalankannya untuk Anda."
+  "This is exactly what will change: only the status line. If you already have one it keeps working, Koro's relay runs it for you.": {
+   "zh-Hans": "这正是将发生的改动：只涉及状态栏。如果你已有状态栏，它会照常工作，由 Koro 的中继替你运行。",
+   "hi": "ठीक यही बदलेगा: केवल स्टेटस लाइन। अगर आपके पास पहले से एक है तो वह चलती रहेगी, Koro का रिले उसे आपके लिए चलाता है।",
+   "es": "Esto es exactamente lo que cambiará: solo la línea de estado. Si ya tienes una, sigue funcionando: el relay de Koro la ejecuta por ti.",
+   "ar": "هذا بالضبط ما سيتغيّر: سطر الحالة فقط. إن كان لديك سطر حالة فسيستمر في العمل، إذ يشغّله مُرحِّل Koro نيابةً عنك.",
+   "fr": "Voici exactement ce qui va changer : seulement la ligne d'état. Si tu en as déjà une, elle continue de fonctionner, le relais de Koro la lance pour toi.",
+   "bn": "ঠিক এটাই বদলাবে: শুধু স্ট্যাটাস লাইন। আপনার আগে থেকে একটি থাকলে সেটি চলতেই থাকবে, Koro-র রিলে আপনার হয়ে সেটি চালায়।",
+   "pt-BR": "Isto é exatamente o que vai mudar: apenas a linha de status. Se você já tem uma, ela continua funcionando: o relay do Koro a executa para você.",
+   "ru": "Вот что именно изменится: только строка состояния. Если она у вас уже есть, она продолжит работать — её запускает ретранслятор Koro.",
+   "id": "Inilah persisnya yang akan berubah: hanya baris status. Jika Anda sudah punya, baris itu tetap berjalan, relay Koro menjalankannya untuk Anda."
   },
   "This puts your previous status line back, or removes the entry if there was none.": {
    "zh-Hans": "这会恢复你之前的状态栏；如果之前没有，则移除该条目。",
@@ -3642,16 +3642,16 @@
    "ru": "Возвращается ваша прежняя строка состояния, а если её не было — запись удаляется.",
    "id": "Ini mengembalikan baris status Anda sebelumnya, atau menghapus entri jika sebelumnya tidak ada."
   },
-  "This removes Peika's entries only. Everything else stays.": {
-   "zh-Hans": "这只会移除 Peika 的条目，其余内容保持不变。",
-   "hi": "यह केवल Peika की प्रविष्टियाँ हटाता है। बाकी सब वैसा ही रहता है।",
-   "es": "Esto solo quita las entradas de Peika. Todo lo demás se queda.",
-   "ar": "يزيل هذا إدخالات Peika فقط. يبقى كل شيء آخر كما هو.",
-   "fr": "Seules les entrées de Peika sont retirées. Tout le reste est conservé.",
-   "bn": "এটি শুধু Peika-র এন্ট্রি সরায়। বাকি সব থেকে যায়।",
-   "pt-BR": "Isto remove apenas as entradas do Peika. O resto continua.",
-   "ru": "Удаляются только записи Peika. Всё остальное остаётся.",
-   "id": "Ini hanya menghapus entri Peika. Yang lain tetap ada."
+  "This removes Koro's entries only. Everything else stays.": {
+   "zh-Hans": "这只会移除 Koro 的条目，其余内容保持不变。",
+   "hi": "यह केवल Koro की प्रविष्टियाँ हटाता है। बाकी सब वैसा ही रहता है।",
+   "es": "Esto solo quita las entradas de Koro. Todo lo demás se queda.",
+   "ar": "يزيل هذا إدخالات Koro فقط. يبقى كل شيء آخر كما هو.",
+   "fr": "Seules les entrées de Koro sont retirées. Tout le reste est conservé.",
+   "bn": "এটি শুধু Koro-র এন্ট্রি সরায়। বাকি সব থেকে যায়।",
+   "pt-BR": "Isto remove apenas as entradas do Koro. O resto continua.",
+   "ru": "Удаляются только записи Koro. Всё остальное остаётся.",
+   "id": "Ini hanya menghapus entri Koro. Yang lain tetap ada."
   },
   "Thursday": {
    "zh-Hans": "星期四",
@@ -4005,16 +4005,16 @@
    "ru": "всё зелёное",
    "id": "semua hijau"
   },
-  "peika-hook.exe is not in place yet. Restart Peika; if it still fails, build it with `cargo build -p peika-hook`.": {
-   "zh-Hans": "peika-hook.exe 尚未就位。请重启 Peika；如果仍然失败，请用 `cargo build -p peika-hook` 构建它。",
-   "hi": "peika-hook.exe अभी अपनी जगह पर नहीं है। Peika फिर से शुरू करें; अगर फिर भी न हो, तो इसे `cargo build -p peika-hook` से बनाएँ।",
-   "es": "peika-hook.exe aún no está en su sitio. Reinicia Peika; si sigue fallando, compílalo con `cargo build -p peika-hook`.",
-   "ar": "peika-hook.exe ليس في مكانه بعد. أعد تشغيل Peika؛ وإن استمر الفشل فابنِه بالأمر `cargo build -p peika-hook`.",
-   "fr": "peika-hook.exe n'est pas encore en place. Redémarre Peika ; si ça échoue encore, compile-le avec `cargo build -p peika-hook`.",
-   "bn": "peika-hook.exe এখনো জায়গামতো নেই। Peika আবার চালু করুন; তবুও না হলে `cargo build -p peika-hook` দিয়ে এটি বানান।",
-   "pt-BR": "O peika-hook.exe ainda não está no lugar. Reinicie o Peika; se continuar falhando, compile-o com `cargo build -p peika-hook`.",
-   "ru": "peika-hook.exe ещё не на месте. Перезапустите Peika; если не поможет, соберите его командой `cargo build -p peika-hook`.",
-   "id": "peika-hook.exe belum ada di tempatnya. Mulai ulang Peika; jika masih gagal, build dengan `cargo build -p peika-hook`."
+  "peika-hook.exe is not in place yet. Restart Koro; if it still fails, build it with `cargo build -p peika-hook`.": {
+   "zh-Hans": "peika-hook.exe 尚未就位。请重启 Koro；如果仍然失败，请用 `cargo build -p peika-hook` 构建它。",
+   "hi": "peika-hook.exe अभी अपनी जगह पर नहीं है। Koro फिर से शुरू करें; अगर फिर भी न हो, तो इसे `cargo build -p peika-hook` से बनाएँ।",
+   "es": "peika-hook.exe aún no está en su sitio. Reinicia Koro; si sigue fallando, compílalo con `cargo build -p peika-hook`.",
+   "ar": "peika-hook.exe ليس في مكانه بعد. أعد تشغيل Koro؛ وإن استمر الفشل فابنِه بالأمر `cargo build -p peika-hook`.",
+   "fr": "peika-hook.exe n'est pas encore en place. Redémarre Koro ; si ça échoue encore, compile-le avec `cargo build -p peika-hook`.",
+   "bn": "peika-hook.exe এখনো জায়গামতো নেই। Koro আবার চালু করুন; তবুও না হলে `cargo build -p peika-hook` দিয়ে এটি বানান।",
+   "pt-BR": "O peika-hook.exe ainda não está no lugar. Reinicie o Koro; se continuar falhando, compile-o com `cargo build -p peika-hook`.",
+   "ru": "peika-hook.exe ещё не на месте. Перезапустите Koro; если не поможет, соберите его командой `cargo build -p peika-hook`.",
+   "id": "peika-hook.exe belum ada di tempatnya. Mulai ulang Koro; jika masih gagal, build dengan `cargo build -p peika-hook`."
   },
   "failing": {
    "zh-Hans": "失败",
@@ -4148,16 +4148,16 @@
    "ru": "секунд после ухода с острова",
    "id": "detik setelah Anda meninggalkan pulau"
   },
-  "settings.json: {what} has an unexpected type — Peika has not touched it.": {
-   "zh-Hans": "settings.json：{what} 的类型不符合预期 — Peika 没有修改它。",
-   "hi": "settings.json: {what} का प्रकार अपेक्षित नहीं है — Peika ने इसे नहीं छुआ।",
-   "es": "settings.json: {what} tiene un tipo inesperado — Peika no lo ha tocado.",
-   "ar": "settings.json: {what} من نوع غير متوقع — لم يمسّه Peika.",
-   "fr": "settings.json : {what} a un type inattendu — Peika n'y a pas touché.",
-   "bn": "settings.json: {what}-এর ধরন অপ্রত্যাশিত — Peika এতে হাত দেয়নি।",
-   "pt-BR": "settings.json: {what} tem um tipo inesperado — o Peika não mexeu nele.",
-   "ru": "settings.json: у {what} неожиданный тип — Peika его не трогал.",
-   "id": "settings.json: {what} bertipe tak terduga — Peika tidak menyentuhnya."
+  "settings.json: {what} has an unexpected type — Koro has not touched it.": {
+   "zh-Hans": "settings.json：{what} 的类型不符合预期 — Koro 没有修改它。",
+   "hi": "settings.json: {what} का प्रकार अपेक्षित नहीं है — Koro ने इसे नहीं छुआ।",
+   "es": "settings.json: {what} tiene un tipo inesperado — Koro no lo ha tocado.",
+   "ar": "settings.json: {what} من نوع غير متوقع — لم يمسّه Koro.",
+   "fr": "settings.json : {what} a un type inattendu — Koro n'y a pas touché.",
+   "bn": "settings.json: {what}-এর ধরন অপ্রত্যাশিত — Koro এতে হাত দেয়নি।",
+   "pt-BR": "settings.json: {what} tem um tipo inesperado — o Koro não mexeu nele.",
+   "ru": "settings.json: у {what} неожиданный тип — Koro его не трогал.",
+   "id": "settings.json: {what} bertipe tak terduga — Koro tidak menyentuhnya."
   },
   "unknown": {
    "zh-Hans": "未知",
@@ -4307,38 +4307,38 @@
     "other": "{count} repositori"
    }
   },
-  "{file} isn't UTF-8 text — Peika won't touch it.": {
-   "zh-Hans": "{file} 不是 UTF-8 文本 — Peika 不会修改它。",
-   "hi": "{file} UTF-8 टेक्स्ट नहीं है — Peika इसे नहीं छुएगा।",
-   "es": "{file} no es texto UTF-8 — Peika no lo tocará.",
-   "ar": "{file} ليس نصًا بترميز UTF-8 — لن يمسّه Peika.",
-   "fr": "{file} n'est pas du texte UTF-8 — Peika n'y touchera pas.",
-   "bn": "{file} UTF-8 টেক্সট নয় — Peika এতে হাত দেবে না।",
-   "pt-BR": "{file} não é texto UTF-8 — o Peika não vai mexer nele.",
-   "ru": "{file} — не текст в UTF-8, Peika его не тронет.",
-   "id": "{file} bukan teks UTF-8 — Peika tidak akan menyentuhnya."
+  "{file} isn't UTF-8 text — Koro won't touch it.": {
+   "zh-Hans": "{file} 不是 UTF-8 文本 — Koro 不会修改它。",
+   "hi": "{file} UTF-8 टेक्स्ट नहीं है — Koro इसे नहीं छुएगा।",
+   "es": "{file} no es texto UTF-8 — Koro no lo tocará.",
+   "ar": "{file} ليس نصًا بترميز UTF-8 — لن يمسّه Koro.",
+   "fr": "{file} n'est pas du texte UTF-8 — Koro n'y touchera pas.",
+   "bn": "{file} UTF-8 টেক্সট নয় — Koro এতে হাত দেবে না।",
+   "pt-BR": "{file} não é texto UTF-8 — o Koro não vai mexer nele.",
+   "ru": "{file} — не текст в UTF-8, Koro его не тронет.",
+   "id": "{file} bukan teks UTF-8 — Koro tidak akan menyentuhnya."
   },
-  "{file} isn't a JSON object — Peika won't touch it.": {
-   "zh-Hans": "{file} 不是 JSON 对象 — Peika 不会修改它。",
-   "hi": "{file} JSON ऑब्जेक्ट नहीं है — Peika इसे नहीं छुएगा।",
-   "es": "{file} no es un objeto JSON — Peika no lo tocará.",
-   "ar": "{file} ليس كائن JSON — لن يمسّه Peika.",
-   "fr": "{file} n'est pas un objet JSON — Peika n'y touchera pas.",
-   "bn": "{file} JSON অবজেক্ট নয় — Peika এতে হাত দেবে না।",
-   "pt-BR": "{file} não é um objeto JSON — o Peika não vai mexer nele.",
-   "ru": "{file} — не объект JSON, Peika его не тронет.",
-   "id": "{file} bukan objek JSON — Peika tidak akan menyentuhnya."
+  "{file} isn't a JSON object — Koro won't touch it.": {
+   "zh-Hans": "{file} 不是 JSON 对象 — Koro 不会修改它。",
+   "hi": "{file} JSON ऑब्जेक्ट नहीं है — Koro इसे नहीं छुएगा।",
+   "es": "{file} no es un objeto JSON — Koro no lo tocará.",
+   "ar": "{file} ليس كائن JSON — لن يمسّه Koro.",
+   "fr": "{file} n'est pas un objet JSON — Koro n'y touchera pas.",
+   "bn": "{file} JSON অবজেক্ট নয় — Koro এতে হাত দেবে না।",
+   "pt-BR": "{file} não é um objeto JSON — o Koro não vai mexer nele.",
+   "ru": "{file} — не объект JSON, Koro его не тронет.",
+   "id": "{file} bukan objek JSON — Koro tidak akan menyentuhnya."
   },
-  "{file} isn't valid JSON ({error}). Fix or move it, then try again — Peika won't overwrite it.": {
-   "zh-Hans": "{file} 不是有效的 JSON（{error}）。请修复或移走它后重试 — Peika 不会覆盖它。",
-   "hi": "{file} मान्य JSON नहीं है ({error})। इसे ठीक करें या हटाएँ, फिर दोबारा कोशिश करें — Peika इसे ओवरराइट नहीं करेगा।",
-   "es": "{file} no es un JSON válido ({error}). Corrígelo o muévelo y vuelve a intentarlo — Peika no lo sobrescribirá.",
-   "ar": "{file} ليس JSON صالحًا ({error}). أصلحه أو انقله ثم حاول مجددًا — لن يكتب Peika فوقه.",
-   "fr": "{file} n'est pas un JSON valide ({error}). Corrige-le ou déplace-le, puis réessaie — Peika ne l'écrasera pas.",
-   "bn": "{file} বৈধ JSON নয় ({error})। এটি ঠিক করুন বা সরান, তারপর আবার চেষ্টা করুন — Peika এটি ওভাররাইট করবে না।",
-   "pt-BR": "{file} não é um JSON válido ({error}). Corrija ou mova o arquivo e tente de novo — o Peika não vai sobrescrevê-lo.",
-   "ru": "{file} — некорректный JSON ({error}). Исправьте или переместите его и попробуйте снова — Peika не будет его перезаписывать.",
-   "id": "{file} bukan JSON yang valid ({error}). Perbaiki atau pindahkan, lalu coba lagi — Peika tidak akan menimpanya."
+  "{file} isn't valid JSON ({error}). Fix or move it, then try again — Koro won't overwrite it.": {
+   "zh-Hans": "{file} 不是有效的 JSON（{error}）。请修复或移走它后重试 — Koro 不会覆盖它。",
+   "hi": "{file} मान्य JSON नहीं है ({error})। इसे ठीक करें या हटाएँ, फिर दोबारा कोशिश करें — Koro इसे ओवरराइट नहीं करेगा।",
+   "es": "{file} no es un JSON válido ({error}). Corrígelo o muévelo y vuelve a intentarlo — Koro no lo sobrescribirá.",
+   "ar": "{file} ليس JSON صالحًا ({error}). أصلحه أو انقله ثم حاول مجددًا — لن يكتب Koro فوقه.",
+   "fr": "{file} n'est pas un JSON valide ({error}). Corrige-le ou déplace-le, puis réessaie — Koro ne l'écrasera pas.",
+   "bn": "{file} বৈধ JSON নয় ({error})। এটি ঠিক করুন বা সরান, তারপর আবার চেষ্টা করুন — Koro এটি ওভাররাইট করবে না।",
+   "pt-BR": "{file} não é um JSON válido ({error}). Corrija ou mova o arquivo e tente de novo — o Koro não vai sobrescrevê-lo.",
+   "ru": "{file} — некорректный JSON ({error}). Исправьте или переместите его и попробуйте снова — Koro не будет его перезаписывать.",
+   "id": "{file} bukan JSON yang valid ({error}). Perbaiki atau pindahkan, lalu coba lagi — Koro tidak akan menimpanya."
   },
   "{h}h {m}m": {
    "zh-Hans": "{h} 小时 {m} 分钟",
@@ -4406,16 +4406,16 @@
    "ru": "{name} отклонил API-ключ ({status}). Проверьте его в настройках.",
    "id": "{name} menolak kunci API ({status}). Periksa di Pengaturan."
   },
-  "{name} wasn't written by Peika — Peika has not touched it.": {
-   "zh-Hans": "{name} 不是由 Peika 写入的 — Peika 没有修改它。",
-   "hi": "{name} Peika ने नहीं लिखा था — Peika ने इसे नहीं छुआ।",
-   "es": "{name} no lo escribió Peika — Peika no lo ha tocado.",
-   "ar": "لم يكتب Peika الملف {name} — لم يمسّه Peika.",
-   "fr": "{name} n'a pas été écrit par Peika — Peika n'y a pas touché.",
-   "bn": "{name} Peika লেখেনি — Peika এতে হাত দেয়নি।",
-   "pt-BR": "{name} não foi escrito pelo Peika — o Peika não mexeu nele.",
-   "ru": "{name} записан не Peika — Peika его не трогал.",
-   "id": "{name} tidak ditulis oleh Peika — Peika tidak menyentuhnya."
+  "{name} wasn't written by Koro — Koro has not touched it.": {
+   "zh-Hans": "{name} 不是由 Koro 写入的 — Koro 没有修改它。",
+   "hi": "{name} Koro ने नहीं लिखा था — Koro ने इसे नहीं छुआ।",
+   "es": "{name} no lo escribió Koro — Koro no lo ha tocado.",
+   "ar": "لم يكتب Koro الملف {name} — لم يمسّه Koro.",
+   "fr": "{name} n'a pas été écrit par Koro — Koro n'y a pas touché.",
+   "bn": "{name} Koro লেখেনি — Koro এতে হাত দেয়নি।",
+   "pt-BR": "{name} não foi escrito pelo Koro — o Koro não mexeu nele.",
+   "ru": "{name} записан не Koro — Koro его не трогал.",
+   "id": "{name} tidak ditulis oleh Koro — Koro tidak menyentuhnya."
   },
   "{name} — {width}×{height} at {x},{y}": {
    "zh-Hans": "{name} — {width}×{height}，位于 {x},{y}",
@@ -4538,16 +4538,16 @@
    "ru": "Занято мест: {used}/{max} — основной инструмент место не занимает.",
    "id": "{used}/{max} slot terpakai — alat utama tidak memakai slot."
   },
-  "{what} has an unexpected type — Peika has not touched it.": {
-   "zh-Hans": "{what} 的类型不符合预期 — Peika 没有修改它。",
-   "hi": "{what} का प्रकार अपेक्षित नहीं है — Peika ने इसे नहीं छुआ।",
-   "es": "{what} tiene un tipo inesperado — Peika no lo ha tocado.",
-   "ar": "{what} من نوع غير متوقع — لم يمسّه Peika.",
-   "fr": "{what} a un type inattendu — Peika n'y a pas touché.",
-   "bn": "{what}-এর ধরন অপ্রত্যাশিত — Peika এতে হাত দেয়নি।",
-   "pt-BR": "{what} tem um tipo inesperado — o Peika não mexeu nele.",
-   "ru": "У {what} неожиданный тип — Peika его не трогал.",
-   "id": "{what} bertipe tak terduga — Peika tidak menyentuhnya."
+  "{what} has an unexpected type — Koro has not touched it.": {
+   "zh-Hans": "{what} 的类型不符合预期 — Koro 没有修改它。",
+   "hi": "{what} का प्रकार अपेक्षित नहीं है — Koro ने इसे नहीं छुआ।",
+   "es": "{what} tiene un tipo inesperado — Koro no lo ha tocado.",
+   "ar": "{what} من نوع غير متوقع — لم يمسّه Koro.",
+   "fr": "{what} a un type inattendu — Koro n'y a pas touché.",
+   "bn": "{what}-এর ধরন অপ্রত্যাশিত — Koro এতে হাত দেয়নি।",
+   "pt-BR": "{what} tem um tipo inesperado — o Koro não mexeu nele.",
+   "ru": "У {what} неожиданный тип — Koro его не трогал.",
+   "id": "{what} bertipe tak terduga — Koro tidak menyentuhnya."
   },
   "• subagent done": {
    "zh-Hans": "• 子代理完成",
@@ -5196,16 +5196,16 @@
    "ru": "На передний план",
    "id": "Bawa ke depan"
   },
-  "Ask Peika anything": {
-   "zh-Hans": "向 Peika 提问任何事",
-   "hi": "Peika से कुछ भी पूछें",
-   "es": "Pregúntale lo que quieras a Peika",
-   "ar": "اسأل Peika أي شيء",
-   "fr": "Demande ce que tu veux à Peika",
-   "bn": "Peika-কে যেকোনো কিছু জিজ্ঞেস করুন",
-   "pt-BR": "Pergunte qualquer coisa ao Peika",
-   "ru": "Спроси Peika о чём угодно",
-   "id": "Tanyakan apa saja ke Peika"
+  "Ask Koro anything": {
+   "zh-Hans": "向 Koro 提问任何事",
+   "hi": "Koro से कुछ भी पूछें",
+   "es": "Pregúntale lo que quieras a Koro",
+   "ar": "اسأل Koro أي شيء",
+   "fr": "Demande ce que tu veux à Koro",
+   "bn": "Koro-কে যেকোনো কিছু জিজ্ঞেস করুন",
+   "pt-BR": "Pergunte qualquer coisa ao Koro",
+   "ru": "Спроси Koro о чём угодно",
+   "id": "Tanyakan apa saja ke Koro"
   },
   "Pick a model below, or just start typing.": {
    "zh-Hans": "在下方选择模型，或直接开始输入。",
@@ -5295,16 +5295,16 @@
    "ru": "Ожидание сочетания клавиш",
    "id": "Menunggu pintasan"
   },
-  "Listen for « OK Peika »": {
-   "zh-Hans": "监听« OK Peika »",
-   "hi": "« OK Peika » सुनें",
-   "es": "Escuchar « OK Peika »",
-   "ar": "الاستماع إلى « OK Peika »",
-   "fr": "Écouter « OK Peika »",
-   "bn": "« OK Peika » শুনুন",
-   "pt-BR": "Ouvir « OK Peika »",
-   "ru": "Слушать « OK Peika »",
-   "id": "Dengarkan « OK Peika »"
+  "Listen for « OK Koro »": {
+   "zh-Hans": "监听« OK Koro »",
+   "hi": "« OK Koro » सुनें",
+   "es": "Escuchar « OK Koro »",
+   "ar": "الاستماع إلى « OK Koro »",
+   "fr": "Écouter « OK Koro »",
+   "bn": "« OK Koro » শুনুন",
+   "pt-BR": "Ouvir « OK Koro »",
+   "ru": "Слушать « OK Koro »",
+   "id": "Dengarkan « OK Koro »"
   },
   "Voice is not on Linux yet.": {
    "zh-Hans": "语音功能尚不支持 Linux。",
@@ -5339,27 +5339,27 @@
    "ru": "Микрофона нет, или Windows запрещает доступ к нему. Проверьте Параметры Windows → Конфиденциальность и защита → Микрофон.",
    "id": "Tidak ada mikrofon, atau Windows menolaknya. Periksa Pengaturan Windows → Privasi & keamanan → Mikrofon."
   },
-  "Say « OK Peika », then your command. Peika listens on this computer only: nothing is recorded and no audio leaves it. English only for now.": {
-   "zh-Hans": "说« OK Peika »，然后说出命令。Peika 只在这台电脑上监听：不录音，音频也不会离开电脑。目前仅支持英语。",
-   "hi": "« OK Peika » कहें, फिर अपना आदेश। Peika केवल इसी कंप्यूटर पर सुनता है: कुछ भी रिकॉर्ड नहीं होता और कोई ऑडियो बाहर नहीं जाता। अभी केवल अंग्रेज़ी।",
-   "es": "Di « OK Peika » y luego tu orden. Peika solo escucha en este equipo: no se graba nada y ningún audio sale de él. Por ahora solo en inglés.",
-   "ar": "قل « OK Peika » ثم أمرك. يستمع Peika على هذا الحاسوب فقط: لا يُسجَّل شيء ولا يغادره أي صوت. بالإنجليزية فقط حاليًا.",
-   "fr": "Dites « OK Peika », puis votre commande. Peika écoute uniquement sur cet ordinateur : rien n’est enregistré et aucun audio ne le quitte. En anglais seulement pour l’instant.",
-   "bn": "« OK Peika » বলুন, তারপর আপনার কমান্ড। Peika শুধু এই কম্পিউটারেই শোনে: কিছুই রেকর্ড হয় না এবং কোনো অডিও বাইরে যায় না। আপাতত শুধু ইংরেজি।",
-   "pt-BR": "Diga « OK Peika » e depois o seu comando. O Peika escuta apenas neste computador: nada é gravado e nenhum áudio sai dele. Apenas em inglês por enquanto.",
-   "ru": "Скажите « OK Peika », затем команду. Peika слушает только на этом компьютере: ничего не записывается, и звук его не покидает. Пока только на английском.",
-   "id": "Ucapkan « OK Peika », lalu perintah Anda. Peika hanya mendengarkan di komputer ini: tidak ada yang direkam dan tidak ada audio yang keluar. Untuk saat ini hanya bahasa Inggris."
+  "Say « OK Koro », then your command. Koro listens on this computer only: nothing is recorded and no audio leaves it. English only for now.": {
+   "zh-Hans": "说« OK Koro »，然后说出命令。Koro 只在这台电脑上监听：不录音，音频也不会离开电脑。目前仅支持英语。",
+   "hi": "« OK Koro » कहें, फिर अपना आदेश। Koro केवल इसी कंप्यूटर पर सुनता है: कुछ भी रिकॉर्ड नहीं होता और कोई ऑडियो बाहर नहीं जाता। अभी केवल अंग्रेज़ी।",
+   "es": "Di « OK Koro » y luego tu orden. Koro solo escucha en este equipo: no se graba nada y ningún audio sale de él. Por ahora solo en inglés.",
+   "ar": "قل « OK Koro » ثم أمرك. يستمع Koro على هذا الحاسوب فقط: لا يُسجَّل شيء ولا يغادره أي صوت. بالإنجليزية فقط حاليًا.",
+   "fr": "Dites « OK Koro », puis votre commande. Koro écoute uniquement sur cet ordinateur : rien n’est enregistré et aucun audio ne le quitte. En anglais seulement pour l’instant.",
+   "bn": "« OK Koro » বলুন, তারপর আপনার কমান্ড। Koro শুধু এই কম্পিউটারেই শোনে: কিছুই রেকর্ড হয় না এবং কোনো অডিও বাইরে যায় না। আপাতত শুধু ইংরেজি।",
+   "pt-BR": "Diga « OK Koro » e depois o seu comando. O Koro escuta apenas neste computador: nada é gravado e nenhum áudio sai dele. Apenas em inglês por enquanto.",
+   "ru": "Скажите « OK Koro », затем команду. Koro слушает только на этом компьютере: ничего не записывается, и звук его не покидает. Пока только на английском.",
+   "id": "Ucapkan « OK Koro », lalu perintah Anda. Koro hanya mendengarkan di komputer ini: tidak ada yang direkam dan tidak ada audio yang keluar. Untuk saat ini hanya bahasa Inggris."
   },
-  "Off: the microphone opens only for the “Talk to Peika” shortcut. While it listens, Windows shows a microphone in the taskbar.": {
-   "zh-Hans": "关闭时：仅在使用“与 Peika 对话”快捷键时打开麦克风。监听期间，Windows 会在任务栏显示麦克风图标。",
-   "hi": "बंद: माइक्रोफ़ोन केवल “Peika से बात करें” शॉर्टकट के लिए खुलता है। सुनते समय Windows टास्कबार में माइक्रोफ़ोन दिखाता है।",
-   "es": "Desactivado: el micrófono solo se abre con el atajo “Hablar con Peika”. Mientras escucha, Windows muestra un micrófono en la barra de tareas.",
-   "ar": "عند الإيقاف: يُفتح الميكروفون فقط عند استخدام اختصار “التحدث إلى Peika”. أثناء الاستماع يعرض Windows ميكروفونًا في شريط المهام.",
-   "fr": "Désactivé : le microphone ne s’ouvre que pour le raccourci « Parler à Peika ». Pendant l’écoute, Windows affiche un microphone dans la barre des tâches.",
-   "bn": "বন্ধ থাকলে: মাইক্রোফোন শুধু “Peika-এর সাথে কথা বলুন” শর্টকাটের জন্য খোলে। শোনার সময় Windows টাস্কবারে একটি মাইক্রোফোন দেখায়।",
-   "pt-BR": "Desativado: o microfone só abre com o atalho “Falar com o Peika”. Enquanto escuta, o Windows mostra um microfone na barra de tarefas.",
-   "ru": "Выключено: микрофон включается только по сочетанию клавиш «Поговорить с Peika». Пока идёт прослушивание, Windows показывает микрофон на панели задач.",
-   "id": "Mati: mikrofon hanya terbuka untuk pintasan “Bicara dengan Peika”. Selama mendengarkan, Windows menampilkan mikrofon di bilah tugas."
+  "Off: the microphone opens only for the “Talk to Koro” shortcut. While it listens, Windows shows a microphone in the taskbar.": {
+   "zh-Hans": "关闭时：仅在使用“与 Koro 对话”快捷键时打开麦克风。监听期间，Windows 会在任务栏显示麦克风图标。",
+   "hi": "बंद: माइक्रोफ़ोन केवल “Koro से बात करें” शॉर्टकट के लिए खुलता है। सुनते समय Windows टास्कबार में माइक्रोफ़ोन दिखाता है।",
+   "es": "Desactivado: el micrófono solo se abre con el atajo “Hablar con Koro”. Mientras escucha, Windows muestra un micrófono en la barra de tareas.",
+   "ar": "عند الإيقاف: يُفتح الميكروفون فقط عند استخدام اختصار “التحدث إلى Koro”. أثناء الاستماع يعرض Windows ميكروفونًا في شريط المهام.",
+   "fr": "Désactivé : le microphone ne s’ouvre que pour le raccourci « Parler à Koro ». Pendant l’écoute, Windows affiche un microphone dans la barre des tâches.",
+   "bn": "বন্ধ থাকলে: মাইক্রোফোন শুধু “Koro-এর সাথে কথা বলুন” শর্টকাটের জন্য খোলে। শোনার সময় Windows টাস্কবারে একটি মাইক্রোফোন দেখায়।",
+   "pt-BR": "Desativado: o microfone só abre com o atalho “Falar com o Koro”. Enquanto escuta, o Windows mostra um microfone na barra de tarefas.",
+   "ru": "Выключено: микрофон включается только по сочетанию клавиш «Поговорить с Koro». Пока идёт прослушивание, Windows показывает микрофон на панели задач.",
+   "id": "Mati: mikrofon hanya terbuka untuk pintasan “Bicara dengan Koro”. Selama mendengarkan, Windows menampilkan mikrofon di bilah tugas."
   },
   "Thinking…": {
    "zh-Hans": "思考中…",
@@ -5471,16 +5471,16 @@
    "ru": "Понимать свободную речь с помощью",
    "id": "Pahami ucapan bebas dengan"
   },
-  "A sentence Peika does not know is put to this model, with the tools Peika offers. The model proposes; Peika checks before acting, and never approves a permission. Connect a server in Local models first.": {
-   "zh-Hans": "Peika 不认识的句子会连同它提供的工具一起交给这个模型。模型提出建议；Peika 在执行前检查，并且绝不批准权限请求。请先在“本地模型”中连接服务器。",
-   "hi": "जो वाक्य Peika नहीं जानता, वह Peika के टूल्स के साथ इस मॉडल को दिया जाता है। मॉडल सुझाव देता है; Peika कार्रवाई से पहले जाँचता है और कभी अनुमति स्वीकृत नहीं करता। पहले «स्थानीय मॉडल» में सर्वर कनेक्ट करें।",
-   "es": "Una frase que Peika no conoce se envía a este modelo, con las herramientas que Peika ofrece. El modelo propone; Peika comprueba antes de actuar y nunca aprueba un permiso. Conecta primero un servidor en Modelos locales.",
-   "ar": "الجملة التي لا يعرفها Peika تُعرض على هذا النموذج مع الأدوات التي يوفّرها Peika. النموذج يقترح، و Peika يتحقق قبل التنفيذ ولا يوافق أبدًا على إذن. اربط خادمًا في «النماذج المحلية» أولًا.",
-   "fr": "Une phrase que Peika ne connaît pas est soumise à ce modèle, avec les outils que Peika propose. Le modèle propose ; Peika vérifie avant d’agir et n’approuve jamais une autorisation. Connectez d’abord un serveur dans Modèles locaux.",
-   "bn": "Peika যে বাক্য চেনে না, তা Peika-এর টুলসহ এই মডেলকে দেওয়া হয়। মডেল প্রস্তাব করে; Peika কাজ করার আগে যাচাই করে এবং কখনও অনুমতি অনুমোদন করে না। আগে «লোকাল মডেল»-এ একটি সার্ভার সংযুক্ত করুন।",
-   "pt-BR": "Uma frase que o Peika não conhece é enviada a este modelo, com as ferramentas que o Peika oferece. O modelo propõe; o Peika verifica antes de agir e nunca aprova uma permissão. Conecte primeiro um servidor em Modelos locais.",
-   "ru": "Фраза, которую Peika не знает, передаётся этой модели вместе с инструментами Peika. Модель предлагает; Peika проверяет перед действием и никогда не одобряет разрешение. Сначала подключите сервер в разделе «Локальные модели».",
-   "id": "Kalimat yang tidak dikenal Peika diberikan ke model ini, beserta alat yang disediakan Peika. Model mengusulkan; Peika memeriksa sebelum bertindak dan tidak pernah menyetujui izin. Hubungkan server di Model lokal terlebih dahulu."
+  "A sentence Koro does not know is put to this model, with the tools Koro offers. The model proposes; Koro checks before acting, and never approves a permission. Connect a server in Local models first.": {
+   "zh-Hans": "Koro 不认识的句子会连同它提供的工具一起交给这个模型。模型提出建议；Koro 在执行前检查，并且绝不批准权限请求。请先在“本地模型”中连接服务器。",
+   "hi": "जो वाक्य Koro नहीं जानता, वह Koro के टूल्स के साथ इस मॉडल को दिया जाता है। मॉडल सुझाव देता है; Koro कार्रवाई से पहले जाँचता है और कभी अनुमति स्वीकृत नहीं करता। पहले «स्थानीय मॉडल» में सर्वर कनेक्ट करें।",
+   "es": "Una frase que Koro no conoce se envía a este modelo, con las herramientas que Koro ofrece. El modelo propone; Koro comprueba antes de actuar y nunca aprueba un permiso. Conecta primero un servidor en Modelos locales.",
+   "ar": "الجملة التي لا يعرفها Koro تُعرض على هذا النموذج مع الأدوات التي يوفّرها Koro. النموذج يقترح، و Koro يتحقق قبل التنفيذ ولا يوافق أبدًا على إذن. اربط خادمًا في «النماذج المحلية» أولًا.",
+   "fr": "Une phrase que Koro ne connaît pas est soumise à ce modèle, avec les outils que Koro propose. Le modèle propose ; Koro vérifie avant d’agir et n’approuve jamais une autorisation. Connectez d’abord un serveur dans Modèles locaux.",
+   "bn": "Koro যে বাক্য চেনে না, তা Koro-এর টুলসহ এই মডেলকে দেওয়া হয়। মডেল প্রস্তাব করে; Koro কাজ করার আগে যাচাই করে এবং কখনও অনুমতি অনুমোদন করে না। আগে «লোকাল মডেল»-এ একটি সার্ভার সংযুক্ত করুন।",
+   "pt-BR": "Uma frase que o Koro não conhece é enviada a este modelo, com as ferramentas que o Koro oferece. O modelo propõe; o Koro verifica antes de agir e nunca aprova uma permissão. Conecte primeiro um servidor em Modelos locais.",
+   "ru": "Фраза, которую Koro не знает, передаётся этой модели вместе с инструментами Koro. Модель предлагает; Koro проверяет перед действием и никогда не одобряет разрешение. Сначала подключите сервер в разделе «Локальные модели».",
+   "id": "Kalimat yang tidak dikenal Koro diberikan ke model ini, beserta alat yang disediakan Koro. Model mengusulkan; Koro memeriksa sebelum bertindak dan tidak pernah menyetujui izin. Hubungkan server di Model lokal terlebih dahulu."
   },
   "Spotify is off in Settings": {
    "zh-Hans": "Spotify 已在设置中关闭",
@@ -5559,27 +5559,27 @@
    "ru": "Продолжать слушать после команды",
    "id": "Tetap mendengarkan setelah perintah"
   },
-  "For a few seconds after a command, another can be said without « OK Peika ». Only with free speech.": {
-   "zh-Hans": "命令之后的几秒内，无需说« OK Peika »即可再说一条命令。仅适用于自由语音。",
-   "hi": "आदेश के बाद कुछ सेकंड तक, « OK Peika » कहे बिना दूसरा आदेश दिया जा सकता है। केवल खुली बातचीत के साथ।",
-   "es": "Durante unos segundos tras una orden, se puede decir otra sin « OK Peika ». Solo con habla libre.",
-   "ar": "لبضع ثوانٍ بعد الأمر، يمكن قول أمر آخر دون « OK Peika ». مع الكلام الحر فقط.",
-   "fr": "Pendant quelques secondes après une commande, une autre peut être dite sans « OK Peika ». Seulement avec la parole libre.",
-   "bn": "কমান্ডের পরে কয়েক সেকেন্ড, « OK Peika » ছাড়াই আরেকটি বলা যায়। শুধু মুক্ত কথার সাথে।",
-   "pt-BR": "Por alguns segundos após um comando, outro pode ser dito sem « OK Peika ». Apenas com fala livre.",
-   "ru": "Несколько секунд после команды можно произнести следующую без « OK Peika ». Только со свободной речью.",
-   "id": "Selama beberapa detik setelah perintah, perintah lain dapat diucapkan tanpa « OK Peika ». Hanya dengan ucapan bebas."
+  "For a few seconds after a command, another can be said without « OK Koro ». Only with free speech.": {
+   "zh-Hans": "命令之后的几秒内，无需说« OK Koro »即可再说一条命令。仅适用于自由语音。",
+   "hi": "आदेश के बाद कुछ सेकंड तक, « OK Koro » कहे बिना दूसरा आदेश दिया जा सकता है। केवल खुली बातचीत के साथ।",
+   "es": "Durante unos segundos tras una orden, se puede decir otra sin « OK Koro ». Solo con habla libre.",
+   "ar": "لبضع ثوانٍ بعد الأمر، يمكن قول أمر آخر دون « OK Koro ». مع الكلام الحر فقط.",
+   "fr": "Pendant quelques secondes après une commande, une autre peut être dite sans « OK Koro ». Seulement avec la parole libre.",
+   "bn": "কমান্ডের পরে কয়েক সেকেন্ড, « OK Koro » ছাড়াই আরেকটি বলা যায়। শুধু মুক্ত কথার সাথে।",
+   "pt-BR": "Por alguns segundos após um comando, outro pode ser dito sem « OK Koro ». Apenas com fala livre.",
+   "ru": "Несколько секунд после команды можно произнести следующую без « OK Koro ». Только со свободной речью.",
+   "id": "Selama beberapa detik setelah perintah, perintah lain dapat diucapkan tanpa « OK Koro ». Hanya dengan ucapan bebas."
   },
-  "Peika answers out loud": {
-   "zh-Hans": "Peika 出声回答",
-   "hi": "Peika बोलकर जवाब देता है",
-   "es": "Peika responde en voz alta",
-   "ar": "Peika يجيب بصوت مسموع",
-   "fr": "Peika répond à voix haute",
-   "bn": "Peika জোরে উত্তর দেয়",
-   "pt-BR": "Peika responde em voz alta",
-   "ru": "Peika отвечает вслух",
-   "id": "Peika menjawab dengan suara"
+  "Koro answers out loud": {
+   "zh-Hans": "Koro 出声回答",
+   "hi": "Koro बोलकर जवाब देता है",
+   "es": "Koro responde en voz alta",
+   "ar": "Koro يجيب بصوت مسموع",
+   "fr": "Koro répond à voix haute",
+   "bn": "Koro জোরে উত্তর দেয়",
+   "pt-BR": "Koro responde em voz alta",
+   "ru": "Koro отвечает вслух",
+   "id": "Koro menjawab dengan suara"
   },
   "Female voice": {
    "zh-Hans": "女声",
@@ -5603,16 +5603,16 @@
    "ru": "Мужской голос",
    "id": "Suara laki-laki"
   },
-  "Peika says what a command did, in a calm voice made on this computer (Supertonic, downloaded from GitHub when you ask). In English, and quiet when Sound is off.": {
-   "zh-Hans": "Peika 会用平静的声音说出命令的结果，声音在这台电脑上生成（Supertonic，在你要求时从 GitHub 下载）。使用英语；关闭声音时保持安静。",
-   "hi": "Peika शांत आवाज़ में बताता है कि आदेश ने क्या किया; आवाज़ इसी कंप्यूटर पर बनती है (Supertonic, आपके कहने पर GitHub से डाउनलोड होता है)। अंग्रेज़ी में, और ध्वनि बंद होने पर चुप।",
-   "es": "Peika dice lo que hizo una orden, con una voz tranquila generada en este equipo (Supertonic, descargado de GitHub cuando lo pides). En inglés, y en silencio cuando el sonido está apagado.",
-   "ar": "يقول Peika ما فعله الأمر بصوت هادئ يُولَّد على هذا الحاسوب (Supertonic، يُنزَّل من GitHub عند طلبك). بالإنجليزية، ويصمت عند إيقاف الصوت.",
-   "fr": "Peika dit ce qu’une commande a fait, d’une voix calme produite sur cet ordinateur (Supertonic, téléchargé depuis GitHub quand vous le demandez). En anglais, et silencieux quand le son est coupé.",
-   "bn": "Peika শান্ত কণ্ঠে বলে কমান্ডটি কী করল; কণ্ঠটি এই কম্পিউটারেই তৈরি হয় (Supertonic, আপনি চাইলে GitHub থেকে ডাউনলোড হয়)। ইংরেজিতে, আর সাউন্ড বন্ধ থাকলে চুপ।",
-   "pt-BR": "O Peika diz o que um comando fez, com uma voz calma gerada neste computador (Supertonic, baixado do GitHub quando você pede). Em inglês, e em silêncio quando o som está desligado.",
-   "ru": "Peika спокойным голосом сообщает, что сделала команда; голос создаётся на этом компьютере (Supertonic, скачивается с GitHub по вашей просьбе). На английском; молчит, когда звук выключен.",
-   "id": "Peika mengucapkan hasil perintah dengan suara tenang yang dibuat di komputer ini (Supertonic, diunduh dari GitHub saat Anda memintanya). Dalam bahasa Inggris, dan diam saat Suara dimatikan."
+  "Koro says what a command did, in a calm voice made on this computer (Supertonic, downloaded from GitHub when you ask). In English, and quiet when Sound is off.": {
+   "zh-Hans": "Koro 会用平静的声音说出命令的结果，声音在这台电脑上生成（Supertonic，在你要求时从 GitHub 下载）。使用英语；关闭声音时保持安静。",
+   "hi": "Koro शांत आवाज़ में बताता है कि आदेश ने क्या किया; आवाज़ इसी कंप्यूटर पर बनती है (Supertonic, आपके कहने पर GitHub से डाउनलोड होता है)। अंग्रेज़ी में, और ध्वनि बंद होने पर चुप।",
+   "es": "Koro dice lo que hizo una orden, con una voz tranquila generada en este equipo (Supertonic, descargado de GitHub cuando lo pides). En inglés, y en silencio cuando el sonido está apagado.",
+   "ar": "يقول Koro ما فعله الأمر بصوت هادئ يُولَّد على هذا الحاسوب (Supertonic، يُنزَّل من GitHub عند طلبك). بالإنجليزية، ويصمت عند إيقاف الصوت.",
+   "fr": "Koro dit ce qu’une commande a fait, d’une voix calme produite sur cet ordinateur (Supertonic, téléchargé depuis GitHub quand vous le demandez). En anglais, et silencieux quand le son est coupé.",
+   "bn": "Koro শান্ত কণ্ঠে বলে কমান্ডটি কী করল; কণ্ঠটি এই কম্পিউটারেই তৈরি হয় (Supertonic, আপনি চাইলে GitHub থেকে ডাউনলোড হয়)। ইংরেজিতে, আর সাউন্ড বন্ধ থাকলে চুপ।",
+   "pt-BR": "O Koro diz o que um comando fez, com uma voz calma gerada neste computador (Supertonic, baixado do GitHub quando você pede). Em inglês, e em silêncio quando o som está desligado.",
+   "ru": "Koro спокойным голосом сообщает, что сделала команда; голос создаётся на этом компьютере (Supertonic, скачивается с GitHub по вашей просьбе). На английском; молчит, когда звук выключен.",
+   "id": "Koro mengucapkan hasil perintah dengan suara tenang yang dibuat di komputer ini (Supertonic, diunduh dari GitHub saat Anda memintanya). Dalam bahasa Inggris, dan diam saat Suara dimatikan."
   },
   "Speech model": {
    "zh-Hans": "语音模型",
@@ -5823,16 +5823,16 @@
    "ru": "Голос выключен",
    "id": "Suara mati"
   },
-  "Peika no longer listens. Turn it back on here, or in Settings.": {
-   "zh-Hans": "Peika 不再聆听。可在此处或设置中重新开启。",
-   "hi": "Peika अब नहीं सुन रहा। यहाँ या सेटिंग्स में फिर चालू करें।",
-   "es": "Peika ya no escucha. Vuelve a activarlo aquí o en Ajustes.",
-   "ar": "لم يعد Peika يستمع. أعد تشغيله من هنا أو من الإعدادات.",
-   "fr": "Peika n’écoute plus. Réactivez-le ici ou dans les Réglages.",
-   "bn": "Peika আর শুনছে না। এখানে বা সেটিংসে আবার চালু করুন।",
-   "pt-BR": "O Peika não está mais ouvindo. Reative aqui ou nos Ajustes.",
-   "ru": "Peika больше не слушает. Включите снова здесь или в настройках.",
-   "id": "Peika tidak lagi mendengarkan. Nyalakan kembali di sini atau di Pengaturan."
+  "Koro no longer listens. Turn it back on here, or in Settings.": {
+   "zh-Hans": "Koro 不再聆听。可在此处或设置中重新开启。",
+   "hi": "Koro अब नहीं सुन रहा। यहाँ या सेटिंग्स में फिर चालू करें।",
+   "es": "Koro ya no escucha. Vuelve a activarlo aquí o en Ajustes.",
+   "ar": "لم يعد Koro يستمع. أعد تشغيله من هنا أو من الإعدادات.",
+   "fr": "Koro n’écoute plus. Réactivez-le ici ou dans les Réglages.",
+   "bn": "Koro আর শুনছে না। এখানে বা সেটিংসে আবার চালু করুন।",
+   "pt-BR": "O Koro não está mais ouvindo. Reative aqui ou nos Ajustes.",
+   "ru": "Koro больше не слушает. Включите снова здесь или в настройках.",
+   "id": "Koro tidak lagi mendengarkan. Nyalakan kembali di sini atau di Pengaturan."
   },
   "Turn back on": {
    "zh-Hans": "重新开启",
@@ -6131,16 +6131,16 @@
    "ru": "Пока нет бесед",
    "id": "Belum ada percakapan"
   },
-  "Peika stays in the island on this desktop": {
-   "zh-Hans": "在此桌面上，Peika 只待在灵动岛里",
-   "hi": "इस डेस्कटॉप पर Peika आइलैंड में ही रहता है",
-   "es": "En este escritorio, Peika se queda en la isla",
-   "ar": "على سطح المكتب هذا يبقى Peika في الجزيرة",
-   "fr": "Sur ce bureau, Peika reste dans l'île",
-   "bn": "এই ডেস্কটপে Peika আইল্যান্ডেই থাকে",
-   "pt-BR": "Nesta área de trabalho, Peika fica na ilha",
-   "ru": "На этом рабочем столе Peika остаётся в острове",
-   "id": "Di desktop ini, Peika tetap di pulau"
+  "Koro stays in the island on this desktop": {
+   "zh-Hans": "在此桌面上，Koro 只待在灵动岛里",
+   "hi": "इस डेस्कटॉप पर Koro आइलैंड में ही रहता है",
+   "es": "En este escritorio, Koro se queda en la isla",
+   "ar": "على سطح المكتب هذا يبقى Koro في الجزيرة",
+   "fr": "Sur ce bureau, Koro reste dans l'île",
+   "bn": "এই ডেস্কটপে Koro আইল্যান্ডেই থাকে",
+   "pt-BR": "Nesta área de trabalho, Koro fica na ilha",
+   "ru": "На этом рабочем столе Koro остаётся в острове",
+   "id": "Di desktop ini, Koro tetap di pulau"
   },
   "On the desktop": {
    "zh-Hans": "在桌面上",
@@ -6208,49 +6208,49 @@
    "ru": "Отправить этот ответ?",
    "id": "Kirim jawaban ini?"
   },
-  "Peika is not paused": {
-   "zh-Hans": "Peika 没有暂停",
-   "hi": "Peika रुका हुआ नहीं है",
-   "es": "Peika no está en pausa",
-   "ar": "Peika ليس متوقفًا مؤقتًا",
-   "fr": "Peika n'est pas en pause",
-   "bn": "Peika বিরতিতে নেই",
-   "pt-BR": "Peika não está em pausa",
-   "ru": "Peika не на паузе",
-   "id": "Peika tidak sedang dijeda"
+  "Koro is not paused": {
+   "zh-Hans": "Koro 没有暂停",
+   "hi": "Koro रुका हुआ नहीं है",
+   "es": "Koro no está en pausa",
+   "ar": "Koro ليس متوقفًا مؤقتًا",
+   "fr": "Koro n'est pas en pause",
+   "bn": "Koro বিরতিতে নেই",
+   "pt-BR": "Koro não está em pausa",
+   "ru": "Koro не на паузе",
+   "id": "Koro tidak sedang dijeda"
   },
-  "Peika is back": {
-   "zh-Hans": "Peika 回来了",
-   "hi": "Peika वापस आ गया",
-   "es": "Peika ha vuelto",
-   "ar": "عاد Peika",
-   "fr": "Peika est de retour",
-   "bn": "Peika ফিরে এসেছে",
-   "pt-BR": "Peika voltou",
-   "ru": "Peika снова здесь",
-   "id": "Peika kembali"
+  "Koro is back": {
+   "zh-Hans": "Koro 回来了",
+   "hi": "Koro वापस आ गया",
+   "es": "Koro ha vuelto",
+   "ar": "عاد Koro",
+   "fr": "Koro est de retour",
+   "bn": "Koro ফিরে এসেছে",
+   "pt-BR": "Koro voltou",
+   "ru": "Koro снова здесь",
+   "id": "Koro kembali"
   },
-  "Quit Peika?": {
-   "zh-Hans": "退出 Peika？",
-   "hi": "Peika बंद करें?",
-   "es": "¿Salir de Peika?",
-   "ar": "إنهاء Peika؟",
-   "fr": "Quitter Peika ?",
-   "bn": "Peika বন্ধ করবেন?",
-   "pt-BR": "Sair do Peika?",
-   "ru": "Выйти из Peika?",
-   "id": "Keluar dari Peika?"
+  "Quit Koro?": {
+   "zh-Hans": "退出 Koro？",
+   "hi": "Koro बंद करें?",
+   "es": "¿Salir de Koro?",
+   "ar": "إنهاء Koro؟",
+   "fr": "Quitter Koro ?",
+   "bn": "Koro বন্ধ করবেন?",
+   "pt-BR": "Sair do Koro?",
+   "ru": "Выйти из Koro?",
+   "id": "Keluar dari Koro?"
   },
-  "Peika closes until you start it again.": {
-   "zh-Hans": "Peika 将关闭，直到你再次启动它。",
-   "hi": "Peika तब तक बंद रहेगा जब तक आप इसे फिर से शुरू नहीं करते।",
-   "es": "Peika se cierra hasta que lo vuelvas a abrir.",
-   "ar": "سيُغلق Peika إلى أن تشغّله من جديد.",
-   "fr": "Peika se ferme jusqu'à ce que vous le relanciez.",
-   "bn": "আপনি আবার চালু না করা পর্যন্ত Peika বন্ধ থাকবে।",
-   "pt-BR": "O Peika fecha até você abri-lo de novo.",
-   "ru": "Peika закроется, пока вы не запустите его снова.",
-   "id": "Peika ditutup sampai Anda membukanya lagi."
+  "Koro closes until you start it again.": {
+   "zh-Hans": "Koro 将关闭，直到你再次启动它。",
+   "hi": "Koro तब तक बंद रहेगा जब तक आप इसे फिर से शुरू नहीं करते।",
+   "es": "Koro se cierra hasta que lo vuelvas a abrir.",
+   "ar": "سيُغلق Koro إلى أن تشغّله من جديد.",
+   "fr": "Koro se ferme jusqu'à ce que vous le relanciez.",
+   "bn": "আপনি আবার চালু না করা পর্যন্ত Koro বন্ধ থাকবে।",
+   "pt-BR": "O Koro fecha até você abri-lo de novo.",
+   "ru": "Koro закроется, пока вы не запустите его снова.",
+   "id": "Koro ditutup sampai Anda membukanya lagi."
   },
   "Quitting": {
    "zh-Hans": "正在退出",
@@ -6384,16 +6384,16 @@
    "ru": "Продолжать слушать",
    "id": "Tetap mendengarkan"
   },
-  "Pause Peika?": {
-   "zh-Hans": "暂停 Peika？",
-   "hi": "Peika को रोकें?",
-   "es": "¿Pausar Peika?",
-   "ar": "إيقاف Peika مؤقتاً؟",
-   "fr": "Mettre Peika en pause ?",
-   "bn": "Peika-কে বিরতি দেবেন?",
-   "pt-BR": "Pausar o Peika?",
-   "ru": "Приостановить Peika?",
-   "id": "Jeda Peika?"
+  "Pause Koro?": {
+   "zh-Hans": "暂停 Koro？",
+   "hi": "Koro को रोकें?",
+   "es": "¿Pausar Koro?",
+   "ar": "إيقاف Koro مؤقتاً؟",
+   "fr": "Mettre Koro en pause ?",
+   "bn": "Koro-কে বিরতি দেবেন?",
+   "pt-BR": "Pausar o Koro?",
+   "ru": "Приостановить Koro?",
+   "id": "Jeda Koro?"
   },
   "Keep going": {
    "zh-Hans": "继续运行",
@@ -6494,16 +6494,16 @@
    "ru": "Чтобы понять команду, голосу нужен сервер моделей с моделью и моделью эмбеддингов, а также загруженный речевой движок.",
    "id": "Untuk memahami perintah, suara memerlukan server model dengan sebuah model dan model embedding, serta mesin suara yang sudah diunduh."
   },
-  "Voice needs an embedding model: it is what finds which of Peika's commands a sentence is about. mxbai-embed-large chose best in our measurements.": {
-   "zh-Hans": "语音需要一个嵌入模型：它负责找出一句话对应 Peika 的哪个指令。在我们的测试中，mxbai-embed-large 选得最准。",
-   "hi": "आवाज़ को एक एम्बेडिंग मॉडल चाहिए: वही पता लगाता है कि कोई वाक्य Peika के किस आदेश के बारे में है। हमारे मापों में mxbai-embed-large ने सबसे अच्छा चुना।",
-   "es": "La voz necesita un modelo de embeddings: es lo que encuentra a qué orden de Peika se refiere una frase. En nuestras mediciones, mxbai-embed-large fue el que mejor eligió.",
-   "ar": "يحتاج الصوت إلى نموذج تضمين: فهو ما يجد أيّ أوامر Peika تقصده الجملة. في قياساتنا، كان mxbai-embed-large الأفضل اختيارًا.",
-   "fr": "La voix a besoin d'un modèle d'embedding : c'est lui qui trouve de quelle commande de Peika parle une phrase. Dans nos mesures, mxbai-embed-large a le mieux choisi.",
-   "bn": "ভয়েসের একটি এমবেডিং মডেল দরকার: এটিই খুঁজে বের করে একটি বাক্য Peika-র কোন কমান্ড নিয়ে। আমাদের পরিমাপে mxbai-embed-large সবচেয়ে ভালো বেছেছে।",
-   "pt-BR": "A voz precisa de um modelo de embeddings: é ele que encontra a qual comando do Peika uma frase se refere. Nas nossas medições, o mxbai-embed-large foi o que melhor escolheu.",
-   "ru": "Голосу нужна модель эмбеддингов: именно она находит, к какой команде Peika относится фраза. В наших замерах лучше всех выбирала mxbai-embed-large.",
-   "id": "Suara memerlukan model embedding: dialah yang menemukan perintah Peika mana yang dimaksud sebuah kalimat. Dalam pengukuran kami, mxbai-embed-large memilih paling baik."
+  "Voice needs an embedding model: it is what finds which of Koro's commands a sentence is about. mxbai-embed-large chose best in our measurements.": {
+   "zh-Hans": "语音需要一个嵌入模型：它负责找出一句话对应 Koro 的哪个指令。在我们的测试中，mxbai-embed-large 选得最准。",
+   "hi": "आवाज़ को एक एम्बेडिंग मॉडल चाहिए: वही पता लगाता है कि कोई वाक्य Koro के किस आदेश के बारे में है। हमारे मापों में mxbai-embed-large ने सबसे अच्छा चुना।",
+   "es": "La voz necesita un modelo de embeddings: es lo que encuentra a qué orden de Koro se refiere una frase. En nuestras mediciones, mxbai-embed-large fue el que mejor eligió.",
+   "ar": "يحتاج الصوت إلى نموذج تضمين: فهو ما يجد أيّ أوامر Koro تقصده الجملة. في قياساتنا، كان mxbai-embed-large الأفضل اختيارًا.",
+   "fr": "La voix a besoin d'un modèle d'embedding : c'est lui qui trouve de quelle commande de Koro parle une phrase. Dans nos mesures, mxbai-embed-large a le mieux choisi.",
+   "bn": "ভয়েসের একটি এমবেডিং মডেল দরকার: এটিই খুঁজে বের করে একটি বাক্য Koro-র কোন কমান্ড নিয়ে। আমাদের পরিমাপে mxbai-embed-large সবচেয়ে ভালো বেছেছে।",
+   "pt-BR": "A voz precisa de um modelo de embeddings: é ele que encontra a qual comando do Koro uma frase se refere. Nas nossas medições, o mxbai-embed-large foi o que melhor escolheu.",
+   "ru": "Голосу нужна модель эмбеддингов: именно она находит, к какой команде Koro относится фраза. В наших замерах лучше всех выбирала mxbai-embed-large.",
+   "id": "Suara memerlukan model embedding: dialah yang menemukan perintah Koro mana yang dimaksud sebuah kalimat. Dalam pengukuran kami, mxbai-embed-large memilih paling baik."
   },
   "Debugging": {
    "zh-Hans": "调试",
@@ -6637,38 +6637,38 @@
    "ru": "Голос перестал работать. Выключите его и включите, чтобы попробовать снова.",
    "id": "Suara berhenti berfungsi. Matikan lalu nyalakan untuk mencoba lagi."
   },
-  "Claude Code can't reach Peika": {
-   "zh-Hans": "Claude Code 无法连接到 Peika",
-   "hi": "Claude Code Peika तक नहीं पहुँच पा रहा है",
-   "es": "Claude Code no puede comunicarse con Peika",
-   "ar": "لا يستطيع Claude Code الوصول إلى Peika",
-   "fr": "Claude Code ne peut pas joindre Peika",
-   "bn": "Claude Code Peika-এর সাথে যোগাযোগ করতে পারছে না",
-   "pt-BR": "O Claude Code não consegue se comunicar com o Peika",
-   "ru": "Claude Code не может связаться с Peika",
-   "id": "Claude Code tidak dapat menjangkau Peika"
+  "Claude Code can't reach Koro": {
+   "zh-Hans": "Claude Code 无法连接到 Koro",
+   "hi": "Claude Code Koro तक नहीं पहुँच पा रहा है",
+   "es": "Claude Code no puede comunicarse con Koro",
+   "ar": "لا يستطيع Claude Code الوصول إلى Koro",
+   "fr": "Claude Code ne peut pas joindre Koro",
+   "bn": "Claude Code Koro-এর সাথে যোগাযোগ করতে পারছে না",
+   "pt-BR": "O Claude Code não consegue se comunicar com o Koro",
+   "ru": "Claude Code не может связаться с Koro",
+   "id": "Claude Code tidak dapat menjangkau Koro"
   },
-  "Permission requests will be asked in the terminal. Restart Peika to try again.": {
-   "zh-Hans": "权限请求将在终端中询问。请重新启动 Peika 以重试。",
-   "hi": "अनुमति के अनुरोध टर्मिनल में पूछे जाएँगे। फिर से कोशिश करने के लिए Peika को रीस्टार्ट करें।",
-   "es": "Las solicitudes de permiso se harán en la terminal. Reinicia Peika para volver a intentarlo.",
-   "ar": "ستُطرح طلبات الإذن في الطرفية. أعد تشغيل Peika للمحاولة مجددًا.",
-   "fr": "Les demandes d’autorisation seront posées dans le terminal. Redémarrez Peika pour réessayer.",
-   "bn": "অনুমতির অনুরোধ টার্মিনালে জিজ্ঞাসা করা হবে। আবার চেষ্টা করতে Peika রিস্টার্ট করুন।",
-   "pt-BR": "Os pedidos de permissão serão feitos no terminal. Reinicie o Peika para tentar de novo.",
-   "ru": "Запросы разрешений будут появляться в терминале. Перезапустите Peika, чтобы попробовать снова.",
-   "id": "Permintaan izin akan ditanyakan di terminal. Mulai ulang Peika untuk mencoba lagi."
+  "Permission requests will be asked in the terminal. Restart Koro to try again.": {
+   "zh-Hans": "权限请求将在终端中询问。请重新启动 Koro 以重试。",
+   "hi": "अनुमति के अनुरोध टर्मिनल में पूछे जाएँगे। फिर से कोशिश करने के लिए Koro को रीस्टार्ट करें।",
+   "es": "Las solicitudes de permiso se harán en la terminal. Reinicia Koro para volver a intentarlo.",
+   "ar": "ستُطرح طلبات الإذن في الطرفية. أعد تشغيل Koro للمحاولة مجددًا.",
+   "fr": "Les demandes d’autorisation seront posées dans le terminal. Redémarrez Koro pour réessayer.",
+   "bn": "অনুমতির অনুরোধ টার্মিনালে জিজ্ঞাসা করা হবে। আবার চেষ্টা করতে Koro রিস্টার্ট করুন।",
+   "pt-BR": "Os pedidos de permissão serão feitos no terminal. Reinicie o Koro para tentar de novo.",
+   "ru": "Запросы разрешений будут появляться в терминале. Перезапустите Koro, чтобы попробовать снова.",
+   "id": "Permintaan izin akan ditanyakan di terminal. Mulai ulang Koro untuk mencoba lagi."
   },
-  "Peika is not listening for Claude Code right now, so permission requests are asked in the terminal. Restart Peika to try again.": {
-   "zh-Hans": "Peika 目前没有接收 Claude Code 的消息，因此权限请求会在终端中询问。请重新启动 Peika 以重试。",
-   "hi": "Peika अभी Claude Code को नहीं सुन रहा है, इसलिए अनुमति के अनुरोध टर्मिनल में पूछे जाते हैं। फिर से कोशिश करने के लिए Peika को रीस्टार्ट करें।",
-   "es": "Peika no está escuchando a Claude Code en este momento, así que las solicitudes de permiso se hacen en la terminal. Reinicia Peika para volver a intentarlo.",
-   "ar": "لا يستمع Peika إلى Claude Code حاليًا، لذلك تُطرح طلبات الإذن في الطرفية. أعد تشغيل Peika للمحاولة مجددًا.",
-   "fr": "Peika n’écoute pas Claude Code en ce moment, les demandes d’autorisation sont donc posées dans le terminal. Redémarrez Peika pour réessayer.",
-   "bn": "Peika এই মুহূর্তে Claude Code শুনছে না, তাই অনুমতির অনুরোধ টার্মিনালে জিজ্ঞাসা করা হয়। আবার চেষ্টা করতে Peika রিস্টার্ট করুন।",
-   "pt-BR": "O Peika não está ouvindo o Claude Code no momento, então os pedidos de permissão são feitos no terminal. Reinicie o Peika para tentar de novo.",
-   "ru": "Peika сейчас не слушает Claude Code, поэтому запросы разрешений появляются в терминале. Перезапустите Peika, чтобы попробовать снова.",
-   "id": "Peika sedang tidak mendengarkan Claude Code, jadi permintaan izin ditanyakan di terminal. Mulai ulang Peika untuk mencoba lagi."
+  "Koro is not listening for Claude Code right now, so permission requests are asked in the terminal. Restart Koro to try again.": {
+   "zh-Hans": "Koro 目前没有接收 Claude Code 的消息，因此权限请求会在终端中询问。请重新启动 Koro 以重试。",
+   "hi": "Koro अभी Claude Code को नहीं सुन रहा है, इसलिए अनुमति के अनुरोध टर्मिनल में पूछे जाते हैं। फिर से कोशिश करने के लिए Koro को रीस्टार्ट करें।",
+   "es": "Koro no está escuchando a Claude Code en este momento, así que las solicitudes de permiso se hacen en la terminal. Reinicia Koro para volver a intentarlo.",
+   "ar": "لا يستمع Koro إلى Claude Code حاليًا، لذلك تُطرح طلبات الإذن في الطرفية. أعد تشغيل Koro للمحاولة مجددًا.",
+   "fr": "Koro n’écoute pas Claude Code en ce moment, les demandes d’autorisation sont donc posées dans le terminal. Redémarrez Koro pour réessayer.",
+   "bn": "Koro এই মুহূর্তে Claude Code শুনছে না, তাই অনুমতির অনুরোধ টার্মিনালে জিজ্ঞাসা করা হয়। আবার চেষ্টা করতে Koro রিস্টার্ট করুন।",
+   "pt-BR": "O Koro não está ouvindo o Claude Code no momento, então os pedidos de permissão são feitos no terminal. Reinicie o Koro para tentar de novo.",
+   "ru": "Koro сейчас не слушает Claude Code, поэтому запросы разрешений появляются в терминале. Перезапустите Koro, чтобы попробовать снова.",
+   "id": "Koro sedang tidak mendengarkan Claude Code, jadi permintaan izin ditanyakan di terminal. Mulai ulang Koro untuk mencoba lagi."
   },
   "{agent} wants to run a command": {
    "zh-Hans": "{agent} 想要运行一条命令",

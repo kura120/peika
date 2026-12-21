@@ -1,6 +1,6 @@
 // Needs you (the prototype's 620 by 56 bar): something waits for an answer.
 // It is put into the one frame (bar-rest.ts), which widens for it. The dog on its edge asks for attention (dog-moods.ts), the edge is warm, it says who asks and what, a
-// "Review" button opens Peika's own request window, and "N more waiting" shows
+// "Review" button opens Koro's own request window, and "N more waiting" shows
 // under it. With two or more, ‹ 1 of 2 › goes round them. Nothing here answers
 // a request: no button allows, denies or sends, and Enter only opens the window
 // (it is never an answer). The window is not this view's: the host's page opens
@@ -20,7 +20,7 @@ export interface NeedsDeps {
   readonly words: BarWords;
   readonly theme: HTMLElement;
   readonly snapshot: () => Snapshot;
-  /** The user asked to look at one request: Peika's request window opens on it. Without this there is no Review button. */
+  /** The user asked to look at one request: Koro's request window opens on it. Without this there is no Review button. */
   readonly onReview?: ((id: string) => void) | undefined;
   /** Whether the bar is where Needs you may show (at rest, no voice box, no Home). */
   readonly atRest: () => boolean;
@@ -112,7 +112,7 @@ export function buildNeeds(deps: NeedsDeps): NeedsView {
     const many = list.length > 1;
     queue.hidden = !many;
     count.textContent = many ? fill(w.of, { n: at + 1, total: list.length }) : "";
-    // While Peika's own window is up under the bar, the pill would sit on it: the window has the queue.
+    // While Koro's own window is up under the bar, the pill would sit on it: the window has the queue.
     const room = snap.requestRoom;
     morePill.hidden = !many || (room.feed.state === "live" && room.shown);
     if (many) {

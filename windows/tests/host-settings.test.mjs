@@ -1,5 +1,5 @@
 // The quick controls, the bar's choices and the preferences of the Plain theme
-// over Peika's settings (src/host/settings.ts), and its sounds
+// over Koro's settings (src/host/settings.ts), and its sounds
 // (src/plain-sounds.ts). A fake port keeps the settings.
 
 import { test } from "node:test";
@@ -48,7 +48,7 @@ test("the three areas are fed from the settings and pass the contract's reader",
   host.dispose();
 });
 
-test("a value missing, odd or from another Peika reads as the default", () => {
+test("a value missing, odd or from another Koro reads as the default", () => {
   const plain = settingsAreas({}, null);
   assert.deepEqual(settingsAreas({ plain: { quiet: "yes", mode: "light", motion: 3, look: "x", bar: { music: "often", ask: "never", __proto__: 1 }, shrinkAfter: 31, statusChip: "", foldAfter: 99 }, voice: null }, null), plain);
   for (const odd of [null, 5, "x", []]) assert.deepEqual(settingsAreas(odd, null), plain);
@@ -112,7 +112,7 @@ test("what cannot be is refused with a reason, and nothing is saved", async () =
   host.dispose();
 });
 
-test("the voice goes off from here; on, it waits for the click in Peika's window, opened on Voice", async () => {
+test("the voice goes off from here; on, it waits for the click in Koro's window, opened on Voice", async () => {
   const pages = [];
   const window = { show: async () => true, hide: async () => true, openSettings: async (page) => (pages.push(page), true), pressAreas() {}, dotPlaces() {} };
   const { host, kept } = await open({ window, settings: { ...DEFAULT_SETTINGS, voice: { ...DEFAULT_SETTINGS.voice, enabled: true } } });
@@ -125,7 +125,7 @@ test("the voice goes off from here; on, it waits for the click in Peika's window
   host.dispose();
 });
 
-test("a change made in Peika's window reaches the theme", async () => {
+test("a change made in Koro's window reaches the theme", async () => {
   const { host, send } = await open();
   send("settings-changed", { ...DEFAULT_SETTINGS, plain: { ...DEFAULT_SETTINGS.plain, motion: "full" } });
   assert.equal(host.snapshot().quick.motion, "full");

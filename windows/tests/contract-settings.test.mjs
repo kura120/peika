@@ -1,4 +1,4 @@
-// The settings Peika can keep for the theme's Settings (src/contract/): the
+// The settings Koro can keep for the theme's Settings (src/contract/): the
 // size, the cards' sources, quiet hours, the sounds and the hotkeys. Plain Node.
 
 import { test } from "node:test";
@@ -9,7 +9,7 @@ import { sample } from "../src/contract/sample.ts";
 
 const LIVE = { state: "live" };
 
-test("the settings Peika keeps are read by known keys, and anything else falls back", () => {
+test("the settings Koro keeps are read by known keys, and anything else falls back", () => {
   const full = readPrefs(sample().prefs);
   assert.equal(full.size, 100);
   assert.equal(full.notify?.mail, true);

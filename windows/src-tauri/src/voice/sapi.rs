@@ -60,7 +60,7 @@ const fn interest(event: SPEVENTENUM) -> u64 {
 impl Recogniser {
     /// The recogniser, ready and silent: the microphone opens on `listen`.
     /// The wake phrase may be followed by anything in the same breath ("OK
-    /// Peika, next track"). It is reported as the wake phrase either way;
+    /// Koro, next track"). It is reported as the wake phrase either way;
     /// `wake_length` says where in the sentence it ended.
     pub fn open() -> Result<Self, Unavailable> {
         Self::open_on(None)

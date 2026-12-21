@@ -1,6 +1,6 @@
-// Dev harness: the Peika window of the plain theme, light and dark, drawn from
+// Dev harness: the Koro window of the plain theme, light and dark, drawn from
 // a host of this page's own. It has the shape of ThemeHost and starts from the
-// stand-in's sample data, which it can change and then announce, as Peika
+// stand-in's sample data, which it can change and then announce, as Koro
 // would after the user's click. Not part of the app bundle.
 // `?size=640x480` picks the window's size (default 760x560); `?page=<id>` the first page.
 
@@ -59,7 +59,7 @@ function createPreviewHost(): PreviewHost {
       if (ask.type === "set-permission" || ask.type === "set-driver" || ask.type === "undo" || ask.type === "forget") {
         // `?ask=pending` never answers and `?ask=failed` refuses, so those states can be looked at.
         if (params.get("ask") === "pending") return new Promise<AskResult>(() => {});
-        if (params.get("ask") === "failed") return { ok: false, reason: "Peika could not do that." };
+        if (params.get("ask") === "failed") return { ok: false, reason: "Koro could not do that." };
         return ask.type === "undo" || ask.type === "forget" ? { ok: true } : { ok: true, waitingForClick: true };
       }
       return { ok: true };
@@ -146,7 +146,7 @@ function panel(theme: "light" | "dark"): HTMLElement {
         if (oldest) host.removeHistory(oldest.id);
       },
     }),
-    button("Fail the next ask", { onClick: () => host.failNextAsk("Peika could not do that.") }),
+    button("Fail the next ask", { onClick: () => host.failNextAsk("Koro could not do that.") }),
   );
 
   const frame = document.createElement("div");
@@ -161,7 +161,7 @@ function panel(theme: "light" | "dark"): HTMLElement {
 
   const note = document.createElement("p");
   note.className = "note";
-  note.textContent = "Peika's real window is not drawn here: this page stands in for the user's click.";
+  note.textContent = "Koro's real window is not drawn here: this page stands in for the user's click.";
   node.append(title, bar, frame, note);
   return node;
 }
