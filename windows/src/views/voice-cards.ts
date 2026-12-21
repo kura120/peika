@@ -1,7 +1,7 @@
 // The web answer card and the email cards join the island here. A card's own
 // button (Retry) asks for one of the app's capabilities, run as the
 // interface's own call; a web search made in a voice turn is shown by the
-// island when the turn ends (island.ts), through `showWebAnswer`.
+// island when the turn ends (voice/runtime.ts), through `showWebAnswer`.
 //
 // The email cards are in the tree and reachable from nowhere: email is not
 // built yet, and nothing opens them.
@@ -16,12 +16,6 @@ import type { CardDriver } from "./card";
 import { MailCard, buildEmail } from "./email";
 import type { ViewActions, ViewHost } from "./views";
 import { WebCard, buildWebAnswer, webAnswer, type WebFound } from "./websearch";
-
-/** The first sentence of a text: what Peika says of a longer answer. */
-export function firstSentence(text: string): string {
-  const end = text.search(/[.!?](\s|$)/);
-  return (end < 0 ? text : text.slice(0, end + 1)).trim();
-}
 
 /** The web answer card on what a search found. `answer`: what was made of the results, when someone read them. */
 export function showWebAnswer(question: string, results: readonly WebFound[], answer = "") {
@@ -80,7 +74,7 @@ export function registerVoiceCards(views: Map<IslandViewName, ViewHost>, actions
       if (!IS_TAURI) window.open(url, "_blank", "noopener");
     },
     say(text) {
-      // English only, like the rest of Peika's voice (island/voice.ts `sayResult`).
+      // English only, like the rest of Peika's voice (voice/listen.ts `sayResult`).
       if (!State.settings.voice.speak || language() !== "en" || !text) return;
       void Bridge.voiceSay(text.slice(0, MAX_SPOKEN));
     },

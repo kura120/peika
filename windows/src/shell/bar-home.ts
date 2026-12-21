@@ -16,6 +16,7 @@ import { fillNodes, h, send, type BarWords, type Memory } from "./bar-dom";
 import { greetingOf, greetingParts, homeLayout, homeTiming, homeTop, hourOf, surfaceOrder, type HomeLayout } from "./bar-home-model";
 import type { Disposer } from "./dispose";
 import { buildCapabilities, buildQuestions, buildRunning, buildTalk, iconButton, type Card, type CardDeps } from "./home-cards";
+import { buildConversations } from "./home-card-conversations";
 import { buildLinks, buildMusic, buildPlan, buildTimers, buildToday } from "./home-cards-day";
 import { fill, type Locale } from "./locale";
 import { createLoop, type Loop } from "./loop";
@@ -40,8 +41,12 @@ export interface HomeDeps {
   readonly retain: (update: (now: number) => void) => () => void;
   /** A card's "+" and the Talk card listen. Without it they are not there. */
   readonly onTalk?: (() => void) | undefined;
+  /** The gear: Settings opens in the theme. Without it the gear asks Peika to open its own window. */
+  readonly onSettings?: ((section?: "permissions") => void) | undefined;
   /** A Running row opens its session's detail. Without it the row opens the session where it runs. */
   readonly openDetail?: ((id: string) => void) | undefined;
+  /** Home closes. */
+  readonly onClose: () => void;
   /** The Chats button. Without it there is no button. */
   readonly onChats?: (() => void) | undefined;
   /** Something that changes the geometry happened (a list opened). */
@@ -52,8 +57,10 @@ export interface HomeDeps {
 
 export interface HomeView {
   readonly node: HTMLElement;
-  /** The cards surface. */
-  open(): void;
+  /** Its close button: where the focus goes when a press opened Home. */
+  readonly close: HTMLButtonElement;
+  /** The cards surface, `delay` ms from now (another window's cards are leaving). */
+  open(delay?: number): void;
   /** The cards leave in the same order backwards; the milliseconds it takes. */
   leave(): number;
   /** The snapshot changed. */
@@ -103,6 +110,7 @@ export function buildHome(deps: HomeDeps): HomeView {
     retain: deps.retain,
     orbs: deps.orbs,
     onTalk: deps.onTalk,
+    onSettings: deps.onSettings,
     openDetail: deps.openDetail,
     shown: () => on,
     changed: deps.changed,
@@ -112,8 +120,11 @@ export function buildHome(deps: HomeDeps): HomeView {
     const button = iconButton({ own }, "chat", words.home.chats, "pk-home-ib pk-hc-reveal", () => chats());
     acts.append(button);
   }
-  const settings = iconButton({ own }, "settings", words.settings, "pk-home-ib pk-hc-reveal", () => send({ memory: deps.memory, ask: (r) => deps.host.ask(r), own }, "home:settings", { type: "open-settings" }, () => undefined));
+  const settings = iconButton({ own }, "settings", words.settings, "pk-home-ib pk-hc-reveal", () => (deps.onSettings ? deps.onSettings() : send({ memory: deps.memory, ask: (r) => deps.host.ask(r), own }, "home:settings", { type: "open-settings" }, () => undefined)));
   acts.append(settings);
+  // The dog that opened Home is behind the bar now: this closes it, as Esc does.
+  const close = iconButton({ own }, "x", words.dot.homeClose, "pk-home-ib pk-home-x pk-hc-reveal", () => deps.onClose());
+  acts.append(close);
   const header = h("div", "pk-home-hd", greet, acts);
 
   // --------------------------------------------------------- the columns
@@ -125,13 +136,14 @@ export function buildHome(deps: HomeDeps): HomeView {
   const plan = buildPlan(cardDeps);
   const timers = buildTimers(cardDeps);
   const music = buildMusic(cardDeps);
+  const conversations = buildConversations(cardDeps);
   const happened = buildLinks(cardDeps, ["happened"]);
   const shelf = buildLinks(cardDeps, ["shelf"]);
-  const cards: Card[] = [running, questions, plan, shelf, talk, caps, happened, today, timers, music];
+  const cards: Card[] = [running, questions, plan, shelf, talk, caps, conversations, happened, today, timers, music];
   // One section a column: your work (agents, their questions, the plan, the files you put aside),
   // Peika itself (talking to it, what it may do, what it did), and your own day.
   const colL = h("div", "pk-home-col pk-home-col-l", running.el, questions.el, plan.el, shelf.el);
-  const colC = h("div", "pk-home-col pk-home-col-c", talk.el, caps.el, happened.el);
+  const colC = h("div", "pk-home-col pk-home-col-c", talk.el, caps.el, conversations.el, happened.el);
   const colR = h("div", "pk-home-col pk-home-col-r", today.el, timers.el, music.el);
   const grid = h("div", "pk-home-grid", colL, colC, colR);
   body.append(header, grid);
@@ -260,11 +272,13 @@ export function buildHome(deps: HomeDeps): HomeView {
 
   return {
     node: stage,
-    open() {
+    close,
+    open(delay = 0) {
       layout();
       refresh();
       timing = timeFor();
       setDelays(timing);
+      if (delay > 0 && !reduced()) timing.items.forEach((el, i) => el.style.setProperty("--d", `${(timing.enter[i] ?? 0) + delay}ms`));
       // The cards are in the page, unseen, before they surface: one read flushes that picture.
       void stage.getBoundingClientRect();
       on = true;

@@ -18,8 +18,8 @@ export const PILL_MESSAGES = {
   empty: "Nothing was heard.",
   noengine: "Dictation needs the speech engine: download it in Settings → Voice.",
   busy: "Still writing down the last words.",
-  elevated: "That window runs as administrator, so Peika cannot type into it. The words are copied: press Ctrl+V.",
-  away: "Peika could not go back to the window you were in. The words are copied: press Ctrl+V.",
+  elevated: "That window runs as administrator, so Koro cannot type into it. The words are copied: press Ctrl+V.",
+  away: "Koro could not go back to the window you were in. The words are copied: press Ctrl+V.",
   copied: "Windows refused the keystroke. The words are copied: press Ctrl+V.",
   asheard: {
     slow: "The clean-up took too long, so the words are pasted as heard.",

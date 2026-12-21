@@ -27,7 +27,7 @@ proto.removeEventListener = function (type, fn) {
   this.listeners.set(type, list.filter((x) => x !== fn));
 };
 
-const { drawPillCard } = await import("../src/shell/pill-card.ts");
+const { drawPillCard, FADE_MS } = await import("../src/shell/pill-card.ts");
 const { drawCaptureCard } = await import("../src/shell/capture-card.ts");
 const { pillMessage, PILL_TEXT } = await import("../src/shell/pill-text.ts");
 const { BARS, REST, pushLevel, targets } = await import("../src/shell/pill-levels.ts");
@@ -111,15 +111,45 @@ test("each message code gives its text, and a detail is shown as text", () => {
   card.dispose();
 });
 
-test("hidden empties the card and the node stays", () => {
+test("hidden fades the card out, then empties it, and the node stays", async () => {
   const card = drawPillCard(actions());
   card.show({ state: "locked", ...none });
   card.show({ state: "hidden", ...none });
-  assert.equal(card.node.children.length, 0);
   assert.ok(!card.node.classList.contains("is-on"));
   assert.equal(card.node.dataset.state, "hidden");
+  assert.ok(card.node.children.length > 0, "still there while it fades");
+  await delay(FADE_MS + 40);
+  assert.equal(card.node.children.length, 0);
   card.dispose();
   leaks.assertNone("hidden");
+});
+
+test("a card shown again during the fade is not emptied", async () => {
+  const card = drawPillCard(actions());
+  card.show({ state: "locked", ...none });
+  card.show({ state: "hidden", ...none });
+  card.show({ state: "working", ...none });
+  await delay(FADE_MS + 40);
+  assert.ok(card.node.children.length > 0);
+  assert.ok(card.node.classList.contains("is-on"));
+  card.dispose();
+  leaks.assertNone("shown again");
+});
+
+test("with the dog on, he replaces the dot, plays a mood per state, and ducks when hidden", async () => {
+  const card = drawPillCard(actions(), { dog: true, reducedMotion: () => true });
+  card.show({ state: "listening", ...none });
+  const dog = withClass(card.node, "pk-dog");
+  assert.equal(dog.length, 1);
+  assert.equal(withClass(card.node, "pk-pill-dot").length, 0);
+  for (const state of ["working", "cleaning"]) card.show({ state, ...none });
+  card.show({ state: "message", message: "empty", detail: "" });
+  assert.equal(withClass(card.node, "pk-dog").length, 1);
+  card.show({ state: "hidden", ...none });
+  await delay(FADE_MS + 40);
+  assert.equal(card.node.children.length, 0);
+  card.dispose();
+  leaks.assertNone("dog");
 });
 
 test("the newest level is the middle bar and older ones go outward", () => {

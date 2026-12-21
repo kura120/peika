@@ -165,11 +165,11 @@ body {
   white-space: nowrap;
 }
 .risk-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.risk.r-read { --rc: #5EEAD4; }
-.risk.r-edit { --rc: #FDBA74; }
-.risk.r-run { --rc: #C4B5FD; }
-.risk.r-net { --rc: #7DD3FC; }
-.risk.r-ask { --rc: #D6D8E2; }
+.risk.r-read { --rc: #C9CFD6; }
+.risk.r-edit { --rc: #A9C0E0; }
+.risk.r-run { --rc: #A9C0E0; }
+.risk.r-net { --rc: #A9C0E0; }
+.risk.r-ask { --rc: #C9CFD6; }
 .risk:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ── The body ─────────────────────────────────────────────────────────── */
@@ -253,7 +253,7 @@ body {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.counts .added { color: var(--teal); }
+.counts .added { color: var(--added); }
 .counts .removed { color: var(--red); }
 
 .row {
@@ -266,8 +266,8 @@ body {
 .row .text { min-width: 0; unicode-bidi: isolate; }
 .row.removed { background: color-mix(in srgb, var(--red) 10%, transparent); }
 .row.removed .sign { color: var(--red); }
-.row.added { background: color-mix(in srgb, var(--teal) 9%, transparent); }
-.row.added .sign { color: var(--teal); }
+.row.added { background: color-mix(in srgb, var(--added) 9%, transparent); }
+.row.added .sign { color: var(--added); }
 .row.rest { color: var(--text-muted); }
 
 /* A character that cannot be seen, by its code. */
@@ -457,14 +457,14 @@ body {
   background: var(--red-tint);
   color: var(--red);
 }
-.btn.deny:hover { background: rgb(247 112 112 / .2); }
+.btn.deny:hover { background: rgb(229 130 124 / .2); }
 .btn.note { flex: none; width: 37px; padding: 0; background: var(--red-tint); color: var(--red); }
-.btn.note[aria-expanded="true"] { background: rgb(247 112 112 / .24); }
+.btn.note[aria-expanded="true"] { background: rgb(229 130 124 / .24); }
 .btn:hover { background: rgb(255 255 255 / .16); }
 .btn.primary:hover { background: var(--iris-hover); border-color: var(--iris-hover); }
 .btn.check[aria-checked="true"]:hover { background: var(--iris-tint); }
 .btn.deny:hover,
-.btn.note:hover { background: rgb(247 112 112 / .2); }
+.btn.note:hover { background: rgb(229 130 124 / .2); }
 
 /* Settling, or sent. */
 .btn[aria-disabled="true"] {

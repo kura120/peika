@@ -140,6 +140,27 @@ fn set_shape(app: AppHandle, shape: Shape, hit: State<'_, Arc<Hit>>) {
     hit.dirty.store(true, Ordering::Relaxed);
 }
 
+/// The page's zoom (the glass page: the theme sized to the screen as the
+/// prototype's stage is, times Settings → Size). Kept within what WebView2 takes.
+#[tauri::command]
+fn set_zoom(app: AppHandle, level: f64) {
+    if !level.is_finite() {
+        return;
+    }
+    if let Some(win) = app.get_webview_window(LABEL) {
+        let _ = win.set_zoom(level.clamp(0.25, 5.0));
+    }
+}
+
+/// The window's inner size in its logical px: what the page would measure unzoomed.
+#[tauri::command]
+fn window_size(app: AppHandle) -> Option<(f64, f64)> {
+    let win = app.get_webview_window(LABEL)?;
+    let size = win.inner_size().ok()?;
+    let scale = win.scale_factor().unwrap_or(1.0);
+    Some((size.width as f64 / scale, size.height as f64 / scale))
+}
+
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
@@ -267,7 +288,7 @@ fn main() {
     let hit = Arc::new(Hit::default());
     let result = tauri::Builder::default()
         .manage(hit.clone())
-        .invoke_handler(tauri::generate_handler![set_shape, quit])
+        .invoke_handler(tauri::generate_handler![set_shape, set_zoom, window_size, quit])
         .setup(move |app| {
             let handle = app.handle().clone();
             open_window(&handle)?;

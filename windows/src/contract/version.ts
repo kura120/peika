@@ -4,6 +4,12 @@
 
 export const CONTRACT_VERSION = 1 as const;
 
+// The shelf adds, inside version 1, the asks `shelf-open` and `shelf-undo-remove`
+// and the optional `ShelfState.undo`; a theme that does not know them ignores them.
+// Then the capture card: the optional `ShelfState.taken` and the asks
+// `capture-paste`, `capture-copy`, `capture-ask`, `capture-draw` and `capture-close`.
+// Then the optional `MusicState.cover`, the track's picture.
+
 // The first additions of the new island (the lights, jobs, questions, the
 // room a request takes, who is here, what happened and the shelf) are made
 // inside version 1: they are new Snapshot fields, new asks and new helpers,
@@ -23,3 +29,8 @@ export const CONTRACT_VERSION = 1 as const;
 // voice's level (where the pointer is near the theme's window, or none), the
 // `prefs` area (auto-shrink, the status chip, and until when Peika is hidden),
 // and the asks `set-pref` and `hide-for`.
+
+// Settings adds optional fields to `prefs` (the size, which cards show, quiet
+// hours, the sounds and the hotkeys), more `set-pref` changes and the ask
+// `set-hotkey`. A host that cannot keep them leaves the fields out and refuses
+// the asks with a reason.

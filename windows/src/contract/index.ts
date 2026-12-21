@@ -5,6 +5,8 @@ export { createStandIn } from "./standin";
 export type { IslandArea, SampleTurn, StandIn, StandInControls, StandInOptions } from "./standin";
 export type { Ask, AskResult, PrefChange } from "./asks";
 export type { ThemeHost } from "./host";
+export { HOTKEY_DEFAULTS, HOTKEY_FIXED, HOTKEY_IDS, REFUSAL_TEXT, hotkeyRefusal } from "./hotkeys";
+export type { HotkeyId, HotkeyRefusal } from "./hotkeys";
 export type {
   AnswerInfo,
   DriverRow,
@@ -38,6 +40,7 @@ export type {
   RequestRoom,
   ShelfItem,
   ShelfState,
+  TakenPicture,
   UndoState,
   Who,
 } from "./island";
@@ -57,7 +60,10 @@ export type {
   LookChoice,
   MusicState,
   Point,
+  NeedsSound,
+  NoteSource,
   PrefsState,
+  QuietHours,
   QuickState,
   Rect,
   TimerItem,
@@ -98,3 +104,5 @@ export type { Feed, Label, Support } from "./label";
 export { live, no, ours, outside, unavailable, yes } from "./label";
 export { readAsk, readChats, readCursor, readDetails, readFind, readIsland, readLevel } from "./check";
 export * from "./bounds";
+export { AGENT_KEYS, LANGUAGES, SETTINGS, SETTING_KEYS, isSettingKey, settingValue } from "./settings-spec";
+export type { AgentKey, PrefLists, SettingKey, SettingSpec, SettingValue } from "./settings-spec";

@@ -41,6 +41,7 @@ import {
 import { dropTarget } from "./bar-controls";
 import { h, labelNode, newMemory, send, type DroppedRow, type PanelContext, type PanelPart } from "./bar-dom";
 import { buildHome, type HomeView } from "./bar-home";
+import type { SectionId } from "./settings-model";
 import { awayFromHome } from "./bar-home-model";
 import { clockIcon, moreIcon, noteIcon } from "./bar-icons";
 import { buildFrame, type Frame } from "./bar-panels";
@@ -54,10 +55,13 @@ import { createTicker } from "./bar-ticker";
 import { createAsk, type AskView, type VoiceDev } from "./bar-voice";
 import { shortQuestion } from "./bar-voice-model";
 import { createOrbSet, orbStateOf } from "./orb";
-import { buildRest, type RestView } from "./bar-rest";
+import { buildRest, type Holds, type RestView } from "./bar-rest";
+import { GLAD_MS, type Mood } from "./dog-moods";
+import { buildCapture } from "./bar-capture";
+import { restIcon } from "./rest-icons";
 import { buildNeeds } from "./bar-needs";
 import { createNotes } from "./notes";
-import { createPages } from "./bar-pages";
+import { createPages, type Pages } from "./bar-pages";
 import type { ChatsOpts } from "./chats";
 import { mayShow } from "./notes-model";
 import { Disposer } from "./dispose";
@@ -65,6 +69,7 @@ import { agentMark, key as keyCap, light as lightBlock, plate } from "./glass-pa
 import { dirOf, fill, localeOf } from "./locale";
 import type { Note } from "./notes-model";
 import { shellWords } from "./words";
+import { setTip } from "./tip";
 
 export interface BarOptions {
   /** A language tag; English without one. */
@@ -73,6 +78,8 @@ export interface BarOptions {
   onHome?: () => void;
   /** The Talk card and the "+" of an empty card call this and send no ask. Without it they are not there. */
   onTalk?: () => void;
+  /** Takes Esc from the other programs while an answer is on screen and the page has no keyboard, or gives it back; says whether it is held. Pressed, the page calls `closeAnswer`. */
+  holdEsc?: (on: boolean) => Promise<boolean>;
   /** Home's Chats button calls this. Without it there is no button. */
   onChats?: () => void;
   /** Review in Needs you: Peika's request window opens on that request. It answers nothing. Without it there is no Review button. */
@@ -93,10 +100,24 @@ export interface BarHandle {
   readonly rest: { form(): string } & RestView["dev"];
   /** Opens Chats (Home's Chats button asks the page that mounted the bar; it calls this). */
   openChats(opts?: ChatsOpts): void;
+  /** The window is put away (paused): nothing of the bar moves until it is back. */
+  setAway(on: boolean): void;
+  /** Closes the answer on screen, as its Close does; nothing when there is none. */
+  closeAnswer(): void;
+  /** Opens the wide bar with its panels. Nothing on screen does: the orb opens Home. For the development pages and the tests. */
+  openBar(): void;
+  /** Opens Home, as a click on the dot does. */
+  openHome(): void;
+  /** What is on show: the bar at rest or open, Home, or the page in Home's place. */
+  at(): "rest" | "bar" | "home" | "chats" | "detail" | "settings";
+  /** What is typed in Chats, unsent, or was as it closed. */
+  readonly draft: Pages["draft"];
   /** Opens a session's detail. */
   openDetail(id: string): void;
   /** Home's rim light, for the preview and tests: frames drawn, a frame pending, the cards on show. Zero when Home is not open. */
   readonly home: { frames(): number; pending(): boolean; cards(): number };
+  /** Settings, for the preview and tests: open it (at a section), the section on show, whether a hotkey is being recorded, the search. Frames and a pending frame are in `home`. */
+  readonly settings: { open(section?: SectionId): void; section(): string | null; shown(): boolean; recording(): boolean; query(): string };
   /** One ask (Listening, Thinking, Done), for the preview and tests: its face and foot, its frames, the fold. */
   readonly voice: { face(): string; foot(): string } & AskView["dev"];
   /** Needs you and the cards under the bar, for the preview and tests. */
@@ -156,10 +177,15 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   theme.dir = dir;
 
   // Peika's orb is the dot: one set draws every orb of this theme and owns the one loop they share.
-  const orbs = createOrbSet({ own, streams: host.streams, theme });
+  /** The window is put away (paused): no orb moves, the voice box's neither. */
+  let away = false;
+  const orbs = createOrbSet({ own, streams: host.streams, theme, hidden: () => away || document.visibilityState === "hidden" });
   let size: Size = "rest";
   /** One ask (Listening, Thinking, Done) is on show in the bar's place: the resting bar has opened into its box. */
   let voiceHere = false;
+  /** Something needs you, and is what the frame holds. */
+  let needsHere = false;
+  const holds = (): Holds => (voiceHere ? "ask" : needsHere ? "needs" : "rest");
   // A session's detail and Chats open in Home's place (bar-pages.ts); the bar only gives them its size and Home.
   const pages = createPages({
     own,
@@ -171,6 +197,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme,
     reduced: () => theme.dataset["motion"] === "reduced",
     hideTip: () => undefined,
+    locale,
+    win: shellWords(locale).window,
+    openWindow: () => void host.ask({ type: "open-settings" }).catch(() => undefined),
     hasHome: () => home !== null,
     leaveHome: () => {
       if (!home || !homeOwn) return 0;
@@ -204,7 +233,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       rest.sizeChanged();
       syncTicks();
       layout();
-      if (focus) restDot.focus();
+      if (focus) firstButton().focus();
       syncVoice();
     },
     insert: (node) => theme.insertBefore(node, restStage),
@@ -217,32 +246,37 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     node.append(orbs.orb(30, shown).node);
     return node;
   };
+  /** The small form's button, with the dog's head asleep; the full bar has him on its edge instead. */
   const restDot = h("button", "pk-bar-dot");
   restDot.type = "button";
-  // At rest something waiting shows in the status chip only, as in the
-  // design: the orb keeps its own colours (the warm look is a request's).
-  const restOrb = orbs.orb(30, () => (size === "rest" || size === "home") && !voiceHere, undefined, false, (state) => (state === "needs" ? "resting" : state));
-  restDot.append(restOrb.node);
   // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
+  /** What a file makes him do: perked while it is over the bar, glad or puzzled once it is dropped. */
+  let dropMood: { readonly mood: Mood; readonly key: string } | null = null;
+  let dropCount = 0;
   const rest = buildRest({
     own,
     host,
     words,
     theme,
-    orbs,
     dot: restDot,
-    live: restOrb,
     locale,
     now,
     uid,
-    atRest: () => (size === "rest" || size === "home") && !voiceHere,
+    atRest: () => (size === "rest" || size === "home") && holds() === "rest",
     inHome: () => size === "home",
-    openBar: () => openBar(),
     openHome: () => openHome("dot"),
+    onDog: () => {
+      if (!voiceHere || !voice.dogClick()) openHome("dot");
+    },
+    mood: () => (voiceHere ? voice.mood() : dropMood !== null ? dropMood : needs.shown() ? { mood: "attend", key: String(needs.current()?.id ?? "") } : { mood: "rest", key: "" }),
+    openSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
     openDetail: (id) => pages.openDetail(id),
     changed: () => publish(),
+    pointer: (p) => capture.pointer(p),
   });
   const tab = rest.tab;
+  /** The bar's first button: the dog, or the small form's. */
+  const firstButton = (): HTMLButtonElement => (rest.form() === "small" ? restDot : rest.dog.node);
   const tabLayers = addLayers(tab, false);
   const restStage = h("div", "pk-bar-stage pk-bar-stage-rest", rest.node);
 
@@ -282,17 +316,30 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   dropPill.dataset["state"] = "";
   theme.append(dropPill);
   const dropHere = (): boolean => canTake(snap().shelf);
+  const feelDrop = (mood: Mood | null): void => {
+    dropMood = mood === null ? null : { mood, key: `drop-${dropCount}` };
+    rest.refresh();
+  };
   const dropEnd = (): void => {
     dropPill.dataset["state"] = "";
     delete theme.dataset["drop"];
+    if (dropMood !== null) feelDrop(null);
+  };
+  /** The pill: an icon that draws or shakes, and its words. */
+  const dropSay = (state: "over" | "done" | "refused", icon: "file" | "check" | "x", ...text: (Node | string)[]): void => {
+    const mark = h("span", "pk-drop-mark", restIcon(icon, 18));
+    mark.setAttribute("aria-hidden", "true");
+    dropPill.replaceChildren(mark, h("span", "pk-drop-text", ...text));
+    dropPill.dataset["state"] = state;
   };
   const dragIn = (event: Event): void => {
     event.preventDefault();
     if (!dropHere() || size === "bar" || voiceHere) return;
     if (dropPill.dataset["state"] !== "over") {
-      dropPill.replaceChildren(words.home.dropIt);
-      dropPill.dataset["state"] = "over";
+      dropCount += 1;
+      dropSay("over", "file", words.home.dropIt);
       theme.dataset["drop"] = "true";
+      feelDrop("perk");
     }
   };
   own.listen(theme, "dragenter", dragIn);
@@ -308,12 +355,62 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (taken) return dropEnd();
     const ok = dropPill.dataset["state"] === "over" && dropHere();
     if (!ok) return dropEnd();
-    send({ memory, ask: (request) => host.ask(request), own }, "shelf-drop", { type: "shelf-take-drop" }, () => {});
-    dropPill.replaceChildren(words.home.dropped);
-    dropPill.dataset["state"] = "done";
-    delete theme.dataset["drop"];
+    const before = new Set(snap().shelf.items.map((one) => one.id));
+    const at = dropCount;
+    dropPill.dataset["state"] = "waiting";
+    void host.ask({ type: "shelf-take-drop" }).then(
+      (result) => {
+        // Another drag began: this one says nothing more.
+        if (own.disposed || at !== dropCount) return;
+        delete theme.dataset["drop"];
+        if (result.ok) {
+          const added = snap().shelf.items.filter((one) => !before.has(one.id));
+          const name = added.length === 1 ? added[0]?.name : undefined;
+          if (name === undefined) dropSay("done", "check", words.home.dropped);
+          else {
+            const [head, tail] = words.home.droppedOne.split("{name}");
+            dropSay("done", "check", head ?? "", labelNode(name, "pk-drop-name"), tail ?? "");
+          }
+          feelDrop("glad");
+        } else {
+          dropSay("refused", "x", result.reason);
+          feelDrop("puzzled");
+        }
+      },
+      () => {
+        if (own.disposed || at !== dropCount) return;
+        delete theme.dataset["drop"];
+        dropSay("refused", "x", words.failed);
+        feelDrop("puzzled");
+      },
+    );
   });
-  own.listen(dropPill, "animationend", dropEnd);
+  // The screenshot just taken: a card under the bar, until one of its buttons is pressed.
+  const capture = buildCapture({
+    own,
+    snapshot: () => host.snapshot(),
+    ask: (request) => host.ask(request),
+    words: shellWords(locale).capture,
+    now,
+    landed: () => {
+      dropCount += 1;
+      feelDrop("glad");
+      const at = dropCount;
+      own.timeout(() => {
+        if (at === dropCount && dropMood?.mood === "glad") feelDrop(null);
+      }, GLAD_MS + 200);
+    },
+    asked: () => {
+      const held = snap().shelf.items.find((one) => one.heldFor === "next-words");
+      rest.followUp(held === undefined ? words.rest.ask : fill(words.rest.askAbout, { name: held.name.text }));
+    },
+    changed: () => publish(),
+    reduced: () => theme.dataset["motion"] === "reduced",
+  });
+  theme.append(capture.node);
+  own.listen(dropPill, "animationend", (event) => {
+    if (event.target === dropPill && (event as AnimationEvent).animationName === "pk-drop-out") dropEnd();
+  });
   root.append(theme);
   own.add(() => theme.remove());
 
@@ -332,7 +429,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   let home: HomeView | null = null;
   let homeOwn: Disposer | null = null;
   /** Home on its way out: the cards leave, and then it is taken down. */
-  let leaving: { readonly view: HomeView; readonly own: Disposer; readonly stop: () => void } | null = null;
+  let leaving: { readonly view: { readonly node: HTMLElement; readonly dev: { frames(): number; pending(): boolean; cards(): number } }; readonly own: Disposer; readonly stop: () => void } | null = null;
   /** Where the open panel's item was last seen, so a panel stays put when its item goes (a paused track, an empty shelf). */
   let anchorSeen: PanelAnchor | null = null;
   let barTicks: (() => void)[] = [];
@@ -599,7 +696,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       (["music", "timers", "usage", "today", "happened", "shelf"] as const).map((id) => [extraLabel(id, s), extraNeed(id, s)]),
       soonestTimer(s.timers.items) === null ? null : [soonestTimer(s.timers.items)?.state, soonestTimer(s.timers.items)?.endsAt],
     ]);
-    setLabel(restDot, held ? words.dot.openNeed : words.dot.open);
+    labelDot();
     setLabel(barDot, held ? words.dot.homeNeed : words.dot.home);
     if (!force && key === viewKey) return false;
     viewKey = key;
@@ -735,11 +832,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
 
   function openBar(): void {
     if (size === "bar") return;
-    // The orb in Home's bar takes Home away: the bar stays as it is.
-    if (size === "home") {
-      closeHome(true);
-      return;
-    }
     size = "bar";
     theme.dataset["size"] = "bar";
     rest.sizeChanged();
@@ -760,7 +852,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     done.view.node.remove();
   }
 
-  /** Opens Home under the resting bar, which stays on top as the ask line. Focus goes to the bar's field, or stays on the bar's orb. */
+  /** Opens Home under the resting bar, which stays on top as the ask line. Focus goes to the bar's field, or to Home's close button. */
   function openHome(focus: "field" | "dot"): void {
     if (size === "home") {
       if (!home && pages.active()) pages.toHome();
@@ -778,7 +870,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     mountHome();
     cue("open");
     if (focus === "field") rest.focusAsk();
-    else restDot.focus();
+    else home?.close.focus();
     options.onHome?.();
   }
 
@@ -800,16 +892,17 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       orbs,
       retain: (update) => ticker.retain(update),
       onTalk: options.onTalk,
+      onClose: () => closeHome(true),
       onChats: options.onChats,
+      onSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
       openDetail: (id) => pages.openDetail(id),
       changed: () => publish(),
     });
     theme.insertBefore(home.node, restStage);
     publish();
-    const shown = home;
-    if (delay > 0) shown.node.dataset["hand"] = "true";
-    if (delay > 0) child.timeout(() => shown.open(), delay);
-    else shown.open();
+    if (delay > 0) home.node.dataset["hand"] = "true";
+    // The scrim comes at once; only the first card waits for the page that is leaving.
+    home.open(delay);
   }
 
   /** Home leaves: the cards go in order, the bar stays, and the page is taken down when they are gone. */
@@ -832,27 +925,30 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     rest.sizeChanged();
     syncTicks();
     layout();
-    if (focus) restDot.focus();
+    if (focus) firstButton().focus();
     syncVoice();
   }
 
   // ------------------------------------------------------------- the voice
   /** A follow-up asked from Done: the field's placeholder once the box has gone. */
   let followAfter: string | null = null;
-  // One ask in the Peika glass look: the resting bar opens downwards into a box (bar-voice.ts).
+  // One ask in the Peika glass look: the bar's frame opens downwards and holds it (bar-voice.ts).
   const voice = createAsk({
     own,
     snapshot: snap,
     ask: (request) => host.ask(request),
     streams: host.streams,
-    orbs,
+    loudness: (level) => rest.dog.level(level),
     words,
     locale,
     now,
     ticker,
     theme,
+    frame: tab,
     uid,
     onTalk: options.onTalk,
+    holdEsc: options.holdEsc,
+    away: () => away,
     openHome: () => openHome("dot"),
     // The field takes the follow-up once the box has folded and the bar is there again.
     followUp: (about) => {
@@ -863,11 +959,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   });
 
   // ------------------------------------------------------ Needs you, the cards
-  // Something waits: its bar takes the resting bar's place (bar-needs.ts). It answers nothing.
+  // Something waits: the frame holds it in place of the resting bar's words (bar-needs.ts). It answers nothing.
   const needs = buildNeeds({
     own,
     words,
-    orbs,
     theme,
     snapshot: snap,
     onReview: options.onReview,
@@ -875,9 +970,12 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     changed: () => publish(),
     rtl,
   });
+  tab.append(needs.node);
   theme.append(needs.stage);
-  own.listen(theme, "animationend", (e) => {
-    if ((e as AnimationEvent).animationName === "pk-needs-back") delete theme.dataset["needsBack"];
+  // The frame, the line under it and Quiet's dot have their place only when they have stopped moving: what can be pressed is told again then.
+  own.listen(theme, "transitionend", (e) => {
+    const el = e.target as HTMLElement;
+    if (el === tab || el.classList.contains("pk-rest-chip") || el.classList.contains("pk-rest-quiet")) publish();
   });
   const quietNow = (): boolean => snap().quick.feed.state === "live" && snap().quick.quiet;
   const hiddenNow = (): boolean => snap().prefs.feed.state === "live" && (snap().prefs.hiddenUntil ?? 0) > now();
@@ -905,17 +1003,20 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       const active = document.activeElement;
       if (up && active !== null && restStage.contains(active) && typeof (active as HTMLElement).blur === "function") (active as HTMLElement).blur();
       needs.show(up);
-      // Leaving, the resting bar grows back from the needs bar's width (bar-needs.css).
-      if (up) {
-        theme.dataset["needs"] = "on";
-        delete theme.dataset["needsBack"];
-      } else {
-        delete theme.dataset["needs"];
-        theme.dataset["needsBack"] = "on";
-      }
+      needsHere = up;
+      if (up) theme.dataset["needs"] = "on";
+      else delete theme.dataset["needs"];
+      rest.hold(holds());
     }
     notes.node.dataset["form"] = rest.form() === "small" ? "small" : "full";
     notes.sync();
+  }
+
+  /** The dog says what a click does. */
+  function labelDot(): void {
+    const s = snap();
+    const held = s.requestRoom.feed.state === "live" && s.requestRoom.count > 0;
+    setTip(rest.dog.node, (voiceHere ? voice.dogTip() : null) ?? (held ? words.dot.homeNeed : words.dot.home));
   }
 
   /** The box leaves; the resting bar is there again (with the caret in it for a follow-up). */
@@ -924,11 +1025,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     voiceHere = false;
     delete theme.dataset["voice"];
     voice.stage.remove();
-    rest.sizeChanged();
+    rest.hold(holds());
     const follow = followAfter;
     followAfter = null;
     if (follow !== null && size === "rest") rest.followUp(follow);
-    else if (focus && size === "rest") restDot.focus();
+    else if (focus && size === "rest") firstButton().focus();
   }
 
   /** The ask came, went or changed: the box takes the bar's place (closing Home or the bar), and gives it back. */
@@ -947,8 +1048,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       theme.dataset["size"] = "rest";
       voiceHere = true;
       theme.dataset["voice"] = "on";
-      theme.append(voice.stage);
-      rest.sizeChanged();
+      tab.append(voice.stage);
+      rest.hold("ask");
       syncTicks();
       if (had && typeof (active as HTMLElement).blur === "function") (active as HTMLElement).blur();
     } else if (!up && voiceHere) {
@@ -965,7 +1066,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     theme.dataset["size"] = "rest";
     rest.sizeChanged();
     syncTicks();
-    if (focus) restDot.focus();
+    if (focus) firstButton().focus();
     place();
   }
 
@@ -1004,7 +1105,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   /** Tells Peika the geometry, only what changed. */
   function publish(): void {
     syncNeeds();
+    labelDot();
     orbs.refresh();
+    rest.syncDog();
     const origin = theme.getBoundingClientRect();
     const room = snap().requestRoom;
     const areas =
@@ -1012,10 +1115,12 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
         ? pressAreas([{ x: 0, y: 0, width: origin.width, height: origin.height }], room, origin.width)
         : pressAreas(
             voiceHere
-              ? [areaOf(voice.stage, origin)]
+              ? [...rest.dog.areas(), voice.stage].map((el) => areaOf(el, origin))
               : size === "rest"
-                ? [...(needs.shown() ? needs.areas() : rest.areas()), ...notes.areas()].map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0)
-                : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])],
+                ? [...(needs.shown() ? [...rest.dog.areas(), ...needs.areas()] : rest.areas()), ...notes.areas(), ...(capture.shown() ? [capture.node] : [])]
+                    .map((el) => areaOf(el, origin))
+                    .filter((r) => r.width > 0 && r.height > 0)
+                : [areaOf(bar, origin), ...(panelRect ? [panelRect] : []), ...(capture.shown() ? [areaOf(capture.node, origin)] : [])],
             room,
             origin.width,
           );
@@ -1024,7 +1129,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       tellHost({ type: "set-press-areas", size, areas });
     }
     // Home keeps the resting bar, so its dot is the bar's.
-    const restPlace = centre(areaOf(voiceHere ? voice.dot() : restDot, origin));
+    const restPlace = centre(areaOf(voiceHere ? rest.dog.node : firstButton(), origin));
     const places = dotPlaces(restPlace, centre(areaOf(barDot, origin)), restPlace);
     if (!sameDots(sent.dots, places)) {
       sent.dots = places;
@@ -1051,9 +1156,8 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   // ------------------------------------------------------------- events
-  own.listen(restDot, "click", openBar);
   own.listen(barDot, "click", () => openHome("dot"));
-  own.listen(restDot, "focus", () => setTab("dot"));
+  for (const one of [restDot, rest.dog.node]) own.listen(one, "focus", () => setTab("dot"));
   own.listen(moreButton, "click", () => toggle("bar", "more", null));
   own.listen(askField, "click", () => toggle("ask", "ask", null));
   own.listen(bar, "keydown", (event) => {
@@ -1115,6 +1219,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       return;
     }
     if (e.key !== "Escape" || e.isComposing) return;
+    // The capture card goes first: Esc throws the screenshot away.
+    if (!voiceHere && capture.close()) {
+      e.preventDefault();
+      return;
+    }
     const step = escStep({ voice: voice.escStops(), form: size === "home" ? false : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
     if (step === "none") return;
     e.preventDefault();
@@ -1157,6 +1266,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     motion();
     orbs.set(orbStateOf(snap()));
     rest.refresh();
+    capture.refresh();
     voice.refresh();
     needs.refresh();
     syncNeeds();
@@ -1191,6 +1301,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
   orbs.set(orbStateOf(snap()));
   layout();
+  capture.refresh();
   rest.refresh();
   voice.refresh();
   needs.refresh();
@@ -1201,6 +1312,17 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     dispose: () => own.dispose(),
     voiceSlot: () => null,
     openChats: (opts) => pages.openChats(opts),
+    setAway(on) {
+      if (on === away) return;
+      away = on;
+      orbs.refresh();
+      voice.awayChanged();
+    },
+    closeAnswer: () => voice.closeAnswer(),
+    openBar,
+    openHome: () => openHome("dot"),
+    at: () => (size === "home" ? (pages.kind() ?? "home") : size),
+    draft: pages.draft,
     openDetail: (id) => pages.openDetail(id),
     rest: { form: () => rest.form(), ...rest.dev },
     voice: { face: () => voice.face(), foot: () => voice.foot(), ...voice.dev },
@@ -1208,6 +1330,13 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       frames: () => ((home ?? leaving?.view)?.dev.frames() ?? 0) + pages.dev.frames(),
       pending: () => ((home ?? leaving?.view)?.dev.pending() ?? false) || pages.dev.pending(),
       cards: () => ((home ?? leaving?.view)?.dev.cards() ?? 0) + pages.dev.cards(),
+    },
+    settings: {
+      open: (section) => pages.openSettings(section === undefined ? {} : { section }),
+      section: () => pages.settings()?.section() ?? null,
+      shown: () => pages.settings()?.shown === true,
+      recording: () => pages.settings()?.dev.recording() === true,
+      query: () => pages.settings()?.dev.query() ?? "",
     },
     needs: { shown: () => needs.shown(), current: () => needs.current()?.id ?? null, step: (by) => needs.step(by) },
     notes: { shown: () => notes.dev.shown(), more: () => notes.dev.more(), held: () => notes.dev.held(), push: (note) => notes.push(note), clear: () => notes.dev.clear() },

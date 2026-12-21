@@ -23,10 +23,10 @@ export interface PageStats {
 
 const NAMES: Record<OrbState, [string, string]> = {
   resting: ["Resting", "Still."],
-  listening: ["Listening", "Two teal rings that follow the voice."],
-  thinking: ["Thinking", "A violet arc, about 150 degrees, turning."],
+  listening: ["Listening", "Two slate rings that follow the voice."],
+  thinking: ["Thinking", "A slate arc, about 150 degrees, turning."],
   needs: ["Needs you", "Amber, pink and gold, with an amber glow."],
-  quiet: ["Quiet", "Grey-violet, 55 percent, no glow."],
+  quiet: ["Quiet", "Grey, 55 percent, no glow."],
 };
 
 /** The loudness of a made-up sentence: syllables that rise and fall, in words with gaps. */

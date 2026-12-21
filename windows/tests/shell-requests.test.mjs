@@ -116,6 +116,39 @@ function mount(options = {}, set = () => {}) {
   return { stand, view, asked, root, reviewed, bar, theme: root.children[0], notesNode: () => withClass(root, "pk-notes")[0] };
 }
 
+test("one frame: the bar, an ask and what needs you share one glass and one node, and change places in it", async () => {
+  const m = mount();
+  const frame = withClass(m.root, "pk-rest-bar")[0];
+  const glass = () => walk(frame).filter((e) => e.classList.contains("pk-glass-fill") || e.classList.contains("pk-rest-sh") || e.classList.contains("pk-rest-gl")).length;
+  const same = (holds) => {
+    assert.equal(frame.dataset.holds, holds);
+    assert.equal(withClass(m.root, "pk-rest-bar").length, 1);
+    assert.equal(withClass(m.root, "pk-rest-bar")[0], frame, "the same node");
+    assert.equal(glass(), 3, "one shadow, one glow, one fill");
+  };
+  same("rest");
+  const request = [waits("Codex wants to run a command")];
+  m.view.hold({ requests: request });
+  same("needs");
+  assert.ok(frame.contains(withClass(m.root, "pk-needs")[0]));
+  // Spoken to while something waits: the ask takes the frame, and what waits has it back after.
+  m.stand.controls.setVoice("listening", "Set a timer");
+  m.view.hold({ requests: request, voice: m.stand.snapshot().voice });
+  same("ask");
+  assert.equal(frame.dataset.face, "listening");
+  assert.equal(m.bar.needs.shown(), false);
+  assert.ok(frame.contains(withClass(m.root, "pk-ask")[0]));
+  m.stand.controls.setVoice("idle");
+  m.view.hold({ requests: request, voice: m.stand.snapshot().voice });
+  for (let i = 0; i < 40 && frame.dataset.holds === "ask"; i += 1) await new Promise((r) => globalThis.setTimeout(r, 50));
+  same("needs");
+  assert.equal(withClass(m.root, "pk-ask").length, 0);
+  m.view.hold({ requests: [] });
+  same("rest");
+  assert.equal(frame.dataset.form, "full");
+  m.bar.dispose();
+});
+
 test("Needs you: a request takes the bar's place, says who and what, and nothing in it answers", () => {
   const m = mount();
   assert.equal(m.bar.needs.shown(), false);
@@ -357,8 +390,8 @@ test("no file in shell/ or request/ names an approval command or sends an answer
   }
 });
 
-test("bar-needs.css and notes.css: motion only under data-motion or the reduced fallback, nothing loops, no image", () => {
-  for (const name of ["bar-needs.css", "notes.css"]) {
+test("bar-needs.css, bar-frame.css and notes.css: motion only under data-motion or the reduced fallback, nothing loops, no image", () => {
+  for (const name of ["bar-needs.css", "bar-frame.css", "notes.css"]) {
     const css = read(`../src/shell/${name}`);
     assert.deepEqual(motionViolations(css), [], name);
     assert.ok(!/url\(/.test(css), `${name} loads no image`);

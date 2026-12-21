@@ -1,0 +1,47 @@
+/* The Flow pill's window in the Plain theme (pill.html): the plain card at the
+   foot of the see-through window. Hidden, the card is invisible and takes no
+   clicks; the window itself is parked off screen by Rust. */
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+#pill {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* Room under the card for its shadow. */
+  padding-bottom: 18px;
+}
+
+/* Koro's graphite glass and its one slate accent, on the card (shell/glass-tokens.css):
+   the card's own colours are set from the look, dark whatever the system is. */
+#pill.pk-look {
+  padding-inline: 12px;
+  padding-bottom: 12px;
+}
+#pill .pk-pill-card {
+  --surface: var(--look-fill);
+  --text: var(--look-text);
+  --text-muted: var(--look-muted);
+  --border: var(--look-hair);
+  --iris: var(--look-accent);
+  --iris-hover: var(--look-accent-soft);
+  max-width: 316px;
+  border-radius: 29px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 3px 10px rgb(0 0 0 / .35);
+  /* The dog takes the dot's place on the edge: the card needs no room for him at the left. */
+  padding-inline-start: 18px;
+}
+#pill .pk-pill-primary.pk-icon-btn,
+#pill .pk-pill-primary.pk-icon-btn:hover:not(:disabled) { color: var(--look-on-primary); }
+/* He is a picture here: no pointer, so a click never reaches him and the window keeps the keyboard where it is. */
+#pill .pk-pill-card .pk-dog,
+#pill .pk-pill-card .pk-dog > * { pointer-events: none; }

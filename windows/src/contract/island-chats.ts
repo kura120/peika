@@ -68,7 +68,7 @@ export type ConversationPart =
 
 // (s) a session's detail
 export interface SessionDetail {
-  /** The `SessionRow` id it describes. */
+  /** The `SessionRow` id it describes; for a conversation that is not running, its `ChatRow` id. */
   readonly sessionId: string;
   readonly folder: Label | null;
   readonly branch: Label | null;

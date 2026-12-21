@@ -1,6 +1,7 @@
-// Draws the cloud into the PNG/ICO set Tauri needs. No dependencies: the icons are
-// rasterised here and encoded with node:zlib, so the app icon stays "drawn in
-// code" like the character itself.
+// Writes the PNG/ICO set Tauri needs: the dog's app icon and the tray's glyphs,
+// drawn by koro-art.mjs. No dependencies: rasterised in code and encoded here
+// with node:zlib. The cloud below is only for the Apple icons (--apple), which
+// still have it.
 //
 //   node scripts/gen-icons.mjs
 
@@ -8,10 +9,11 @@ import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appIcon, trayIcon } from "./koro-art.mjs";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src-tauri", "icons");
 
-// ── The cloud ─────────────────────────────────────────────────────────────────────
+// ── The cloud, for --apple ─────────────────────────────────────────────────────────────────────
 
 const BASE_TOP = [255, 255, 255]; // #FFFFFF
 const BASE_BOTTOM = [199, 218, 241]; // #C7DAF1
@@ -192,7 +194,7 @@ function encodeICO(entries) {
 
 mkdirSync(OUT, { recursive: true });
 
-const png = (size) => encodePNG(size, renderCloud(size));
+const png = (size) => encodePNG(size, appIcon(size));
 
 const files = {
   "32x32.png": png(32),
@@ -205,9 +207,19 @@ for (const [name, data] of Object.entries(files)) {
   console.log(`${name} — ${data.length} bytes`);
 }
 
-const ico = encodeICO([16, 24, 32, 48, 64, 128, 256].map((size) => ({ size, png: png(size) })));
+// 32 first: Tauri takes the first picture for the windows' own icon.
+const ico = encodeICO([32, 16, 20, 24, 40, 48, 64, 128, 256].map((size) => ({ size, png: png(size) })));
 writeFileSync(join(OUT, "icon.ico"), ico);
 console.log(`icon.ico — ${ico.length} bytes`);
+
+// The tray's glyphs, white; src/tray.rs darkens them for a light taskbar and dims them for Quiet.
+mkdirSync(join(OUT, "tray"), { recursive: true });
+for (const state of ["idle", "needs", "listening"]) {
+  for (const size of [16, 20, 24, 32, 48]) {
+    writeFileSync(join(OUT, "tray", `${state}-${size}.png`), encodePNG(size, trayIcon(size, state)));
+  }
+}
+console.log("tray — 15 files");
 
 // ── Apple icons (macOS app, iPhone app and its alternates, menu bar) ──────────
 //

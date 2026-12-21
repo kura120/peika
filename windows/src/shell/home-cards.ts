@@ -11,7 +11,8 @@ import { cardState, CAPS_MAX, capsShown, runningRows, stopAllSupport, type CardS
 import { CAPS, capList, capState } from "./caps";
 import type { Disposer } from "./dispose";
 import { fill, type Locale } from "./locale";
-import type { Orb, OrbSet } from "./orb";
+import { miniDog } from "./dog";
+import type { OrbSet } from "./orb";
 import { restIcon, type RestIcon } from "./rest-icons";
 import { setTip } from "./tip";
 
@@ -28,6 +29,8 @@ export interface CardDeps {
   readonly orbs: OrbSet;
   /** The user's click on a card's "+": Peika listens. Without it there is no "+". */
   readonly onTalk?: (() => void) | undefined;
+  /** Settings opens in the theme (at a section); without it the ask goes to Peika. */
+  readonly onSettings?: ((section?: "permissions") => void) | undefined;
   readonly openDetail?: ((id: string) => void) | undefined;
   /** Whether Home is on show: the orb draws only then. */
   readonly shown: () => boolean;
@@ -65,16 +68,17 @@ export interface Shell {
 }
 
 /** The glass, the header and the fold every card has. `plus` is the "+" of a card with nothing in it. */
-export function cardShell(deps: CardDeps, options: { readonly cls: string; readonly title: string; readonly plus?: string }): Shell {
+export function cardShell(deps: CardDeps, options: { readonly cls: string; readonly title: string; readonly plus?: string; readonly onPlus?: () => void }): Shell {
   const el = h("div", `pk-hc pk-hc-reveal ${options.cls}`);
   const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
   for (const layer of layers) layer.setAttribute("aria-hidden", "true");
   const full = h("span", "pk-hc-full");
   const note = h("span", "pk-hc-note");
   const head = h("div", "pk-hc-hd", h("span", "pk-hc-title", options.title), full, note);
-  if (options.plus !== undefined && deps.onTalk !== undefined) {
-    const talk = deps.onTalk;
-    head.append(iconButton(deps, "plus", options.plus, "pk-hc-plus", () => talk()));
+  const onPlus = options.onPlus ?? deps.onTalk;
+  if (options.plus !== undefined && onPlus !== undefined) {
+    const run = onPlus;
+    head.append(iconButton(deps, "plus", options.plus, "pk-hc-plus", () => run()));
   }
   const body = h("div", "pk-hc-fold-in");
   const fold = h("div", "pk-hc-fold", body);
@@ -105,6 +109,8 @@ const failedLine = (deps: CardDeps, prefix: string): HTMLElement | null => {
 
 const pressKey = (deps: CardDeps, key: string, request: Parameters<ThemeHost["ask"]>[0], render: () => void): void =>
   send({ memory: deps.memory, ask: (r) => deps.ask(r), own: deps.own }, key, request, render);
+/** Settings, at its Permissions: in the theme when it can, else Peika's own window. */
+const toSettings = (deps: CardDeps): void => (deps.onSettings ? deps.onSettings("permissions") : pressKey(deps, "home:settings", { type: "open-settings" }, () => undefined));
 
 // ---------------------------------------------------------------- Running
 
@@ -249,7 +255,7 @@ export function buildCapabilities(deps: CardDeps): Card {
   const { words } = deps;
   const shell = cardShell(deps, { cls: "pk-hc-caps", title: words.rest.menu.caps });
   const count = h("span", "pk-hc-count");
-  const settings = iconButton(deps, "shield", words.home.allPermissions, "", () => pressKey(deps, "home:settings", { type: "open-settings" }, () => undefined));
+  const settings = iconButton(deps, "shield", words.home.allPermissions, "", () => toSettings(deps));
   shell.full.append(count, settings);
   const rows = capList(deps.own, (request) => deps.ask(request), words.rest.caps);
   const { more } = capsShown(CAPS.length, CAPS_MAX);
@@ -259,7 +265,7 @@ export function buildCapabilities(deps: CardDeps): Card {
   const extra = h("button", "pk-hc-more", fill(words.home.more, { count: `+${more}` }));
   extra.type = "button";
   extra.hidden = more === 0;
-  deps.own.listen(extra, "click", () => pressKey(deps, "home:settings", { type: "open-settings" }, () => undefined));
+  deps.own.listen(extra, "click", () => toSettings(deps));
   shell.body.append(rows.node, extra);
   return {
     el: shell.el,
@@ -277,8 +283,8 @@ export function buildCapabilities(deps: CardDeps): Card {
 
 const NS = "http://www.w3.org/2000/svg";
 const STRANDS = [
-  ["pk-hc-teal", "M2 12C10 4 14 20 22 12C30 4 34 4 42 12C50 20 54 20 62 12"],
-  ["pk-hc-violet", "M2 12C10 18 14 6 22 12C30 18 34 18 42 12C50 6 54 6 62 12"],
+  ["pk-hc-strand-a", "M2 12C10 4 14 20 22 12C30 4 34 4 42 12C50 20 54 20 62 12"],
+  ["pk-hc-strand-b", "M2 12C10 18 14 6 22 12C30 18 34 18 42 12C50 6 54 6 62 12"],
 ] as const;
 
 /** The small wave of the Talk card: two still strands, as the prototype draws them. */
@@ -293,7 +299,7 @@ function smallWave(): SVGSVGElement {
   return el;
 }
 
-/** "Say Hey Peika": the orb at 48 px and the small wave. A click listens (only when the app gives a way to). */
+/** "Say Hey Peika": the dog's head and the small wave. A click listens (only when the app gives a way to). */
 export function buildTalk(deps: CardDeps): Card {
   const { words } = deps;
   const talk = deps.onTalk;
@@ -301,9 +307,7 @@ export function buildTalk(deps: CardDeps): Card {
   if (talk) (el as HTMLButtonElement).type = "button";
   const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
   for (const layer of layers) layer.setAttribute("aria-hidden", "true");
-  const orb: Orb = deps.orbs.orb(48, deps.shown);
-  deps.own.add(() => orb.remove());
-  const slot = h("span", "pk-hc-orb", orb.node);
+  const slot = h("span", "pk-hc-dog", miniDog(48, true).node);
   const text = h("span", "pk-hc-talk-text", h("span", "pk-hc-talk-title", words.home.hey), h("span", "pk-hc-line", words.home.heyNote));
   el.append(...layers, slot, text, smallWave());
   if (talk) {

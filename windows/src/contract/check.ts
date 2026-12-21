@@ -5,6 +5,8 @@
 // says so: an unavailable area, a refused Support, "unknown".
 
 import type { Ask } from "./asks";
+import { HOTKEY_IDS, isCombo } from "./hotkeys";
+import { AGENT_KEYS, SETTING_KEYS, isSettingKey, settingValue, type PrefLists, type SettingKey, type SettingValue } from "./settings-spec";
 import {
   MAX_AREAS,
   MAX_BAR,
@@ -31,11 +33,19 @@ import {
   MAX_REQUEST_NOTES,
   MAX_SENT_WORDS,
   MAX_SHELF,
+  MAX_THUMB,
   MAX_TIMER_MINUTES,
   MAX_TIMERS,
   MAX_USES,
   MAX_WORDS,
   SHRINK_CHOICES,
+  NEEDS_SOUNDS,
+  NOTE_SOURCES,
+  QUIET_HOURS,
+  SIZE_MAX,
+  SIZE_MIN,
+  SIZE_STEP,
+  VOLUME_MAX,
   FOLD_DEFAULT,
   FOLD_MAX,
   FOLD_MIN,
@@ -121,6 +131,7 @@ import type {
   RequestRoom,
   ShelfItem,
   ShelfState,
+  TakenPicture,
   UndoState,
   Who,
 } from "./island";
@@ -526,12 +537,32 @@ const readShelfItem = (value: unknown): ShelfItem | null => {
   };
 };
 
+const sidePx = (value: unknown): number | null => (typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 100_000 ? value : null);
+
+/** A screenshot's preview: only a PNG or JPEG data URL, and not too long. */
+const readTaken = (value: unknown): TakenPicture | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const width = sidePx(get(box, "width"));
+  const height = sidePx(get(box, "height"));
+  const thumb = get(box, "thumb");
+  if (box === null || !isId(id) || width === null || height === null || typeof thumb !== "string" || thumb.length > MAX_THUMB) return null;
+  if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(thumb)) return null;
+  return { id, width, height, thumb };
+};
+
 export const readShelf = (value: unknown): ShelfState => {
   const box = rec(value);
   const feed = box === null ? unavailable(NOTHING_YET) : readFeed(get(box, "feed"));
   if (feed.state !== "live") return { feed, items: [], room: 0 };
   const room = Math.floor(finite(get(box, "room"), 0));
-  return { feed, items: items(get(box, "items"), MAX_SHELF, readShelfItem), room: Math.min(MAX_SHELF, Math.max(0, room)) };
+  const shelf: ShelfState = { feed, items: items(get(box, "items"), MAX_SHELF, readShelfItem), room: Math.min(MAX_SHELF, Math.max(0, room)) };
+  const undo = rec(get(box, "undo"));
+  const name = readLabel(get(undo, "name"), MAX_NAME, true);
+  const until = get(undo, "until");
+  const kept = name === null || typeof until !== "number" || !Number.isFinite(until) ? shelf : { ...shelf, undo: { name, until } };
+  const taken = readTaken(get(box, "taken"));
+  return taken === null ? kept : { ...kept, taken };
 };
 
 // ---- the rest of the new island -----------------------------------------------
@@ -559,7 +590,10 @@ export const readMusic = (value: unknown): MusicState => {
   const seconds = secondsOf(get(positionBox, "seconds"));
   const at = stampOf(get(positionBox, "at"));
   const volume = get(box, "volume");
+  const cover = get(box, "cover");
+  const pictured = typeof cover === "string" && title !== null && cover.length <= MAX_THUMB && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(cover);
   return {
+    ...(pictured ? { cover } : {}),
     feed,
     app: readLabel(get(box, "app"), MAX_NAME, true),
     track: title === null ? null : { title, artist: labelOr(get(trackBox, "artist"), MAX_NAME, ""), album: readLabel(get(trackBox, "album"), MAX_NAME) },
@@ -730,9 +764,6 @@ const readSending = (value: unknown): VoiceState["sending"] => {
   return time(since) && time(until) && until > since ? { since, until } : null;
 };
 
-/** Cut to `max` units, keeping the start: an answer is read from its beginning. */
-const readText = (value: unknown, max: number): Label | null => readLabel(value, max);
-
 const STEP_STATES = ["waiting", "working", "done", "failed"] as const;
 
 const readStep = (value: unknown): TurnStep | null => {
@@ -755,7 +786,8 @@ const readGoesTo = (value: unknown): GoesTo | null => {
 const readAnswer = (value: unknown): TurnAnswer | null => {
   const box = rec(value);
   const line = readLabel(get(box, "line"), MAX_LINE);
-  const text = readText(get(box, "text"), MAX_ANSWER);
+  // Cut keeping the start, its lines kept: an answer is read from its beginning.
+  const text = readBody(get(box, "text"), MAX_ANSWER);
   if (box === null || line === null || text === null) return null;
   return { line, text, undo: maybeId(get(box, "undo")), timerId: maybeId(get(box, "timerId")) };
 };
@@ -847,6 +879,7 @@ export const readPrefs = (value: unknown): PrefsState => {
   const until = get(box, "hiddenUntil");
   const fold = get(box, "foldAfter");
   return {
+    ...readMorePrefs(box),
     feed,
     // A value Peika does not offer is "never": the bar does not shrink on a number it cannot show.
     shrinkAfter: typeof shrink === "number" && SHRINK_CHOICES.includes(shrink) ? shrink : 0,
@@ -854,6 +887,81 @@ export const readPrefs = (value: unknown): PrefsState => {
     hiddenUntil: typeof until === "number" && Number.isFinite(until) && until > 0 ? until : null,
     foldAfter: isFold(fold) ? fold : FOLD_DEFAULT,
   };
+};
+
+const isSize = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= SIZE_MIN && value <= SIZE_MAX && value % SIZE_STEP === 0;
+const isVolume = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= VOLUME_MAX && value % 5 === 0;
+
+/** What a host may leave out: only what is here, well formed, is kept. */
+const readMorePrefs = (box: Rec | null): Partial<Omit<PrefsState, "feed" | "shrinkAfter" | "statusChip" | "hiddenUntil" | "foldAfter">> => {
+  const out: { -readonly [K in keyof PrefsState]?: PrefsState[K] } = {};
+  const size = get(box, "size");
+  if (isSize(size)) out.size = size;
+  const notify = rec(get(box, "notify"));
+  if (notify !== null) {
+    const kept: Partial<Record<(typeof NOTE_SOURCES)[number], boolean>> = {};
+    for (const source of NOTE_SOURCES) {
+      const one = get(notify, source);
+      if (typeof one === "boolean") kept[source] = one;
+    }
+    out.notify = kept;
+  }
+  const hours = only(get(box, "quietHours"), QUIET_HOURS);
+  if (hours !== null) out.quietHours = hours;
+  const even = get(box, "evenInQuiet");
+  if (typeof even === "boolean") out.evenInQuiet = even;
+  const sounds = rec(get(box, "sounds"));
+  const ui = get(sounds, "ui");
+  const volume = get(sounds, "volume");
+  const needs = only(get(sounds, "needs"), NEEDS_SOUNDS);
+  if (typeof ui === "boolean" && isVolume(volume) && needs !== null) out.sounds = { ui, volume, needs };
+  const keys = rec(get(box, "hotkeys"));
+  if (keys !== null) {
+    const kept: Partial<Record<(typeof HOTKEY_IDS)[number], string>> = {};
+    for (const id of HOTKEY_IDS) {
+      const one = get(keys, id);
+      if (isCombo(one)) kept[id] = one;
+    }
+    out.hotkeys = kept;
+  }
+  const settings = rec(get(box, "settings"));
+  if (settings !== null) {
+    const kept: Partial<Record<SettingKey, SettingValue>> = {};
+    for (const key of SETTING_KEYS) {
+      const one = settingValue(key, get(settings, key));
+      if (one !== null) kept[key] = one;
+    }
+    out.settings = kept;
+  }
+  const lists = readLists(get(box, "lists"));
+  if (lists !== null) out.lists = lists;
+  return out;
+};
+
+const MAX_LIST = 8;
+const text = (value: unknown, max = 60): string | null => (typeof value === "string" && value.length > 0 && value.length <= max ? value : null);
+const readNamed = (value: unknown): { id: string; name: string }[] => {
+  const out: { id: string; name: string }[] = [];
+  for (const one of Array.isArray(value) ? value.slice(0, MAX_LIST) : []) {
+    const id = text(get(rec(one), "id"), 40);
+    const name = text(get(rec(one), "name"));
+    if (id !== null && name !== null) out.push({ id, name });
+  }
+  return out;
+};
+const readLists = (value: unknown): PrefLists | null => {
+  const box = rec(value);
+  if (box === null) return null;
+  const agents: { key: (typeof AGENT_KEYS)[number]; name: string; file: string; hook: boolean }[] = [];
+  const given = get(box, "agents");
+  for (const one of Array.isArray(given) ? given.slice(0, MAX_LIST) : []) {
+    const key = only(get(rec(one), "key"), AGENT_KEYS);
+    const name = text(get(rec(one), "name"));
+    const file = text(get(rec(one), "file"), 120);
+    const hook = get(rec(one), "hook");
+    if (key !== null && name !== null && file !== null && typeof hook === "boolean") agents.push({ key, name, file, hook });
+  }
+  return { agents, screens: readNamed(get(box, "screens")), mics: readNamed(get(box, "mics")), voices: readNamed(get(box, "voices")) };
 };
 
 /** Done's fold, in whole seconds from FOLD_MIN to FOLD_MAX. */
@@ -978,6 +1086,12 @@ export const readAsk = (value: unknown): Ask | null => {
       case "clear-marks":
       case "stop-everything":
       case "shelf-take-drop":
+      case "shelf-undo-remove":
+      case "capture-paste":
+      case "capture-copy":
+      case "capture-ask":
+      case "capture-draw":
+      case "capture-close":
         return { type };
       case "resize": {
         const width = get(box, "width");
@@ -997,6 +1111,7 @@ export const readAsk = (value: unknown): Ask | null => {
       case "open-session":
       case "stop-job":
       case "shelf-remove":
+      case "shelf-open":
       case "shelf-drag-out": {
         const id = idOf(box, "id");
         return id === null ? null : { type, id };
@@ -1059,7 +1174,15 @@ export const readAsk = (value: unknown): Ask | null => {
         if (name === undefined) return { type, minutes };
         return typeof name === "string" && name.length <= MAX_NAME ? { type, minutes, name: clean(name, MAX_NAME) } : null;
       }
+      case "leave-chats":
+        return { type };
+      case "list-models": {
+        const providerId = idOf(box, "providerId");
+        return providerId === null ? null : { type, providerId };
+      }
       case "open-chat":
+      case "delete-chat":
+      case "open-pull":
       case "stop-chat": {
         const id = idOf(box, "id");
         return id === null ? null : { type, id };
@@ -1139,11 +1262,36 @@ export const readAsk = (value: unknown): Ask | null => {
         const v = get(box, "value");
         if (pref === "shrinkAfter") return typeof v === "number" && SHRINK_CHOICES.includes(v) ? { type, pref, value: v } : null;
         if (pref === "foldAfter") return isFold(v) ? { type, pref, value: v } : null;
+        if (pref === "size") return isSize(v) ? { type, pref, value: v } : null;
+        if (pref === "volume") return isVolume(v) ? { type, pref, value: v } : null;
+        if (pref === "setting") {
+          const key = get(box, "key");
+          const value = isSettingKey(key) ? settingValue(key, v) : null;
+          return isSettingKey(key) && value !== null ? { type, pref, key, value } : null;
+        }
+        if (pref === "evenInQuiet" || pref === "soundsUi") return typeof v === "boolean" ? { type, pref, value: v } : null;
+        if (pref === "quietHours") {
+          const hours = only(v, QUIET_HOURS);
+          return hours === null ? null : { type, pref, value: hours };
+        }
+        if (pref === "needsSound") {
+          const sound = only(v, NEEDS_SOUNDS);
+          return sound === null ? null : { type, pref, value: sound };
+        }
+        if (pref === "notify") {
+          const source = only(get(box, "source"), NOTE_SOURCES);
+          return source !== null && typeof v === "boolean" ? { type, pref, source, value: v } : null;
+        }
         if (pref === "statusChip") {
           const chip = only(v, STATUS_CHIP);
           return chip === null ? null : { type, pref, value: chip };
         }
         return null;
+      }
+      case "set-hotkey": {
+        const id = only(get(box, "id"), HOTKEY_IDS);
+        const combo = get(box, "combo");
+        return id !== null && isCombo(combo) ? { type, id, combo } : null;
       }
       case "hide-for": {
         const minutes = get(box, "minutes");

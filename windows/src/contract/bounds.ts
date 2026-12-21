@@ -35,6 +35,8 @@ export const MAX_PEOPLE = 16;
 export const MAX_HAPPENED = 50;
 /** Items on the shelf. */
 export const MAX_SHELF = 24;
+/** The longest screenshot preview a snapshot carries, in characters of its data URL (a 320 px wide PNG is far less). */
+export const MAX_THUMB = 600_000;
 /** Notes about requests held (Rust MAX_REQUESTS). */
 export const MAX_REQUEST_NOTES = 16;
 
@@ -84,6 +86,19 @@ export const MAX_FIND_PER_SECOND = 10;
 export const MAX_CURSOR_PER_SECOND = 30;
 /** Auto-shrink after, in seconds: never (0), or one of these. */
 export const SHRINK_CHOICES: readonly number[] = [0, 30, 60, 300];
+/** Size, in percent: at least, at most, in steps of, and when not fed. */
+export const SIZE_MIN = 90;
+export const SIZE_MAX = 130;
+export const SIZE_STEP = 5;
+export const SIZE_DEFAULT = 100;
+/** The sources of the cards under the bar, one switch each. */
+export const NOTE_SOURCES = ["finished", "failed", "timer", "mail", "shelf", "peika"] as const;
+/** Quiet hours: none, 10 PM to 7 AM, 11 PM to 8 AM, or the weekends. */
+export const QUIET_HOURS = ["off", "22", "23", "weekends"] as const;
+/** The sound an agent's request makes. */
+export const NEEDS_SOUNDS = ["chime", "knock", "two", "none"] as const;
+/** The interface sounds' volume, in percent, in steps of 5. */
+export const VOLUME_MAX = 100;
 /** The longest Peika may be hidden for, in minutes. */
 export const MAX_HIDE_MINUTES = 1440;
 
@@ -127,8 +142,8 @@ export const MAX_DIFF_TEXT = 200;
 /** A project-relative path, in units; an absolute path is cut to its last two parts. */
 export const MAX_PATH = 160;
 /** Providers, and the models of one. */
-export const MAX_PROVIDERS = 8;
-export const MAX_MODELS = 8;
+export const MAX_PROVIDERS = 12;
+export const MAX_MODELS = 60;
 /** Recent folders, and pull requests listed. */
-export const MAX_FOLDERS = 12;
+export const MAX_FOLDERS = 40;
 export const MAX_PULLS = 16;

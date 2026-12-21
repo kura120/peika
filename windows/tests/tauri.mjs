@@ -19,6 +19,9 @@ export const internals = {
   },
 };
 
+// What Tauri's unlisten reaches for besides the command.
+globalThis.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+
 /** Fires an event the way the Rust side would. */
 export function emit(event, payload) {
   const handler = listeners.get(event);

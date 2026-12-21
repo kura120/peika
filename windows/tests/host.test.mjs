@@ -62,6 +62,9 @@ test("a snapshot from the host passes the contract's reader, and every other are
     line: snap.line, voice: snap.voice, turn: snap.turn, quick: snap.quick, bar: snap.bar, prefs: snap.prefs, details: snap.details, chats: snap.chats,
   });
   const areas = readIsland(snap);
+  // Timers need no port: the host keeps them.
+  assert.equal(areas.timers.feed.state, "live");
+  delete areas.timers;
   for (const [name, area] of Object.entries(areas)) {
     assert.equal(area.feed.state, "unavailable", name);
     assert.equal(area.feed.words.source, "peika", name);
@@ -220,8 +223,9 @@ const SAMPLES = {
   "choose-answerer": { modelId: "m" }, "keep-here": {}, "run-result": { id: "f" }, "voice-interrupt": {}, "voice-stop": {}, "voice-mute": { muted: true },
   "set-press-areas": { size: "bar", areas: [{ x: 0, y: 0, width: 10, height: 10 }] }, "set-dot-places": { places: { rest: { x: 1, y: 1 }, bar: { x: 1, y: 1 }, home: { x: 1, y: 1 } } },
   "set-quiet": { on: true }, "set-voice": { on: true }, "set-look": { id: "glass" }, "set-mode": { mode: "dark" }, "set-motion": { motion: "reduced" }, "set-bar-choice": { part: "music", mode: "never" },
-  "set-pref": { pref: "shrinkAfter", value: 30 }, "hide-for": { minutes: 60 }, "voice-send": {}, "stop-turn": {}, "show-request": { id: "r" },
+  "set-pref": { pref: "shrinkAfter", value: 30 }, "set-hotkey": { id: "talk", combo: "Ctrl+Alt+T" }, "hide-for": { minutes: 60 }, "voice-send": {}, "stop-turn": {}, "show-request": { id: "r" },
   "open-chat": { id: "c" }, "new-chat": {}, "send-chat": { id: "c", text: "hi" }, "choose-chat-model": { id: "c", providerId: "p", modelId: "m" }, "choose-folder": { id: "c" }, "stop-chat": { id: "c" },
+  "leave-chats": {}, "list-models": { providerId: "p" }, "delete-chat": { id: "c" }, "open-pull": { id: "p" }, "shelf-open": { id: "x" }, "shelf-undo-remove": {}, "capture-paste": {}, "capture-copy": {}, "capture-ask": {}, "capture-draw": {}, "capture-close": {},
 };
 
 test("every ask of the contract is answered with a reason in plain words, and none throws or hangs", async () => {
@@ -232,6 +236,11 @@ test("every ask of the contract is answered with a reason in plain words, and no
   for (const name of names) {
     const result = await Promise.race([host.ask({ type: name, ...SAMPLES[name] }), wait(500).then(() => "hung")]);
     assert.notEqual(result, "hung", name);
+    // A timer is the one thing the host does with no port at all.
+    if (name === "start-timer") {
+      assert.equal(result.ok, true, name);
+      continue;
+    }
     assert.equal(result.ok, false, name);
     assert.ok(result.reason.length > 4 && result.reason.length <= 160, name);
     assert.ok(!/approval|kernel|hook|capabilit/i.test(result.reason), name);
@@ -335,7 +344,7 @@ const reachesHost = (file, specifier) => {
   return target === HOST_DIR || target.startsWith(HOST_DIR + sep);
 };
 
-test("shell/ never imports host/, and host/ imports only the contract, the bridge and itself", () => {
+test("shell/ never imports host/, and host/ imports only the contract, the bridge (with its diffs) and itself", () => {
   assert.deepEqual([...'import x from "../host/host"'.matchAll(IMPORT)].map((m) => m[1]), ["../host/host"], "the check sees a made-up sample");
   assert.ok(reachesHost(join(ROOT, "src/shell/bar.ts"), "../host/host") && reachesHost(join(ROOT, "src/shell/bar.ts"), "../host"), "and resolves a made-up import");
   assert.ok(!reachesHost(join(ROOT, "src/contract/index.ts"), "./host"), "the contract's own host.ts is not this folder");
@@ -346,17 +355,18 @@ test("shell/ never imports host/, and host/ imports only the contract, the bridg
   }
   for (const file of files("src/host", /\.ts$/)) {
     for (const m of readFileSync(file, "utf8").matchAll(IMPORT)) {
-      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index" || (m[1] === "../core/bridge" && file.endsWith("real.ts")), `${file} imports ${m[1]}`);
+      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index" || (["../core/bridge", "../core/diff"].includes(m[1]) && file.endsWith("real.ts")), `${file} imports ${m[1]}`);
     }
   }
 });
 
-test("nothing outside host/ and the development page imports host/", () => {
+test("nothing outside host/ imports host/ but the Plain start, its window and its voice", () => {
+  const PLAIN = [join(ROOT, "src/boot-plain.ts"), join(ROOT, "src/plain-window.ts"), join(ROOT, "src/plain-voice.ts")];
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : entry.name.endsWith(".ts") ? [join(dir, entry.name)] : []));
   const all = walk(ROOT + "src");
   assert.ok(all.length > 100);
   for (const file of all) {
-    if (file.startsWith(HOST_DIR + sep)) continue;
+    if (file.startsWith(HOST_DIR + sep) || PLAIN.includes(file)) continue;
     for (const m of readFileSync(file, "utf8").matchAll(IMPORT)) assert.ok(!reachesHost(file, m[1]), `${file} imports ${m[1]}`);
   }
 });

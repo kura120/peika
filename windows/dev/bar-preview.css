@@ -48,7 +48,7 @@ body {
 .ov-page { min-height: 100vh; box-sizing: border-box; padding: 1.5rem; display: grid; align-content: start; gap: 1rem; background: linear-gradient(#0B1128, #060A1C); color: #F4F5FA; }
 .ov-page h1 { margin: 0; font: 600 1.25rem/1.3 system-ui, "Segoe UI", sans-serif; }
 .ov-row { display: flex; flex-wrap: wrap; gap: 1rem; }
-.ov-card { width: 12rem; padding: 1rem; border-radius: 22px; background: rgb(23 23 43 / .73); border: 1px solid rgb(255 255 255 / .12); display: grid; gap: .5rem; justify-items: start; }
+.ov-card { width: 12rem; padding: 1rem; border-radius: 22px; background: rgb(30 33 38 / .82); border: 1px solid rgb(255 255 255 / .12); display: grid; gap: .5rem; justify-items: start; }
 .ov-card h2 { margin: 0; font: 600 1rem/1.3 system-ui, "Segoe UI", sans-serif; }
 .ov-card p { margin: 0; font-size: .8125rem; color: #A9AEC2; }
 .ov-orbs { display: flex; align-items: center; gap: 1rem; }

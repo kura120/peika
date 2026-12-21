@@ -287,6 +287,28 @@ export interface Settings {
   awayMinutes: number;
   /** Flow dictation: hold a key anywhere, speak, the words are pasted (core/flow.ts, flow/mod.rs). Off by default. */
   flow: FlowPref;
+  /**
+   * The island's theme: "classic" (the island and the cloud) or "plain" (Peika
+   * glass, src/boot-plain.ts). Anything but "plain" is Classic. Changing it
+   * loads the island's page again (src-tauri/src/theme.rs).
+   */
+  theme: string;
+  /** Plain starts in a row that did not finish; Rust keeps it, and what a page sends back is ignored. */
+  themeFailedStarts: number;
+  /** What the Plain theme keeps: its quick controls, the bar's choices and how the bar rests (host/settings.ts reads it). */
+  plain: {
+    quiet: boolean;
+    /** "follow" or "dark": Peika glass has no light version yet. */
+    mode: string;
+    motion: string;
+    look: string;
+    /** The bar's parts the user changed: "always", "when-in-use" or "never". */
+    bar: Record<string, string>;
+    /** Seconds; 0 for never. */
+    shrinkAfter: number;
+    statusChip: string;
+    foldAfter: number;
+  };
   desktopPeika?: {
     onDesktop: boolean;
     spot: { x: number; y: number; space: string } | null;
@@ -334,6 +356,9 @@ export const DEFAULT_SETTINGS: Settings = {
   cryptoCoins: "BTC, ETH, SOL",
   awayMinutes: 10,
   flow: DEFAULT_FLOW,
+  theme: "plain",
+  themeFailedStarts: 0,
+  plain: { quiet: false, mode: "follow", motion: "follow", look: "glass", bar: {}, shrinkAfter: 60, statusChip: "always", foldAfter: 6 },
 };
 
 type Listener = () => void;

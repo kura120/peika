@@ -704,6 +704,9 @@ fn set_status(app: &AppHandle, generation: Option<u64>, status: Status) {
         }
         s.status = status;
     }
+    if status != Status::Listening {
+        crate::tray_icon::listening(app, false);
+    }
     let _ = app.emit(STATUS_EVENT, status);
 }
 
@@ -737,6 +740,7 @@ fn sure_of(text: &str) -> Vec<f32> {
 
 /// Something for the island that is not something heard.
 fn note(app: &AppHandle, phase: &'static str) {
+    crate::tray_icon::voice_phase(app, phase);
     let _ = app.emit_to(WINDOW_LABEL, EVENT, Event { phase, text: String::new(), sure: Vec::new(), turn: None });
 }
 
@@ -750,6 +754,7 @@ fn tell(app: &AppHandle, heard: Heard) {
         // The island shows nothing unless it makes a command of it.
         Heard::Again(text) => ("again", text),
     };
+    crate::tray_icon::voice_phase(app, phase);
     // Never the words: docs/VOICE.md. Nor every sentence said near a microphone.
     if !matches!(phase, "partial" | "again") {
         crate::log::line(format!("voice: {phase}"));

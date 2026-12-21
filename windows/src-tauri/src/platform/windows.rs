@@ -136,6 +136,26 @@ pub fn open_url(url: &str) {
         .spawn();
 }
 
+/// A path as Explorer reads it: without the `\\?\` that `canonicalize` puts first.
+fn plain_path(path: &std::path::Path) -> String {
+    let full = path.display().to_string();
+    match full.strip_prefix(r"\\?\") {
+        Some(rest) if !rest.starts_with("UNC\\") => rest.to_string(),
+        Some(rest) => format!(r"\\{}", &rest[4..]),
+        None => full,
+    }
+}
+
+/// Opens a file in the app Windows has for its kind.
+pub fn open_file(path: &std::path::Path) {
+    let _ = Command::new("explorer").arg(plain_path(path)).spawn();
+}
+
+/// Opens the file's folder with the file selected.
+pub fn show_in_folder(path: &std::path::Path) {
+    let _ = Command::new("explorer").raw_arg(format!("/select,\"{}\"", plain_path(path))).spawn();
+}
+
 pub fn reveal_folder(path: &str) {
     let _ = Command::new("explorer").arg(path).spawn();
 }

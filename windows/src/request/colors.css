@@ -9,27 +9,27 @@
 :root,
 [data-theme] {
   --scheme: dark;
-  --surface: rgb(23 23 43 / .94);
+  --surface: rgb(30 33 38 / .95);
   --surface-raised: rgb(255 255 255 / .09);
   --border: rgb(255 255 255 / .10);
   --divider: rgb(255 255 255 / .08);
   --code: rgb(0 0 0 / .32);
   --btn-border: transparent;
-  --text: #F4F5FA;
-  --text-muted: #A9AEC2;
-  --iris: #F4F5FA;
+  --text: #F1F3F5;
+  --text-muted: #A7AFB8;
+  --iris: #F1EEE8;
   --iris-hover: #FFFFFF;
-  --iris-on: #17172B;
-  --iris-tint: rgb(139 124 255 / .16);
-  --iris-tint-border: rgb(139 124 255 / .42);
-  --iris-tint-text: #5EEAD4;
-  --focus: #8B7CFF;
-  --amber: #FDBA74;
-  --amber-tint: rgb(253 186 116 / .10);
-  --amber-text: #FDBA74;
-  --red: #F87171;
-  --red-tint: rgb(247 112 112 / .12);
-  --teal: #5EEAD4;
+  --iris-on: #1B1D20;
+  --iris-tint: rgb(139 168 206 / .16);
+  --iris-tint-border: rgb(139 168 206 / .42);
+  --iris-tint-text: #A9C0E0;
+  --focus: #8BA8CE;
+  --amber: #EAB062;
+  --amber-tint: rgb(234 176 98 / .10);
+  --amber-text: #EAB062;
+  --red: #E5827C;
+  --red-tint: rgb(229 130 124 / .12);
+  --added: #86BD9C;
   --rim: linear-gradient(180deg, rgb(255 255 255 / .34), rgb(255 255 255 / .07) 50%, rgb(255 255 255 / .05));
   --card-shadow: 0 14px 26px -8px rgb(0 0 0 / .6), 0 4px 10px rgb(0 0 0 / .35);
 }

@@ -32,6 +32,8 @@ export interface ThinkingView {
   show(snap: Snapshot, live: boolean): void;
   /** The pane left: nothing turns. */
   leave(): void;
+  /** The box's height for the steps on show. */
+  height(): number;
   motionChanged(): void;
   /** Whether its loop runs, for tests. */
   turning(): boolean;
@@ -117,6 +119,8 @@ export function buildThinking(deps: ThinkingDeps): ThinkingView {
   return {
     node,
     stopButton,
+    // 98 to the first step, 29 a step (the words and the mark), 51 under them (bar-voice.css).
+    height: () => 149 + 29 * Math.max(1, list.children.length),
     show(snap, live) {
       const turn = snap.turn;
       const said = saidOf(snap);

@@ -20,8 +20,8 @@ export const HOME_NARROW_WIDTH = 500;
 export const HOME_EDGE = 16;
 /** A click this far from the greeting and the columns is away; nearer, and not on a control, it is a slip. */
 export const HOME_MARGIN = 56;
-/** The greeting's line, from the top of the window, as the prototype puts it (the bar is 14 + 52 above it). */
-export const HOME_TOP = 113;
+/** The greeting's line, from the top of the window, 47 px under the bar, as the prototype puts it (the bar is 40 + 52 above it). */
+export const HOME_TOP = 139;
 
 export interface HomeLayout {
   readonly mode: "wide" | "narrow";

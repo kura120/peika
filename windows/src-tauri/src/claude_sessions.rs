@@ -11,11 +11,12 @@
 // is a Claude Code session from its first turn (claude_code.rs), so it is in
 // this same store for `claude --resume` to find.
 
-use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read};
+use std::collections::{HashMap, VecDeque};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::claude_code::{kept_edit, EDIT_TOOLS, MAX_EDIT_BYTES, TURN_EDIT_BYTES};
@@ -24,11 +25,18 @@ use crate::platform;
 /// How much of a transcript's beginning is read to list it: its folder, its
 /// first question and its title are all there.
 const HEAD_BYTES: u64 = 256 * 1024;
-/// A transcript larger than this is not opened.
+/// Of a transcript larger than this, only the start and the last part are read.
 const MAX_TRANSCRIPT: u64 = 64 * 1024 * 1024;
+const TAIL_BYTES: u64 = 16 * 1024 * 1024;
 /// The newest sessions listed.
 pub const MAX_LISTED: usize = 100;
 const MAX_TITLE_CHARS: usize = 60;
+/// The last steps of a session that are told.
+const MAX_STEPS: usize = 8;
+const MAX_STEP_CHARS: usize = 200;
+/// The last file edits that are told, and how much of them whole.
+const MAX_FILE_EDITS: usize = 100;
+const FILE_EDIT_BYTES: usize = 512 * 1024;
 
 /// A session as the list shows it.
 #[derive(Debug, PartialEq)]
@@ -39,6 +47,37 @@ pub struct Found {
     pub dir: String,
     /// Seconds since 1970, when its transcript last changed.
     pub updated: u64,
+    /// What it was started from, as Claude Code writes it (`cli`, `claude-desktop`, …); empty when it does not say.
+    pub entry: String,
+}
+
+/// What a session is and does, from the same lines as its conversation.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Detail {
+    pub session: String,
+    /// The branch and the model of its last answer.
+    pub branch: String,
+    pub model: String,
+    /// The time of its first line, as written there.
+    pub started: String,
+    /// Its last tool calls, oldest first.
+    pub steps: VecDeque<Step>,
+    /// The file edits that went through, oldest first: `kept_edit`'s, each with its step's id.
+    pub files: Vec<Value>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Step {
+    pub id: String,
+    pub tool: String,
+    /// The file, the command, the search: what the tool was given, on one line.
+    pub what: String,
+    /// When it was asked for and when it ended, as written there; empty while it runs.
+    pub at: String,
+    pub ended: String,
+    pub failed: bool,
 }
 
 /// A session opened: the same, with its conversation as plain turns. An answer
@@ -48,6 +87,7 @@ pub struct Found {
 pub struct Transcript {
     pub found: Found,
     pub turns: Vec<Value>,
+    pub detail: Detail,
 }
 
 /// Where Claude Code keeps its sessions: under CLAUDE_CONFIG_DIR when the user
@@ -147,6 +187,24 @@ struct Reading {
     loose: Vec<Value>,
     /// What is left of this answer's share of kept edits.
     edit_budget: usize,
+    entry: Option<String>,
+    detail: Detail,
+    /// The edits that went through, whole, the last ones.
+    files: VecDeque<(String, String, Value)>,
+}
+
+fn text_of<'a>(line: &'a Value, key: &str) -> &'a str {
+    line.get(key).and_then(Value::as_str).unwrap_or("")
+}
+
+/// What a tool was given, in the words of the one who reads it.
+fn what_of(input: &Value) -> String {
+    let given = ["file_path", "notebook_path", "description", "command", "pattern", "query", "url", "path"]
+        .iter()
+        .map(|key| text_of(input, key))
+        .find(|text| !text.trim().is_empty())
+        .unwrap_or("");
+    given.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MAX_STEP_CHARS).collect()
 }
 
 /// The blocks of a line's message that are Claude's own, not a subagent's.
@@ -167,6 +225,12 @@ impl Reading {
         let Ok(line) = serde_json::from_slice::<Value>(raw) else { return };
         if self.dir.is_none() {
             self.dir = line.get("cwd").and_then(Value::as_str).filter(|d| !d.is_empty()).map(str::to_string);
+        }
+        if self.entry.is_none() {
+            self.entry = line.get("entrypoint").and_then(Value::as_str).map(str::to_string);
+        }
+        if self.detail.started.is_empty() {
+            self.detail.started = text_of(&line, "timestamp").to_string();
         }
         match line.get("type").and_then(Value::as_str) {
             Some("custom-title") => {
@@ -192,6 +256,7 @@ impl Reading {
             }
             Some("assistant") if keep_turns => {
                 self.edits_asked(&line);
+                self.steps_asked(&line);
                 let Some(text) = assistant_text(&line) else { return };
                 // Between two tools Claude speaks in several messages: one answer.
                 match self.turns.last_mut() {
@@ -220,15 +285,52 @@ impl Reading {
         }
     }
 
+    /// The tool calls of an `assistant` line, and the branch and model it was written on.
+    fn steps_asked(&mut self, line: &Value) {
+        if line.get("isSidechain").and_then(Value::as_bool).unwrap_or(false) {
+            return;
+        }
+        let model = line.pointer("/message/model").and_then(Value::as_str).unwrap_or("");
+        // `<synthetic>` is Claude Code speaking, not a model.
+        if !model.is_empty() && !model.starts_with('<') {
+            self.detail.model = model.to_string();
+        }
+        let branch = text_of(line, "gitBranch");
+        if !branch.is_empty() {
+            self.detail.branch = branch.to_string();
+        }
+        for block in blocks_of(line).iter().filter(|b| kind_of(b) == "tool_use") {
+            self.detail.steps.push_back(Step {
+                id: text_of(block, "id").to_string(),
+                tool: text_of(block, "name").to_string(),
+                what: block.get("input").map(what_of).unwrap_or_default(),
+                at: text_of(line, "timestamp").to_string(),
+                ..Step::default()
+            });
+            if self.detail.steps.len() > MAX_STEPS {
+                self.detail.steps.pop_front();
+            }
+        }
+    }
+
     /// The tools a `user` line reports on: an edit that went through is kept.
     fn tool_results(&mut self, line: &Value) {
         for block in blocks_of(line).iter().filter(|b| kind_of(b) == "tool_result") {
+            let id = text_of(block, "tool_use_id");
+            if let Some(step) = self.detail.steps.iter_mut().find(|step| step.id == id) {
+                step.ended = text_of(line, "timestamp").to_string();
+                step.failed = block.get("is_error").and_then(Value::as_bool).unwrap_or(false);
+            }
             let Some((tool, input)) = block.get("tool_use_id").and_then(Value::as_str).and_then(|id| self.asked.remove(id))
             else {
                 continue;
             };
             if !block.get("is_error").and_then(Value::as_bool).unwrap_or(false) {
                 self.loose.push(kept_edit(&tool, &input, &mut self.edit_budget));
+                self.files.push_back((id.to_string(), tool, input));
+                if self.files.len() > MAX_FILE_EDITS {
+                    self.files.pop_front();
+                }
             }
         }
         self.settle_edits();
@@ -254,7 +356,37 @@ impl Reading {
     fn found(&self, session: &str, updated: u64) -> Option<Found> {
         let dir = self.dir.clone()?;
         let title = self.named.clone().or_else(|| self.first_question.clone())?;
-        Some(Found { session: session.to_string(), title: one_line(&title), dir, updated })
+        let entry = self.entry.clone().unwrap_or_default();
+        Some(Found { session: session.to_string(), title: one_line(&title), dir, updated, entry })
+    }
+
+    /// The detail, its newest edits whole while they fit.
+    fn detail(&mut self, session: &str) -> Detail {
+        let mut budget = FILE_EDIT_BYTES;
+        let mut files: Vec<Value> = self.files.iter().rev().map(|(id, tool, input)| {
+            let mut edit = kept_edit(tool, input, &mut budget);
+            edit["step"] = json!(id);
+            edit
+        }).collect();
+        files.reverse();
+        Detail { session: session.to_string(), files, ..std::mem::take(&mut self.detail) }
+    }
+}
+
+/// Reads the last `limit` bytes of `path`, whole lines only.
+fn read_tail(path: &Path, limit: u64, mut each: impl FnMut(&[u8])) {
+    let Ok(mut file) = std::fs::File::open(path) else { return };
+    // From the byte before: a line that starts right there is a whole one.
+    let Ok(from) = file.seek(SeekFrom::End(-(limit as i64) - 1)) else { return };
+    let mut reader = BufReader::new(file.take(u64::MAX - from));
+    let mut line = Vec::new();
+    let mut first = true;
+    while matches!(reader.read_until(b'\n', &mut line), Ok(n) if n > 0) {
+        if !first {
+            each(&line);
+        }
+        first = false;
+        line.clear();
     }
 }
 
@@ -298,23 +430,42 @@ fn list_in(projects: &Path) -> Vec<Found> {
     out
 }
 
+/// The folder one session runs in.
+pub fn dir_of(session: &str) -> Option<String> {
+    if !is_session_id(session) {
+        return None;
+    }
+    let (path, _) = transcripts(&projects_dir()).into_iter().find(|(path, _)| session_of(path) == session)?;
+    let mut reading = Reading::default();
+    read_lines(&path, HEAD_BYTES, |line| reading.line(line, false));
+    reading.dir
+}
+
 /// One session with its conversation, or None when it is not there (any more).
 pub fn read(session: &str) -> Option<Transcript> {
     read_in(&projects_dir(), session)
 }
 
 fn read_in(projects: &Path, session: &str) -> Option<Transcript> {
+    read_up_to(projects, session, MAX_TRANSCRIPT, TAIL_BYTES)
+}
+
+/// A transcript longer than `max` gives its start, for what it is, and its last `tail` bytes, for what was said.
+fn read_up_to(projects: &Path, session: &str, max: u64, tail: u64) -> Option<Transcript> {
     if !is_session_id(session) {
         return None;
     }
     let (path, updated) = transcripts(projects).into_iter().find(|(path, _)| session_of(path) == session)?;
-    if std::fs::metadata(&path).ok()?.len() > MAX_TRANSCRIPT {
-        return None;
-    }
     let mut reading = Reading::default();
-    read_lines(&path, MAX_TRANSCRIPT, |line| reading.line(line, true));
+    if std::fs::metadata(&path).ok()?.len() > max {
+        read_lines(&path, HEAD_BYTES, |line| reading.line(line, false));
+        read_tail(&path, tail, |line| reading.line(line, true));
+    } else {
+        read_lines(&path, max, |line| reading.line(line, true));
+    }
     let found = reading.found(session, updated)?;
-    Some(Transcript { found, turns: reading.turns })
+    let detail = reading.detail(session);
+    Some(Transcript { found, turns: reading.turns, detail })
 }
 
 #[cfg(test)]
@@ -469,6 +620,63 @@ mod tests {
         // Past the answer's share, the file's name alone: its pill says the diff is too large.
         assert_eq!(edits[1], json!({"tool":"Write","path":"/w/b.txt","tooLarge":true}));
         assert_eq!(edits[2], json!({"tool":"Write","path":"/w/c.txt","tooLarge":true}));
+    }
+
+    #[test]
+    fn a_session_says_its_branch_its_model_its_last_steps_and_the_files_it_changed() {
+        let projects = store("detail");
+        let call = |id: &str, tool: &str, input: Value, at: &str| {
+            json!({"type":"assistant","timestamp":at,"gitBranch":"feat/x","message":{"model":"claude-opus-5-5","content":[{"type":"tool_use","id":id,"name":tool,"input":input}]}})
+        };
+        let ended = |id: &str, failed: bool, at: &str| {
+            json!({"type":"user","timestamp":at,"toolUseResult":{},"message":{"content":[{"type":"tool_result","tool_use_id":id,"is_error":failed}]}})
+        };
+        let mut lines = vec![json!({"type":"user","entrypoint":"cli","timestamp":"T0","gitBranch":"main","cwd":"C:\\work","message":{"content":"go"}})];
+        for n in 0..MAX_STEPS {
+            lines.push(call(&format!("r{n}"), "Read", json!({"file_path":"C:\\work\\a.rs"}), "T1"));
+        }
+        lines.push(call("w", "Write", json!({"file_path":"C:\\work\\b.rs","content":"one\ntwo"}), "T2"));
+        lines.push(ended("w", false, "T3"));
+        lines.push(call("e", "Edit", json!({"file_path":"C:\\work\\b.rs","old_string":"one","new_string":"1"}), "T4"));
+        lines.push(ended("e", true, "T5"));
+        lines.push(json!({"type":"assistant","isSidechain":true,"gitBranch":"sub","message":{"model":"other","content":[{"type":"tool_use","id":"s","name":"Read","input":{}}]}}));
+        lines.push(json!({"type":"assistant","message":{"model":"<synthetic>","content":[{"type":"text","text":"Done."}]}}));
+        lines.push(call("b", "Bash", json!({"command":"npm  run\nbuild"}), "T6"));
+        let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
+        std::fs::write(projects.join("C--work-app").join(format!("{ID}.jsonl")), text).unwrap();
+        let t = read_in(&projects, ID).unwrap();
+        assert_eq!(t.found.entry, "cli");
+        let d = t.detail;
+        assert_eq!((d.session.as_str(), d.branch.as_str(), d.model.as_str(), d.started.as_str()), (ID, "feat/x", "claude-opus-5-5", "T0"));
+        assert_eq!(d.steps.len(), MAX_STEPS);
+        let last: Vec<_> = d.steps.iter().rev().take(3).map(|s| (s.tool.as_str(), s.what.as_str(), s.at.as_str(), s.ended.as_str(), s.failed)).collect();
+        assert_eq!(last, [
+            ("Bash", "npm run build", "T6", "", false),
+            ("Edit", "C:\\work\\b.rs", "T4", "T5", true),
+            ("Write", "C:\\work\\b.rs", "T2", "T3", false),
+        ]);
+        assert_eq!(d.files.len(), 1, "the edit that failed changed nothing");
+        assert_eq!(d.files[0]["step"], "w");
+        let _ = std::fs::remove_dir_all(&projects);
+    }
+
+    #[test]
+    fn a_very_long_session_gives_its_start_and_its_last_words() {
+        let projects = store("long");
+        let mut lines = vec![json!({"type":"user","entrypoint":"cli","timestamp":"T0","cwd":"C:\\\\work","message":{"content":"first"}})];
+        for n in 0..4000 {
+            lines.push(json!({"type":"user","timestamp":"T1","message":{"content":format!("question {n}")}}));
+        }
+        let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
+        std::fs::write(projects.join("C--work-app").join(format!("{ID}.jsonl")), &text).unwrap();
+        // The tail that starts exactly on a line keeps it; one byte less loses it.
+        let last = lines.last().unwrap().to_string().len() as u64 + 1;
+        for (tail, kept) in [(last, 1), (last - 1, 0), (last + 1, 1)] {
+            let t = read_up_to(&projects, ID, 1000, tail).unwrap();
+            assert_eq!(t.turns.len(), kept, "{tail}");
+            assert_eq!((t.found.title.as_str(), t.detail.started.as_str(), t.found.entry.as_str()), ("first", "T0", "cli"));
+        }
+        let _ = std::fs::remove_dir_all(&projects);
     }
 
     #[test]

@@ -1,15 +1,15 @@
-// "OK Peika" → the island (src-tauri/src/voice/mod.rs). Rust owns the
-// microphone and the recogniser; one `voice` event tells the island what was
+// "OK Peika" → the page (src-tauri/src/voice/mod.rs). Rust owns the
+// microphone and the recogniser; one `voice` event tells the page what was
 // heard. What a sentence means and what is done for it is worked out in three
-// tiers (voice/turn.ts) over what the app declared it can do (island/app.ts).
+// tiers (voice/turn.ts) over what the app declared it can do (voice/app.ts).
 
 import { Bridge, onEvent, type CapabilityCallEvent } from "../core/bridge";
 import type { Registry } from "../core/capabilities/types";
 import { State } from "../core/state";
 import { language, t } from "../i18n/i18n";
-import { heardWith } from "../voice/resolve";
-import type { VoiceResult } from "../voice/result";
-import { VoiceTurns } from "../voice/turn";
+import { heardWith } from "./resolve";
+import type { VoiceResult } from "./result";
+import { VoiceTurns } from "./turn";
 
 /** How long a result stays on screen before the island goes back. */
 export const RESULT_SHOWN_MS = 2000;
@@ -87,6 +87,8 @@ export interface VoiceHost {
   voiceAskKey(key: string): void;
   /** Peika started saying an answer (its length in ms), or finished (null). */
   voiceSpoken(ms: number | null): void;
+  /** How loud Peika is now as he says it, 0…1. Measured only for a page that has this. */
+  voiceSaying?(level: number): void;
   /** A cloud model asked for a capability through its endpoint: the text it is given back. */
   voiceCapabilityCall(name: string, args: unknown): Promise<string>;
 }
@@ -253,6 +255,36 @@ export function speechGain(soundVolume: number): number {
   return Math.max(0, Math.min(1, soundVolume / USUAL_VOLUME));
 }
 
+/** How often the loudness of what is being said is told, in ms. */
+export const SAYING_STEP_MS = 40;
+
+/** The loudness of each step of a speech, 0…1, its loudest step being 1. */
+export function speechLevels(samples: Float32Array, sampleRate: number): number[] {
+  const step = Math.max(1, Math.round((sampleRate * SAYING_STEP_MS) / 1000));
+  const levels: number[] = [];
+  for (let from = 0; from < samples.length; from += step) {
+    const to = Math.min(samples.length, from + step);
+    let sum = 0;
+    for (let i = from; i < to; i++) sum += samples[i] * samples[i];
+    levels.push(Math.sqrt(sum / (to - from)));
+  }
+  const top = levels.reduce((most, one) => Math.max(most, one), 0);
+  return top > 0 ? levels.map((one) => one / top) : levels;
+}
+
+/** Tells the loudness of `source` as it plays, by the sound's own clock. Ends with it. */
+function tellSaying(source: AudioBufferSourceNode, context: AudioContext, levels: readonly number[]) {
+  const began = context.currentTime;
+  const next = () => {
+    if (speaking !== source || !saying) return;
+    const level = levels[Math.floor(((context.currentTime - began) * 1000) / SAYING_STEP_MS)];
+    if (level === undefined) return;
+    saying(level);
+    window.setTimeout(next, SAYING_STEP_MS);
+  };
+  next();
+}
+
 export function stopSpeaking() {
   try {
     speaking?.stop();
@@ -285,10 +317,13 @@ function playSpeech(speech: { sampleRate: number; pcm: string }) {
   speaking = source;
   source.start();
   spoken?.(Math.round((samples.length / speech.sampleRate) * 1000));
+  if (saying) tellSaying(source, speechContext, speechLevels(samples, speech.sampleRate));
 }
 
 /** Told when Peika starts saying something (how long it is, in ms) and when he has finished (null). */
 let spoken: ((ms: number | null) => void) | null = null;
+/** Told how loud he is while he says it, for a page that draws it. */
+let saying: ((level: number) => void) | null = null;
 
 /** How long the card waits for Peika's voice to be made before it stops waiting for it. */
 export const SPEECH_WAITED_MS = 6000;
@@ -316,4 +351,5 @@ export function registerVoiceHandlers(island: VoiceHost) {
     void island.voiceCapabilityCall(call.name, call.arguments).then((result) => Bridge.capabilityResult(call.id, result));
   });
   spoken = (ms) => island.voiceSpoken(ms);
+  saying = island.voiceSaying ? (level) => island.voiceSaying?.(level) : null;
 }

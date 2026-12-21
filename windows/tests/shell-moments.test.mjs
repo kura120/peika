@@ -377,7 +377,7 @@ test("the bar: the start-up plays once on the first snapshot, the opening plays 
   assert.ok(!restDot.classList.contains("pk-moment-start"));
 
   // Opening the bar plays the pass; a request in the open bar blooms the bar's dot.
-  restDot.fire("click");
+  bar.openBar();
   const barDot = withClass(theme, "pk-bar-dot").find((node) => node !== restDot);
   assert.equal(restDot.className, "pk-bar-dot pk-rest-dot", "opening the bar stopped what was running at rest");
   const room = standIn.snapshot().requestRoom;
@@ -385,7 +385,7 @@ test("the bar: the start-up plays once on the first snapshot, the opening plays 
   assert.ok(barDot.classList.contains("pk-moment-request"), "throttle is by kind and the kind is free again only after 2 s of the fake clock");
   document.fire("keydown", { key: "Escape", target: theme });
   assert.ok(!/pk-moment-/.test(barDot.className), "Esc stops the moment");
-  assert.equal(document.activeElement, restDot, "and focus goes back to the dot");
+  assert.equal(document.activeElement, withClass(tab, "pk-dog")[0], "and focus goes back to the dog");
 
   assert.deepEqual(realAsks(asked), [], "no moment, open or snapshot change sent an ask");
   bar.dispose();

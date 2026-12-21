@@ -184,4 +184,18 @@ export interface ShelfState {
   readonly items: readonly ShelfItem[];
   /** Places left. */
   readonly room: number;
+  /** An item just removed that `shelf-undo-remove` can still put back, until `until` (ms); Koro's copy is deleted then. */
+  readonly undo?: { readonly name: Label; readonly until: number };
+  /** A screenshot just taken, not on the shelf yet: the capture card shows it until a `capture-*` ask is done. */
+  readonly taken?: TakenPicture;
+}
+
+/** A screenshot as the theme sees it: its size in pixels and a small preview, never its file. */
+export interface TakenPicture {
+  /** Stable while the same picture waits; a new one has a new id. */
+  readonly id: string;
+  readonly width: number;
+  readonly height: number;
+  /** A PNG or JPEG data URL, at most MAX_THUMB characters. */
+  readonly thumb: string;
 }

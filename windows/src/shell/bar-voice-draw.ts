@@ -4,7 +4,7 @@
 // bar-voice.css, never from here; what moves is set through attributes and
 // custom properties by bar-voice.ts, bar-thinking.ts and bar-done.ts.
 
-import { stillStrand, WAVE } from "./bar-voice-model";
+import { WAVE, wavePath } from "./bar-voice-model";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -20,14 +20,13 @@ function node<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Attrs, ...chi
 const picture = (width: number, height: number, className: string, ...children: SVGElement[]): SVGSVGElement =>
   node("svg", { width, height, viewBox: `0 0 ${width} ${height}`, fill: "none", class: className, "aria-hidden": "true", focusable: "false" }, ...children);
 
-/** The voice wave (8:313): a teal strand and a violet one, drawn still until the voice moves them. */
-export function wavePicture(): { readonly svg: SVGSVGElement; readonly teal: SVGPathElement; readonly violet: SVGPathElement } {
-  const teal = node("path", { d: stillStrand(0, 1), "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", class: "pk-ask-strand pk-ask-teal" });
-  const violet = node("path", { d: stillStrand(1, 1), "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", class: "pk-ask-strand pk-ask-violet" });
-  return { svg: picture(WAVE.width, WAVE.height, "pk-ask-wave", teal, violet), teal, violet };
+/** The voice's wave: one path of bars, dots until the voice moves them. */
+export function wavePicture(): { readonly svg: SVGSVGElement; readonly bars: SVGPathElement } {
+  const bars = node("path", { d: wavePath([], 0, 0), "stroke-width": 3, "stroke-linecap": "round", class: "pk-ask-bars" });
+  return { svg: picture(WAVE.width, WAVE.height, "pk-ask-wave", bars), bars };
 }
 
-/** The pause's ring (beyond the file): a faint teal track and an arc that runs down. */
+/** The pause's ring (beyond the file): a faint track and an arc that runs down. */
 export function countRing(size = 14): { readonly svg: SVGSVGElement; readonly arc: SVGCircleElement } {
   const c = size / 2;
   const r = c - 1.5;
@@ -35,7 +34,7 @@ export function countRing(size = 14): { readonly svg: SVGSVGElement; readonly ar
   return { svg: picture(size, size, "pk-ask-count", node("circle", { cx: c, cy: c, r, "stroke-width": 1.5, class: "pk-ask-count-track" }), arc), arc };
 }
 
-/** A step that is done (9:307): a teal disc and a check. */
+/** A step that is done (9:307): a slate disc and a check. */
 export const stepDone = (): SVGSVGElement =>
   picture(
     16,
@@ -45,7 +44,7 @@ export const stepDone = (): SVGSVGElement =>
     node("path", { d: "M5 8.2L7 10.2L11 5.8", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round", class: "pk-step-check" }),
   );
 
-/** A step at work (9:317): a faint ring and a violet quarter that turns (its turn is a custom property). */
+/** A step at work (9:317): a faint ring and a slate quarter that turns (its turn is a custom property). */
 export const stepWork = (): SVGSVGElement =>
   picture(
     16,
@@ -79,8 +78,7 @@ export const stepFailed = (): SVGSVGElement =>
   );
 
 /**
- * Done's timer ring (9:436): a faint track and a violet arc (the file's gradient
- * starts below the ring, so all of the arc is its first colour); its length is
+ * Done's timer ring (9:436): a faint track and a slate arc; its length is
  * set with `stroke-dasharray`.
  */
 export function timerRing(): { readonly svg: SVGSVGElement; readonly arc: SVGCircleElement } {
