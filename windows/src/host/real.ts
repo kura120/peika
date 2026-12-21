@@ -134,6 +134,7 @@ export const realPort = (): HostPort => ({
       discard: async (path) => void (await Bridge.captureDiscard(path)),
     },
   },
+  cursor: async (handler) => stopper(await onEvent<unknown>("cursor", handler)),
   follow: async (event, handler) => {
     return stopper(await onEvent<unknown>(event, handler));
   },

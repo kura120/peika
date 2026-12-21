@@ -321,3 +321,33 @@ test("in Quiet a screenshot is not kept, and closing Koro throws away the one on
   assert.equal(taking(), false, "stopped following");
   assert.deepEqual(what(did, "discard"), [shotAt(2).path]);
 });
+
+test("the cursor near the theme reaches its listeners, read by the contract; followed only while one listens", async () => {
+  let told = null;
+  let stops = 0;
+  const port = {
+    sessions: async () => null,
+    requests: async () => null,
+    follow: async () => () => {},
+    cursor: async (handler) => {
+      told = handler;
+      return () => {
+        stops += 1;
+        told = null;
+      };
+    },
+  };
+  const host = createHost(port, { now: () => 0 });
+  await host.ready();
+  const seen = [];
+  const off = host.streams.cursor((sample) => seen.push(sample));
+  await settle();
+  told({ x: 12.34, y: 40 });
+  told(null);
+  told({ x: "far", y: 1 });
+  assert.deepEqual(seen, [{ x: 12.3, y: 40 }, null, null]);
+  off();
+  assert.equal(stops, 1);
+  assert.equal(told, null);
+  host.dispose();
+});

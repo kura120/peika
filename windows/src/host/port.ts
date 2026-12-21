@@ -239,4 +239,6 @@ export interface HostPort {
   readonly voice?: VoicePort;
   /** Without it nothing can be dropped on the shelf. */
   readonly shelf?: ShelfPort;
+  /** Where the cursor is while it is near what the theme draws (window px), and null once it went; without it no rim follows it from outside. */
+  readonly cursor?: (handler: (value: unknown) => void) => Promise<() => void>;
 }

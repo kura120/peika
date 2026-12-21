@@ -62,6 +62,11 @@ pub const WINDOW_LABEL: &str = "island";
 /// Margin around the island that still counts as "on the island", in logical px.
 /// Wider than the macOS 6 pt because a click must never be swallowed.
 const HIT_MARGIN: f64 = 14.0;
+
+/// How far from the theme's areas Plain still hears where the cursor is, in
+/// logical px: the glass rims light up from this far (shell/rim.ts RIM_REACH).
+/// Hearing is not taking: clicks there still go through.
+const LIGHT_REACH: f64 = 160.0;
 /// Around Plain's press areas, where a file being dragged finds the window. Not
 /// the whole window as in Classic: Plain's covers the screen, and a drag or a
 /// text selection in another app must stay that app's.
@@ -178,6 +183,11 @@ impl PollGate {
     /// Whether the window takes the mouse at this point: over the island, or over one of the theme's areas.
     pub fn takes(&self, x: f64, y: f64) -> bool {
         self.rect.locked().holds(x, y, HIT_MARGIN) || self.areas.locked().iter().any(|r| r.holds(x, y, HIT_MARGIN))
+    }
+
+    /// Whether the cursor is near enough one of the theme's areas for a rim to light.
+    pub fn near(&self, x: f64, y: f64) -> bool {
+        self.areas.locked().iter().any(|r| r.holds(x, y, LIGHT_REACH))
     }
 
     /// Forces the next poll tick to re-apply the flag (after a window resize).
@@ -500,6 +510,7 @@ fn release(app: &AppHandle, down: Option<Duration>) -> Option<Duration> {
 fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
     supervisor::trip(supervisor::ISLAND, Point::Start);
     let mut was_down = false;
+    let mut was_near = false;
     // Remembered across wakes so a display change while hidden is noticed the
     // moment the island comes back.
     let mut last_screen: Option<ScreenKey> = None;
@@ -588,9 +599,17 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
                 }
             }
 
-            // Plain does not follow the cursor, and its window covers the screen.
+            // Plain's window covers the screen: it hears of the cursor only near what it draws, and once that it went.
             if !gate.plain.load(Ordering::Relaxed) {
                 let _ = win.emit("cursor", CursorPayload { x, y });
+            } else {
+                let near = gate.near(x, y);
+                if near {
+                    let _ = win.emit("cursor", Some(CursorPayload { x, y }));
+                } else if was_near {
+                    let _ = win.emit("cursor", None::<CursorPayload>);
+                }
+                was_near = near;
             }
         }
     }

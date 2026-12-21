@@ -11,6 +11,8 @@ import {
   createRateLimit,
   ours,
   readAsk,
+  readCursor,
+  type CursorSample,
   type AskResult,
   type RequestInfo,
   type SessionRow,
@@ -311,6 +313,40 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     }
   };
 
+  // The cursor near the theme, followed only while a listener wants it.
+  const cursorListeners = new Set<(sample: CursorSample) => void>();
+  let stopCursor: (() => void) | null = null;
+  let cursorAsked = false;
+  const followCursor = (listener: (sample: CursorSample) => void): (() => void) => {
+    if (port.cursor === undefined || disposed || typeof listener !== "function") return NOOP;
+    cursorListeners.add(listener);
+    if (!cursorAsked) {
+      cursorAsked = true;
+      void port.cursor((value) => {
+        const sample = readCursor(value);
+        for (const one of [...cursorListeners]) one(sample);
+      }).then(
+        (stop) => {
+          if (disposed || cursorListeners.size === 0) {
+            cursorAsked = false;
+            stop();
+          } else stopCursor = stop;
+        },
+        () => {
+          cursorAsked = false;
+        },
+      );
+    }
+    return () => {
+      cursorListeners.delete(listener);
+      if (cursorListeners.size > 0 || stopCursor === null) return;
+      const stop = stopCursor;
+      stopCursor = null;
+      cursorAsked = false;
+      stop();
+    };
+  };
+
   const shelfAsk = async (value: unknown): Promise<AskResult | null> => {
     if (shelf === null || disposed) return null;
     const ask = readAsk(value);
@@ -370,11 +406,14 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       return voiceAsk(ask) ?? (await shelfAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
     },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
-    streams: { voiceLevel: (listener) => (voice === null || disposed || typeof listener !== "function" ? NOOP : voice.level(listener)), cursor: () => NOOP },
+    streams: { voiceLevel: (listener) => (voice === null || disposed || typeof listener !== "function" ? NOOP : voice.level(listener)), cursor: followCursor },
     ready: () => started,
     dispose() {
       if (disposed) return;
       disposed = true;
+      cursorListeners.clear();
+      stopCursor?.();
+      stopCursor = null;
       if (timer !== null) clearTimeout(timer);
       timer = null;
       if (unhide !== null) clearTimeout(unhide);
