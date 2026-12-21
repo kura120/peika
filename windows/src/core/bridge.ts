@@ -705,7 +705,8 @@ export type BridgeEvent =
   | { name: "kernel-sessions"; payload: KernelSessions }
   | { name: "kernel-requests"; payload: KernelRequests }
   | { name: "screen-changed"; payload: null }
-  | { name: "press-outside"; payload: null };
+  | { name: "press-outside"; payload: null }
+  | { name: "pointer-away"; payload: null };
 
 /** The `dictation` event: `level` is how loud (0…1), `text` the words so far, or why it failed. */
 export interface DictationEvent {

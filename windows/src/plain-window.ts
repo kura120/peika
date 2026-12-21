@@ -69,13 +69,23 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
   root.addEventListener("focusout", later);
   // A press outside the island (the app's cursor watch): the caret goes, as it would in any window that lost the keyboard.
   let gone = false;
-  let unlisten: (() => void) | null = null;
-  void onEvent<null>("press-outside", () => {
+  const unlisten: Array<() => void> = [];
+  const hear = (name: string, then: () => void): void => {
+    void onEvent<null>(name, then).then((off) => {
+      if (gone) off();
+      else unlisten.push(off);
+    });
+  };
+  hear("press-outside", () => {
     const now = document.activeElement;
     if (typing && now instanceof HTMLElement && root.contains(now)) now.blur();
-  }).then((off) => {
-    if (gone) off();
-    else unlisten = off;
+  });
+  // The mouse left where the window takes it, and the window let it through at once: the page was never told. What it
+  // still thinks the pointer is over hears it leave, as it would have.
+  hear("pointer-away", () => {
+    for (const el of [...root.querySelectorAll<HTMLElement>(":hover")].reverse()) {
+      el.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+    }
   });
   const shown = async (on: boolean): Promise<boolean> => {
     if (on && paused.on) {
@@ -105,7 +115,7 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
       root.removeEventListener("focusin", later);
       root.removeEventListener("focusout", later);
       gone = true;
-      unlisten?.();
+      for (const off of unlisten) off();
     },
   };
 }

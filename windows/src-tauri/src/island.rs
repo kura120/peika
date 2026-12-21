@@ -581,6 +581,11 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
             if gate.ignoring.load(Ordering::Relaxed) == accept {
                 gate.ignoring.store(!accept, Ordering::Relaxed);
                 let _ = win.set_ignore_cursor_events(!accept);
+                // Let through, the page hears no more of the mouse, not even that it left: say so, once, so what the
+                // pointer lit or held (the rim, the hover) lets go.
+                if !accept && gate.plain.load(Ordering::Relaxed) {
+                    let _ = win.emit("pointer-away", ());
+                }
             }
 
             // Plain does not follow the cursor, and its window covers the screen.

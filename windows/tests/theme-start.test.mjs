@@ -122,7 +122,8 @@ test("the Plain start tells Rust it is ready only after the first snapshot is in
 test("the press areas of the size on show reach Rust in the window's px; another size's wait for it", async () => {
   const theme = { dataset: { size: "rest" }, getBoundingClientRect: () => ({ left: 100, top: 0 }) };
   const caretWatch = new Map();
-  const root = { querySelector: () => theme, contains: (n) => n === box, addEventListener: (t, fn) => caretWatch.set(t, fn), removeEventListener: (t) => caretWatch.delete(t) };
+  const hovered = [];
+  const root = { querySelector: () => theme, querySelectorAll: () => hovered, contains: (n) => n === box, addEventListener: (t, fn) => caretWatch.set(t, fn), removeEventListener: (t) => caretWatch.delete(t) };
   const realInput = globalThis.HTMLInputElement;
   const realElement = globalThis.HTMLElement;
   globalThis.HTMLInputElement ??= class {};
@@ -182,6 +183,18 @@ test("the press areas of the size on show reach Rust in the window's px; another
     await Promise.resolve();
     emit("press-outside", null);
     assert.equal(blurred, 1, "a press outside lets go of the caret");
+    // The mouse let through: what was under it hears it leave, innermost first.
+    const heard = [];
+    const realPointer = globalThis.PointerEvent;
+    globalThis.PointerEvent = class {
+      constructor(type) {
+        this.type = type;
+      }
+    };
+    hovered.push({ dispatchEvent: (e) => heard.push(["bar", e.type]) }, { dispatchEvent: (e) => heard.push(["menu", e.type]) });
+    emit("pointer-away", null);
+    globalThis.PointerEvent = realPointer;
+    assert.deepEqual(heard, [["menu", "pointerleave"], ["bar", "pointerleave"]]);
     drive.dispose();
     assert.equal(wake, null);
     assert.equal(caretWatch.size, 0);
