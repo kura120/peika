@@ -23,17 +23,6 @@
    "ru": "Модели ИИ",
    "id": "Model AI"
   },
-  "Draw on it": {
-   "zh-Hans": "在图上绘制",
-   "hi": "इस पर बनाएँ",
-   "es": "Dibujar encima",
-   "ar": "ارسم عليها",
-   "fr": "Dessiner dessus",
-   "bn": "এর উপর আঁকুন",
-   "pt-BR": "Desenhar nela",
-   "ru": "Нарисовать",
-   "id": "Gambar di atasnya"
-  },
   "Pills & integrations": {
    "zh-Hans": "胶囊与集成",
    "hi": "पिल्स और इंटीग्रेशन",
@@ -210,28 +199,6 @@
    "ru": "Цифры по дням хранятся на этом компьютере, даже после очистки истории.",
    "id": "Angka harian disimpan di komputer ini, bahkan setelah riwayat dikosongkan."
   },
-  "Show all": {
-   "zh-Hans": "显示全部",
-   "hi": "सभी दिखाएँ",
-   "es": "Mostrar todo",
-   "ar": "عرض الكل",
-   "fr": "Tout afficher",
-   "bn": "সব দেখান",
-   "pt-BR": "Mostrar tudo",
-   "ru": "Показать все",
-   "id": "Tampilkan semua"
-  },
-  "Show less": {
-   "zh-Hans": "收起",
-   "hi": "कम दिखाएँ",
-   "es": "Mostrar menos",
-   "ar": "عرض أقل",
-   "fr": "Afficher moins",
-   "bn": "কম দেখান",
-   "pt-BR": "Mostrar menos",
-   "ru": "Свернуть",
-   "id": "Tampilkan lebih sedikit"
-  },
   "Always allow {rule}": {
    "zh-Hans": "始终允许 {rule}",
    "hi": "{rule} को हमेशा अनुमति दें",
@@ -242,17 +209,6 @@
    "pt-BR": "Permitir sempre {rule}",
    "ru": "Всегда разрешать {rule}",
    "id": "Selalu izinkan {rule}"
-  },
-  "Only the start of this edit is shown": {
-   "zh-Hans": "仅显示此编辑的开头部分",
-   "hi": "केवल इस बदलाव की शुरुआत दिखाई गई है",
-   "es": "Solo se muestra el principio de esta edición",
-   "ar": "يظهر بداية هذا التعديل فقط",
-   "fr": "Seul le début de cette modification est affiché",
-   "bn": "এই সম্পাদনার শুধু শুরুটুকু দেখানো হয়েছে",
-   "pt-BR": "Apenas o início desta edição é mostrado",
-   "ru": "Показано только начало этой правки",
-   "id": "Hanya awal dari suntingan ini yang ditampilkan"
   },
   "About": {
    "zh-Hans": "关于",
@@ -396,39 +352,6 @@
    "pt-BR": "Maximizar",
    "ru": "Развернуть",
    "id": "Perbesar"
-  },
-  "Dictate": {
-   "zh-Hans": "语音输入",
-   "hi": "बोलकर लिखें",
-   "es": "Dictar",
-   "ar": "إملاء صوتي",
-   "fr": "Dicter",
-   "bn": "বলে লিখুন",
-   "pt-BR": "Ditar",
-   "ru": "Диктовать",
-   "id": "Dikte"
-  },
-  "Stop dictating": {
-   "zh-Hans": "停止语音输入",
-   "hi": "बोलना बंद करें",
-   "es": "Dejar de dictar",
-   "ar": "إيقاف الإملاء",
-   "fr": "Arrêter la dictée",
-   "bn": "বলা বন্ধ করুন",
-   "pt-BR": "Parar de ditar",
-   "ru": "Остановить диктовку",
-   "id": "Hentikan dikte"
-  },
-  "The speech engine is not installed yet.": {
-   "zh-Hans": "尚未安装语音引擎。",
-   "hi": "स्पीच इंजन अभी इंस्टॉल नहीं है।",
-   "es": "El motor de voz aún no está instalado.",
-   "ar": "لم يُثبَّت محرك الكلام بعد.",
-   "fr": "Le moteur vocal n’est pas encore installé.",
-   "bn": "স্পিচ ইঞ্জিন এখনও ইনস্টল করা হয়নি।",
-   "pt-BR": "O mecanismo de voz ainda não está instalado.",
-   "ru": "Движок распознавания речи ещё не установлен.",
-   "id": "Mesin suara belum dipasang."
   },
   "No model server and model are chosen yet: see “{row}” below.": {
    "zh-Hans": "尚未选择模型服务器和模型：见下方的“{row}”。",
@@ -650,17 +573,6 @@
    "ru": "(сохранён)",
    "id": "(tersimpan)"
   },
-  "+ subagent": {
-   "zh-Hans": "+ 子代理",
-   "hi": "+ सब-एजेंट",
-   "es": "+ subagente",
-   "ar": "+ وكيل فرعي",
-   "fr": "+ sous-agent",
-   "bn": "+ সাব-এজেন্ট",
-   "pt-BR": "+ subagente",
-   "ru": "+ субагент",
-   "id": "+ subagen"
-  },
   "An entry named \"peika\" that Koro did not write is already there — Koro has not touched it.": {
    "zh-Hans": "已存在一个并非 Koro 写入的名为“peika”的条目 — Koro 没有修改它。",
    "hi": "“peika” नाम की एक प्रविष्टि पहले से है जिसे Koro ने नहीं लिखा — Koro ने इसे नहीं छुआ।",
@@ -726,39 +638,6 @@
    "pt-BR": "Falta a chave de API. Abra as configurações.",
    "ru": "Нет API-ключа. Откройте настройки.",
    "id": "Kunci API tidak ada. Buka pengaturan."
-  },
-  "Answer in terminal": {
-   "zh-Hans": "在终端中回答",
-   "hi": "टर्मिनल में जवाब दें",
-   "es": "Responder en la terminal",
-   "ar": "الرد في الطرفية",
-   "fr": "Répondre dans le terminal",
-   "bn": "টার্মিনালে উত্তর দিন",
-   "pt-BR": "Responder no terminal",
-   "ru": "Ответить в терминале",
-   "id": "Jawab di terminal"
-  },
-  "Answer it in your terminal.": {
-   "zh-Hans": "请在终端中回答。",
-   "hi": "इसका जवाब अपने टर्मिनल में दें।",
-   "es": "Respóndela en tu terminal.",
-   "ar": "أجب عنه في الطرفية.",
-   "fr": "Réponds-y dans ton terminal.",
-   "bn": "আপনার টার্মিনালে উত্তর দিন।",
-   "pt-BR": "Responda no seu terminal.",
-   "ru": "Ответьте в терминале.",
-   "id": "Jawab di terminal Anda."
-  },
-  "Ask": {
-   "zh-Hans": "提问",
-   "hi": "पूछें",
-   "es": "Preguntar",
-   "ar": "اسأل",
-   "fr": "Demander",
-   "bn": "জিজ্ঞেস করুন",
-   "pt-BR": "Perguntar",
-   "ru": "Спросить",
-   "id": "Tanya"
   },
   "Asking Codex…": {
    "zh-Hans": "正在询问 Codex…",
@@ -936,17 +815,6 @@
    "ru": "Не удаётся прочитать {path}: {error}",
    "id": "Tidak dapat membaca {path}: {error}"
   },
-  "Canceled": {
-   "zh-Hans": "已取消",
-   "hi": "रद्द",
-   "es": "Cancelado",
-   "ar": "أُلغي",
-   "fr": "Annulé",
-   "bn": "বাতিল",
-   "pt-BR": "Cancelado",
-   "ru": "Отменено",
-   "id": "Dibatalkan"
-  },
   "Cannot copy: {error}": {
    "zh-Hans": "无法复制：{error}",
    "hi": "कॉपी नहीं हो सका: {error}",
@@ -1013,17 +881,6 @@
    "ru": "Общайтесь с моделью, которую запускаете сами: Ollama или LM Studio (оставьте адрес пустым, чтобы использовать обычный адрес на этом компьютере) или любой сервер с API OpenAI, например vLLM или llama.cpp. После подключения выберите его над полем чата.",
    "id": "Mengobrol dengan model yang Anda jalankan sendiri: Ollama atau LM Studio (kosongkan alamat untuk alamat biasa di komputer ini), atau server apa pun yang mendukung API OpenAI, seperti vLLM atau llama.cpp. Setelah terhubung, pilih di atas kotak obrolan."
   },
-  "Choose a model": {
-   "zh-Hans": "选择模型",
-   "hi": "मॉडल चुनें",
-   "es": "Elige un modelo",
-   "ar": "اختر نموذجًا",
-   "fr": "Choisis un modèle",
-   "bn": "একটি মডেল বেছে নিন",
-   "pt-BR": "Escolha um modelo",
-   "ru": "Выберите модель",
-   "id": "Pilih model"
-  },
   "Classic token with the repo scope, or fine-grained with read access to Pull requests, Commit statuses and Actions.": {
    "zh-Hans": "带 repo 权限范围的经典令牌，或对 Pull requests、Commit statuses 和 Actions 具有读取权限的细粒度令牌。",
    "hi": "repo स्कोप वाला क्लासिक टोकन, या Pull requests, Commit statuses और Actions पर पढ़ने की अनुमति वाला fine-grained टोकन।",
@@ -1046,17 +903,6 @@
    "ru": "Claude отклонил этот запрос.",
    "id": "Claude menolak permintaan ini."
   },
-  "Claude needs an answer.": {
-   "zh-Hans": "Claude 需要一个回答。",
-   "hi": "Claude को जवाब चाहिए।",
-   "es": "Claude necesita una respuesta.",
-   "ar": "يحتاج Claude إلى إجابة.",
-   "fr": "Claude attend une réponse.",
-   "bn": "Claude-এর একটি উত্তর দরকার।",
-   "pt-BR": "O Claude precisa de uma resposta.",
-   "ru": "Claude ждёт ответа.",
-   "id": "Claude membutuhkan jawaban."
-  },
   "Claude plan usage": {
    "zh-Hans": "Claude 套餐用量",
    "hi": "Claude प्लान का उपयोग",
@@ -1078,17 +924,6 @@
    "pt-BR": "Fechar a ilha",
    "ru": "Закрыть остров",
    "id": "Tutup pulau"
-  },
-  "Code": {
-   "zh-Hans": "代码",
-   "hi": "कोड",
-   "es": "Código",
-   "ar": "شيفرة",
-   "fr": "Code",
-   "bn": "কোড",
-   "pt-BR": "Código",
-   "ru": "Код",
-   "id": "Kode"
   },
   "Codex plan": {
    "zh-Hans": "Codex 套餐",
@@ -1145,28 +980,6 @@
    "ru": "Скопировано",
    "id": "Disalin"
   },
-  "Copied — paste it anywhere.": {
-   "zh-Hans": "已复制 — 可以粘贴到任何地方。",
-   "hi": "कॉपी हो गया — कहीं भी पेस्ट करें।",
-   "es": "Copiada — pégala donde quieras.",
-   "ar": "تم النسخ — الصقها في أي مكان.",
-   "fr": "Copiée — colle-la où tu veux.",
-   "bn": "কপি হয়েছে — যেকোনো জায়গায় পেস্ট করুন।",
-   "pt-BR": "Copiada — cole onde quiser.",
-   "ru": "Скопировано — вставьте куда угодно.",
-   "id": "Disalin — tempel di mana saja."
-  },
-  "Copying images isn't available here — use Save image.": {
-   "zh-Hans": "此处无法复制图片 — 请使用“保存图片”。",
-   "hi": "यहाँ छवियाँ कॉपी नहीं हो सकतीं — “छवि सहेजें” का उपयोग करें।",
-   "es": "Aquí no se pueden copiar imágenes — usa Guardar imagen.",
-   "ar": "نسخ الصور غير متاح هنا — استخدم «حفظ الصورة».",
-   "fr": "Copier des images n'est pas possible ici — utilise Enregistrer l'image.",
-   "bn": "এখানে ছবি কপি করা যায় না — “ছবি সংরক্ষণ করুন” ব্যবহার করুন।",
-   "pt-BR": "Não é possível copiar imagens aqui — use Salvar imagem.",
-   "ru": "Копировать изображения здесь нельзя — используйте «Сохранить изображение».",
-   "id": "Menyalin gambar tidak tersedia di sini — gunakan Simpan gambar."
-  },
   "Koro could not list the agents.": {
    "zh-Hans": "Koro 无法列出代理。",
    "hi": "Koro एजेंटों की सूची नहीं बना सका।",
@@ -1177,17 +990,6 @@
    "pt-BR": "O Koro não conseguiu listar os agentes.",
    "ru": "Koro не удалось получить список агентов.",
    "id": "Koro tidak dapat menampilkan daftar agen."
-  },
-  "Koro counts your agent sessions as they happen — check back next Monday.": {
-   "zh-Hans": "Koro 会实时统计你的代理会话 — 下周一再来看看吧。",
-   "hi": "Koro आपके एजेंट सत्रों को होते-होते गिनता है — अगले सोमवार फिर देखें।",
-   "es": "Koro cuenta tus sesiones de agentes a medida que ocurren — vuelve el próximo lunes.",
-   "ar": "يحسب Koro جلسات وكلائك أثناء حدوثها — عُد يوم الاثنين القادم.",
-   "fr": "Koro compte tes sessions d'agents au fil de l'eau — reviens lundi prochain.",
-   "bn": "Koro আপনার এজেন্ট সেশন ঘটার সঙ্গে সঙ্গে গোনে — পরের সোমবার আবার দেখুন।",
-   "pt-BR": "O Koro conta suas sessões de agentes conforme acontecem — volte na próxima segunda-feira.",
-   "ru": "Koro считает ваши сессии агентов по ходу дела — загляните в следующий понедельник.",
-   "id": "Koro menghitung sesi agen Anda saat berlangsung — cek lagi Senin depan."
   },
   "Claude Code is connected. Tool calls, questions and permission requests show up in the island, and you can answer them there.": {
    "zh-Hans": "Claude Code 已连接。工具调用、问题和权限请求都会显示在岛中，你可以直接在那里回应。",
@@ -1299,39 +1101,6 @@
    "ru": "Свой сервер",
    "id": "Server kustom"
   },
-  "Default branch CI": {
-   "zh-Hans": "默认分支 CI",
-   "hi": "डिफ़ॉल्ट ब्रांच CI",
-   "es": "CI de la rama principal",
-   "ar": "CI للفرع الافتراضي",
-   "fr": "CI de la branche par défaut",
-   "bn": "ডিফল্ট ব্রাঞ্চ CI",
-   "pt-BR": "CI do branch padrão",
-   "ru": "CI основной ветки",
-   "id": "CI cabang utama"
-  },
-  "Deployment": {
-   "zh-Hans": "部署",
-   "hi": "डिप्लॉयमेंट",
-   "es": "Despliegue",
-   "ar": "نشر",
-   "fr": "Déploiement",
-   "bn": "ডিপ্লয়মেন্ট",
-   "pt-BR": "Implantação",
-   "ru": "Развёртывание",
-   "id": "Deployment"
-  },
-  "Details": {
-   "zh-Hans": "详情",
-   "hi": "विवरण",
-   "es": "Detalles",
-   "ar": "التفاصيل",
-   "fr": "Détails",
-   "bn": "বিস্তারিত",
-   "pt-BR": "Detalhes",
-   "ru": "Подробности",
-   "id": "Detail"
-  },
   "Display under the cursor": {
    "zh-Hans": "光标所在的显示器",
    "hi": "कर्सर वाला डिस्प्ले",
@@ -1342,28 +1111,6 @@
    "pt-BR": "Tela sob o cursor",
    "ru": "Дисплей под курсором",
    "id": "Layar di bawah kursor"
-  },
-  "Docs": {
-   "zh-Hans": "文档",
-   "hi": "दस्तावेज़",
-   "es": "Documentos",
-   "ar": "مستندات",
-   "fr": "Docs",
-   "bn": "ডকুমেন্ট",
-   "pt-BR": "Docs",
-   "ru": "Документы",
-   "id": "Dokumen"
-  },
-  "Done": {
-   "zh-Hans": "完成",
-   "hi": "हो गया",
-   "es": "Listo",
-   "ar": "تم",
-   "fr": "Valider",
-   "bn": "হয়েছে",
-   "pt-BR": "Concluir",
-   "ru": "Готово",
-   "id": "Selesai"
   },
   "Done.": {
    "zh-Hans": "完成。",
@@ -1431,17 +1178,6 @@
    "ru": "Готово. Цифры появятся после следующего ответа в сессии Claude Code.",
    "id": "Selesai. Angkanya muncul setelah balasan berikutnya dari sesi Claude Code."
   },
-  "Drop": {
-   "zh-Hans": "拖放",
-   "hi": "छोड़ें",
-   "es": "Soltar",
-   "ar": "إفلات",
-   "fr": "Déposer",
-   "bn": "ড্রপ",
-   "pt-BR": "Soltar",
-   "ru": "Перетащить",
-   "id": "Letakkan"
-  },
   "Enter the server address first.": {
    "zh-Hans": "请先输入服务器地址。",
    "hi": "पहले सर्वर का पता दर्ज करें।",
@@ -1452,28 +1188,6 @@
    "pt-BR": "Digite primeiro o endereço do servidor.",
    "ru": "Сначала введите адрес сервера.",
    "id": "Masukkan alamat server terlebih dahulu."
-  },
-  "Error": {
-   "zh-Hans": "错误",
-   "hi": "त्रुटि",
-   "es": "Error",
-   "ar": "خطأ",
-   "fr": "Erreur",
-   "bn": "ত্রুটি",
-   "pt-BR": "Erro",
-   "ru": "Ошибка",
-   "id": "Galat"
-  },
-  "File": {
-   "zh-Hans": "文件",
-   "hi": "फ़ाइल",
-   "es": "Archivo",
-   "ar": "ملف",
-   "fr": "Fichier",
-   "bn": "ফাইল",
-   "pt-BR": "Arquivo",
-   "ru": "Файл",
-   "id": "File"
   },
   "Folders can't be dropped yet.": {
    "zh-Hans": "暂时还不能拖放文件夹。",
@@ -1530,17 +1244,6 @@
    "ru": "Перейти к ожидающему разрешению или вопросу",
    "id": "Buka izin atau pertanyaan yang menunggu"
   },
-  "Hide project names": {
-   "zh-Hans": "隐藏项目名称",
-   "hi": "प्रोजेक्ट के नाम छिपाएँ",
-   "es": "Ocultar nombres de proyecto",
-   "ar": "إخفاء أسماء المشاريع",
-   "fr": "Masquer les noms de projet",
-   "bn": "প্রজেক্টের নাম লুকান",
-   "pt-BR": "Ocultar nomes de projeto",
-   "ru": "Скрыть названия проектов",
-   "id": "Sembunyikan nama proyek"
-  },
   "History cleared.": {
    "zh-Hans": "历史记录已清除。",
    "hi": "इतिहास साफ़ कर दिया गया।",
@@ -1562,17 +1265,6 @@
    "pt-BR": "Segure Ctrl, Alt ou a tecla Windows junto.",
    "ru": "Удерживайте вместе с ней Ctrl, Alt или клавишу Windows.",
    "id": "Tahan Ctrl, Alt, atau tombol Windows bersamaan."
-  },
-  "Images": {
-   "zh-Hans": "图片",
-   "hi": "छवियाँ",
-   "es": "Imágenes",
-   "ar": "صور",
-   "fr": "Images",
-   "bn": "ছবি",
-   "pt-BR": "Imagens",
-   "ru": "Изображения",
-   "id": "Gambar"
   },
   "In the open island": {
    "zh-Hans": "在打开的岛中",
@@ -1728,17 +1420,6 @@
    "ru": "Оставить остров открытым",
    "id": "Biarkan pulau tetap terbuka"
   },
-  "Key configured": {
-   "zh-Hans": "密钥已配置",
-   "hi": "कुंजी सेट है",
-   "es": "Clave configurada",
-   "ar": "المفتاح مُعدّ",
-   "fr": "Clé configurée",
-   "bn": "কী সেট করা আছে",
-   "pt-BR": "Chave configurada",
-   "ru": "Ключ настроен",
-   "id": "Kunci sudah diatur"
-  },
   "Key from {site}": {
    "zh-Hans": "密钥来自 {site}",
    "hi": "कुंजी {site} से",
@@ -1782,17 +1463,6 @@
    "pt-BR": "Chave salva em {store}.",
    "ru": "Ключ сохранён в {store}.",
    "id": "Kunci tersimpan di {store}."
-  },
-  "Later — keep it waiting": {
-   "zh-Hans": "稍后 — 让它等着",
-   "hi": "बाद में — इसे इंतज़ार करने दें",
-   "es": "Más tarde — que espere",
-   "ar": "لاحقًا — دعه ينتظر",
-   "fr": "Plus tard — le laisser en attente",
-   "bn": "পরে — অপেক্ষায় রাখুন",
-   "pt-BR": "Depois — deixar esperando",
-   "ru": "Позже — пусть подождёт",
-   "id": "Nanti — biarkan menunggu"
   },
   "Launch at startup": {
    "zh-Hans": "开机时启动",
@@ -1838,17 +1508,6 @@
    "ru": "Основной инструмент",
    "id": "Alat utama"
   },
-  "Meeting": {
-   "zh-Hans": "会议",
-   "hi": "मीटिंग",
-   "es": "Reunión",
-   "ar": "اجتماع",
-   "fr": "Réunion",
-   "bn": "মিটিং",
-   "pt-BR": "Reunião",
-   "ru": "Встреча",
-   "id": "Rapat"
-  },
   "Monday": {
    "zh-Hans": "星期一",
    "hi": "सोमवार",
@@ -1859,17 +1518,6 @@
    "pt-BR": "Segunda-feira",
    "ru": "Понедельник",
    "id": "Senin"
-  },
-  "Mute": {
-   "zh-Hans": "静音",
-   "hi": "म्यूट",
-   "es": "Silenciar",
-   "ar": "كتم الصوت",
-   "fr": "Couper le son",
-   "bn": "মিউট",
-   "pt-BR": "Silenciar",
-   "ru": "Без звука",
-   "id": "Bisukan"
   },
   "Mute or unmute Koro": {
    "zh-Hans": "静音或取消静音 Koro",
@@ -1925,17 +1573,6 @@
    "pt-BR": "Pedidos de permissão e perguntas aparecem em uma pequena janela abaixo da ilha. Desligado, aparecem na ilha como antes.",
    "ru": "Запросы разрешений и вопросы появляются в небольшом окне под островом. Если выключено, они появляются на острове, как раньше.",
    "id": "Permintaan izin dan pertanyaan muncul di jendela kecil di bawah pulau. Jika mati, semuanya muncul di pulau seperti sebelumnya."
-  },
-  "Waiting in Koro's window: {count}": {
-   "zh-Hans": "在 Koro 的窗口中等待：{count}",
-   "hi": "Koro की विंडो में प्रतीक्षा में: {count}",
-   "es": "Esperando en la ventana de Koro: {count}",
-   "ar": "في الانتظار في نافذة Koro: {count}",
-   "fr": "En attente dans la fenêtre de Koro : {count}",
-   "bn": "Koro-র উইন্ডোতে অপেক্ষায়: {count}",
-   "pt-BR": "Aguardando na janela da Koro: {count}",
-   "ru": "Ожидает в окне Koro: {count}",
-   "id": "Menunggu di jendela Koro: {count}"
   },
   "Network error: {error}": {
    "zh-Hans": "网络错误：{error}",
@@ -2013,17 +1650,6 @@
    "pt-BR": "Sem conexão: {error}",
    "ru": "Нет соединения: {error}",
    "id": "Tidak ada koneksi: {error}"
-  },
-  "No detail available.": {
-   "zh-Hans": "没有可用的详情。",
-   "hi": "कोई विवरण उपलब्ध नहीं।",
-   "es": "No hay detalles disponibles.",
-   "ar": "لا توجد تفاصيل.",
-   "fr": "Aucun détail disponible.",
-   "bn": "কোনো বিস্তারিত নেই।",
-   "pt-BR": "Nenhum detalhe disponível.",
-   "ru": "Подробностей нет.",
-   "id": "Tidak ada detail."
   },
   "No display server was found, so global shortcuts are off.": {
    "zh-Hans": "未找到显示服务器，因此全局快捷键已关闭。",
@@ -2201,17 +1827,6 @@
    "ru": "Открывать можно только собственные копии Koro.",
    "id": "Hanya salinan milik Koro yang bisa dibuka."
   },
-  "Open Claude": {
-   "zh-Hans": "打开 Claude",
-   "hi": "Claude खोलें",
-   "es": "Abrir Claude",
-   "ar": "فتح Claude",
-   "fr": "Ouvrir Claude",
-   "bn": "Claude খুলুন",
-   "pt-BR": "Abrir o Claude",
-   "ru": "Открыть Claude",
-   "id": "Buka Claude"
-  },
   "Open Settings": {
    "zh-Hans": "打开设置",
    "hi": "सेटिंग्स खोलें",
@@ -2222,17 +1837,6 @@
    "pt-BR": "Abrir Configurações",
    "ru": "Открыть настройки",
    "id": "Buka Pengaturan"
-  },
-  "Open in VS Code": {
-   "zh-Hans": "在 VS Code 中打开",
-   "hi": "VS Code में खोलें",
-   "es": "Abrir en VS Code",
-   "ar": "فتح في VS Code",
-   "fr": "Ouvrir dans VS Code",
-   "bn": "VS Code-এ খুলুন",
-   "pt-BR": "Abrir no VS Code",
-   "ru": "Открыть в VS Code",
-   "id": "Buka di VS Code"
   },
   "Open or close the island": {
    "zh-Hans": "打开或关闭岛",
@@ -2454,105 +2058,6 @@
    "ru": "Flow нужен движок распознавания речи: скачайте его в «Настройки → Голос».",
    "id": "Flow memerlukan mesin ucapan: unduh di Pengaturan → Suara."
   },
-  "Hands-free": {
-   "zh-Hans": "免提",
-   "hi": "हैंड्स-फ़्री",
-   "es": "Manos libres",
-   "ar": "بدون استخدام اليدين",
-   "fr": "Mains libres",
-   "bn": "হ্যান্ডস-ফ্রি",
-   "pt-BR": "Mãos livres",
-   "ru": "Без рук",
-   "id": "Tanpa tangan"
-  },
-  "Writing it down…": {
-   "zh-Hans": "正在记录…",
-   "hi": "लिख रहा है…",
-   "es": "Escribiendo…",
-   "ar": "جارٍ التدوين…",
-   "fr": "Transcription…",
-   "bn": "লিখছে…",
-   "pt-BR": "Escrevendo…",
-   "ru": "Записываю…",
-   "id": "Menuliskan…"
-  },
-  "Nothing was heard.": {
-   "zh-Hans": "没有听到任何声音。",
-   "hi": "कुछ सुनाई नहीं दिया।",
-   "es": "No se oyó nada.",
-   "ar": "لم يُسمع شيء.",
-   "fr": "Rien n’a été entendu.",
-   "bn": "কিছু শোনা যায়নি।",
-   "pt-BR": "Nada foi ouvido.",
-   "ru": "Ничего не слышно.",
-   "id": "Tidak ada yang terdengar."
-  },
-  "Still writing down the last words.": {
-   "zh-Hans": "还在记录上一段话。",
-   "hi": "पिछले शब्द अभी लिखे जा रहे हैं।",
-   "es": "Aún se están escribiendo las últimas palabras.",
-   "ar": "ما زال تدوين الكلمات الأخيرة جاريًا.",
-   "fr": "Les derniers mots sont encore en cours de transcription.",
-   "bn": "শেষ শব্দগুলো এখনও লেখা হচ্ছে।",
-   "pt-BR": "Ainda escrevendo as últimas palavras.",
-   "ru": "Ещё записываю последние слова.",
-   "id": "Masih menuliskan kata-kata terakhir."
-  },
-  "That window runs as administrator, so Koro cannot type into it. The words are copied: press Ctrl+V.": {
-   "zh-Hans": "该窗口以管理员身份运行，Koro 无法向其输入。文字已复制：请按 Ctrl+V。",
-   "hi": "वह विंडो व्यवस्थापक के रूप में चल रही है, इसलिए Koro उसमें टाइप नहीं कर सकता। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
-   "es": "Esa ventana se ejecuta como administrador, así que Koro no puede escribir en ella. Las palabras están copiadas: pulsa Ctrl+V.",
-   "ar": "تعمل تلك النافذة بصلاحيات المسؤول، لذا لا يستطيع Koro الكتابة فيها. نُسخت الكلمات: اضغط Ctrl+V.",
-   "fr": "Cette fenêtre s’exécute en administrateur, Koro ne peut donc pas y écrire. Les mots sont copiés : appuyez sur Ctrl+V.",
-   "bn": "ওই উইন্ডোটি অ্যাডমিনিস্ট্রেটর হিসেবে চলছে, তাই Koro তাতে টাইপ করতে পারে না। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
-   "pt-BR": "Essa janela é executada como administrador, então o Koro não consegue digitar nela. As palavras foram copiadas: pressione Ctrl+V.",
-   "ru": "Это окно запущено от имени администратора, поэтому Koro не может в него печатать. Слова скопированы: нажмите Ctrl+V.",
-   "id": "Jendela itu berjalan sebagai administrator, jadi Koro tidak dapat mengetik di dalamnya. Kata-katanya sudah disalin: tekan Ctrl+V."
-  },
-  "Koro could not go back to the window you were in. The words are copied: press Ctrl+V.": {
-   "zh-Hans": "Koro 无法回到你之前所在的窗口。文字已复制：请按 Ctrl+V。",
-   "hi": "Koro आप जिस विंडो में थे उस पर वापस नहीं जा सका। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
-   "es": "Koro no pudo volver a la ventana en la que estabas. Las palabras están copiadas: pulsa Ctrl+V.",
-   "ar": "تعذّر على Koro العودة إلى النافذة التي كنت فيها. نُسخت الكلمات: اضغط Ctrl+V.",
-   "fr": "Koro n’a pas pu revenir à la fenêtre où vous étiez. Les mots sont copiés : appuyez sur Ctrl+V.",
-   "bn": "Koro আপনার আগের উইন্ডোতে ফিরে যেতে পারেনি। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
-   "pt-BR": "O Koro não conseguiu voltar à janela em que você estava. As palavras foram copiadas: pressione Ctrl+V.",
-   "ru": "Koro не смог вернуться в окно, где вы были. Слова скопированы: нажмите Ctrl+V.",
-   "id": "Koro tidak dapat kembali ke jendela tempat Anda tadi. Kata-katanya sudah disalin: tekan Ctrl+V."
-  },
-  "Windows refused the keystroke. The words are copied: press Ctrl+V.": {
-   "zh-Hans": "Windows 拒绝了该按键。文字已复制：请按 Ctrl+V。",
-   "hi": "Windows ने कीस्ट्रोक अस्वीकार कर दिया। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
-   "es": "Windows rechazó la pulsación. Las palabras están copiadas: pulsa Ctrl+V.",
-   "ar": "رفض Windows ضغطة المفاتيح. نُسخت الكلمات: اضغط Ctrl+V.",
-   "fr": "Windows a refusé la frappe. Les mots sont copiés : appuyez sur Ctrl+V.",
-   "bn": "Windows কী-স্ট্রোকটি প্রত্যাখ্যান করেছে। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
-   "pt-BR": "O Windows recusou a tecla. As palavras foram copiadas: pressione Ctrl+V.",
-   "ru": "Windows отклонил нажатие. Слова скопированы: нажмите Ctrl+V.",
-   "id": "Windows menolak penekanan tombol. Kata-katanya sudah disalin: tekan Ctrl+V."
-  },
-  "Flow stopped: {reason}": {
-   "zh-Hans": "Flow 已停止：{reason}",
-   "hi": "Flow रुक गया: {reason}",
-   "es": "Flow se detuvo: {reason}",
-   "ar": "توقف Flow: {reason}",
-   "fr": "Flow s’est arrêté : {reason}",
-   "bn": "Flow থেমে গেছে: {reason}",
-   "pt-BR": "O Flow parou: {reason}",
-   "ru": "Flow остановлен: {reason}",
-   "id": "Flow berhenti: {reason}"
-  },
-  "Flow stopped.": {
-   "zh-Hans": "Flow 已停止。",
-   "hi": "Flow रुक गया।",
-   "es": "Flow se detuvo.",
-   "ar": "توقف Flow.",
-   "fr": "Flow s’est arrêté.",
-   "bn": "Flow থেমে গেছে।",
-   "pt-BR": "O Flow parou.",
-   "ru": "Flow остановлен.",
-   "id": "Flow berhenti."
-  },
   "Flow could not start": {
    "zh-Hans": "Flow 无法启动",
    "hi": "Flow शुरू नहीं हो सका",
@@ -2597,17 +2102,6 @@
    "ru": "Сервер, совместимый с OpenAI",
    "id": "Server kompatibel OpenAI"
   },
-  "PDF": {
-   "zh-Hans": "PDF",
-   "hi": "PDF",
-   "es": "PDF",
-   "ar": "PDF",
-   "fr": "PDF",
-   "bn": "PDF",
-   "pt-BR": "PDF",
-   "ru": "PDF",
-   "id": "PDF"
-  },
   "Party hat": {
    "zh-Hans": "派对帽",
    "hi": "पार्टी टोपी",
@@ -2618,17 +2112,6 @@
    "pt-BR": "Chapéu de festa",
    "ru": "Праздничный колпак",
    "id": "Topi pesta"
-  },
-  "Payment": {
-   "zh-Hans": "付款",
-   "hi": "भुगतान",
-   "es": "Pago",
-   "ar": "دفعة",
-   "fr": "Paiement",
-   "bn": "পেমেন্ট",
-   "pt-BR": "Pagamento",
-   "ru": "Платёж",
-   "id": "Pembayaran"
   },
   "Pick a model above the chat box first.": {
    "zh-Hans": "请先在聊天框上方选择一个模型。",
@@ -2696,39 +2179,6 @@
    "ru": "Тыква",
    "id": "Labu"
   },
-  "Questions": {
-   "zh-Hans": "问题",
-   "hi": "प्रश्न",
-   "es": "Preguntas",
-   "ar": "الأسئلة",
-   "fr": "Questions",
-   "bn": "প্রশ্ন",
-   "pt-BR": "Perguntas",
-   "ru": "Вопросы",
-   "id": "Pertanyaan"
-  },
-  "Ready": {
-   "zh-Hans": "就绪",
-   "hi": "तैयार",
-   "es": "Listo",
-   "ar": "جاهز",
-   "fr": "Prêt",
-   "bn": "প্রস্তুত",
-   "pt-BR": "Pronto",
-   "ru": "Готово",
-   "id": "Siap"
-  },
-  "Ready · no setup needed": {
-   "zh-Hans": "就绪 · 无需设置",
-   "hi": "तैयार · कोई सेटअप ज़रूरी नहीं",
-   "es": "Listo · sin configuración",
-   "ar": "جاهز · لا يحتاج إلى إعداد",
-   "fr": "Prêt · rien à configurer",
-   "bn": "প্রস্তুত · সেটআপ লাগবে না",
-   "pt-BR": "Pronto · sem configuração",
-   "ru": "Готово · настройка не нужна",
-   "id": "Siap · tanpa pengaturan"
-  },
   "Reconnect Claude Code…": {
    "zh-Hans": "重新连接 Claude Code…",
    "hi": "Claude Code फिर से कनेक्ट करें…",
@@ -2772,17 +2222,6 @@
    "pt-BR": "Remover",
    "ru": "Удалить",
    "id": "Hapus"
-  },
-  "Repositories": {
-   "zh-Hans": "仓库",
-   "hi": "रिपॉज़िटरी",
-   "es": "Repositorios",
-   "ar": "المستودعات",
-   "fr": "Dépôts",
-   "bn": "রিপোজিটরি",
-   "pt-BR": "Repositórios",
-   "ru": "Репозитории",
-   "id": "Repositori"
   },
   "Reset to defaults": {
    "zh-Hans": "恢复默认",
@@ -2839,17 +2278,6 @@
    "ru": "Перезапустите OpenCode, чтобы загрузить плагин.",
    "id": "Mulai ulang OpenCode untuk memuat plugin."
   },
-  "Result": {
-   "zh-Hans": "结果",
-   "hi": "परिणाम",
-   "es": "Resultado",
-   "ar": "النتيجة",
-   "fr": "Résultat",
-   "bn": "ফলাফল",
-   "pt-BR": "Resultado",
-   "ru": "Результат",
-   "id": "Hasil"
-  },
   "Round glasses": {
    "zh-Hans": "圆框眼镜",
    "hi": "गोल चश्मा",
@@ -2883,17 +2311,6 @@
    "ru": "Суббота",
    "id": "Sabtu"
   },
-  "Save image": {
-   "zh-Hans": "保存图片",
-   "hi": "छवि सहेजें",
-   "es": "Guardar imagen",
-   "ar": "حفظ الصورة",
-   "fr": "Enregistrer l'image",
-   "bn": "ছবি সংরক্ষণ করুন",
-   "pt-BR": "Salvar imagem",
-   "ru": "Сохранить изображение",
-   "id": "Simpan gambar"
-  },
   "Save key": {
    "zh-Hans": "保存密钥",
    "hi": "कुंजी सहेजें",
@@ -2905,17 +2322,6 @@
    "ru": "Сохранить ключ",
    "id": "Simpan kunci"
   },
-  "Saved as {name}": {
-   "zh-Hans": "已保存为 {name}",
-   "hi": "{name} के रूप में सहेजा गया",
-   "es": "Guardada como {name}",
-   "ar": "حُفظت باسم {name}",
-   "fr": "Enregistrée sous {name}",
-   "bn": "{name} নামে সংরক্ষিত",
-   "pt-BR": "Salva como {name}",
-   "ru": "Сохранено как {name}",
-   "id": "Disimpan sebagai {name}"
-  },
   "Saved. It never touches disk.": {
    "zh-Hans": "已保存。它从不写入磁盘。",
    "hi": "सहेजी गई। यह कभी डिस्क पर नहीं जाती।",
@@ -2926,17 +2332,6 @@
    "pt-BR": "Salva. Ela nunca vai para o disco.",
    "ru": "Сохранено. Ключ никогда не попадает на диск.",
    "id": "Tersimpan. Kunci tidak pernah ditulis ke disk."
-  },
-  "Saving…": {
-   "zh-Hans": "正在保存…",
-   "hi": "सहेजा जा रहा है…",
-   "es": "Guardando…",
-   "ar": "جارٍ الحفظ…",
-   "fr": "Enregistrement…",
-   "bn": "সংরক্ষণ হচ্ছে…",
-   "pt-BR": "Salvando…",
-   "ru": "Сохранение…",
-   "id": "Menyimpan…"
   },
   "Scarf": {
    "zh-Hans": "围巾",
@@ -3081,61 +2476,6 @@
    "ru": "Если выключено, ничто никуда не отправляется. Если включено, сказанное вами (только текст, никогда не звук) уходит к {provider}.",
    "id": "Saat mati, tidak ada yang dikirim ke mana pun. Saat dinyalakan, kata-kata yang Anda ucapkan (hanya teks, tidak pernah audio) dikirim ke {provider}."
   },
-  "Cleaning up…": {
-   "zh-Hans": "正在整理…",
-   "hi": "सफ़ाई हो रही है…",
-   "es": "Limpiando…",
-   "ar": "جارٍ التنقية…",
-   "fr": "Nettoyage…",
-   "bn": "পরিষ্কার করছে…",
-   "pt-BR": "Limpando…",
-   "ru": "Очищаю…",
-   "id": "Merapikan…"
-  },
-  "Translating…": {
-   "zh-Hans": "正在翻译…",
-   "hi": "अनुवाद हो रहा है…",
-   "es": "Traduciendo…",
-   "ar": "جارٍ الترجمة…",
-   "fr": "Traduction…",
-   "bn": "অনুবাদ করছে…",
-   "pt-BR": "Traduzindo…",
-   "ru": "Перевожу…",
-   "id": "Menerjemahkan…"
-  },
-  "The clean-up took too long, so the words are pasted as heard.": {
-   "zh-Hans": "整理花的时间太长，所以按听到的原样粘贴。",
-   "hi": "सफ़ाई में बहुत समय लगा, इसलिए शब्द जैसे सुने गए वैसे ही चिपकाए गए।",
-   "es": "La limpieza tardó demasiado, así que se pegó lo que se oyó tal cual.",
-   "ar": "استغرقت التنقية وقتًا طويلًا، لذا لُصقت الكلمات كما سُمعت.",
-   "fr": "Le nettoyage a pris trop de temps : les mots sont collés tels qu’entendus.",
-   "bn": "পরিষ্কার করতে অনেক সময় লেগেছে, তাই শব্দ যেমন শোনা গেছে তেমনই পেস্ট হয়েছে।",
-   "pt-BR": "A limpeza demorou demais, então as palavras foram coladas como foram ouvidas.",
-   "ru": "Очистка заняла слишком много времени, поэтому слова вставлены как услышаны.",
-   "id": "Perapian memakan waktu terlalu lama, jadi kata-kata ditempel apa adanya seperti yang terdengar."
-  },
-  "The clean-up has no provider ready (Settings → Flow dictation), so the words are pasted as heard.": {
-   "zh-Hans": "整理没有可用的服务商（设置 → Flow 听写），所以按听到的原样粘贴。",
-   "hi": "सफ़ाई के लिए कोई प्रदाता तैयार नहीं है (सेटिंग → Flow डिक्टेशन), इसलिए शब्द जैसे सुने गए वैसे ही चिपकाए गए।",
-   "es": "La limpieza no tiene ningún proveedor listo (Ajustes → Dictado Flow), así que se pegó lo que se oyó tal cual.",
-   "ar": "لا يوجد مزوّد جاهز للتنقية (الإعدادات ← إملاء Flow)، لذا لُصقت الكلمات كما سُمعت.",
-   "fr": "Le nettoyage n’a aucun fournisseur prêt (Réglages → Dictée Flow), les mots sont donc collés tels qu’entendus.",
-   "bn": "পরিষ্কার করার জন্য কোনো প্রদানকারী প্রস্তুত নেই (সেটিংস → Flow ডিকটেশন), তাই শব্দ যেমন শোনা গেছে তেমনই পেস্ট হয়েছে।",
-   "pt-BR": "A limpeza não tem nenhum provedor pronto (Configurações → Ditado Flow), então as palavras foram coladas como foram ouvidas.",
-   "ru": "Для очистки не готов ни один провайдер (Настройки → Диктовка Flow), поэтому слова вставлены как услышаны.",
-   "id": "Perapian tidak punya penyedia yang siap (Pengaturan → Dikte Flow), jadi kata-kata ditempel apa adanya seperti yang terdengar."
-  },
-  "The clean-up did not work, so the words are pasted as heard.": {
-   "zh-Hans": "整理没有成功，所以按听到的原样粘贴。",
-   "hi": "सफ़ाई सफल नहीं हुई, इसलिए शब्द जैसे सुने गए वैसे ही चिपकाए गए।",
-   "es": "La limpieza no funcionó, así que se pegó lo que se oyó tal cual.",
-   "ar": "لم تنجح التنقية، لذا لُصقت الكلمات كما سُمعت.",
-   "fr": "Le nettoyage n’a pas fonctionné : les mots sont collés tels qu’entendus.",
-   "bn": "পরিষ্কার করা কাজ করেনি, তাই শব্দ যেমন শোনা গেছে তেমনই পেস্ট হয়েছে।",
-   "pt-BR": "A limpeza não funcionou, então as palavras foram coladas como foram ouvidas.",
-   "ru": "Очистка не удалась, поэтому слова вставлены как услышаны.",
-   "id": "Perapian tidak berhasil, jadi kata-kata ditempel apa adanya seperti yang terdengar."
-  },
   "While you were away": {
    "zh-Hans": "你不在的时候",
    "hi": "आपके दूर रहने के दौरान",
@@ -3146,83 +2486,6 @@
    "pt-BR": "Enquanto você estava fora",
    "ru": "Пока вас не было",
    "id": "Selama Anda pergi"
-  },
-  "Away for {time}": {
-   "zh-Hans": "离开了 {time}",
-   "hi": "{time} के लिए दूर",
-   "es": "Ausente {time}",
-   "ar": "غائب منذ {time}",
-   "fr": "Absent {time}",
-   "bn": "{time} দূরে ছিলেন",
-   "pt-BR": "Ausente por {time}",
-   "ru": "Отсутствовали {time}",
-   "id": "Pergi selama {time}"
-  },
-  "stopped on an error": {
-   "zh-Hans": "因错误而停止",
-   "hi": "त्रुटि पर रुक गया",
-   "es": "se detuvo por un error",
-   "ar": "توقف بسبب خطأ",
-   "fr": "s'est arrêté sur une erreur",
-   "bn": "ত্রুটিতে থেমে গেছে",
-   "pt-BR": "parou com um erro",
-   "ru": "остановился из-за ошибки",
-   "id": "berhenti karena kesalahan"
-  },
-  "asked for your approval": {
-   "zh-Hans": "请求你的批准",
-   "hi": "ने आपकी मंज़ूरी माँगी",
-   "es": "pidió tu aprobación",
-   "ar": "طلب موافقتك",
-   "fr": "a demandé votre accord",
-   "bn": "আপনার অনুমোদন চেয়েছে",
-   "pt-BR": "pediu sua aprovação",
-   "ru": "запросил ваше разрешение",
-   "id": "meminta persetujuan Anda"
-  },
-  "asked you a question": {
-   "zh-Hans": "向你提了一个问题",
-   "hi": "ने आपसे एक सवाल पूछा",
-   "es": "te hizo una pregunta",
-   "ar": "طرح عليك سؤالاً",
-   "fr": "vous a posé une question",
-   "bn": "আপনাকে একটি প্রশ্ন করেছে",
-   "pt-BR": "fez uma pergunta a você",
-   "ru": "задал вам вопрос",
-   "id": "mengajukan pertanyaan kepada Anda"
-  },
-  "still waiting": {
-   "zh-Hans": "仍在等待",
-   "hi": "अब भी प्रतीक्षा में",
-   "es": "sigue esperando",
-   "ar": "لا يزال في الانتظار",
-   "fr": "attend toujours",
-   "bn": "এখনও অপেক্ষায়",
-   "pt-BR": "ainda aguardando",
-   "ru": "всё ещё ждёт",
-   "id": "masih menunggu"
-  },
-  "back in its terminal": {
-   "zh-Hans": "已回到它的终端",
-   "hi": "अपने टर्मिनल में लौट गया",
-   "es": "volvió a su terminal",
-   "ar": "عاد إلى الطرفية",
-   "fr": "revenu dans son terminal",
-   "bn": "টার্মিনালে ফিরে গেছে",
-   "pt-BR": "voltou ao terminal",
-   "ru": "вернулся в терминал",
-   "id": "kembali ke terminalnya"
-  },
-  "and {count} more": {
-   "zh-Hans": "另有 {count} 项",
-   "hi": "और {count}",
-   "es": "y {count} más",
-   "ar": "و{count} أخرى",
-   "fr": "et {count} de plus",
-   "bn": "এবং আরও {count}টি",
-   "pt-BR": "e mais {count}",
-   "ru": "и ещё {count}",
-   "id": "dan {count} lagi"
   },
   "minutes away, then Koro tells what happened (0: never)": {
    "zh-Hans": "分钟后，Koro 会告诉你发生了什么（0：从不）",
@@ -3235,17 +2498,6 @@
    "ru": "минут отсутствия, затем Koro расскажет, что произошло (0: никогда)",
    "id": "menit pergi, lalu Koro menceritakan apa yang terjadi (0: tidak pernah)"
   },
-  "Sending by email isn't in this version.": {
-   "zh-Hans": "此版本暂不支持通过邮件发送。",
-   "hi": "ईमेल से भेजना इस संस्करण में नहीं है।",
-   "es": "El envío por correo no está en esta versión.",
-   "ar": "الإرسال بالبريد الإلكتروني غير متاح في هذا الإصدار.",
-   "fr": "L'envoi par e-mail n'est pas dans cette version.",
-   "bn": "ইমেলে পাঠানো এই সংস্করণে নেই।",
-   "pt-BR": "O envio por e-mail não está nesta versão.",
-   "ru": "Отправки по почте в этой версии нет.",
-   "id": "Mengirim lewat email belum ada di versi ini."
-  },
   "Services": {
    "zh-Hans": "服务",
    "hi": "सेवाएँ",
@@ -3256,17 +2508,6 @@
    "pt-BR": "Serviços",
    "ru": "Сервисы",
    "id": "Layanan"
-  },
-  "Session stopped on an error.": {
-   "zh-Hans": "会话因错误而停止。",
-   "hi": "सत्र एक त्रुटि पर रुक गया।",
-   "es": "La sesión se detuvo por un error.",
-   "ar": "توقفت الجلسة بسبب خطأ.",
-   "fr": "La session s'est arrêtée sur une erreur.",
-   "bn": "একটি ত্রুটিতে সেশন থেমে গেছে।",
-   "pt-BR": "A sessão parou por um erro.",
-   "ru": "Сессия остановилась из-за ошибки.",
-   "id": "Sesi berhenti karena galat."
   },
   "Sessions — approvals stay in the agent": {
    "zh-Hans": "会话 — 审批仍在代理中进行",
@@ -3301,17 +2542,6 @@
    "ru": "Настройки",
    "id": "Pengaturan"
   },
-  "Share your week": {
-   "zh-Hans": "分享你的一周",
-   "hi": "अपना हफ़्ता शेयर करें",
-   "es": "Comparte tu semana",
-   "ar": "شارك أسبوعك",
-   "fr": "Partage ta semaine",
-   "bn": "আপনার সপ্তাহ শেয়ার করুন",
-   "pt-BR": "Compartilhe sua semana",
-   "ru": "Поделитесь своей неделей",
-   "id": "Bagikan minggu Anda"
-  },
   "Show Codex plan in the notch": {
    "zh-Hans": "在刘海中显示 Codex 套餐",
    "hi": "नॉच में Codex प्लान दिखाएं",
@@ -3322,17 +2552,6 @@
    "pt-BR": "Mostrar o plano Codex no notch",
    "ru": "Показывать тариф Codex в нотче",
    "id": "Tampilkan paket Codex di notch"
-  },
-  "Show in folder": {
-   "zh-Hans": "在文件夹中显示",
-   "hi": "फ़ोल्डर में दिखाएँ",
-   "es": "Mostrar en la carpeta",
-   "ar": "إظهار في المجلد",
-   "fr": "Afficher dans le dossier",
-   "bn": "ফোল্ডারে দেখান",
-   "pt-BR": "Mostrar na pasta",
-   "ru": "Показать в папке",
-   "id": "Tampilkan di folder"
   },
   "Show other coding agents in the island. Koro adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Koro added.": {
    "zh-Hans": "在岛中显示其他编程代理。Koro 会把自己的条目添加到各代理的配置中：写入之前，你会看到确切的改动和备份位置；卸载只会移除 Koro 添加的内容。",
@@ -3443,17 +2662,6 @@
    "pt-BR": "Óculos de sol",
    "ru": "Солнечные очки",
    "id": "Kacamata hitam"
-  },
-  "Switch provider or model": {
-   "zh-Hans": "切换服务商或模型",
-   "hi": "प्रदाता या मॉडल बदलें",
-   "es": "Cambiar de proveedor o modelo",
-   "ar": "تبديل المزوّد أو النموذج",
-   "fr": "Changer de fournisseur ou de modèle",
-   "bn": "প্রদানকারী বা মডেল বদলান",
-   "pt-BR": "Trocar de provedor ou modelo",
-   "ru": "Сменить провайдера или модель",
-   "id": "Ganti penyedia atau model"
   },
   "That key can't be used in a shortcut.": {
    "zh-Hans": "这个键不能用于快捷键。",
@@ -3697,17 +2905,6 @@
    "ru": "У токена нет нужной области доступа",
    "id": "Token tidak memiliki cakupan yang diperlukan"
   },
-  "Total stars": {
-   "zh-Hans": "星标总数",
-   "hi": "कुल स्टार",
-   "es": "Estrellas totales",
-   "ar": "إجمالي النجوم",
-   "fr": "Étoiles au total",
-   "bn": "মোট স্টার",
-   "pt-BR": "Total de estrelas",
-   "ru": "Всего звёзд",
-   "id": "Total bintang"
-  },
   "Tuesday": {
    "zh-Hans": "星期二",
    "hi": "मंगलवार",
@@ -3795,17 +2992,6 @@
    "pt-BR": "Agente desconhecido “{id}”.",
    "ru": "Неизвестный агент «{id}».",
    "id": "Agen tidak dikenal “{id}”."
-  },
-  "Untitled": {
-   "zh-Hans": "无标题",
-   "hi": "बिना शीर्षक",
-   "es": "Sin título",
-   "ar": "بلا عنوان",
-   "fr": "Sans titre",
-   "bn": "শিরোনামহীন",
-   "pt-BR": "Sem título",
-   "ru": "Без названия",
-   "id": "Tanpa judul"
   },
   "Use a secret key (sk_live_… not pk_live_…)": {
    "zh-Hans": "请使用私密密钥（sk_live_…，而不是 pk_live_…）",
@@ -3994,17 +3180,6 @@
    "ru": "Если какое-то не работает, его можно добавить и в настройках клавиатуры системы с такими командами:",
    "id": "Jika salah satunya tidak berfungsi, Anda juga bisa menambahkannya di pengaturan keyboard sistem dengan perintah berikut:"
   },
-  "all green": {
-   "zh-Hans": "全部通过",
-   "hi": "सब हरा",
-   "es": "todo en verde",
-   "ar": "كلها خضراء",
-   "fr": "tout est vert",
-   "bn": "সব সবুজ",
-   "pt-BR": "tudo verde",
-   "ru": "всё зелёное",
-   "id": "semua hijau"
-  },
   "peika-hook.exe is not in place yet. Restart Koro; if it still fails, build it with `cargo build -p peika-hook`.": {
    "zh-Hans": "peika-hook.exe 尚未就位。请重启 Koro；如果仍然失败，请用 `cargo build -p peika-hook` 构建它。",
    "hi": "peika-hook.exe अभी अपनी जगह पर नहीं है। Koro फिर से शुरू करें; अगर फिर भी न हो, तो इसे `cargo build -p peika-hook` से बनाएँ।",
@@ -4015,28 +3190,6 @@
    "pt-BR": "O peika-hook.exe ainda não está no lugar. Reinicie o Koro; se continuar falhando, compile-o com `cargo build -p peika-hook`.",
    "ru": "peika-hook.exe ещё не на месте. Перезапустите Koro; если не поможет, соберите его командой `cargo build -p peika-hook`.",
    "id": "peika-hook.exe belum ada di tempatnya. Mulai ulang Koro; jika masih gagal, build dengan `cargo build -p peika-hook`."
-  },
-  "failing": {
-   "zh-Hans": "失败",
-   "hi": "विफल",
-   "es": "con fallos",
-   "ar": "فاشل",
-   "fr": "en échec",
-   "bn": "ব্যর্থ",
-   "pt-BR": "falhando",
-   "ru": "с ошибками",
-   "id": "gagal"
-  },
-  "finished": {
-   "zh-Hans": "已完成",
-   "hi": "पूरा हुआ",
-   "es": "terminó",
-   "ar": "انتهى",
-   "fr": "a terminé",
-   "bn": "শেষ হয়েছে",
-   "pt-BR": "terminou",
-   "ru": "завершил",
-   "id": "selesai"
   },
   "installed": {
    "zh-Hans": "已安装",
@@ -4049,61 +3202,6 @@
    "ru": "установлен",
    "id": "terpasang"
   },
-  "is asking": {
-   "zh-Hans": "在提问",
-   "hi": "पूछ रहा है",
-   "es": "está preguntando",
-   "ar": "يسأل",
-   "fr": "demande",
-   "bn": "জিজ্ঞেস করছে",
-   "pt-BR": "está perguntando",
-   "ru": "спрашивает",
-   "id": "bertanya"
-  },
-  "is asking ({index} of {total})": {
-   "zh-Hans": "在提问（第 {index} 个，共 {total} 个）",
-   "hi": "पूछ रहा है ({total} में से {index})",
-   "es": "está preguntando ({index} de {total})",
-   "ar": "يسأل ({index} من {total})",
-   "fr": "demande ({index} sur {total})",
-   "bn": "জিজ্ঞেস করছে ({total}টির মধ্যে {index})",
-   "pt-BR": "está perguntando ({index} de {total})",
-   "ru": "спрашивает ({index} из {total})",
-   "id": "bertanya ({index} dari {total})"
-  },
-  "is asking a question": {
-   "zh-Hans": "在提问",
-   "hi": "एक प्रश्न पूछ रहा है",
-   "es": "está haciendo una pregunta",
-   "ar": "يطرح سؤالًا",
-   "fr": "pose une question",
-   "bn": "একটি প্রশ্ন করছে",
-   "pt-BR": "está fazendo uma pergunta",
-   "ru": "задаёт вопрос",
-   "id": "mengajukan pertanyaan"
-  },
-  "lines": {
-   "zh-Hans": "行",
-   "hi": "पंक्तियाँ",
-   "es": "líneas",
-   "ar": "أسطر",
-   "fr": "lignes",
-   "bn": "লাইন",
-   "pt-BR": "linhas",
-   "ru": "строк",
-   "id": "baris"
-  },
-  "no repos": {
-   "zh-Hans": "没有仓库",
-   "hi": "कोई रिपॉज़िटरी नहीं",
-   "es": "sin repositorios",
-   "ar": "لا مستودعات",
-   "fr": "aucun dépôt",
-   "bn": "কোনো রিপোজিটরি নেই",
-   "pt-BR": "nenhum repositório",
-   "ru": "нет репозиториев",
-   "id": "tidak ada repositori"
-  },
   "not installed": {
    "zh-Hans": "未安装",
    "hi": "इंस्टॉल नहीं है",
@@ -4114,28 +3212,6 @@
    "pt-BR": "não instalado",
    "ru": "не установлен",
    "id": "belum terpasang"
-  },
-  "passing": {
-   "zh-Hans": "通过",
-   "hi": "सफल",
-   "es": "correcto",
-   "ar": "ناجح",
-   "fr": "réussi",
-   "bn": "সফল",
-   "pt-BR": "passando",
-   "ru": "успешно",
-   "id": "lulus"
-  },
-  "running": {
-   "zh-Hans": "运行中",
-   "hi": "चल रहा है",
-   "es": "en curso",
-   "ar": "قيد التشغيل",
-   "fr": "en cours",
-   "bn": "চলছে",
-   "pt-BR": "em execução",
-   "ru": "выполняется",
-   "id": "berjalan"
   },
   "seconds after you leave the island": {
    "zh-Hans": "鼠标离开岛后的秒数",
@@ -4158,70 +3234,6 @@
    "pt-BR": "settings.json: {what} tem um tipo inesperado — o Koro não mexeu nele.",
    "ru": "settings.json: у {what} неожиданный тип — Koro его не трогал.",
    "id": "settings.json: {what} bertipe tak terduga — Koro tidak menyentuhnya."
-  },
-  "unknown": {
-   "zh-Hans": "未知",
-   "hi": "अज्ञात",
-   "es": "desconocido",
-   "ar": "غير معروف",
-   "fr": "inconnu",
-   "bn": "অজানা",
-   "pt-BR": "desconhecido",
-   "ru": "неизвестно",
-   "id": "tidak diketahui"
-  },
-  "{allowed} allowed, {denied} denied": {
-   "zh-Hans": "允许 {allowed} 次，拒绝 {denied} 次",
-   "hi": "{allowed} अनुमत, {denied} अस्वीकृत",
-   "es": "{allowed} permitidos, {denied} denegados",
-   "ar": "{allowed} مسموح، {denied} مرفوض",
-   "fr": "{allowed} autorisées, {denied} refusées",
-   "bn": "{allowed}টি অনুমোদিত, {denied}টি প্রত্যাখ্যাত",
-   "pt-BR": "{allowed} permitidas, {denied} negadas",
-   "ru": "разрешено: {allowed}, отклонено: {denied}",
-   "id": "{allowed} diizinkan, {denied} ditolak"
-  },
-  "{count} contributions": {
-   "zh-Hans": {
-    "other": "{count} 次贡献"
-   },
-   "hi": {
-    "one": "{count} योगदान",
-    "other": "{count} योगदान"
-   },
-   "es": {
-    "one": "{count} contribución",
-    "other": "{count} contribuciones"
-   },
-   "ar": {
-    "zero": "{count} مساهمة",
-    "one": "مساهمة واحدة",
-    "two": "مساهمتان",
-    "few": "{count} مساهمات",
-    "many": "{count} مساهمة",
-    "other": "{count} مساهمة"
-   },
-   "fr": {
-    "one": "{count} contribution",
-    "other": "{count} contributions"
-   },
-   "bn": {
-    "one": "{count}টি অবদান",
-    "other": "{count}টি অবদান"
-   },
-   "pt-BR": {
-    "one": "{count} contribuição",
-    "other": "{count} contribuições"
-   },
-   "ru": {
-    "one": "{count} вклад",
-    "few": "{count} вклада",
-    "many": "{count} вкладов",
-    "other": "{count} вклада"
-   },
-   "id": {
-    "other": "{count} kontribusi"
-   }
   },
   "{count} models": {
    "zh-Hans": {
@@ -4263,48 +3275,6 @@
    },
    "id": {
     "other": "{count} model"
-   }
-  },
-  "{count} repos": {
-   "zh-Hans": {
-    "other": "{count} 个仓库"
-   },
-   "hi": {
-    "one": "{count} रिपॉज़िटरी",
-    "other": "{count} रिपॉज़िटरी"
-   },
-   "es": {
-    "one": "{count} repositorio",
-    "other": "{count} repositorios"
-   },
-   "ar": {
-    "zero": "{count} مستودع",
-    "one": "مستودع واحد",
-    "two": "مستودعان",
-    "few": "{count} مستودعات",
-    "many": "{count} مستودعًا",
-    "other": "{count} مستودع"
-   },
-   "fr": {
-    "one": "{count} dépôt",
-    "other": "{count} dépôts"
-   },
-   "bn": {
-    "one": "{count}টি রিপোজিটরি",
-    "other": "{count}টি রিপোজিটরি"
-   },
-   "pt-BR": {
-    "one": "{count} repositório",
-    "other": "{count} repositórios"
-   },
-   "ru": {
-    "one": "{count} репозиторий",
-    "few": "{count} репозитория",
-    "many": "{count} репозиториев",
-    "other": "{count} репозитория"
-   },
-   "id": {
-    "other": "{count} repositori"
    }
   },
   "{file} isn't UTF-8 text — Koro won't touch it.": {
@@ -4461,17 +3431,6 @@
    "ru": "доступно: {n}",
    "id": "{n} tersedia"
   },
-  "{n}d": {
-   "zh-Hans": "{n} 天",
-   "hi": "{n} दि.",
-   "es": "{n} d",
-   "ar": "{n} ي",
-   "fr": "{n} j",
-   "bn": "{n} দি.",
-   "pt-BR": "{n} d",
-   "ru": "{n} д",
-   "id": "{n} h"
-  },
   "{n}h": {
    "zh-Hans": "{n} 小时",
    "hi": "{n} घं.",
@@ -4505,28 +3464,6 @@
    "ru": "{path} изменился после предпросмотра. Ничего не записано — проверьте новый diff.",
    "id": "{path} berubah sejak pratinjau. Tidak ada yang ditulis — tinjau diff yang baru."
   },
-  "{time} ago": {
-   "zh-Hans": "{time}前",
-   "hi": "{time} पहले",
-   "es": "hace {time}",
-   "ar": "منذ {time}",
-   "fr": "il y a {time}",
-   "bn": "{time} আগে",
-   "pt-BR": "há {time}",
-   "ru": "{time} назад",
-   "id": "{time} yang lalu"
-  },
-  "{total} past year": {
-   "zh-Hans": "过去一年 {total}",
-   "hi": "पिछले वर्ष {total}",
-   "es": "{total} el último año",
-   "ar": "{total} في العام الماضي",
-   "fr": "{total} sur un an",
-   "bn": "গত বছরে {total}",
-   "pt-BR": "{total} no último ano",
-   "ru": "{total} за год",
-   "id": "{total} setahun terakhir"
-  },
   "{used}/{max} slots in use — the main tool doesn't take one.": {
    "zh-Hans": "已用 {used}/{max} 个位置 — 主要工具不占位置。",
    "hi": "{used}/{max} स्लॉट उपयोग में — मुख्य टूल कोई स्लॉट नहीं लेता।",
@@ -4548,28 +3485,6 @@
    "pt-BR": "{what} tem um tipo inesperado — o Koro não mexeu nele.",
    "ru": "У {what} неожиданный тип — Koro его не трогал.",
    "id": "{what} bertipe tak terduga — Koro tidak menyentuhnya."
-  },
-  "• subagent done": {
-   "zh-Hans": "• 子代理完成",
-   "hi": "• सब-एजेंट पूरा",
-   "es": "• subagente terminado",
-   "ar": "• انتهى الوكيل الفرعي",
-   "fr": "• sous-agent terminé",
-   "bn": "• সাব-এজেন্ট শেষ",
-   "pt-BR": "• subagente concluído",
-   "ru": "• субагент завершил",
-   "id": "• subagen selesai"
-  },
-  "⚠ failed": {
-   "zh-Hans": "⚠ 失败",
-   "hi": "⚠ विफल",
-   "es": "⚠ falló",
-   "ar": "⚠ فشل",
-   "fr": "⚠ échec",
-   "bn": "⚠ ব্যর্থ",
-   "pt-BR": "⚠ falhou",
-   "ru": "⚠ ошибка",
-   "id": "⚠ gagal"
   },
   "A key is only sent over https, or to a server on this computer.": {
    "zh-Hans": "密钥只会通过 https 发送，或发送到本机上的服务器。",
@@ -4626,149 +3541,6 @@
    "ru": "Claude Code не ответил. Запустите claude в терминале и проверьте, что вход выполнен.",
    "id": "Claude Code tidak menjawab. Jalankan claude di terminal untuk memastikan sudah masuk."
   },
-  "Folder": {
-   "zh-Hans": "文件夹",
-   "hi": "फ़ोल्डर",
-   "es": "Carpeta",
-   "ar": "المجلد",
-   "fr": "Dossier",
-   "bn": "ফোল্ডার",
-   "pt-BR": "Pasta",
-   "ru": "Папка",
-   "id": "Folder"
-  },
-  "Effort": {
-   "zh-Hans": "投入程度",
-   "hi": "प्रयास",
-   "es": "Esfuerzo",
-   "ar": "الجهد",
-   "fr": "Effort",
-   "bn": "প্রচেষ্টা",
-   "pt-BR": "Esforço",
-   "ru": "Усилие",
-   "id": "Upaya"
-  },
-  "Choose…": {
-   "zh-Hans": "选择…",
-   "hi": "चुनें…",
-   "es": "Elegir…",
-   "ar": "اختيار…",
-   "fr": "Choisir…",
-   "bn": "বেছে নিন…",
-   "pt-BR": "Escolher…",
-   "ru": "Выбрать…",
-   "id": "Pilih…"
-  },
-  "None: chat only": {
-   "zh-Hans": "无：仅聊天",
-   "hi": "कोई नहीं: केवल चैट",
-   "es": "Ninguna: solo chat",
-   "ar": "لا شيء: دردشة فقط",
-   "fr": "Aucun : chat seulement",
-   "bn": "নেই: শুধু চ্যাট",
-   "pt-BR": "Nenhuma: só chat",
-   "ru": "Нет: только чат",
-   "id": "Tidak ada: hanya obrolan"
-  },
-  "Low": {
-   "zh-Hans": "低",
-   "hi": "कम",
-   "es": "Bajo",
-   "ar": "منخفض",
-   "fr": "Faible",
-   "bn": "কম",
-   "pt-BR": "Baixo",
-   "ru": "Низкое",
-   "id": "Rendah"
-  },
-  "Medium": {
-   "zh-Hans": "中",
-   "hi": "मध्यम",
-   "es": "Medio",
-   "ar": "متوسط",
-   "fr": "Moyen",
-   "bn": "মাঝারি",
-   "pt-BR": "Médio",
-   "ru": "Среднее",
-   "id": "Sedang"
-  },
-  "High": {
-   "zh-Hans": "高",
-   "hi": "अधिक",
-   "es": "Alto",
-   "ar": "مرتفع",
-   "fr": "Élevé",
-   "bn": "বেশি",
-   "pt-BR": "Alto",
-   "ru": "Высокое",
-   "id": "Tinggi"
-  },
-  "Very high": {
-   "zh-Hans": "很高",
-   "hi": "बहुत अधिक",
-   "es": "Muy alto",
-   "ar": "مرتفع جدًا",
-   "fr": "Très élevé",
-   "bn": "খুব বেশি",
-   "pt-BR": "Muito alto",
-   "ru": "Очень высокое",
-   "id": "Sangat tinggi"
-  },
-  "Max": {
-   "zh-Hans": "最高",
-   "hi": "अधिकतम",
-   "es": "Máx.",
-   "ar": "الأقصى",
-   "fr": "Max",
-   "bn": "সর্বোচ্চ",
-   "pt-BR": "Máx.",
-   "ru": "Макс.",
-   "id": "Maks"
-  },
-  "Accept edits": {
-   "zh-Hans": "接受编辑",
-   "hi": "संपादन स्वीकारें",
-   "es": "Aceptar ediciones",
-   "ar": "قبول التعديلات",
-   "fr": "Accepter les modifications",
-   "bn": "সম্পাদনা গ্রহণ",
-   "pt-BR": "Aceitar edições",
-   "ru": "Принимать правки",
-   "id": "Terima suntingan"
-  },
-  "Plan": {
-   "zh-Hans": "计划",
-   "hi": "योजना",
-   "es": "Plan",
-   "ar": "خطة",
-   "fr": "Plan",
-   "bn": "পরিকল্পনা",
-   "pt-BR": "Plano",
-   "ru": "План",
-   "id": "Rencana"
-  },
-  "Auto": {
-   "zh-Hans": "自动",
-   "hi": "स्वतः",
-   "es": "Auto",
-   "ar": "تلقائي",
-   "fr": "Auto",
-   "bn": "স্বয়ংক্রিয়",
-   "pt-BR": "Auto",
-   "ru": "Авто",
-   "id": "Otomatis"
-  },
-  "Stop answering": {
-   "zh-Hans": "停止",
-   "hi": "रोकें",
-   "es": "Detener",
-   "ar": "إيقاف",
-   "fr": "Arrêter",
-   "bn": "থামান",
-   "pt-BR": "Parar",
-   "ru": "Остановить",
-   "id": "Hentikan"
-  },
   "Stopped.": {
    "zh-Hans": "已停止。",
    "hi": "रोक दिया गया।",
@@ -4779,28 +3551,6 @@
    "pt-BR": "Parado.",
    "ru": "Остановлено.",
    "id": "Dihentikan."
-  },
-  "Without a folder, Claude Code only chats and searches the web.": {
-   "zh-Hans": "未选择文件夹时，Claude Code 只能聊天和搜索网页。",
-   "hi": "फ़ोल्डर के बिना Claude Code केवल चैट करता है और वेब पर खोजता है।",
-   "es": "Sin carpeta, Claude Code solo conversa y busca en la web.",
-   "ar": "بدون مجلد، يكتفي Claude Code بالدردشة والبحث في الويب.",
-   "fr": "Sans dossier, Claude Code se contente de discuter et de chercher sur le web.",
-   "bn": "ফোল্ডার ছাড়া Claude Code শুধু চ্যাট করে আর ওয়েবে খোঁজে।",
-   "pt-BR": "Sem pasta, o Claude Code só conversa e pesquisa na web.",
-   "ru": "Без папки Claude Code только общается и ищет в интернете.",
-   "id": "Tanpa folder, Claude Code hanya mengobrol dan mencari di web."
-  },
-  "Claude Code can read, edit and run commands in this folder. What it must ask for shows in the island.": {
-   "zh-Hans": "Claude Code 可以在此文件夹中读取、编辑并运行命令。需要征求许可的操作会显示在灵动岛中。",
-   "hi": "Claude Code इस फ़ोल्डर में पढ़ सकता है, संपादन कर सकता है और कमांड चला सकता है। जिसके लिए उसे पूछना ज़रूरी है, वह आइलैंड में दिखता है।",
-   "es": "Claude Code puede leer, editar y ejecutar comandos en esta carpeta. Lo que debe preguntar aparece en la isla.",
-   "ar": "يستطيع Claude Code القراءة والتعديل وتشغيل الأوامر في هذا المجلد. ما يجب أن يستأذن فيه يظهر في الجزيرة.",
-   "fr": "Claude Code peut lire, modifier et lancer des commandes dans ce dossier. Ce qu'il doit demander s'affiche dans l'île.",
-   "bn": "Claude Code এই ফোল্ডারে পড়তে, সম্পাদনা করতে ও কমান্ড চালাতে পারে। যার জন্য তাকে জিজ্ঞেস করতে হয়, তা আইল্যান্ডে দেখা যায়।",
-   "pt-BR": "O Claude Code pode ler, editar e executar comandos nesta pasta. O que ele precisa perguntar aparece na ilha.",
-   "ru": "Claude Code может читать, изменять файлы и запускать команды в этой папке. То, о чём он должен спросить, появляется на острове.",
-   "id": "Claude Code bisa membaca, menyunting, dan menjalankan perintah di folder ini. Hal yang harus ia tanyakan muncul di pulau."
   },
   "The folder picked for Claude Code is gone. Pick another one above the chat box.": {
    "zh-Hans": "为 Claude Code 选择的文件夹已不存在。请在聊天框上方另选一个。",
@@ -4813,17 +3563,6 @@
    "ru": "Папка, выбранная для Claude Code, больше не существует. Выберите другую над полем чата.",
    "id": "Folder yang dipilih untuk Claude Code sudah tidak ada. Pilih yang lain di atas kotak obrolan."
   },
-  "Conversations": {
-   "zh-Hans": "对话",
-   "hi": "बातचीत",
-   "es": "Conversaciones",
-   "ar": "المحادثات",
-   "fr": "Conversations",
-   "bn": "কথোপকথন",
-   "pt-BR": "Conversas",
-   "ru": "Беседы",
-   "id": "Percakapan"
-  },
   "New chat": {
    "zh-Hans": "新对话",
    "hi": "नई चैट",
@@ -4835,50 +3574,6 @@
    "ru": "Новый чат",
    "id": "Obrolan baru"
   },
-  "New chat in this folder": {
-   "zh-Hans": "在此文件夹中新建对话",
-   "hi": "इस फ़ोल्डर में नई चैट",
-   "es": "Nuevo chat en esta carpeta",
-   "ar": "دردشة جديدة في هذا المجلد",
-   "fr": "Nouveau chat dans ce dossier",
-   "bn": "এই ফোল্ডারে নতুন চ্যাট",
-   "pt-BR": "Novo chat nesta pasta",
-   "ru": "Новый чат в этой папке",
-   "id": "Obrolan baru di folder ini"
-  },
-  "No folder": {
-   "zh-Hans": "无文件夹",
-   "hi": "कोई फ़ोल्डर नहीं",
-   "es": "Sin carpeta",
-   "ar": "بلا مجلد",
-   "fr": "Sans dossier",
-   "bn": "ফোল্ডার নেই",
-   "pt-BR": "Sem pasta",
-   "ru": "Без папки",
-   "id": "Tanpa folder"
-  },
-  "No conversations yet.": {
-   "zh-Hans": "还没有对话。",
-   "hi": "अभी कोई बातचीत नहीं।",
-   "es": "Aún no hay conversaciones.",
-   "ar": "لا توجد محادثات بعد.",
-   "fr": "Pas encore de conversation.",
-   "bn": "এখনও কোনো কথোপকথন নেই।",
-   "pt-BR": "Ainda não há conversas.",
-   "ru": "Бесед пока нет.",
-   "id": "Belum ada percakapan."
-  },
-  "Delete this conversation": {
-   "zh-Hans": "删除此对话",
-   "hi": "यह बातचीत हटाएँ",
-   "es": "Eliminar esta conversación",
-   "ar": "حذف هذه المحادثة",
-   "fr": "Supprimer cette conversation",
-   "bn": "এই কথোপকথন মুছুন",
-   "pt-BR": "Excluir esta conversa",
-   "ru": "Удалить эту беседу",
-   "id": "Hapus percakapan ini"
-  },
   "This conversation is gone.": {
    "zh-Hans": "此对话已不存在。",
    "hi": "यह बातचीत अब नहीं है।",
@@ -4889,72 +3584,6 @@
    "pt-BR": "Esta conversa não existe mais.",
    "ru": "Этой беседы больше нет.",
    "id": "Percakapan ini sudah tidak ada."
-  },
-  "Pull requests": {
-   "zh-Hans": "拉取请求",
-   "hi": "पुल रिक्वेस्ट",
-   "es": "Pull requests",
-   "ar": "طلبات السحب",
-   "fr": "Pull requests",
-   "bn": "পুল রিকোয়েস্ট",
-   "pt-BR": "Pull requests",
-   "ru": "Пул-реквесты",
-   "id": "Pull request"
-  },
-  "On GitHub": {
-   "zh-Hans": "在 GitHub 上",
-   "hi": "GitHub पर",
-   "es": "En GitHub",
-   "ar": "على GitHub",
-   "fr": "Sur GitHub",
-   "bn": "GitHub-এ",
-   "pt-BR": "No GitHub",
-   "ru": "На GitHub",
-   "id": "Di GitHub"
-  },
-  "Local only": {
-   "zh-Hans": "仅本地",
-   "hi": "केवल लोकल",
-   "es": "Solo local",
-   "ar": "محلي فقط",
-   "fr": "En local seulement",
-   "bn": "শুধু লোকাল",
-   "pt-BR": "Apenas local",
-   "ru": "Только локально",
-   "id": "Hanya lokal"
-  },
-  "No open pull requests.": {
-   "zh-Hans": "没有打开的拉取请求。",
-   "hi": "कोई खुला पुल रिक्वेस्ट नहीं।",
-   "es": "No hay pull requests abiertas.",
-   "ar": "لا توجد طلبات سحب مفتوحة.",
-   "fr": "Aucune pull request ouverte.",
-   "bn": "কোনো খোলা পুল রিকোয়েস্ট নেই।",
-   "pt-BR": "Nenhum pull request aberto.",
-   "ru": "Открытых пул-реквестов нет.",
-   "id": "Tidak ada pull request terbuka."
-  },
-  "No local branch waiting for a pull request.": {
-   "zh-Hans": "没有等待拉取请求的本地分支。",
-   "hi": "पुल रिक्वेस्ट की प्रतीक्षा में कोई लोकल ब्रांच नहीं।",
-   "es": "Ninguna rama local espera una pull request.",
-   "ar": "لا يوجد فرع محلي بانتظار طلب سحب.",
-   "fr": "Aucune branche locale en attente d'une pull request.",
-   "bn": "পুল রিকোয়েস্টের অপেক্ষায় কোনো লোকাল ব্রাঞ্চ নেই।",
-   "pt-BR": "Nenhum branch local aguardando um pull request.",
-   "ru": "Нет локальных веток, ожидающих пул-реквеста.",
-   "id": "Tidak ada branch lokal yang menunggu pull request."
-  },
-  "Not pushed": {
-   "zh-Hans": "未推送",
-   "hi": "पुश नहीं हुआ",
-   "es": "Sin subir",
-   "ar": "غير مدفوع",
-   "fr": "Non poussée",
-   "bn": "পুশ হয়নি",
-   "pt-BR": "Não enviado",
-   "ru": "Не отправлена",
-   "id": "Belum di-push"
   },
   "This folder is not a Git repository.": {
    "zh-Hans": "此文件夹不是 Git 仓库。",
@@ -5000,48 +3629,6 @@
    "ru": "GitHub не ответил.",
    "id": "GitHub tidak menjawab."
   },
-  "{count} commits": {
-   "zh-Hans": {
-    "other": "{count} 个提交"
-   },
-   "hi": {
-    "one": "{count} कमिट",
-    "other": "{count} कमिट"
-   },
-   "es": {
-    "one": "{count} commit",
-    "other": "{count} commits"
-   },
-   "ar": {
-    "zero": "{count} إيداع",
-    "one": "إيداع واحد",
-    "two": "إيداعان",
-    "few": "{count} إيداعات",
-    "many": "{count} إيداعًا",
-    "other": "{count} إيداع"
-   },
-   "fr": {
-    "one": "{count} commit",
-    "other": "{count} commits"
-   },
-   "bn": {
-    "one": "{count}টি কমিট",
-    "other": "{count}টি কমিট"
-   },
-   "pt-BR": {
-    "one": "{count} commit",
-    "other": "{count} commits"
-   },
-   "ru": {
-    "one": "{count} коммит",
-    "few": "{count} коммита",
-    "many": "{count} коммитов",
-    "other": "{count} коммита"
-   },
-   "id": {
-    "other": "{count} commit"
-   }
-  },
   "Cut": {
    "zh-Hans": "剪切",
    "hi": "काटें",
@@ -5074,171 +3661,6 @@
    "pt-BR": "Selecionar tudo",
    "ru": "Выделить всё",
    "id": "Pilih semua"
-  },
-  "Copy answer": {
-   "zh-Hans": "复制回答",
-   "hi": "उत्तर कॉपी करें",
-   "es": "Copiar respuesta",
-   "ar": "نسخ الإجابة",
-   "fr": "Copier la réponse",
-   "bn": "উত্তর কপি করুন",
-   "pt-BR": "Copiar resposta",
-   "ru": "Скопировать ответ",
-   "id": "Salin jawaban"
-  },
-  "Delete": {
-   "zh-Hans": "删除",
-   "hi": "हटाएँ",
-   "es": "Eliminar",
-   "ar": "حذف",
-   "fr": "Supprimer",
-   "bn": "মুছুন",
-   "pt-BR": "Excluir",
-   "ru": "Удалить",
-   "id": "Hapus"
-  },
-  "Fold": {
-   "zh-Hans": "折叠",
-   "hi": "समेटें",
-   "es": "Plegar",
-   "ar": "طي",
-   "fr": "Replier",
-   "bn": "ভাঁজ করুন",
-   "pt-BR": "Recolher",
-   "ru": "Свернуть",
-   "id": "Lipat"
-  },
-  "Unfold": {
-   "zh-Hans": "展开",
-   "hi": "खोलें",
-   "es": "Desplegar",
-   "ar": "بسط",
-   "fr": "Déplier",
-   "bn": "খুলুন",
-   "pt-BR": "Expandir",
-   "ru": "Развернуть",
-   "id": "Buka lipatan"
-  },
-  "Open on GitHub": {
-   "zh-Hans": "在 GitHub 上打开",
-   "hi": "GitHub पर खोलें",
-   "es": "Abrir en GitHub",
-   "ar": "فتح في GitHub",
-   "fr": "Ouvrir sur GitHub",
-   "bn": "GitHub-এ খুলুন",
-   "pt-BR": "Abrir no GitHub",
-   "ru": "Открыть на GitHub",
-   "id": "Buka di GitHub"
-  },
-  "Copy branch name": {
-   "zh-Hans": "复制分支名",
-   "hi": "ब्रांच का नाम कॉपी करें",
-   "es": "Copiar nombre de la rama",
-   "ar": "نسخ اسم الفرع",
-   "fr": "Copier le nom de la branche",
-   "bn": "ব্রাঞ্চের নাম কপি করুন",
-   "pt-BR": "Copiar nome da branch",
-   "ru": "Скопировать имя ветки",
-   "id": "Salin nama branch"
-  },
-  "Show diff": {
-   "zh-Hans": "显示差异",
-   "hi": "डिफ़ दिखाएँ",
-   "es": "Mostrar diff",
-   "ar": "إظهار الفروق",
-   "fr": "Afficher le diff",
-   "bn": "ডিফ দেখান",
-   "pt-BR": "Mostrar diff",
-   "ru": "Показать изменения",
-   "id": "Tampilkan diff"
-  },
-  "Hide diff": {
-   "zh-Hans": "隐藏差异",
-   "hi": "डिफ़ छिपाएँ",
-   "es": "Ocultar diff",
-   "ar": "إخفاء الفروق",
-   "fr": "Masquer le diff",
-   "bn": "ডিফ লুকান",
-   "pt-BR": "Ocultar diff",
-   "ru": "Скрыть изменения",
-   "id": "Sembunyikan diff"
-  },
-  "Open file": {
-   "zh-Hans": "打开文件",
-   "hi": "फ़ाइल खोलें",
-   "es": "Abrir archivo",
-   "ar": "فتح الملف",
-   "fr": "Ouvrir le fichier",
-   "bn": "ফাইল খুলুন",
-   "pt-BR": "Abrir arquivo",
-   "ru": "Открыть файл",
-   "id": "Buka file"
-  },
-  "Copy path": {
-   "zh-Hans": "复制路径",
-   "hi": "पाथ कॉपी करें",
-   "es": "Copiar ruta",
-   "ar": "نسخ المسار",
-   "fr": "Copier le chemin",
-   "bn": "পাথ কপি করুন",
-   "pt-BR": "Copiar caminho",
-   "ru": "Скопировать путь",
-   "id": "Salin jalur"
-  },
-  "Bring to front": {
-   "zh-Hans": "置于前面",
-   "hi": "सामने लाएँ",
-   "es": "Traer al frente",
-   "ar": "إحضار إلى المقدمة",
-   "fr": "Mettre au premier plan",
-   "bn": "সামনে আনুন",
-   "pt-BR": "Trazer para a frente",
-   "ru": "На передний план",
-   "id": "Bawa ke depan"
-  },
-  "Ask Koro anything": {
-   "zh-Hans": "向 Koro 提问任何事",
-   "hi": "Koro से कुछ भी पूछें",
-   "es": "Pregúntale lo que quieras a Koro",
-   "ar": "اسأل Koro أي شيء",
-   "fr": "Demande ce que tu veux à Koro",
-   "bn": "Koro-কে যেকোনো কিছু জিজ্ঞেস করুন",
-   "pt-BR": "Pergunte qualquer coisa ao Koro",
-   "ru": "Спроси Koro о чём угодно",
-   "id": "Tanyakan apa saja ke Koro"
-  },
-  "Pick a model below, or just start typing.": {
-   "zh-Hans": "在下方选择模型，或直接开始输入。",
-   "hi": "नीचे एक मॉडल चुनें, या बस लिखना शुरू करें।",
-   "es": "Elige un modelo abajo o empieza a escribir.",
-   "ar": "اختر نموذجاً أدناه، أو ابدأ الكتابة مباشرة.",
-   "fr": "Choisis un modèle ci-dessous, ou commence à écrire.",
-   "bn": "নিচে একটি মডেল বেছে নিন, অথবা সরাসরি লিখতে শুরু করুন।",
-   "pt-BR": "Escolha um modelo abaixo ou comece a digitar.",
-   "ru": "Выбери модель ниже или просто начни писать.",
-   "id": "Pilih model di bawah, atau langsung mulai mengetik."
-  },
-  "Claude Code works in {folder}": {
-   "zh-Hans": "Claude Code 在 {folder} 中工作",
-   "hi": "Claude Code {folder} में काम करता है",
-   "es": "Claude Code trabaja en {folder}",
-   "ar": "يعمل Claude Code في {folder}",
-   "fr": "Claude Code travaille dans {folder}",
-   "bn": "Claude Code {folder}-এ কাজ করে",
-   "pt-BR": "O Claude Code trabalha em {folder}",
-   "ru": "Claude Code работает в {folder}",
-   "id": "Claude Code bekerja di {folder}"
-  },
-  "New": {
-   "zh-Hans": "新建",
-   "hi": "नई",
-   "es": "Nuevo",
-   "ar": "جديد",
-   "fr": "Nouveau",
-   "bn": "নতুন",
-   "pt-BR": "Novo",
-   "ru": "Новый",
-   "id": "Baru"
   },
   "Yes": {
    "zh-Hans": "是",
@@ -5713,17 +4135,6 @@
    "ru": "Windows получил запрос открыть {0}",
    "id": "Windows diminta membuka {0}"
   },
-  "Confirm": {
-   "zh-Hans": "确认",
-   "hi": "पुष्टि करें",
-   "es": "Confirmar",
-   "ar": "تأكيد",
-   "fr": "Confirmer",
-   "bn": "নিশ্চিত করুন",
-   "pt-BR": "Confirmar",
-   "ru": "Подтвердить",
-   "id": "Konfirmasi"
-  },
   "That cannot be shown right now": {
    "zh-Hans": "现在无法显示",
    "hi": "अभी यह नहीं दिखाया जा सकता",
@@ -5845,17 +4256,6 @@
    "ru": "Включить снова",
    "id": "Nyalakan kembali"
   },
-  "Web search": {
-   "zh-Hans": "网页搜索",
-   "hi": "वेब खोज",
-   "es": "Búsqueda web",
-   "ar": "بحث في الويب",
-   "fr": "Recherche web",
-   "bn": "ওয়েব অনুসন্ধান",
-   "pt-BR": "Busca na web",
-   "ru": "Поиск в интернете",
-   "id": "Pencarian web"
-  },
   "Searching the web…": {
    "zh-Hans": "正在搜索网页…",
    "hi": "वेब पर खोज रहा हूँ…",
@@ -5888,105 +4288,6 @@
    "pt-BR": "Não foi possível buscar na web.",
    "ru": "Не удалось выполнить поиск в интернете.",
    "id": "Tidak dapat mencari di web."
-  },
-  "Open search": {
-   "zh-Hans": "打开搜索",
-   "hi": "खोज खोलें",
-   "es": "Abrir la búsqueda",
-   "ar": "فتح البحث",
-   "fr": "Ouvrir la recherche",
-   "bn": "অনুসন্ধান খুলুন",
-   "pt-BR": "Abrir a busca",
-   "ru": "Открыть поиск",
-   "id": "Buka pencarian"
-  },
-  "Tell me more": {
-   "zh-Hans": "再多说一些",
-   "hi": "और बताओ",
-   "es": "Cuéntame más",
-   "ar": "أخبرني المزيد",
-   "fr": "Dis-m'en plus",
-   "bn": "আরও বলো",
-   "pt-BR": "Conte mais",
-   "ru": "Расскажи подробнее",
-   "id": "Ceritakan lebih lanjut"
-  },
-  "Email": {
-   "zh-Hans": "邮件",
-   "hi": "ईमेल",
-   "es": "Correo",
-   "ar": "البريد",
-   "fr": "E-mail",
-   "bn": "ইমেইল",
-   "pt-BR": "E-mail",
-   "ru": "Почта",
-   "id": "Email"
-  },
-  "Recent emails": {
-   "zh-Hans": "最近的邮件",
-   "hi": "हाल के ईमेल",
-   "es": "Correos recientes",
-   "ar": "الرسائل الأخيرة",
-   "fr": "E-mails récents",
-   "bn": "সাম্প্রতিক ইমেইল",
-   "pt-BR": "E-mails recentes",
-   "ru": "Последние письма",
-   "id": "Email terbaru"
-  },
-  "From {name}": {
-   "zh-Hans": "来自 {name}",
-   "hi": "{name} से",
-   "es": "De {name}",
-   "ar": "من {name}",
-   "fr": "De {name}",
-   "bn": "{name} থেকে",
-   "pt-BR": "De {name}",
-   "ru": "От: {name}",
-   "id": "Dari {name}"
-  },
-  "About {topic}": {
-   "zh-Hans": "关于 {topic}",
-   "hi": "{topic} के बारे में",
-   "es": "Sobre {topic}",
-   "ar": "عن {topic}",
-   "fr": "Sur {topic}",
-   "bn": "{topic} সম্পর্কে",
-   "pt-BR": "Sobre {topic}",
-   "ru": "О теме: {topic}",
-   "id": "Tentang {topic}"
-  },
-  "No emails match.": {
-   "zh-Hans": "没有符合的邮件。",
-   "hi": "कोई ईमेल मेल नहीं खाता।",
-   "es": "Ningún correo coincide.",
-   "ar": "لا توجد رسائل مطابقة.",
-   "fr": "Aucun e-mail ne correspond.",
-   "bn": "কোনো ইমেইল মেলেনি।",
-   "pt-BR": "Nenhum e-mail corresponde.",
-   "ru": "Подходящих писем нет.",
-   "id": "Tidak ada email yang cocok."
-  },
-  "Reply": {
-   "zh-Hans": "回复",
-   "hi": "जवाब दें",
-   "es": "Responder",
-   "ar": "ردّ",
-   "fr": "Répondre",
-   "bn": "উত্তর দিন",
-   "pt-BR": "Responder",
-   "ru": "Ответить",
-   "id": "Balas"
-  },
-  "Remove attachment": {
-   "zh-Hans": "移除附件",
-   "hi": "अटैचमेंट हटाएँ",
-   "es": "Quitar el adjunto",
-   "ar": "إزالة المرفق",
-   "fr": "Retirer la pièce jointe",
-   "bn": "সংযুক্তি সরান",
-   "pt-BR": "Remover o anexo",
-   "ru": "Убрать вложение",
-   "id": "Hapus lampiran"
   },
   "{0} is already there": {
    "zh-Hans": "{0} 已经在了",
@@ -6560,28 +4861,6 @@
    "ru": "Нажмите «Разрешить» на карточке, чтобы одобрить",
    "id": "Klik Izinkan pada kartu untuk menyetujuinya"
   },
-  "Prices": {
-   "zh-Hans": "价格",
-   "hi": "कीमतें",
-   "es": "Precios",
-   "ar": "الأسعار",
-   "fr": "Cours",
-   "bn": "দাম",
-   "pt-BR": "Cotações",
-   "ru": "Курсы",
-   "id": "Harga"
-  },
-  "Not found: {symbols}": {
-   "zh-Hans": "未找到：{symbols}",
-   "hi": "नहीं मिला: {symbols}",
-   "es": "No encontrado: {symbols}",
-   "ar": "غير موجود: {symbols}",
-   "fr": "Introuvable : {symbols}",
-   "bn": "পাওয়া যায়নি: {symbols}",
-   "pt-BR": "Não encontrado: {symbols}",
-   "ru": "Не найдено: {symbols}",
-   "id": "Tidak ditemukan: {symbols}"
-  },
   "Exchange": {
    "zh-Hans": "交易所",
    "hi": "एक्सचेंज",
@@ -6801,6 +5080,28 @@
    "pt-BR": "Clique em Enviar para enviar",
    "ru": "Нажмите «Отправить», чтобы отправить",
    "id": "Klik Kirim untuk mengirimnya"
+  },
+  "Koro could not start.": {
+   "zh-Hans": "Koro 无法启动。",
+   "hi": "Koro शुरू नहीं हो सका।",
+   "es": "Koro no pudo iniciarse.",
+   "ar": "تعذّر بدء Koro.",
+   "fr": "Koro n'a pas pu démarrer.",
+   "bn": "Koro চালু হতে পারেনি।",
+   "pt-BR": "O Koro não conseguiu iniciar.",
+   "ru": "Не удалось запустить Koro.",
+   "id": "Koro tidak dapat dimulai."
+  },
+  "Try again": {
+   "zh-Hans": "再试一次",
+   "hi": "फिर कोशिश करें",
+   "es": "Reintentar",
+   "ar": "حاول مجددًا",
+   "fr": "Réessayer",
+   "bn": "আবার চেষ্টা করুন",
+   "pt-BR": "Tentar de novo",
+   "ru": "Ещё раз",
+   "id": "Coba lagi"
   }
  }
 }

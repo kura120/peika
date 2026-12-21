@@ -123,14 +123,6 @@ test("what is kept of a request is made by rules alone", () => {
   assert.match(read(`${KERNEL}/mod.rs`), /\n\/\/ - request_feed\.rs: /);
 });
 
-test("the rules read what the island reads", () => {
-  const quoted = (text) => [...text.matchAll(/"([^"]+)"/g)].map(([, said]) => said);
-  const hooks = read("src/island/hooks.ts");
-  const of = (text, from) => quoted(text.slice(text.indexOf(from)).split("=")[1].split("]")[0]);
-  assert.deepEqual(of(read(`${KERNEL}/request_face.rs`), "TARGETS: [&str; 7]"), of(hooks, "const APPROVAL_FIELDS"));
-  assert.deepEqual(of(code(read(FEED)), "const DESTINATIONS"), of(hooks, "const RULE_DESTINATIONS"));
-});
-
 test("a text is kept for every request, with no switch, and its payload within a bound", () => {
   const host = code(read(HOST));
   const arrive = block(host, "pub(crate) fn arrive(");

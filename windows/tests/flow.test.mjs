@@ -1,5 +1,5 @@
 // Flow dictation, the page side: its settings and the lists the Settings page
-// edits (src/core/flow.ts), the pill's dots and words (src/pill/dots.ts), and
+// edits (src/core/flow.ts), and
 // that the pill window is wired in (entry, capability, commands). The key
 // logic, the text step and the paste are tested in Rust (src-tauri/src/flow/).
 
@@ -15,7 +15,6 @@ import {
 } from "../src/core/flow.ts";
 import { DEFAULT_SETTINGS } from "../src/core/state.ts";
 import { Bridge } from "../src/core/bridge.ts";
-import { DOTS, HISTORY, REST, atRest, glide, messageText, pushLevel, targets } from "../src/pill/dots.ts";
 import { loadLanguage, setLanguage } from "../src/i18n/i18n.ts";
 
 await loadLanguage("fr");
@@ -248,77 +247,14 @@ test("removing an entry leaves the others in order", () => {
   assert.deepEqual(removeAt(["a"], 5), ["a"]);
 });
 
-// ── The pill's dots ───────────────────────────────────────────────────────────
-
-test("levels go in front, newest first, and are kept to what the dots show", () => {
-  let h = [];
-  for (const v of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]) h = pushLevel(h, v);
-  assert.equal(h.length, HISTORY);
-  assert.deepEqual(h.slice(0, 2), [0.7, 0.6]);
-  assert.deepEqual(pushLevel([], 4), [1], "a level is a fraction");
-  assert.deepEqual(pushLevel([], -1), [0]);
-  assert.deepEqual(pushLevel([], Number.NaN), [0]);
-});
-
-test("the newest level is the middle dot and older ones fall away to both sides", () => {
-  const dots = targets([1, 0.5, 0.25, 0, 0]);
-  assert.equal(dots.length, DOTS);
-  const middle = Math.floor(DOTS / 2);
-  assert.equal(dots[middle], 1);
-  assert.equal(dots[middle - 1], dots[middle + 1]);
-  assert.ok(dots[middle - 1] < dots[middle] && dots[middle - 2] < dots[middle - 1]);
-  assert.equal(dots[0], REST);
-  assert.deepEqual(targets([]), Array(DOTS).fill(REST));
-});
-
-test("the dots rise quickly, fall slowly, and come to rest", () => {
-  const rest = Array(DOTS).fill(REST);
-  const loud = Array(DOTS).fill(1);
-  const up = glide(rest, loud, 0.033)[0];
-  const down = glide(loud, rest, 0.033)[0];
-  assert.ok(up - REST > 1 - down, "it rises further in a frame than it falls");
-  let shown = rest;
-  for (let i = 0; i < 200; i++) shown = glide(shown, loud, 0.033);
-  assert.ok(atRest(shown, loud));
-  assert.ok(!atRest(rest, loud));
-});
-
 // ── The pill's words ──────────────────────────────────────────────────────────
-
-test("every message code has its own words, and an unknown one says why Flow stopped", () => {
-  const codes = ["empty", "noengine", "busy", "elevated", "away", "copied"];
-  const texts = codes.map((c) => messageText(c, ""));
-  assert.equal(new Set(texts).size, codes.length);
-  for (const text of texts) assert.ok(text.length > 5);
-  assert.equal(messageText("failed", "No microphone"), "Flow stopped: No microphone");
-  assert.equal(messageText("failed", ""), "Flow stopped.");
-  // The ones that leave the words on the clipboard say how to paste them.
-  for (const c of ["elevated", "away", "copied"]) assert.match(messageText(c, ""), /Ctrl\+V/);
-});
-
-test("a clean-up that could not run says why, in its own words", () => {
-  const slow = messageText("asheard", "slow");
-  const none = messageText("asheard", "unavailable");
-  const other = messageText("asheard", "failed");
-  assert.equal(new Set([slow, none, other]).size, 3);
-  for (const text of [slow, none, other]) assert.match(text, /as heard/);
-  assert.equal(messageText("asheard", ""), other);
-});
 
 test("the pill shows a waiting state while a model works, with words of its own", () => {
   const rust = read("src-tauri/src/flow/pill.rs");
   assert.match(rust, /state: "cleaning"/);
-  const page = read("src/pill/classic.ts");
-  assert.match(page, /case "cleaning"/);
-  assert.match(page, /Cleaning up…/);
-  assert.match(page, /Translating…/);
-  assert.match(read("src/pill/pill.css"), /data-state="cleaning"/);
-});
-
-test("the messages are put in words in another language", () => {
-  setLanguage("fr");
-  assert.notEqual(messageText("empty", ""), "Nothing was heard.");
-  assert.notEqual(messageText("elevated", ""), messageText("away", ""));
+  const card = read("src/shell/pill-card.ts");
+  assert.match(card, /case "cleaning"/);
+  assert.match(card, /words\.translating : words\.cleaning/);
 });
 
 // ── The commands ──────────────────────────────────────────────────────────────

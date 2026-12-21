@@ -292,14 +292,13 @@ test("pipe.rs is as it was: it knows nothing of the guard, and the stop answers 
   }
 });
 
-test("no page but the island calls the three, and only from its card", () => {
+test("no page calls the three: the bridge names them and the request window answers through Rust", () => {
   const pages = [...list("src", ".ts"), ...list("src", ".html"), ...list("src", ".js")];
   const said = pages.map((file) => [file, namesIn(read(file))]).filter(([, names]) => names.length);
-  assert.deepEqual(said.map(([file]) => file).sort(), ["src/core/bridge.ts", "src/island/island.ts"]);
+  assert.deepEqual(said.map(([file]) => file).sort(), ["src/core/bridge.ts"]);
   const of = Object.fromEntries(said);
   // The command strings are the bridge's alone.
   assert.deepEqual(of["src/core/bridge.ts"].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
-  assert.deepEqual(of["src/island/island.ts"], ["approvalDecision", "approvalAnswer", "approvalDecline"]);
   for (const file of pages) assert.doesNotMatch(read(file), /\bapproval_?[aA]ck\b/, file);
   for (const folder of ["capabilities", "contract", "request", "shell", "toast", "views"]) {
     assert.ok(pages.some((file) => file.startsWith(`src/${folder}/`)), folder);
@@ -307,20 +306,13 @@ test("no page but the island calls the three, and only from its card", () => {
 });
 
 test("voice cannot allow", () => {
-  const island = read("src/island/island.ts");
-  const declines = block(island, "private async declineWaiting(): Promise<boolean>");
-  assert.deepEqual(calls(declines), ['approvalDecision(pending.requestId, "deny")']);
-  assert.match(declines, /if \(!pending \|\| pending\.questions\) return false;/);
-  const answers = block(island, "private async answerWaiting(answers: Record<string, string | string[]>): Promise<boolean>");
-  assert.deepEqual(calls(answers), ["approvalAnswer(pending.requestId, answers)"]);
-  assert.match(answers, /if \(!pending\?\.questions\) return false;/);
-  // These two are what the abilities reach.
+  // These two are what the abilities reach; Plain's voice answers neither.
   const app = read("src/voice/app.ts");
   assert.match(app, /declinePermission: \(\) => ask\.declinePermission\(\),/);
   assert.match(app, /answerAgentQuestion: \(answers\) => ask\.answerAgentQuestion\(answers\),/);
-  const ports = read("src/island/voice-ports.ts");
-  assert.match(ports, /declinePermission: \(\) => island\.declineWaiting\(\),/);
-  assert.match(ports, /answerAgentQuestion: \(answers\) => island\.answerWaiting\(answers\),/);
+  const ports = read("src/plain-voice.ts");
+  assert.match(ports, /declinePermission: \(\) => false,/);
+  assert.match(ports, /answerAgentQuestion: \(\) => false,/);
   const abilities = list("src/capabilities", ".ts").flatMap((file) => [...read(file).matchAll(/\bname: "([a-z_]+)"/g)].map(([, name]) => name));
   assert.ok(abilities.includes("decline_permission") && abilities.includes("answer_agent_question"));
   const allowing = abilities.filter((name) => name.split("_").some((part) => /^(?:approve|allow|accept|always|grant)$/.test(part)));

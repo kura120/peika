@@ -1,112 +1,14 @@
-// "OK Koro": the island's listening state (src/island/fsm.ts), when a wake
-// phrase is ignored and what each report from Rust does (src/voice/listen.ts).
+// "OK Koro": when a wake phrase is ignored and what each report from Rust does
+// (src/voice/listen.ts).
 // The session itself is tested in Rust (src-tauri/src/voice/session.rs).
 
-import { afterEach, beforeEach, mock, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { IslandStateMachine } from "../src/island/fsm.ts";
 import { applyVoice, brainHere, decodeSpeech, serverOffWords, speechGain, speechLevels, SAYING_STEP_MS, wakeBlocked } from "../src/voice/listen.ts";
 import { VIEW_LAYOUTS, islandSize } from "../src/core/layout.ts";
-import { isCard, isPlace } from "../src/island/restore.ts";
 import { SHORTCUTS, activeKeys } from "../src/core/shortcuts.ts";
 import { DEFAULT_SETTINGS } from "../src/core/state.ts";
 
-let fsm;
-let transitions;
-
-beforeEach(() => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  fsm = new IslandStateMachine();
-  transitions = [];
-  fsm.onTransition = (from, to) => transitions.push(`${from}>${to}`);
-});
-
-afterEach(() => mock.timers.reset());
-
-const seconds = (n) => mock.timers.tick(n * 1000);
-
-// ── The listening state (VoiceIslandTests) ────────────────────────────────────
-
-test("the wake phrase opens the listening state from hidden, and it ends compact", () => {
-  fsm.voiceWoke();
-  assert.equal(fsm.state, "listening");
-  fsm.voiceFinished();
-  assert.equal(fsm.state, "petit");
-  assert.deepEqual(transitions, ["hidden>listening", "listening>petit"]);
-});
-
-test("from the compact island it ends compact", () => {
-  fsm.reveal();
-  fsm.voiceWoke();
-  fsm.voiceFinished();
-  assert.equal(fsm.state, "petit");
-});
-
-test("an island that was open is open again afterwards", () => {
-  fsm.forceHome();
-  fsm.voiceWoke();
-  assert.equal(fsm.state, "listening");
-  fsm.voiceFinished();
-  assert.equal(fsm.state, "home");
-});
-
-test("the greeting gives way to listening and is not gone back to", () => {
-  fsm.launch();
-  fsm.voiceWoke();
-  assert.equal(fsm.state, "listening");
-  // The greeting's own collapse must not fold the listening island.
-  fsm.greetComplete();
-  seconds(30);
-  assert.equal(fsm.state, "listening");
-  fsm.voiceFinished();
-  assert.equal(fsm.state, "petit");
-});
-
-test("it never folds by itself while listening, whatever the mouse does", () => {
-  fsm.forceHome();
-  fsm.mouseLeft(); // the open island's countdown is running
-  fsm.voiceWoke();
-  fsm.mouseEntered();
-  fsm.mouseLeft();
-  fsm.click();
-  seconds(600);
-  assert.equal(fsm.state, "listening");
-});
-
-test("hovering does not turn a listening island into a hover-opened one", () => {
-  fsm.openOnHover = true;
-  fsm.voiceWoke();
-  fsm.mouseEntered();
-  assert.equal(fsm.state, "listening");
-  assert.equal(fsm.openedByHover, false);
-});
-
-test("a second wake phrase while listening changes nothing", () => {
-  fsm.forceHome();
-  fsm.voiceWoke();
-  fsm.voiceWoke();
-  fsm.voiceFinished();
-  // Still remembers the island was open before the first one.
-  assert.equal(fsm.state, "home");
-  assert.deepEqual(transitions, ["hidden>home", "home>listening", "listening>home"]);
-});
-
-test("the end of a command does nothing once the island has moved on", () => {
-  fsm.voiceWoke();
-  fsm.forcePetit(); // Escape
-  fsm.voiceFinished();
-  assert.equal(fsm.state, "petit");
-  fsm.forceHome();
-  fsm.voiceFinished();
-  assert.equal(fsm.state, "home");
-});
-
-test("an alert takes the island from listening like from anywhere", () => {
-  fsm.voiceWoke();
-  fsm.forceHome();
-  assert.equal(fsm.state, "home");
-  assert.deepEqual(transitions, ["hidden>listening", "listening>home"]);
-});
 
 // ── When a wake phrase is ignored (VoiceWakeFilter) ───────────────────────────
 
@@ -205,13 +107,6 @@ test("the listening view is the Mac's: 160 high, Koro at 68, 58 wide", () => {
 
 test("the result card has the same shape, so nothing moves when it replaces the listening view", () => {
   assert.deepEqual(VIEW_LAYOUTS.voiceResult, VIEW_LAYOUTS.listening);
-});
-
-test("the voice views are neither a place the island comes back to nor a card over one", () => {
-  for (const view of ["listening", "voiceResult"]) {
-    assert.equal(isPlace(view), false);
-    assert.equal(isCard(view), false);
-  }
 });
 
 test("talking to Koro has the Mac's key and is off until turned on", () => {

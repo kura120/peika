@@ -21,9 +21,8 @@ const RULES = `${RUST}/kernel/decisions.rs`;
 const HOST = `${RUST}/kernel/decisions_host.rs`;
 const QUEUE = `${RUST}/kernel/requests.rs`;
 const LIB = `${RUST}/lib.rs`;
-const HOOKS = "src/island/hooks.ts";
 /** The Classic start (main.ts was it before the Plain theme). */
-const MAIN = "src/boot-classic.ts";
+const MAIN = "src/boot-plain.ts";
 
 const withoutComments = (text) => text.replace(/^\s*\/\/.*$/gm, "");
 /** The code before the tests, without comments. */
@@ -105,58 +104,31 @@ test("the rules are pure, have no wildcard arm, and decide in the island's order
   }
 });
 
-test("the island's bound is the kernel's", () => {
+test("the page's bound is the kernel's", () => {
   const asked = constant(read(QUEUE), "MAX_ASKED");
   assert.equal(asked, 5);
   assert.equal(exported(read("src/core/approvals.ts"), "MAX_PENDING"), asked);
   assert.ok(asked < constant(read(QUEUE), "MAX_REQUESTS") || /MAX_REQUESTS: usize = MAX_WAITING/.test(read(QUEUE)));
 });
 
-test("the island's page neither acknowledges nor declines a request", () => {
-  const hooks = read(HOOKS);
-  assert.doesNotMatch(hooks, ACKS);
-  assert.doesNotMatch(hooks, DECLINES);
-  // "Answer in the terminal" on the card is the one caller left.
+test("the island's page neither acknowledges nor declines a request, nor says it draws cards", () => {
+  // The request window answers through Rust; no page declines, and none says the island is ready or shows a card.
   const pages = list("src", ".ts").filter((file) => DECLINES.test(read(file)));
-  assert.deepEqual(pages.toSorted(), ["src/core/bridge.ts", "src/island/island.ts"]);
-  assert.match(block(read("src/island/island.ts"), "answerInTerminal"), /Bridge\.approvalDecline\(/);
+  assert.deepEqual(pages.toSorted(), ["src/core/bridge.ts"]);
+  const cards = list("src", ".ts").filter((file) => /\bislandReady\(|\bapprovalShown\(/.test(read(file)));
+  assert.deepEqual(cards.toSorted(), []);
   // No acknowledgement anywhere in the pages or among the commands.
   for (const file of [...list("src", ".ts"), ...list("src", ".html"), LIB]) assert.doesNotMatch(read(file), ACKS, file);
   assert.doesNotMatch(read(`${RUST}/kernel/answers_host.rs`), ACKS);
 });
 
-test("the page says it listens only once it does, and a receipt for each card it draws", () => {
-  const register = block(read(HOOKS), "export async function registerHookHandlers(");
-  const listening = register.indexOf("await Promise.all([");
-  assert.ok(listening > 0 && register.includes('onEvent<HookPayload>("hook"') && register.includes('onEvent<string>("approval-ended"'));
-  assert.ok(register.indexOf("Bridge.islandReady()") > register.indexOf("]);", listening));
-  // The kernel's list: followed, and read once at start.
-  assert.ok(register.indexOf('onEvent<KernelRequests>("kernel-requests"') > listening);
-  assert.ok(register.indexOf("Bridge.kernelRequests()") > register.indexOf("]);", listening));
-  const request = block(read(HOOKS), 'case "PermissionRequest": {');
-  assert.match(request, /^\{\s*[^]*?if \(payload\.declined\) break;/);
-  assert.equal(request.match(/Bridge\.approvalShown\(requestId\)/g)?.length, 2);
-  assert.ok(request.indexOf("State.beginApproval(") < request.lastIndexOf("Bridge.approvalShown("));
-  // A request in the request window: no card, no sound, no receipt.
-  const windowed = block(request, 'if (payload.place === "window" && !payload.handed_over) {');
-  assert.ok(windowed.length > 2);
-  assert.match(windowed, /\bbreak;\s*\}$/);
-  assert.doesNotMatch(windowed, /beginApproval|approvalShown|Sound\.|alert\(|reveal\(|isPinned/);
-  assert.ok(request.indexOf(windowed) < request.indexOf("State.beginApproval("));
-  // Handed over by the window: the card and its receipt, and no second sound.
-  assert.match(request, /if \(!payload\.handed_over\) Sound\.play\(view\);/);
-  assert.equal(request.match(/Sound\.play\(/g)?.length, 1);
-  assert.doesNotMatch(read(HOOKS), /armExpiry|resolvedBy|approvals.nextDeadline|approvals.expired|WAIT_MS/);
-});
-
 test("pause is one switch: Rust's, written in one place and read by the page at start", () => {
-  const writers = list("src", ".ts").filter((file) => /\bState\.paused =(?!=)/.test(read(file)));
-  assert.deepEqual(writers, [MAIN]);
+  const writers = list("src", ".ts").filter((file) => /\bBridge\.setPaused\(/.test(read(file)));
+  assert.deepEqual(writers.toSorted(), [MAIN, "src/plain-window.ts"]);
   const main = read(MAIN);
-  // Twice: in `setPaused`, and the start-up read.
-  assert.equal(main.match(/\bState\.paused =(?!=)/g)?.length, 2);
-  assert.match(block(main, "const setPaused = ("), /State\.paused = on;\s*void Bridge\.setPaused\(on\);/);
-  assert.match(main, /State\.paused = \(await Bridge\.isPaused\(\)\) === true;\s*void registerHookHandlers\(island\);/);
+  assert.match(main, /const paused = \{ on: \(await Bridge\.isPaused\(\)\) === true \};/);
+  assert.match(block(main, "const setPaused = async (on: boolean): Promise<void> =>"), /paused\.on = on;[^]*await Bridge\.setPaused\(on\);/);
+  assert.ok(!list("src", ".ts").some((file) => /\bState\.paused =(?!=)/.test(read(file))), "no page keeps a pause of its own");
   const rust = list(RUST, ".rs").filter((file) => /\bPAUSED\.store\(/.test(code(read(file))));
   assert.deepEqual(rust, [`${RUST}/integrations.rs`]);
   assert.deepEqual(writersOf(code(read(`${RUST}/integrations.rs`)), /\bPAUSED\.store\(/), ["set_paused"]);

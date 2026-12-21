@@ -7,38 +7,21 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { calls, emit, sent } from "./tauri.mjs";
 import { createAppHost as hostOver, createAppRegistry, guardHost, readSetting, registryWords, withSetting } from "../src/voice/app.ts";
-import { islandVoicePorts } from "../src/island/voice-ports.ts";
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
 import { SETTINGS } from "../src/capabilities/settings.ts";
 import { searchUrl } from "../src/core/search.ts";
-import { VIEW_SCREENS } from "../src/island/screen.ts";
 
 let went;
-let paused;
 
-function ports(over = {}) {
+/** Ports that do nothing: these tests are of the app's side, not of a theme's (Plain's are in plain-voice.test.mjs). */
+function ports() {
   went = [];
-  paused = [];
-  return islandVoicePorts({
-    desktop: () => ({ supported: false, controller: { phase: "home", flyOutOrHome: async () => {}, flyHome: async () => {} } }),
-    declineWaiting: () => {
-      const waiting = State.pendingApproval != null;
-      State.pendingApproval = null;
-      return waiting;
-    },
-    answerWaiting: () => true,
-    prefillChat: () => true,
-    wearOutfit: (selection) => {
-      State.settings.peikaOutfit = selection;
-    },
-    settingsChanged: () => {},
-    setPaused: (on) => {
-      paused.push(on);
-      State.paused = on;
-    },
-    screen: () => ({ subjects: [] }),
-    ...over,
-  });
+  const quiet = (over = {}) => new Proxy(over, { get: (o, key) => (key in o ? o[key] : () => undefined) });
+  return {
+    show: quiet({ place: () => ({ view: "overview", open: false }), screen: () => null }),
+    ask: quiet({ paused: () => State.paused }),
+    tell: quiet(),
+  };
 }
 
 /** The turn that asks, when none runs: a view comes up at once. */
@@ -96,50 +79,9 @@ test("voice that stopped working is not listening, whatever its switch says", as
   assert.equal(host.listening(), false);
 });
 
-test("the view is named as show_view takes it, and a view is asked of the island", () => {
-  const host = createAppHost(ports());
-  State.view = "prompt";
-  State.mode = "expanded";
-  assert.deepEqual(host.currentView(), { view: "chat", open: true });
-  State.view = "empty";
-  assert.equal(host.currentView().view, "overview");
-  State.view = "approval";
-  assert.equal(host.currentView().view, "approval");
-  assert.equal(host.showView("chat"), true);
-  assert.equal(host.showView("wardrobe"), true);
-  assert.deepEqual(went, ["prompt", "wardrobe"]);
-  assert.equal(host.showView("settings"), true);
-  assert.equal(sent("open_settings_window").length, 1);
-  State.paused = true;
-  assert.equal(host.showView("chat"), false);
-});
-
 test("the displays include the main one and the one under the cursor", async () => {
   const host = createAppHost(ports());
   assert.deepEqual((await host.monitors()).map((m) => m.value), ["primary", "cursor"]);
-});
-
-test("pausing goes through the island, which hides", () => {
-  const host = createAppHost(ports());
-  host.setPaused(true);
-  assert.deepEqual(paused, [true]);
-  assert.equal(host.paused(), true);
-});
-
-test("the waiting card: a permission is read, a question is read, and declining is the island's", () => {
-  const host = createAppHost(ports());
-  assert.equal(host.permission(), null);
-  State.pendingApproval = { requestId: "r1", sessionId: "s", pillId: "integration_claude", tool: "Bash", command: "rm -rf build" };
-  assert.deepEqual(host.permission(), { agent: "VS Code", request: "Bash: rm -rf build" });
-  assert.equal(host.agentQuestion(), null);
-  assert.equal(host.declinePermission(), true);
-  assert.equal(host.permission(), null);
-  State.pendingApproval = {
-    requestId: "r2", sessionId: "s", pillId: "integration_claude", tool: "AskUserQuestion", command: "",
-    questions: [{ question: "Which one?", options: [{ label: "A", description: "" }, { label: "B", description: "" }], multiSelect: false }],
-  };
-  assert.equal(host.permission(), null);
-  assert.equal(host.agentQuestion().questions[0].question, "Which one?");
 });
 
 test("the timer counts down in minutes and is cancelled", () => {
@@ -183,15 +125,4 @@ test("the executor's lines are worded", () => {
   assert.equal(registryWords.which(["A", "B", "C"]), "A, B or C?");
   assert.equal(registryWords.one("Spotify"), "Did you mean Spotify?");
   assert.ok(registryWords.notFound("x".repeat(100)).length < 60);
-});
-
-test("each view says what it shows, in the app's kinds", () => {
-  State.pendingApproval = { requestId: "r1", sessionId: "s", pillId: "integration_claude", tool: "Bash", command: "npm test" };
-  const shown = VIEW_SCREENS.approval();
-  assert.deepEqual(shown.subjects, [{ kind: "session", id: "integration_claude", label: "VS Code" }]);
-  assert.match(shown.summary, /Bash: npm test/);
-  State.pendingApproval = null;
-  assert.deepEqual(VIEW_SCREENS.approval().subjects, []);
-  assert.equal(VIEW_SCREENS.wardrobe().subjects[0].kind, "outfit");
-  assert.equal(VIEW_SCREENS.prompt().subjects[0].kind, "chat_model");
 });
