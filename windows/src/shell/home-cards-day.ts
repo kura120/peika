@@ -6,7 +6,8 @@
 
 import type { ShelfItem, ShelfState } from "../contract/index";
 import { h, keyedRender, labelNode, send } from "./bar-dom";
-import { formatClock, formatDuration, formatLeft, musicPosition } from "./bar-model";
+import { MAX_NAME } from "../contract/index";
+import { cutName, formatClock, formatDuration, formatLeft, musicPosition, parseMinutes } from "./bar-model";
 import { cardState, coverOf, LIST_MAX, planOf, resetWhen } from "./bar-home-model";
 import { cardShell, iconButton, svg, type Card, type CardDeps } from "./home-cards";
 import { fill } from "./locale";
@@ -116,10 +117,61 @@ export function buildPlan(deps: CardDeps): Card {
 /** Each timer: its name, the time left and Stop (the same ask clears one that is done). */
 export function buildTimers(deps: CardDeps): Card {
   const { words } = deps;
-  const shell = cardShell(deps, { cls: "pk-hc-timers", title: words.yours.parts.timers, plus: words.home.setTimer });
+  // The + puts the caret in the minutes: a timer is started here, not by asking Koro.
+  const shell = cardShell(deps, { cls: "pk-hc-timers", title: words.yours.parts.timers, plus: words.home.setTimer, onPlus: () => minutes.focus() });
   const list = h("div", "pk-hc-rows");
   const status = h("div", "pk-hc-failed");
-  shell.body.append(list, status);
+  // The form: minutes (1 to 1440) and a name if you like; Enter or Start.
+  const minutes = h("input", "pk-hc-field pk-hc-minutes");
+  minutes.type = "text";
+  minutes.value = "";
+  minutes.setAttribute("inputmode", "numeric");
+  minutes.maxLength = 4;
+  minutes.placeholder = words.timers.minutes;
+  minutes.setAttribute("aria-label", words.timers.minutes);
+  const name = h("input", "pk-hc-field pk-hc-tlabel");
+  name.type = "text";
+  name.value = "";
+  name.maxLength = MAX_NAME;
+  name.placeholder = words.timers.name;
+  name.setAttribute("aria-label", words.timers.name);
+  const startKey = "home:timer:start";
+  const start = h("button", "pk-hc-start", words.timers.start);
+  start.type = "button";
+  const wrong = h("p", "pk-hc-status");
+  wrong.setAttribute("role", "status");
+  const form = h("div", "pk-hc-tform", minutes, name, start);
+  let invalid = false;
+  const begin = (): void => {
+    if (deps.memory.pending.has(startKey)) return;
+    const count = parseMinutes(minutes.value);
+    if (count === null) {
+      invalid = true;
+      paint();
+      return;
+    }
+    invalid = false;
+    const label = cutName(name.value);
+    press(deps, startKey, { type: "start-timer", minutes: count, ...(label === undefined ? {} : { name: label }) }, () => paint());
+    minutes.value = "";
+    name.value = "";
+    paint();
+  };
+  deps.own.listen(start, "click", begin);
+  for (const field of [minutes, name]) {
+    deps.own.listen(field, "keydown", (event) => {
+      const key = event as KeyboardEvent;
+      if (key.key !== "Enter" || key.isComposing) return;
+      event.preventDefault();
+      begin();
+    });
+    deps.own.listen(field, "input", () => {
+      if (!invalid) return;
+      invalid = false;
+      paint();
+    });
+  }
+  shell.body.append(list, form, wrong, status);
   let counters: { readonly node: Text; readonly endsAt: number; readonly out: HTMLElement }[] = [];
   const tick = (now: number): void => {
     for (const one of counters) {
@@ -128,6 +180,15 @@ export function buildTimers(deps: CardDeps): Card {
     }
   };
   const hold = holder(deps, tick);
+  const paint = (): void => {
+    const snap = deps.snapshot();
+    const full = snap.timers.feed.state === "live" && !snap.timers.start.ok;
+    form.dataset["on"] = String(!full);
+    start.setAttribute("aria-disabled", String(deps.memory.pending.has(startKey)));
+    minutes.setAttribute("aria-invalid", String(invalid));
+    wrong.textContent = invalid ? words.timers.range : full ? words.timers.full : "";
+    status.replaceChildren(...failedLine(deps, "home:timer"));
+  };
   const draw = keyedRender(
     list,
     (reg) => {
@@ -147,6 +208,7 @@ export function buildTimers(deps: CardDeps): Card {
         const stop = iconButton(deps, "stop", fill(words.voice.stopTimer, { name: item.name.text }), "", () => press(deps, key, { type: "stop-timer", id: item.id }, draw));
         out.push(h("div", "pk-hc-row pk-hc-trow-timer", labelNode(item.name, "pk-hc-tname"), time, reg(key, stop)));
       }
+      if (out.length === 0) out.push(h("p", "pk-hc-line pk-hc-none", words.home.noTimers));
       return out;
     },
     () => undefined,
@@ -156,10 +218,13 @@ export function buildTimers(deps: CardDeps): Card {
     refresh() {
       const snap = deps.snapshot();
       const items = snap.timers.feed.state === "live" ? snap.timers.items : [];
-      shell.state(cardState(snap.timers.feed, items.length > 0), words.home.noTimers);
-      if (items.length > 0) draw();
+      // Open whenever a timer can be started, to show the form; the empty words then stand in the list.
+      const canStart = snap.timers.feed.state === "live" && snap.timers.start.ok;
+      shell.state(cardState(snap.timers.feed, items.length > 0 || canStart), words.home.noTimers);
+      draw();
+      list.dataset["empty"] = String(items.length === 0);
       hold(items.some((one) => one.state === "running") && shell.el.dataset["state"] === "full");
-      status.replaceChildren(...failedLine(deps, "home:timer"));
+      paint();
     },
   };
 }
@@ -172,6 +237,7 @@ export function buildMusic(deps: CardDeps): Card {
   const shell = cardShell(deps, { cls: "pk-hc-music", title: words.yours.parts.music });
   const cover = h("i", "pk-hc-cover");
   cover.setAttribute("aria-hidden", "true");
+  let coverImage: HTMLImageElement | null = null;
   const title = h("span", "pk-hc-name");
   const artist = h("span", "pk-hc-line");
   const seek = h("div", "pk-hc-seek");
@@ -224,6 +290,19 @@ export function buildMusic(deps: CardDeps): Card {
         return;
       }
       cover.dataset["cover"] = String(coverOf(track.title.text));
+      // The real cover when the player gave one; else the drawn one.
+      const picture = music.cover !== undefined && /^data:image\/(png|jpeg);base64,/.test(music.cover) ? music.cover : null;
+      if (picture === null) {
+        coverImage?.remove();
+        coverImage = null;
+      } else if (coverImage === null || coverImage.src !== picture) {
+        const image = h("img", "pk-hc-cover-img");
+        image.alt = "";
+        image.src = picture;
+        cover.replaceChildren(image);
+        coverImage = image;
+      }
+      cover.dataset["pictured"] = String(picture !== null);
       title.textContent = track.title.text;
       artist.textContent = track.artist.text;
       seek.setAttribute("aria-label", fill(words.home.position, { title: track.title.text }));

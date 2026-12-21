@@ -62,6 +62,9 @@ test("a snapshot from the host passes the contract's reader, and every other are
     line: snap.line, voice: snap.voice, turn: snap.turn, quick: snap.quick, bar: snap.bar, prefs: snap.prefs, details: snap.details, chats: snap.chats,
   });
   const areas = readIsland(snap);
+  // Timers need no port: the host keeps them.
+  assert.equal(areas.timers.feed.state, "live");
+  delete areas.timers;
   for (const [name, area] of Object.entries(areas)) {
     assert.equal(area.feed.state, "unavailable", name);
     assert.equal(area.feed.words.source, "peika", name);
@@ -233,6 +236,11 @@ test("every ask of the contract is answered with a reason in plain words, and no
   for (const name of names) {
     const result = await Promise.race([host.ask({ type: name, ...SAMPLES[name] }), wait(500).then(() => "hung")]);
     assert.notEqual(result, "hung", name);
+    // A timer is the one thing the host does with no port at all.
+    if (name === "start-timer") {
+      assert.equal(result.ok, true, name);
+      continue;
+    }
     assert.equal(result.ok, false, name);
     assert.ok(result.reason.length > 4 && result.reason.length <= 160, name);
     assert.ok(!/approval|kernel|hook|capabilit/i.test(result.reason), name);

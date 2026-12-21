@@ -590,7 +590,10 @@ export const readMusic = (value: unknown): MusicState => {
   const seconds = secondsOf(get(positionBox, "seconds"));
   const at = stampOf(get(positionBox, "at"));
   const volume = get(box, "volume");
+  const cover = get(box, "cover");
+  const pictured = typeof cover === "string" && title !== null && cover.length <= MAX_THUMB && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(cover);
   return {
+    ...(pictured ? { cover } : {}),
     feed,
     app: readLabel(get(box, "app"), MAX_NAME, true),
     track: title === null ? null : { title, artist: labelOr(get(trackBox, "artist"), MAX_NAME, ""), album: readLabel(get(trackBox, "album"), MAX_NAME) },

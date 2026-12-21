@@ -27,7 +27,9 @@ import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
 import { holds, settingsAreas, settingsChange, type SettingsAreas } from "./settings";
 import type { HostPort, SettingsChange } from "./port";
+import { hostMusic } from "./music";
 import { hostShelf } from "./shelf";
+import { hostTimers } from "./timers";
 import { hostVoice, turnsOf, type VoiceAreas } from "./voice";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
@@ -75,8 +77,11 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
 
   /** The shelf, without its port the unfed one. */
   let shelfNow: Snapshot["shelf"] = unfed.shelf;
+  /** Music, without its port the unfed one; and the timers, which need none. */
+  let musicNow: Snapshot["music"] = unfed.music;
+  let timersNow: Snapshot["timers"] = unfed.timers;
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, turn: turns.now() ?? unfed.turn });
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
   /** The settings as last read, and until when Peika is hidden (kept here only: a restart shows it). */
@@ -171,6 +176,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   const takeSettings = (payload: unknown): void => {
     if (disposed || payload === null || typeof payload !== "object") return;
     settings = payload;
+    music?.settingsChanged(payload);
     refeed();
     chat?.settingsChanged();
   };
@@ -252,6 +258,37 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     shelfNow = shelf.state();
     snap = build();
   }
+
+  const music = port.music
+    ? hostMusic(port.music, (next) => {
+        if (disposed) return;
+        musicNow = next;
+        pending.music = next;
+        snap = build();
+        changed();
+      })
+    : null;
+  if (music !== null) {
+    musicNow = music.state();
+    snap = build();
+  }
+
+  // When a timer ends the theme says so (a note, Koro asks for attention); the host gives the sound.
+  const timers = hostTimers(
+    now,
+    (next) => {
+      if (disposed) return;
+      timersNow = next;
+      pending.timers = next;
+      snap = build();
+      changed();
+    },
+    () => {
+      if (kept.quick?.quiet !== true) port.sound?.("finish");
+    },
+  );
+  timersNow = timers.state();
+  snap = build();
 
   const chat: HostChat | null = port.chat
     ? hostChat({
@@ -348,9 +385,14 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   };
 
   const shelfAsk = async (value: unknown): Promise<AskResult | null> => {
-    if (shelf === null || disposed) return null;
+    if (disposed) return null;
     const ask = readAsk(value);
-    return ask === null ? null : shelf.ask(ask);
+    if (ask === null) return null;
+    const timed = timers.ask(ask);
+    if (timed !== null) return timed;
+    const played = music === null ? null : await music.ask(ask);
+    if (played !== null) return played;
+    return shelf === null ? null : shelf.ask(ask);
   };
 
   const chatAsk = async (value: unknown): Promise<AskResult | null> => {
@@ -421,6 +463,8 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       chat?.dispose();
       voice?.dispose();
       shelf?.dispose();
+      music?.dispose();
+      timers.dispose();
       pending = {};
       listeners.clear();
       for (const stop of unfollow.splice(0)) {

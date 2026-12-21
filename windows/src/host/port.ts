@@ -190,6 +190,18 @@ export interface DroppedCopy {
   readonly size: number;
 }
 
+/** Spotify, through the app's listener (src-tauri/src/spotify.rs). It runs only while its integration is on. */
+export interface MusicPort {
+  /** The player each time it changes. */
+  follow(handler: (value: unknown) => void): Promise<() => void>;
+  /** The track's cover, `{artUrl, dataUrl}`, when it has been read. */
+  artwork(handler: (value: unknown) => void): Promise<() => void>;
+  /** The player now; null when nothing answers. */
+  refresh(): Promise<unknown>;
+  /** `playPause`, `next` or `previous`; true when the player took it. */
+  control(action: "playPause" | "next" | "previous"): Promise<boolean>;
+}
+
 /** Files dropped on the theme, through Peika's inbox. Nothing here reads a file the system did not hand over in a drop. */
 export interface ShelfPort {
   /** Follows drops: the paths the system handed over. Resolves to the function that stops following. */
@@ -239,6 +251,10 @@ export interface HostPort {
   readonly voice?: VoicePort;
   /** Without it nothing can be dropped on the shelf. */
   readonly shelf?: ShelfPort;
+  /** Without it the music area stays unfed. */
+  readonly music?: MusicPort;
+  /** A short sound by name (core/sound.ts), as the settings allow; without it none. */
+  readonly sound?: (name: string) => void;
   /** Where the cursor is while it is near what the theme draws (window px), and null once it went; without it no rim follows it from outside. */
   readonly cursor?: (handler: (value: unknown) => void) => Promise<() => void>;
 }

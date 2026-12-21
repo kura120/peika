@@ -468,3 +468,47 @@ test("the conversations card opens its list in place; Go on is one go-on, and a 
   assert.equal(byClass(away.stage(), "pk-hc-goon").length, 0);
   away.bar.dispose();
 });
+
+test("Home's Timers card starts a timer from its form; wrong minutes are said and nothing is asked", async () => {
+  const s = setup({ patch: () => ({ timers: { feed: { state: "live" }, items: [], start: { ok: true } } }) });
+  const input = byClass(s.theme, "pk-rest-ask")[0];
+  input.value = "";
+  s.openHome();
+  await wait(5);
+  const card = byClass(s.theme, "pk-hc-timers")[0];
+  assert.equal(card.dataset.state, "full");
+  assert.ok(textOf(card).includes("No timers"));
+  const minutes = byClass(card, "pk-hc-minutes")[0];
+  const name = byClass(card, "pk-hc-tlabel")[0];
+  const start = byClass(card, "pk-hc-start")[0];
+  minutes.value = "soon";
+  start.fire("click");
+  assert.equal(real(s.calls).filter((c) => c.type === "start-timer").length, 0);
+  assert.equal(minutes.getAttribute("aria-invalid"), "true");
+  assert.ok(textOf(card).includes("Enter minutes from 1 to 1440."));
+  minutes.value = "5";
+  name.value = "Tea";
+  start.fire("click");
+  assert.deepEqual(real(s.calls).filter((c) => c.type === "start-timer"), [{ type: "start-timer", minutes: 5, name: "Tea" }]);
+  assert.equal(minutes.value, "");
+  s.bar.dispose();
+});
+
+test("Home's Music card shows the player's own cover when it gave one", async () => {
+  const cover = "data:image/jpeg;base64,AAAA";
+  const s = setup({
+    patch: () => ({
+      music: { feed: { state: "live" }, app: { text: "Spotify", source: "peika" }, track: { title: { text: "Song", source: "outside" }, artist: { text: "Band", source: "outside" }, album: null }, playing: false, position: { seconds: 3, at: Date.now() }, duration: 100, volume: null, playPause: { ok: true }, next: { ok: true }, previous: { ok: true }, cover },
+    }),
+  });
+  const input = byClass(s.theme, "pk-rest-ask")[0];
+  input.value = "";
+  s.openHome();
+  await wait(5);
+  const card = byClass(s.theme, "pk-hc-music")[0];
+  const image = byClass(card, "pk-hc-cover-img")[0];
+  assert.ok(image);
+  assert.equal(image.src, cover);
+  assert.ok(textOf(card).includes("Song"));
+  s.bar.dispose();
+});

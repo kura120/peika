@@ -68,16 +68,17 @@ export interface Shell {
 }
 
 /** The glass, the header and the fold every card has. `plus` is the "+" of a card with nothing in it. */
-export function cardShell(deps: CardDeps, options: { readonly cls: string; readonly title: string; readonly plus?: string }): Shell {
+export function cardShell(deps: CardDeps, options: { readonly cls: string; readonly title: string; readonly plus?: string; readonly onPlus?: () => void }): Shell {
   const el = h("div", `pk-hc pk-hc-reveal ${options.cls}`);
   const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
   for (const layer of layers) layer.setAttribute("aria-hidden", "true");
   const full = h("span", "pk-hc-full");
   const note = h("span", "pk-hc-note");
   const head = h("div", "pk-hc-hd", h("span", "pk-hc-title", options.title), full, note);
-  if (options.plus !== undefined && deps.onTalk !== undefined) {
-    const talk = deps.onTalk;
-    head.append(iconButton(deps, "plus", options.plus, "pk-hc-plus", () => talk()));
+  const onPlus = options.onPlus ?? deps.onTalk;
+  if (options.plus !== undefined && onPlus !== undefined) {
+    const run = onPlus;
+    head.append(iconButton(deps, "plus", options.plus, "pk-hc-plus", () => run()));
   }
   const body = h("div", "pk-hc-fold-in");
   const fold = h("div", "pk-hc-fold", body);

@@ -68,7 +68,7 @@ export async function start(boot: BootInfo): Promise<void> {
     await Bridge.setCollapsed(on);
   };
   const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: () => void drive.openSettings("voice") });
-  const host = createHost({ ...realPort(), voice: voice.port }, { window: drive });
+  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive });
   const stops: (() => unknown)[] = [];
   const dispose = (): void => {
     for (const stop of stops.splice(0)) void Promise.resolve(stop()).catch(() => undefined);

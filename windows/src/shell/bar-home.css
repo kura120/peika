@@ -717,6 +717,13 @@
   flex: none;
   background: rgb(255 255 255 / .12);
 }
+.pk-look .pk-hc-cover { overflow: hidden; }
+.pk-look .pk-hc-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .pk-look .pk-hc-cover[data-cover="0"] {
   background: linear-gradient(90deg, rgb(95 125 166), rgb(169 192 224));
 }
@@ -1294,3 +1301,41 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* The Timers card's form: minutes, a name, Start. */
+.pk-look .pk-hc-tform {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+.pk-look .pk-hc-tform[data-on="false"] { display: none; }
+.pk-look .pk-hc-field {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--look-surface-3);
+  color: var(--look-text);
+  font: 500 .75rem/normal var(--look-font-ui);
+  outline: none;
+}
+.pk-look .pk-hc-field::placeholder { color: var(--look-text); opacity: .55; }
+.pk-look .pk-hc-field:focus-visible { box-shadow: inset 0 0 0 1px var(--look-accent-soft); }
+.pk-look .pk-hc-minutes { width: 72px; flex: none; }
+.pk-look .pk-hc-tlabel { flex: 1; }
+.pk-look .pk-hc-field[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--pk-ink, var(--look-text)); }
+.pk-look .pk-hc-start {
+  flex: none;
+  margin: 0;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+  font: 500 .75rem/normal var(--look-font-ui);
+  cursor: pointer;
+}
+.pk-look .pk-hc-start[aria-disabled="true"] { opacity: .5; cursor: default; }
+.pk-look .pk-hc-none { opacity: .7; }

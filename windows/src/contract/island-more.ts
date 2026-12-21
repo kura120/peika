@@ -38,6 +38,8 @@ export interface MusicState {
   readonly playPause: Support;
   readonly next: Support;
   readonly previous: Support;
+  /** The track's cover, a PNG or JPEG data URL of at most MAX_THUMB characters; absent when there is none yet. */
+  readonly cover?: string;
 }
 
 // (i) timers

@@ -114,6 +114,12 @@ export const realPort = (): HostPort => ({
     open: (id) => Bridge.conversationOpen(id),
     confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
   },
+  music: {
+    follow: async (handler) => stopper(await onEvent<unknown>("spotify", handler)),
+    artwork: async (handler) => stopper(await onEvent<unknown>("spotify-artwork", handler)),
+    refresh: () => Bridge.spotifyRefresh(),
+    control: async (action) => (await Bridge.spotifyControl(action)) === true,
+  },
   shelf: {
     // The page's own drop handling: on Windows it hands the files to Rust, which answers with their paths.
     drops: async (handler) =>

@@ -8,6 +8,7 @@ export const CONTRACT_VERSION = 1 as const;
 // and the optional `ShelfState.undo`; a theme that does not know them ignores them.
 // Then the capture card: the optional `ShelfState.taken` and the asks
 // `capture-paste`, `capture-copy`, `capture-ask`, `capture-draw` and `capture-close`.
+// Then the optional `MusicState.cover`, the track's picture.
 
 // The first additions of the new island (the lights, jobs, questions, the
 // room a request takes, who is here, what happened and the shelf) are made
