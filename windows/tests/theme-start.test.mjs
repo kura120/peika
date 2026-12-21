@@ -121,7 +121,14 @@ test("the Plain start tells Rust it is ready only after the first snapshot is in
 
 test("the press areas of the size on show reach Rust in the window's px; another size's wait for it", async () => {
   const theme = { dataset: { size: "rest" }, getBoundingClientRect: () => ({ left: 100, top: 0 }) };
-  const root = { querySelector: () => theme };
+  const caretWatch = new Map();
+  const root = { querySelector: () => theme, contains: (n) => n === box, addEventListener: (t, fn) => caretWatch.set(t, fn), removeEventListener: (t) => caretWatch.delete(t) };
+  const realInput = globalThis.HTMLInputElement;
+  globalThis.HTMLInputElement ??= class {};
+  globalThis.HTMLTextAreaElement ??= class {};
+  const box = new globalThis.HTMLInputElement();
+  const realDocument = globalThis.document;
+  globalThis.document = { activeElement: null };
   let wake = null;
   const real = globalThis.MutationObserver;
   globalThis.MutationObserver = class {
@@ -150,10 +157,28 @@ test("the press areas of the size on show reach Rust in the window's px; another
     theme.dataset.size = "rest";
     wake();
     assert.deepEqual(sent("focus_window").slice(before.focus).at(-1), { focused: false }, "at rest it gives the keyboard back");
+    // At rest the box takes the keyboard while it has the caret, and gives it back when the caret goes.
+    const n = sent("focus_window").length;
+    document.activeElement = box;
+    caretWatch.get("focusin")();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.deepEqual(sent("focus_window").slice(n), [{ focused: true }], "the box at rest takes the keyboard");
+    document.activeElement = null;
+    caretWatch.get("focusout")();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.deepEqual(sent("focus_window").slice(n), [{ focused: true }, { focused: false }], "and gives it back");
     drive.dispose();
     assert.equal(wake, null);
+    assert.equal(caretWatch.size, 0);
   } finally {
     globalThis.MutationObserver = real;
+    globalThis.document = realDocument;
+    if (realInput === undefined) {
+      delete globalThis.HTMLInputElement;
+      delete globalThis.HTMLTextAreaElement;
+    }
   }
 });
 

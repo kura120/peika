@@ -30,6 +30,8 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
   const bySize = new Map<IslandSize, readonly Rect[]>();
   let sent = "";
   let open = false;
+  /** Something of the theme's that takes typing has the caret, such as the bar's box at rest. */
+  let typing = false;
   const theme = (): HTMLElement | null => root.querySelector<HTMLElement>(".pk-bar-theme");
   const size = (): IslandSize => {
     const now = theme()?.dataset["size"];
@@ -44,16 +46,27 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
       sent = key;
       void Bridge.setIslandAreas(boxes);
     }
-    // The bar and Home take typing; at rest the window gives the keyboard back.
-    const nowOpen = at !== "rest";
+    // The bar and Home take typing, and so does the box at rest while it has the caret: the window is then the active one,
+    // so a click elsewhere takes the caret away (the window's blur). Otherwise the window gives the keyboard back.
+    const nowOpen = at !== "rest" || typing;
     if (nowOpen !== open) {
       open = nowOpen;
       void Bridge.focusWindow(nowOpen);
     }
   };
-  // Only a change of size wakes it: nothing runs while the theme rests.
+  // Only a change of size or of the caret wakes it: nothing runs while the theme rests.
   const sizes = new MutationObserver(push);
   sizes.observe(root, { subtree: true, attributes: true, attributeFilter: ["data-size"] });
+  const caret = (): void => {
+    const now = document.activeElement;
+    const was = typing;
+    typing = (now instanceof HTMLInputElement || now instanceof HTMLTextAreaElement) && root.contains(now);
+    if (typing !== was) push();
+  };
+  // After the event, when the caret has landed (a focusout comes before the next focusin).
+  const later = (): void => void Promise.resolve().then(caret);
+  root.addEventListener("focusin", later);
+  root.addEventListener("focusout", later);
   const shown = async (on: boolean): Promise<boolean> => {
     if (on && paused.on) {
       paused.on = false;
@@ -79,6 +92,8 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
     },
     dispose() {
       sizes.disconnect();
+      root.removeEventListener("focusin", later);
+      root.removeEventListener("focusout", later);
     },
   };
 }
