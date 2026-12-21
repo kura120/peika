@@ -32,8 +32,9 @@ import { createHost, realPort } from "./host/index";
 import { plainSounds, soundPlayer } from "./plain-sounds";
 import { plainVoice } from "./plain-voice";
 import { plainWindow } from "./plain-window";
-import { resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
+import { loadLanguage, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
 import { mountBar, type BarHandle } from "./shell/bar";
+import { loadWords } from "./shell/words";
 
 /** After the next frame is painted, or at once where there are no frames. */
 const painted = (): Promise<void> =>
@@ -52,6 +53,8 @@ export async function start(boot: BootInfo): Promise<void> {
   document.documentElement.classList.add("plain");
   const languages = systemLanguages();
   const locale = resolveLanguage(boot.settings.language, languages);
+  // Only the language shown is read, the app's (i18n/) and the theme's (shell/words), before the first draw.
+  await Promise.all([loadLanguage(locale), loadWords(locale)]);
   // What voice says is in the app's own words (i18n/), as in Classic.
   setLanguage(locale);
   // Rust shows the tray and its errors in the same language as the webview.

@@ -12,8 +12,8 @@ import { installFakeDom } from "./fakedom.mjs";
 installFakeDom();
 
 const {
-  LANGUAGES, LANGUAGE_CODES, N_, dayMonth, isComplete, isRtl, labels, language, lookup, monthShort,
-  onLanguageChange, resolveLanguage, setLanguage, t, tl, tn, weekdayShort,
+  LANGUAGES, LANGUAGE_CODES, N_, dayMonth, isComplete, isLanguageLoaded, isRtl, labels, language, loadAllLanguages,
+  loadLanguage, lookup, monthShort, onLanguageChange, resolveLanguage, setLanguage, t, tl, tn, weekdayShort,
 } = await import("../src/i18n/i18n.ts");
 const { h, relabel, liveTextCount } = await import("../src/views/dom.ts");
 const { generate, convertFormat } = await import("../scripts/gen-strings.mjs");
@@ -33,6 +33,37 @@ function inLanguage(lang, fn) {
     setLanguage("en");
   }
 }
+
+// ── Reading a language ────────────────────────────────────────────────────────
+
+test("only English is there at first; a language is read when it is asked for, and told once it is", async () => {
+  assert.equal(language(), "en");
+  for (const code of OTHERS) assert.equal(isLanguageLoaded(code), false, code);
+  assert.equal(isLanguageLoaded("en"), true);
+
+  let told = [];
+  const off = onLanguageChange((lang) => told.push([lang, t("Allow")]));
+  assert.equal(setLanguage("ru"), true);
+  assert.equal(language(), "ru");
+  assert.deepEqual(told, [], "nobody is told before Russian is read");
+  assert.equal(t("Allow"), "Allow", "English meanwhile");
+  await loadLanguage("ru");
+  assert.deepEqual(told, [["ru", "Разрешить"]]);
+  assert.equal(isLanguageLoaded("fr"), false, "French is still not read");
+
+  // Switched away before it was read: nobody hears of Spanish.
+  told = [];
+  setLanguage("es");
+  setLanguage("en");
+  await loadLanguage("es");
+  assert.deepEqual(told, [["en", "Allow"]]);
+  off();
+});
+
+test("every language can be read", async () => {
+  await loadAllLanguages();
+  for (const code of LANGUAGE_CODES) assert.equal(isLanguageLoaded(code), true, code);
+});
 
 // ── Lookup ────────────────────────────────────────────────────────────────────
 

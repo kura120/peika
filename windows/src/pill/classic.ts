@@ -17,7 +17,7 @@ import "./pill.css";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { FlowPillState } from "../core/flow";
 import type { Settings } from "../core/state";
-import { Msg, applyDocumentLanguage, resolveLanguage, setLanguage, systemLanguages, t, tl } from "../i18n/i18n";
+import { Msg, applyDocumentLanguage, language, loadLanguage, resolveLanguage, setLanguage, systemLanguages, t, tl } from "../i18n/i18n";
 import { BotEngine } from "../peika/engine";
 import { h, svg } from "../views/dom";
 import { ICONS } from "../views/icons";
@@ -101,6 +101,11 @@ class Pill {
     setLanguage(resolveLanguage(code, systemLanguages()));
     applyDocumentLanguage();
     this.caption.textContent = this.captionFor(this.state);
+    // A language read only now: the caption again once it is there.
+    const lang = language();
+    void loadLanguage(lang).then(() => {
+      if (language() === lang) this.caption.textContent = this.captionFor(this.state);
+    });
   }
 
   private captionFor(s: FlowPillState): string {

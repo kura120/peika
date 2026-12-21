@@ -74,7 +74,8 @@ test("no file in src/shell reaches for the network, storage, markup strings or f
     for (const word of banned) assert.ok(!text.includes(word), `${file} contains ${word}`);
     for (const m of text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
       // The island's files may also read the contract, through its index only.
-      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index", `${file} imports ${m[1]}`);
+      // virtual:peika-locale/words/<code> is the shell's own words.json, one language of it.
+      assert.ok(m[1].startsWith("./") || m[1] === "../contract/index" || m[1].startsWith("virtual:peika-locale/words/"), `${file} imports ${m[1]}`);
     }
   }
 });

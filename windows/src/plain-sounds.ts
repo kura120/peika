@@ -64,21 +64,20 @@ export function plainSounds(host: ThemeHost, ports: SoundPorts): () => void {
 /** Longer than any of the four sounds: then the audio goes to sleep. */
 const SLEEP_MS = 2000;
 
-/** Plays through the app's own sounds (core/sound.ts), loaded at the first one. */
+/** Plays through the app's own sounds (core/sound.ts), each read the first time it plays. */
 export function soundPlayer(): { play(name: PlainSound | "pop"): void; reload(): void; dispose(): void } {
   let sleep: number | null = null;
   let gone = false;
   const play = (name: PlainSound | "pop"): void => {
     if (!Sound.enabled) return;
-    void Sound.preload().then(() => {
-      if (gone) return;
-      Sound.play(name);
-      if (sleep !== null) window.clearTimeout(sleep);
-      sleep = window.setTimeout(() => {
-        sleep = null;
-        Sound.idle();
-      }, SLEEP_MS);
-    });
+    if (gone) return;
+    // Each sound is read the first time it plays (core/sound.ts).
+    Sound.play(name);
+    if (sleep !== null) window.clearTimeout(sleep);
+    sleep = window.setTimeout(() => {
+      sleep = null;
+      Sound.idle();
+    }, SLEEP_MS);
   };
   return {
     play,

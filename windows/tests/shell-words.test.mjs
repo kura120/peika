@@ -20,7 +20,7 @@ proto.removeEventListener = function (type, fn) {
 
 const { createStandIn } = await import("../src/contract/index.ts");
 const { LOCALES, LOCALE_NAMES, localeOf, dirOf, fill } = await import("../src/shell/locale.ts");
-const { shellWords, translate, mapStrings } = await import("../src/shell/words.ts");
+const { shellWords, translate, mapStrings, loadWords, loadAllWords, wordsLoaded } = await import("../src/shell/words.ts");
 const { ISLAND_TEXT } = await import("../src/shell/text.ts");
 const { WINDOW_TEXT } = await import("../src/shell/window-text.ts");
 const { PILL_TEXT, PILL_MESSAGES, pillMessage } = await import("../src/shell/pill-text.ts");
@@ -194,6 +194,18 @@ test("fill replaces {name} and leaves what it does not know", () => {
   assert.equal(fill("none"), "none");
   assert.equal(fill("{x}", { x: "{y}", y: "no" }), "{y}", "a value is not read again");
   assert.equal(fill("{toString}", {}), "{toString}", "a name from the object's prototype is unknown");
+});
+
+test("a language's words are read only when asked for; until then it shows in English", async () => {
+  assert.equal(wordsLoaded("en"), true);
+  for (const code of OTHERS) assert.equal(wordsLoaded(code), false, code);
+  assert.equal(translate("Allow", "fr"), "Allow", "French not read yet");
+  await loadWords("fr-CA");
+  assert.equal(wordsLoaded("fr"), true, "a tag reads its language");
+  assert.equal(translate("Allow", "fr"), "Autoriser");
+  assert.equal(wordsLoaded("es"), false, "the others stay unread");
+  await loadAllWords();
+  for (const code of LOCALES) assert.equal(wordsLoaded(code), true, code);
 });
 
 test("translate and shellWords fall back to English, and walk what they are given", () => {

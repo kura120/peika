@@ -20,6 +20,8 @@ const { createTicker } = await import("../src/shell/bar-ticker.ts");
 const { Disposer } = await import("../src/shell/dispose.ts");
 const { createStandIn, ours, outside, no, yes, MAX_TIMERS, MAX_HAPPENED, MAX_FOUND, MAX_QUERY } = await import("../src/contract/index.ts");
 const { translate, shellWords } = await import("../src/shell/words.ts");
+// Every language is drawn below: read them all first (the app reads only the one it shows).
+await (await import("../src/shell/words.ts")).loadAllWords();
 const { LOCALES, dirOf } = await import("../src/shell/locale.ts");
 
 const shellDir = fileURLToPath(new URL("../src/shell/", import.meta.url));

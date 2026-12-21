@@ -17,6 +17,8 @@ import { watchLeaks } from "./leaks.mjs";
 const dom = installFakeDom();
 const H = await import("../src/shell/bar-home-model.ts");
 const { mountBar } = await import("../src/shell/bar.ts");
+// Every language is drawn below: read them all first (the app reads only the one it shows).
+await (await import("../src/shell/words.ts")).loadAllWords();
 const { createStandIn, ours } = await import("../src/contract/index.ts");
 
 const shellDir = fileURLToPath(new URL("../src/shell/", import.meta.url));

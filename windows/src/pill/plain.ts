@@ -19,8 +19,9 @@ import "./plain.css";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { FlowPillState } from "../core/flow";
 import type { Settings } from "../core/state";
-import { applyDocumentLanguage, resolveLanguage, setLanguage, systemLanguages, type Language } from "../i18n/i18n";
+import { applyDocumentLanguage, loadLanguage, resolveLanguage, setLanguage, systemLanguages, type Language } from "../i18n/i18n";
 import { drawPillCard, type PillCard, type PillView } from "../shell/pill-card";
+import { loadWords, wordsLoaded } from "../shell/words";
 
 interface Heard {
   id: number;
@@ -45,6 +46,7 @@ export class PlainPill {
     setLanguage(this.locale);
     applyDocumentLanguage();
     this.card = this.draw();
+    this.read(this.locale);
     document.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
@@ -87,7 +89,19 @@ export class PlainPill {
       this.card.dispose();
       this.card = this.draw();
       this.card.show(viewOf(this.state));
+      this.read(locale);
     }
+  }
+
+  /** A language read only now: the card again in it once its words are there. */
+  private read(locale: Language): void {
+    if (wordsLoaded(locale)) return;
+    void Promise.all([loadLanguage(locale), loadWords(locale)]).then(() => {
+      if (this.locale !== locale) return;
+      this.card.dispose();
+      this.card = this.draw();
+      this.card.show(viewOf(this.state));
+    });
   }
 }
 

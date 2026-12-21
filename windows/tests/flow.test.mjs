@@ -16,7 +16,9 @@ import {
 import { DEFAULT_SETTINGS } from "../src/core/state.ts";
 import { Bridge } from "../src/core/bridge.ts";
 import { DOTS, HISTORY, REST, atRest, glide, messageText, pushLevel, targets } from "../src/pill/dots.ts";
-import { setLanguage } from "../src/i18n/i18n.ts";
+import { loadLanguage, setLanguage } from "../src/i18n/i18n.ts";
+
+await loadLanguage("fr");
 
 installFakeDom();
 
