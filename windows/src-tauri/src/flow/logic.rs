@@ -168,6 +168,7 @@ impl KeyLogic {
 /// The key held to dictate. A key that is a modifier on its own, so holding it
 /// does nothing in any app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(clippy::enum_variant_names)] // The keys' own names.
 pub enum FlowKey {
     #[default]
     RightCtrl,

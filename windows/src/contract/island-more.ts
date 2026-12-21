@@ -5,6 +5,9 @@
 // whether the real app can fill it. No path, address, key or raw command is
 // carried, and no cover art: an address would let a page reach the network.
 
+import type { PrefLists, SettingKey, SettingValue } from "./settings-spec";
+import type { NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS } from "./bounds";
+import type { HotkeyId } from "./hotkeys";
 import type { Feed, Label, Support } from "./label";
 
 export type IslandSize = "rest" | "bar" | "home";
@@ -35,6 +38,8 @@ export interface MusicState {
   readonly playPause: Support;
   readonly next: Support;
   readonly previous: Support;
+  /** The track's cover, a PNG or JPEG data URL of at most MAX_THUMB characters; absent when there is none yet. */
+  readonly cover?: string;
 }
 
 // (i) timers
@@ -220,7 +225,25 @@ export interface PrefsState {
   readonly hiddenUntil: number | null;
   /** Seconds before Done folds away, `FOLD_MIN` to `FOLD_MAX`; `FOLD_DEFAULT` when not fed. */
   readonly foldAfter: number;
+  // What a host that cannot keep them yet leaves out (Settings draws a row only for what is here).
+  /** Size, in percent, `SIZE_MIN` to `SIZE_MAX`. */
+  readonly size?: number;
+  /** One switch a source of the cards under the bar; a source left out is on. */
+  readonly notify?: Readonly<Partial<Record<NoteSource, boolean>>>;
+  readonly quietHours?: QuietHours;
+  /** A request still shows as an amber dot, with its sound, in Quiet. */
+  readonly evenInQuiet?: boolean;
+  readonly sounds?: { readonly ui: boolean; readonly volume: number; readonly needs: NeedsSound };
+  /** A combination for each hotkey that has one ("" is none); a hotkey left out has its default. */
+  readonly hotkeys?: Readonly<Partial<Record<HotkeyId, string>>>;
+  /** The other settings Settings draws (`SETTINGS` in settings-spec.ts); one left out is not kept by this host. */
+  readonly settings?: Readonly<Partial<Record<SettingKey, SettingValue>>>;
+  /** What this computer offers for the lists: the agents found, the screens, the microphones, the voices. */
+  readonly lists?: PrefLists;
 }
+export type NoteSource = (typeof NOTE_SOURCES)[number];
+export type QuietHours = (typeof QUIET_HOURS)[number];
+export type NeedsSound = (typeof NEEDS_SOUNDS)[number];
 
 // `find`
 export interface Found {

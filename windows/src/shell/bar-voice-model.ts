@@ -1,24 +1,27 @@
 // One ask, as pure functions: no DOM, no clock of its own, no ask. Which face
 // the box shows (Listening, Thinking or Done), the words as runs that settle,
-// the steps as the contract lists them, the voice's wave as two strands, the
+// the steps as the contract lists them, the voice's wave as bars, the
 // pause's ring and Done's fold. bar-voice.ts, bar-thinking.ts and bar-done.ts
 // draw what this computes; the prototype's numbers (dev/proto/main.ts and
 // icons.ts) are here.
 
-import type { Snapshot, TurnStep, VoiceState } from "../contract/index";
+import type { AgentQuestion, Snapshot, TurnStep, VoiceState } from "../contract/index";
 
 // ------------------------------------------------------------------ faces
 
-export type Face = "rest" | "listening" | "thinking" | "done";
+export type Face = "rest" | "listening" | "question" | "thinking" | "done";
 /** The foot of Listening: listening, the pause before it sends, or nothing heard. */
 export type Foot = "listen" | "send" | "miss";
 
-/** Each face's box, from the prototype's BOX: width, height, radius. Rest is the pill it grows from. */
+/** Each face's box: width, height, radius. All are as wide as the pill at rest, which grows downwards into them. */
 export const BOX: Readonly<Record<Face, readonly [number, number, number]>> = {
   rest: [500, 52, 28],
-  listening: [640, 311, 30],
-  thinking: [640, 266, 30],
-  done: [600, 212, 30],
+  // With one line of words; each further line adds its own height (heardHeight).
+  listening: [500, 124, 30],
+  // Thinking has four steps here and is lower with fewer. A question's height is its answers' (bar-question.ts); this is two of them.
+  question: [500, 230, 30],
+  thinking: [500, 265, 30],
+  done: [500, 212, 30],
 };
 
 export interface AskLocal {
@@ -28,15 +31,21 @@ export interface AskLocal {
   readonly folded: string | null;
 }
 
+/** Voice's own question, when it asks one now. */
+export const voiceQuestion = (snap: Pick<Snapshot, "voice"> & Partial<Pick<Snapshot, "questions">>): AgentQuestion | null =>
+  snap.voice.feed.state === "live" && snap.voice.state === "listening" && snap.questions?.feed.state === "live" ? (snap.questions.questions.find((one) => one.from.kind === "peika" && one.answerHere.ok) ?? null) : null;
+
 /**
- * The face from the snapshot and what the user did here. A voice that listens
+ * The face from the snapshot and what the user did here. A question voice asks
+ * comes before all, for it waits for an answer. Then a voice that listens
  * comes first (a new ask over an old answer); then nothing heard; then a turn
  * under way or answered; then a voice that thinks with no turn to show.
  */
-export function askFace(snap: Pick<Snapshot, "voice" | "turn">, local: AskLocal): { readonly face: Face; readonly foot: Foot } {
+export function askFace(snap: Pick<Snapshot, "voice" | "turn"> & Partial<Pick<Snapshot, "questions">>, local: AskLocal): { readonly face: Face; readonly foot: Foot } {
   const voice = snap.voice;
   const turn = snap.turn;
   const voiceLive = voice.feed.state === "live";
+  if (voiceQuestion(snap) !== null) return { face: "question", foot: "listen" };
   if (voiceLive && voice.state === "listening") return { face: "listening", foot: voice.sending === null ? "listen" : "send" };
   if (local.missed) return { face: "listening", foot: "miss" };
   if (turn.feed.state === "live" && turn.id !== null) {
@@ -77,6 +86,13 @@ export function sameStart(before: readonly string[], after: readonly string[]): 
   return at;
 }
 
+/** Listening's words: a line's height, the most lines the box grows for (then the newest stay in view), and all but the words. */
+export const HEARD_LINE = 26;
+export const HEARD_LINES = 7;
+const HEARD_REST = 88;
+/** How tall Listening is for words that take `lines` lines. */
+export const heardHeight = (lines: number): number => HEARD_REST + Math.max(36, HEARD_LINE * Math.min(HEARD_LINES, Math.max(1, lines)));
+
 // ------------------------------------------------------------------ steps
 
 /** The step rows Thinking has room for. */
@@ -95,51 +111,31 @@ export const shownSteps = (steps: readonly TurnStep[]): readonly TurnStep[] => s
 
 // ------------------------------------------------------------------ the wave
 
-/** The voice wave of Listening (proto icons.ts, wave(true)): 240 x 28, two strands. */
-export const WAVE = { width: 240, height: 28, mid: 14, x0: 2, span: 236, points: 72, amp: 12 } as const;
-/** The still wave, as the file draws it: teal and violet. */
-export const WAVE_STILL = [
-  "M2 14C22 2 38 26 60 14C82 2 98 2 120 14C142 26 158 26 180 14C202 2 218 2 238 14",
-  "M2 14C22 24 38 4 60 14C82 24 98 24 120 14C142 4 158 4 180 14C202 24 218 24 238 14",
-] as const;
-const TAU = Math.PI * 2;
+/** The voice wave of Listening: bars on one middle line, the voice now in the middle and what it was a moment ago going outwards on both sides. */
+export const WAVE = { width: 320, height: 28, mid: 14, half: 22, gap: 7, amp: 12.5 } as const;
+/** How long the voice takes from one bar to the next (ms). */
+export const WAVE_STEP = 26;
 
-/** The still wave with its height scaled by `k` (1 is the drawing). */
-export function stillStrand(strand: 0 | 1, k: number): string {
-  let at = 0;
-  return WAVE_STILL[strand].replace(/-?\d+(\.\d+)?/g, (n) => (at++ % 2 === 1 ? (WAVE.mid + (Number(n) - WAVE.mid) * k).toFixed(2) : n));
-}
-
-/** The bands at u (0 to 1 along the strand), smoothly between their centres. */
-export function bandAt(bands: readonly number[], u: number): number {
-  const n = bands.length;
-  if (n === 0) return 0;
-  const x = Math.max(0, Math.min(n - 1, u * n - 0.5));
-  const i = Math.floor(x);
-  const f = x - i;
-  const g = f * f * (3 - 2 * f);
-  return (bands[i] ?? 0) * (1 - g) + (bands[Math.min(n - 1, i + 1)] ?? 0) * g;
+/** How tall bar `d` (0 is the middle) stands for a level: lower towards the ends, and uneven as speech is, the same on both sides. */
+export function barReach(level: number, d: number): number {
+  const taper = Math.pow(Math.cos((Math.PI / 2) * (d / (WAVE.half + 1))), 0.8);
+  const uneven = 0.74 + 0.26 * Math.sin(d * 2.4 + 1.2);
+  return WAVE.amp * Math.min(1, Math.max(0, level) * 1.2) * taper * uneven;
 }
 
 /**
- * One live strand: a sine under an envelope that tapers to the ends and swells
- * where a bulge travels along it. With bands, each stretch also follows its own
- * band (low on the left for teal, on the right for violet); the louder the
- * voice, the more they lead.
+ * The bars as one path. `past` is the level at each step back from the newest,
+ * `now` the level now and `part` how far the next step is under way (0 to 1),
+ * so the bars flow outwards without a jump. With no voice each bar is a dot.
  */
-export function strand(level: number, t: number, s: 0 | 1, bands: readonly number[] | null): string {
-  const dir = s === 0 ? 1 : -1;
-  const mix = bands !== null && bands.length > 0 ? Math.min(0.8, level * 0.95) : 0;
-  const phase = dir * t * 0.0042 + (s === 0 ? 0 : Math.PI);
-  const travel = t * 0.0016 + s * 1.7;
+export function wavePath(past: readonly number[], now: number, part: number): string {
+  const centre = WAVE.width / 2;
   let d = "";
-  for (let i = 0; i <= WAVE.points; i += 1) {
-    const u = i / WAVE.points;
-    const taper = Math.pow(Math.sin(Math.PI * u), 0.85);
-    let bulge = 0.72 + 0.28 * Math.sin(TAU * (u * 0.8) - travel) * Math.sin(TAU * (u * 0.33) + travel * 0.6);
-    if (mix > 0 && bands !== null) bulge = bulge * (1 - mix) + mix * (0.25 + 1.05 * bandAt(bands, s === 0 ? u : 1 - u));
-    const y = WAVE.mid - WAVE.amp * level * taper * bulge * Math.sin(TAU * u * 2 + phase);
-    d += `${i ? "L" : "M"}${(WAVE.x0 + WAVE.span * u).toFixed(2)} ${y.toFixed(2)}`;
+  for (let at = -WAVE.half; at <= WAVE.half; at += 1) {
+    const out = Math.abs(at);
+    const newer = out === 0 ? now : (past[out - 1] ?? 0);
+    const reach = barReach(newer * part + (past[out] ?? 0) * (1 - part), out);
+    d += `M${centre + at * WAVE.gap} ${(WAVE.mid - reach).toFixed(2)}v${Math.max(0.01, 2 * reach).toFixed(2)}`;
   }
   return d;
 }
@@ -176,6 +172,18 @@ export const foldHold = (fold: Fold, now: number): Fold => (fold.since === null 
 export const foldResume = (fold: Fold, now: number): Fold => (fold.since === null ? { ...fold, since: now } : fold);
 /** The seconds the line says: never 0 while it is on show. */
 export const foldSeconds = (fold: Fold, now: number): number => Math.max(1, Math.ceil(foldLeft(fold, now) / 1000));
+/** A long answer's card grows by whole lines of 17 px, up to this many past the first. */
+export const MORE_LINES = 12;
+export const LINE_PX = 21;
+/** About how many letters a line of the card takes. */
+const LINE_CHARS = 54;
+/** How many px Done grows for an answer that takes more than its one line; 0 for one that fits. */
+export function moreFor(text: string): number {
+  const lines = text.split("\n").reduce((sum, line) => sum + (line.trim() === "" ? 0.5 : Math.ceil(line.length / LINE_CHARS)), 0);
+  return lines <= 1 ? 0 : LINE_PX * Math.min(MORE_LINES, Math.ceil(lines));
+}
+/** How long Done stays, in seconds: as long as chosen, or as long as a long answer takes to read (about four words a second), a minute at most. */
+export const foldFor = (chosen: number, text: string): number => Math.max(chosen, moreFor(text) === 0 ? 0 : Math.min(60, 3 + Math.ceil(splitWords(text).length / 4)));
 /** The track's fill (9:454): from 200 of 554 px to all of it, as a scale. */
 export const FOLD_TRACK = 554;
 export const FOLD_FROM = 200;

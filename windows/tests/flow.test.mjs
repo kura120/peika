@@ -308,7 +308,7 @@ test("a clean-up that could not run says why, in its own words", () => {
 test("the pill shows a waiting state while a model works, with words of its own", () => {
   const rust = read("src-tauri/src/flow/pill.rs");
   assert.match(rust, /state: "cleaning"/);
-  const page = read("src/pill/main.ts");
+  const page = read("src/pill/classic.ts");
   assert.match(page, /case "cleaning"/);
   assert.match(page, /Cleaning up…/);
   assert.match(page, /Translating…/);

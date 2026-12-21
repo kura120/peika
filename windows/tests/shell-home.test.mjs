@@ -98,8 +98,8 @@ test("homeLayout: 1120 and wider are three columns of 290, 500 and 290; narrower
   assert.equal(H.homeLayout(400).width, 368, "never wider than the screen minus 16 each side");
 });
 
-test("homeTop: 113 px from the top, and under Peika's request window when one is shown", () => {
-  assert.equal(H.homeTop(null, 1366), 113);
+test("homeTop: 139 px from the top, and under Peika's request window when one is shown", () => {
+  assert.equal(H.homeTop(null, 1366), 139);
   const room = { feed: { state: "live" }, shown: true, count: 1, notes: [], place: { edge: "top", align: "centre", top: 70, width: 400, height: 200 } };
   assert.equal(H.homeTop(room, 1366), 294);
 });
@@ -211,7 +211,7 @@ test("Ctrl+Shift+K opens Home under the resting bar: three columns of cards, the
   assert.equal(stage.dataset.on, "true");
   assert.equal(byClass(stage, "pk-home-col").length, 3);
   for (const name of ["pk-hc-running", "pk-hc-caps", "pk-hc-talk", "pk-hc-today", "pk-hc-plan", "pk-hc-timers", "pk-hc-music", "pk-hc-happened", "pk-hc-shelf"]) assert.equal(byClass(stage, name).length, 1, name);
-  assert.equal(byClass(stage, "pk-home-ib").length, 2, "Chats and Settings");
+  assert.equal(byClass(stage, "pk-home-ib").length, 3, "Chats, Settings and Close");
   assert.equal(byClass(stage, "pk-home-quiet").length, 1);
   assert.equal(real(s.calls).length, 0, "opening asks nothing");
   s.bar.dispose();
@@ -228,7 +228,7 @@ test("at 800 px it is one column and the cards come in the order Capabilities, T
 test("Chats is there only when the page gave a way to open them; Talk only with onTalk", () => {
   const without = setup();
   without.openHome();
-  assert.equal(byClass(without.theme, "pk-home-ib").length, 1, "Settings alone");
+  assert.equal(byClass(without.theme, "pk-home-ib").length, 2, "Settings and Close alone");
   assert.equal(byClass(without.theme, "pk-hc-talk").filter((e) => e.tagName === "BUTTON").length, 0);
   without.bar.dispose();
   const talks = [];
@@ -311,7 +311,94 @@ test("a file dragged over turns the bar into a target; the drop asks shelf-take-
   await wait(5);
   assert.deepEqual(real(s.calls).map((c) => c.type), ["shelf-take-drop"]);
   assert.equal(pill.dataset.state, "done");
-  assert.equal(textOf(pill), "Put on the shelf.");
+  assert.equal(textOf(pill), "Dropped file 1.txt is on the shelf.");
+  s.bar.dispose();
+});
+
+test("Home's shelf: each file with its kind, Open, Send with my next words and Remove, one ask each; held, a paperclip and the empty box asks about it; removed, Undo", async () => {
+  const item = (id, name, heldFor = null) => ({ id, name: { text: name, source: "outside" }, kind: "file", from: "dropped", at: Date.now(), bytes: 10, heldFor, send: { ok: true }, dragOut: { ok: false, reason: { text: "not yet", source: "peika" } } });
+  let held = null;
+  let undo;
+  const s = setup({ patch: () => ({ shelf: { feed: { state: "live" }, room: 22, items: [item("a", "report.pdf", held === "a" ? "next-words" : null), item("b", "cat.png")], ...(undo ? { undo } : {}) } }) });
+  const input = byClass(s.theme, "pk-rest-ask")[0];
+  input.value = "";
+  s.openHome();
+  await wait(5);
+  const card = byClass(s.theme, "pk-hc-shelf")[0];
+  const open = s.buttons(card).find((b) => b.classList.contains("pk-hc-lrow"));
+  open.fire("click");
+  const rows = byClass(card, "pk-hc-shelf-row");
+  assert.equal(rows.length, 2);
+  const named = (row) => s.buttons(row).map((b) => b.getAttribute("aria-label"));
+  assert.deepEqual(named(rows[0]), ["Open report.pdf", "Send with my next words", "Remove from the shelf"]);
+  for (const b of s.buttons(rows[0])) b.fire("click");
+  s.buttons(rows[1])[2].fire("click");
+  assert.deepEqual(real(s.calls).filter((c) => c.type.startsWith("shelf-")), [
+    { type: "shelf-open", id: "a" },
+    { type: "shelf-send", id: "a", to: { kind: "next-words" } },
+    { type: "shelf-remove", id: "a" },
+    { type: "shelf-remove", id: "b" },
+  ]);
+  assert.ok(textOf(card).includes("Your original stays where it is."));
+  // Held: the button says so, and the bar's empty box asks about it.
+  held = "a";
+  // Any change told by the host draws the bar again.
+  s.standIn.controls.setMusic({ playing: true });
+  s.keyDown({ key: "Escape" });
+  await wait(600);
+  assert.equal(input.placeholder, "Ask about report.pdf");
+  assert.equal(byClass(s.theme, "pk-rest-bar")[0].dataset.held, "true", "the paperclip shows in the box");
+  s.openHome();
+  await wait(5);
+  const shelfCard = byClass(s.theme, "pk-hc-shelf")[0];
+  if (byClass(shelfCard, "pk-hc-shelf-row").length === 0) s.buttons(shelfCard).find((b) => b.classList.contains("pk-hc-lrow")).fire("click");
+  const heldRow = byClass(shelfCard, "pk-hc-shelf-row")[0];
+  const clip = byClass(heldRow, "pk-hc-shelf-clip")[0];
+  assert.equal(clip.dataset.on, "true");
+  assert.equal(clip.getAttribute("aria-label"), "Held for your next words");
+  assert.equal(byClass(clip, "pk-hc-badge").length, 1);
+  const before = real(s.calls).length;
+  clip.fire("click");
+  assert.equal(real(s.calls).length, before, "held: a click asks nothing");
+  // Removed: its name and Undo, one ask.
+  undo = { name: { text: "cat.png", source: "outside" }, until: Date.now() + 5000 };
+  s.standIn.controls.setMusic({ playing: false });
+  const undoRow = byClass(byClass(s.theme, "pk-hc-shelf")[0], "pk-hc-shelf-undo")[0];
+  assert.equal(textOf(undoRow), "Removed cat.pngUndo");
+  s.buttons(undoRow)[0].fire("click");
+  assert.deepEqual(real(s.calls).at(-1), { type: "shelf-undo-remove" });
+  s.bar.dispose();
+});
+
+test("the capture card: under the bar while a screenshot waits, its four buttons and the close are one ask each after a moment", async () => {
+  const THUMB = "data:image/png;base64,iVBORw0KGgo=";
+  let taken = { id: "shot-1", width: 640, height: 400, thumb: THUMB };
+  let held = false;
+  const s = setup({ patch: (snap) => ({ shelf: { ...snap.shelf, items: held ? [{ id: "c", name: { text: "capture-1.png", source: "outside" }, kind: "picture", from: "captured", at: 0, bytes: 1, heldFor: "next-words", send: { ok: true }, dragOut: { ok: false, reason: { text: "no", source: "peika" } } }] : [], ...(taken ? { taken } : {}) } }) });
+  const card = byClass(s.theme, "pk-cap")[0];
+  assert.equal(card.dataset.on, "true");
+  assert.equal(byClass(card, "pk-cap-img")[0].src, THUMB);
+  assert.ok(textOf(card).includes("640 × 400"));
+  // The mouse near it lights its rim, as on the bar; gone, the light fades.
+  s.theme.fire("pointermove", { pointerType: "mouse", clientX: 0, clientY: 0 });
+  assert.equal(card.dataset.lit, "true");
+  assert.ok(card.style.getPropertyValue("--mx") !== "");
+  s.theme.fire("pointerleave", {});
+  await wait(400);
+  assert.equal(card.dataset.lit, undefined);
+  const buttons = s.buttons(card);
+  assert.deepEqual(buttons.map((b) => textOf(b) || b.getAttribute("aria-label")), ["Paste", "Copy", "Ask", "Draw on it", "Close"]);
+  buttons[0].fire("click");
+  assert.equal(real(s.calls).filter((c) => c.type.startsWith("capture-")).length, 0, "a fresh card ignores a click");
+  s.clock.now += 700;
+  for (const b of buttons) b.fire("click");
+  assert.deepEqual(real(s.calls).filter((c) => c.type.startsWith("capture-")).map((c) => c.type), ["capture-paste", "capture-copy", "capture-ask", "capture-draw", "capture-close"]);
+  // Gone from the snapshot: the card hides.
+  taken = undefined;
+  held = true;
+  s.standIn.controls.setMusic({ playing: true });
+  assert.equal(card.dataset.on, "false");
+  assert.equal(card.children.length, 0);
   s.bar.dispose();
 });
 
@@ -358,4 +445,72 @@ test("Home's sources: no timer, no frame, no markup writer, no style attribute, 
   const answers = files.map((f) => read(join(shellDir, f))).join("\n");
   assert.ok(!answers.includes("answer-question"), "Home never answers");
   assert.ok(!/answer-request|answer-permission/.test(answers));
+});
+
+test("the conversations card opens its list in place; Go on is one go-on, and a click to wait for is said", async () => {
+  const s = setup();
+  s.openHome();
+  const card = byClass(s.stage(), "pk-hc-conversations")[0];
+  const button = byClass(card, "pk-hc-lrow").find((e) => e.tagName === "BUTTON");
+  assert.equal(button.getAttribute("aria-expanded"), "false");
+  button.fire("click");
+  assert.equal(button.getAttribute("aria-expanded"), "true");
+  const go = byClass(card, "pk-hc-goon");
+  assert.ok(go.length >= 2);
+  const held = s.standIn.snapshot().conversations.items.findIndex((one) => !one.goOn.ok);
+  assert.equal(go[held].disabled, true, "one that cannot go on from here");
+  assert.equal(real(s.calls).length, 0, "opening the list asks nothing");
+  go[0].fire("click");
+  await wait(5);
+  assert.deepEqual(real(s.calls).map((c) => c.type), ["go-on"]);
+  s.bar.dispose();
+  const away = setup({ patch: (snap) => ({ conversations: { feed: { state: "unavailable", words: ours("Not here.") }, items: snap.conversations.items } }) });
+  away.openHome();
+  assert.ok(textOf(byClass(away.stage(), "pk-hc-conversations")[0]).includes("Not here."));
+  assert.equal(byClass(away.stage(), "pk-hc-goon").length, 0);
+  away.bar.dispose();
+});
+
+test("Home's Timers card starts a timer from its form; wrong minutes are said and nothing is asked", async () => {
+  const s = setup({ patch: () => ({ timers: { feed: { state: "live" }, items: [], start: { ok: true } } }) });
+  const input = byClass(s.theme, "pk-rest-ask")[0];
+  input.value = "";
+  s.openHome();
+  await wait(5);
+  const card = byClass(s.theme, "pk-hc-timers")[0];
+  assert.equal(card.dataset.state, "full");
+  assert.ok(textOf(card).includes("No timers"));
+  const minutes = byClass(card, "pk-hc-minutes")[0];
+  const name = byClass(card, "pk-hc-tlabel")[0];
+  const start = byClass(card, "pk-hc-start")[0];
+  minutes.value = "soon";
+  start.fire("click");
+  assert.equal(real(s.calls).filter((c) => c.type === "start-timer").length, 0);
+  assert.equal(minutes.getAttribute("aria-invalid"), "true");
+  assert.ok(textOf(card).includes("Enter minutes from 1 to 1440."));
+  minutes.value = "5";
+  name.value = "Tea";
+  start.fire("click");
+  assert.deepEqual(real(s.calls).filter((c) => c.type === "start-timer"), [{ type: "start-timer", minutes: 5, name: "Tea" }]);
+  assert.equal(minutes.value, "");
+  s.bar.dispose();
+});
+
+test("Home's Music card shows the player's own cover when it gave one", async () => {
+  const cover = "data:image/jpeg;base64,AAAA";
+  const s = setup({
+    patch: () => ({
+      music: { feed: { state: "live" }, app: { text: "Spotify", source: "peika" }, track: { title: { text: "Song", source: "outside" }, artist: { text: "Band", source: "outside" }, album: null }, playing: false, position: { seconds: 3, at: Date.now() }, duration: 100, volume: null, playPause: { ok: true }, next: { ok: true }, previous: { ok: true }, cover },
+    }),
+  });
+  const input = byClass(s.theme, "pk-rest-ask")[0];
+  input.value = "";
+  s.openHome();
+  await wait(5);
+  const card = byClass(s.theme, "pk-hc-music")[0];
+  const image = byClass(card, "pk-hc-cover-img")[0];
+  assert.ok(image);
+  assert.equal(image.src, cover);
+  assert.ok(textOf(card).includes("Song"));
+  s.bar.dispose();
 });

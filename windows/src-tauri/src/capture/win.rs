@@ -109,7 +109,7 @@ pub fn grab(left: i32, top: i32, width: i32, height: i32) -> Option<Frame> {
                 }
                 SelectObject(memory, previous);
                 let _ = DeleteObject(bitmap.into());
-                copied.then(|| Frame { width: width as u32, height: height as u32, bgra: pixels })
+                copied.then_some(Frame { width: width as u32, height: height as u32, bgra: pixels })
             }
             _ => None,
         };

@@ -6,6 +6,7 @@ mod chat;
 mod claude;
 mod claude_code;
 mod claude_sessions;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod capture;
 mod clipboard;
 mod codex_plan;
@@ -45,11 +46,14 @@ mod startup;
 mod stop;
 mod supervisor;
 mod toast;
+mod theme;
 mod tray;
+mod tray_icon;
 mod voice;
 mod web_search;
 #[cfg(windows)]
 mod webview_drop;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod window_context;
 
 use std::process::Command;
@@ -84,6 +88,10 @@ pub struct BootInfo {
     /// False where the OS has no global cursor (Wayland): the page then reports
     /// the cursor from its own mouse events.
     cursor_poll: bool,
+    /// The theme this run's island page loads (theme.rs): "classic" or "plain".
+    theme: &'static str,
+    /// A debug build only: the Plain page fails on purpose (`PEIKA_BREAK_THEME=1`).
+    break_theme: bool,
 }
 
 #[tauri::command]
@@ -100,25 +108,30 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
         version: env!("CARGO_PKG_VERSION").to_string(),
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         cursor_poll: platform::CURSOR_POLL,
+        theme: theme::now(&app),
+        break_theme: theme::break_theme(),
     }
 }
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed) = (false, false, false);
+    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed, mut theme_changed) = (false, false, false, false);
     let settings = settings::update(&shared.settings, |current| {
         screen_changed = current.screen != settings.screen;
+        theme_changed = current.plain_theme() != settings.plain_theme();
         autostart_changed = current.autostart != settings.autostart;
         shortcuts_changed = current.shortcuts != settings.shortcuts;
         // Where Peika sits on the desktop is desktop.rs's to say, not a webview's.
         let mut settings = settings;
         settings.desktop_peika = current.desktop_peika.clone();
+        // The count of failed starts is theme.rs's; a theme chosen anew starts from zero.
+        settings.theme_failed_starts = if theme_changed { 0 } else { current.theme_failed_starts };
         // Nor what a newer build wrote that the page does not carry.
         settings.keep_unknown_from(current);
         *current = settings;
     });
     // Read by the kernel without a lock: new requests only.
-    kernel::decisions_host::set_requests_in_window(settings.requests_in_window);
+    kernel::decisions_host::set_requests_in_window(theme::requests_in_window(&settings));
     if autostart_changed {
         let manager = app.autolaunch();
         let result = if settings.autostart { manager.enable() } else { manager.disable() };
@@ -126,7 +139,11 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
             eprintln!("[peika] autostart: {err}");
         }
     }
-    if screen_changed {
+    if theme_changed {
+        // The island's page loads again, in the theme chosen; the window, the tray and requests follow it.
+        theme::chosen(&app);
+        theme::follow(&app, &settings);
+    } else if screen_changed {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         island::apply_geometry(&app, &settings.screen, collapsed);
     }
@@ -174,6 +191,16 @@ fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     island::refresh_click_through(&app, &shared.gate);
     shared.gate.set_active(!collapsed);
     platform::set_pointer_watch(!collapsed);
+}
+
+/// The Plain theme pushes its press areas (window-logical px); Rust decides click-through from them.
+#[tauri::command]
+fn set_island_areas(app: AppHandle, shared: State<Shared>, areas: Vec<[f64; 4]>) {
+    let areas = areas.iter().filter_map(|&[x, y, w, h]| island::IslandRect::sent(x, y, w, h)).take(island::MAX_AREAS).collect();
+    shared.gate.set_areas(areas);
+    if !platform::CURSOR_POLL {
+        island::refresh_click_through(&app, &shared.gate);
+    }
 }
 
 /// The front end pushes the island shape; Rust decides click-through from it.
@@ -255,7 +282,7 @@ fn open_mail_draft(to: String, subject: String, body: String) -> bool {
 fn mail_draft(to: &str, subject: &str, body: &str) -> Option<String> {
     let to = to.trim();
     let address = |c: char| c.is_ascii_alphanumeric() || "._%+-@".contains(c);
-    if !to.is_empty() && !(to.len() <= 254 && to.matches('@').count() == 1 && to.chars().all(address)) {
+    if !(to.is_empty() || to.len() <= 254 && to.matches('@').count() == 1 && to.chars().all(address)) {
         return None;
     }
     let encode = |text: &str, most: usize| -> String {
@@ -376,9 +403,10 @@ fn quit_app(app: AppHandle) {
 /// Tray → Pause. Paused means paused: the pollers stop talking to the network,
 /// not just the island stopping showing things.
 #[tauri::command]
-fn set_paused(paused: bool) {
+fn set_paused(app: AppHandle, paused: bool) {
     integrations::set_paused(paused);
     voice::set_paused(paused);
+    tray_icon::follow_quiet(&app);
 }
 
 /// Whether Peika is paused: `integrations::PAUSED` is the one switch, and the
@@ -484,10 +512,21 @@ async fn codex_plan_usage() -> Option<serde_json::Value> {
 
 // ── Chat, files and secrets ───────────────────────────────────────────────────
 
-/// The saved conversations, newest first, for the list in the chat view.
-#[tauri::command]
+/// The saved conversations, newest first, for the list in the chat view. Off
+/// the main thread: it reads the start of many files, and Plain asks at its start.
+#[tauri::command(async)]
 fn conversations_list() -> Vec<conversations::Summary> {
     conversations::list()
+}
+
+/// A saved conversation to read, for the island's Chats: the chat stays on the
+/// one it is on, and nothing is written. The island's window only.
+#[tauri::command(async)]
+fn conversation_read(webview: tauri::Webview, id: String) -> Result<conversations::Shown, String> {
+    if webview.label() != island::WINDOW_LABEL {
+        return Err("not allowed".to_string());
+    }
+    conversations::read(&id)
 }
 
 /// The pull requests of the folder Claude Code works in: the open ones on
@@ -499,6 +538,21 @@ async fn repo_pulls(shared: State<'_, Shared>) -> Result<repo_pulls::Pulls, Stri
         return Err(i18n::t("The folder picked for Claude Code is gone. Pick another one above the chat box."));
     }
     tauri::async_runtime::spawn_blocking(move || repo_pulls::read(&dir)).await.map_err(|e| e.to_string())?
+}
+
+/// The same for the folder a conversation works in, found from its id: a page
+/// never names a folder to run git in.
+#[tauri::command]
+async fn conversation_pulls(webview: tauri::Webview, id: String) -> Result<repo_pulls::Pulls, String> {
+    if webview.label() != island::WINDOW_LABEL {
+        return Err("not allowed".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = conversations::dir_of(&id).map(std::path::PathBuf::from).filter(|dir| dir.is_absolute() && dir.is_dir());
+        dir.map_or_else(|| Ok(repo_pulls::Pulls::default()), |dir| repo_pulls::read(&dir))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// The models a provider offers, for the picker in the chat view. Only asked
@@ -570,6 +624,18 @@ async fn pick_folder(app: AppHandle) -> Result<Option<String>, String> {
 #[tauri::command]
 fn ingest_file(path: String) -> Result<DroppedFile, String> {
     files::ingest(&path)
+}
+
+/// Opens Koro's copy of a dropped file in the user's app, or shows a program in its folder.
+#[tauri::command]
+fn inbox_open(path: String) -> Result<(), String> {
+    files::open_copy(&path)
+}
+
+/// Deletes Peika's copy of a dropped file; anything outside the inbox is refused.
+#[tauri::command]
+fn inbox_remove(path: String) -> Result<(), String> {
+    files::remove_copy(&path)
 }
 
 /// The island may only ask whether a key exists — never read it.
@@ -1032,7 +1098,7 @@ pub fn run() {
     let loaded = settings::load();
     i18n::set_picked(&loaded.language);
     // Before the relay's pipe is served: the first request already reads it.
-    kernel::decisions_host::set_requests_in_window(loaded.requests_in_window);
+    kernel::decisions_host::set_requests_in_window(theme::requests_in_window(&loaded));
     let gate = Arc::new(PollGate::new());
 
     let mut builder = tauri::Builder::default()
@@ -1055,7 +1121,7 @@ pub fn run() {
         builder = builder.plugin(shortcuts::plugin());
     }
 
-    builder
+    let app = builder
         .manage(Shared {
             settings: Mutex::new(loaded.clone()),
             gate: gate.clone(),
@@ -1074,6 +1140,9 @@ pub fn run() {
             set_system_languages,
             set_collapsed,
             set_island_rect,
+            set_island_areas,
+            theme::theme_ready,
+            theme::theme_failed,
             focus_window,
             reposition,
             idle_seconds,
@@ -1108,12 +1177,16 @@ pub fn run() {
             kernel::chat_host::chat_reset,
             kernel::chat_host::chat_stop,
             conversations_list,
+            conversation_read,
             kernel::chat_host::conversation_open,
             kernel::chat_host::conversation_delete,
             repo_pulls,
+            conversation_pulls,
             pick_folder,
             clipboard_text,
             ingest_file,
+            inbox_remove,
+        inbox_open,
             secret_present,
             secret_set,
             secret_clear,
@@ -1172,6 +1245,7 @@ pub fn run() {
             kernel::voice_host::confirm_ask,
             open_mail_draft,
             voice::ask_keys::voice_ask_keys,
+            voice::ask_keys::voice_answer_esc,
             voice::voice_talk,
             voice::voice_open_app,
             voice::voice_apps_near,
@@ -1206,6 +1280,7 @@ pub fn run() {
             capture::capture_paste,
             capture::capture_open,
             capture::capture_discard,
+            capture::capture_keep,
             speech::dictate::dictation_begin,
             speech::dictate::dictation_finish,
             speech::dictate::dictation_cancel,
@@ -1222,6 +1297,8 @@ pub fn run() {
         .on_page_load(|webview, payload| {
             if webview.label() == island::WINDOW_LABEL && matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                 kernel::decisions_host::page_started(webview.app_handle());
+                theme::page_started(webview.app_handle());
+                voice::ask_keys::page_started(webview.app_handle());
             }
         })
         .setup(move |app| {
@@ -1235,13 +1312,15 @@ pub fn run() {
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("error while building Peika")
-        .run(|app, event| {
+        .build(tauri::generate_context!());
+    match app {
+        Ok(app) => app.run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 stop::on_exit(app);
             }
-        });
+        }),
+        Err(err) => platform::start_failed(&err.to_string()),
+    }
 }
 
 #[cfg(test)]

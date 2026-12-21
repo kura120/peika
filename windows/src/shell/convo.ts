@@ -331,6 +331,8 @@ export function buildHistory(deps: ConvoDeps, cls: string): History {
 export interface Composer {
   readonly el: HTMLElement;
   readonly input: HTMLTextAreaElement;
+  /** Puts these words in the box, unsent. */
+  fill(text: string): void;
   /** While an answer comes, Send becomes Stop. */
   busy(on: boolean): void;
   /** Whether the box can take a message at all (a conversation that is kept elsewhere cannot). */
@@ -392,6 +394,10 @@ export function buildComposer(deps: ConvoDeps, o: { placeholder: string; send(te
   return {
     el,
     input,
+    fill(text) {
+      input.value = text;
+      grow();
+    },
     busy(on) {
       isBusy = on;
       sendBtn.replaceChildren(convoIcon(on ? "stop" : "send"));

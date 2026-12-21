@@ -3,8 +3,9 @@
 // tables. bar-rest.ts draws them.
 //
 // - full: the 500 x 52 pill you type in.
-// - small: as small as Quiet's dot, the orb dimmed and the number of what runs
-//   beside it (just the orb when nothing runs). Nothing happening on the bar
+// - small: as small as Quiet's dot, the dog's head asleep and the number of what
+//   runs beside it (just the head when nothing runs; he looks over the full bar's
+//   edge: dog.ts). Nothing happening on the bar
 //   for a while (auto-shrink) or hiding Peika for an hour folds it there.
 // - quiet: only Quiet's dot; the bar goes.
 // Hovering the small form or Quiet's dot peeks at the full bar.
@@ -72,20 +73,18 @@ export interface Shape {
   readonly r: number;
   readonly top: number;
 }
-export const FULL: Shape = { w: 500, h: 52, r: 28, top: 14 };
-/** The small form with a count beside the orb, and without one (nothing runs). */
+export const FULL: Shape = { w: 500, h: 52, r: 28, top: 40 };
+/** The small form with a count beside his head, and without one (nothing runs). */
 export const SMALL: Shape = { w: 50, h: 30, r: 15, top: 10 };
 export const DOT: Shape = { w: 30, h: 30, r: 15, top: 10 };
-/** The orb: its centre in the box and its sphere's size. */
+/** The dog's small head: its centre in the box. */
 export interface OrbPlace {
   readonly x: number;
   readonly y: number;
-  readonly size: number;
 }
-export const ORB_FULL: OrbPlace = { x: 41, y: 26, size: 30 };
-export const ORB_SMALL: OrbPlace = { x: 16, y: 15, size: 9 };
-/** In the dot the orb is in the middle. */
-export const ORB_DOT: OrbPlace = { x: 15, y: 15, size: 9 };
+export const ORB_SMALL: OrbPlace = { x: 16, y: 15 };
+/** In the dot it is in the middle. */
+export const ORB_DOT: OrbPlace = { x: 15, y: 15 };
 
 export const smallShape = (running: number): Shape => (running > 0 ? SMALL : DOT);
 export const smallOrb = (running: number): OrbPlace => (running > 0 ? ORB_SMALL : ORB_DOT);
@@ -94,11 +93,17 @@ export const smallOrb = (running: number): OrbPlace => (running > 0 ? ORB_SMALL 
 
 export const WAKE_MS = 640;
 export const SHRINK_MS = 520;
+/** Quiet and a hide play the same two morphs a little quicker: someone asked for them, or waits under the pointer. */
+export const ASKED_MS = 420;
+/** Turning back in the middle of a morph. */
+export const TURN_BACK_MS = 260;
 
 const seg = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const easeOut = (t: number): number => 1 - Math.pow(1 - t, 3);
 const easeOut4 = (t: number): number => 1 - Math.pow(1 - t, 4);
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Gentler in the middle than easeInOut: the glass draws in 450 px, and a steep middle reads as a jump. */
+const soft = (t: number): number => (1 - Math.cos(Math.PI * t)) / 2;
 
 /** One moment of the morph, each from 0 to 1 except the twirl (radians). */
 export interface MorphFrame {
@@ -119,7 +124,7 @@ export interface MorphFrame {
 }
 
 /**
- * Waking, `t` ms in (about 640 ms): the dot and its orb colour up first, then
+ * Waking, `t` ms in (about 640 ms): the dot colours up and he opens his eyes first, then
  * the glass draws out to the full width with a light along its growing end,
  * then the words fade in. The count goes at once.
  */
@@ -139,8 +144,8 @@ export function wakeFrame(t: number): MorphFrame {
 export function shrinkFrame(t: number): MorphFrame {
   return {
     words: 1 - easeOut(seg(t, 0, 130)),
-    grow: 1 - easeInOut(seg(t, 70, 380)),
-    colour: 1 - easeInOut(seg(t, 260, SHRINK_MS)),
+    grow: 1 - soft(seg(t, 40, 400)),
+    colour: 1 - soft(seg(t, 200, SHRINK_MS)),
     count: easeOut(seg(t, 380, SHRINK_MS)),
     light: 0,
     glow: 0,
@@ -148,11 +153,26 @@ export function shrinkFrame(t: number): MorphFrame {
   };
 }
 
+/** A morph turned back: from the moment on show straight to the end, `u` from 0 to 1, so nothing jumps. */
+export function turnBack(from: MorphFrame, to: MorphFrame, u: number): MorphFrame {
+  const e = easeOut(Math.max(0, Math.min(1, u)));
+  const mix = (a: number, b: number): number => a + (b - a) * e;
+  return {
+    grow: mix(from.grow, to.grow),
+    colour: mix(from.colour, to.colour),
+    words: mix(from.words, to.words),
+    light: mix(from.light, to.light),
+    glow: mix(from.glow, to.glow),
+    twirl: mix(from.twirl, to.twirl),
+    count: mix(from.count, to.count),
+  };
+}
+
 /**
  * The custom properties of one moment, in the full box's own px: how far the
  * glass is in from each side (--bl, --bt, --bb), the words (--bp), the colour
  * (--bc), how see-through (--bo), the count (--bn), the shadow (--ba), the
- * glow (--bg), the light (--mx, --my, --la) and the orb (--ox, --oy, --os).
+ * glow (--bg), the light (--mx, --my, --la) and his small head (--ox, --oy, --od).
  */
 export function morphVars(f: MorphFrame, small: Shape, orbSmall: OrbPlace): Record<string, string> {
   const gw = small.w + (FULL.w - small.w) * f.grow;
@@ -161,12 +181,10 @@ export function morphVars(f: MorphFrame, small: Shape, orbSmall: OrbPlace): Reco
   const left = (FULL.w - gw) / 2;
   const top = gt - FULL.top;
   const bottom = FULL.top + FULL.h - (gt + gh);
-  // The small orb, in the full box's own px.
+  // The small head, in the full box's own px.
   const ox0 = (FULL.w - small.w) / 2 + orbSmall.x;
-  const oy0 = small.top - FULL.top + orbSmall.y;
-  const ox = ox0 + (ORB_FULL.x - ox0) * f.grow;
-  const oy = oy0 + (ORB_FULL.y - oy0) * f.grow;
-  const os = orbSmall.size + (ORB_FULL.size - orbSmall.size) * f.grow;
+  // It stays where it is, in the middle of the glass as that comes down, and is gone before the words come.
+  const oy = top + gh / 2 + (orbSmall.y - small.h / 2);
   const px = (n: number): string => `${n.toFixed(2)}px`;
   return {
     "--bl": px(left),
@@ -183,10 +201,10 @@ export function morphVars(f: MorphFrame, small: Shape, orbSmall: OrbPlace): Reco
     "--mx": px(gw - 6),
     "--my": px(gh / 2),
     "--la": (0.9 * f.light).toFixed(3),
-    "--ox": px(ox),
+    "--ox": px(ox0),
     "--oy": px(oy),
-    "--os": (os / ORB_FULL.size).toFixed(4),
+    "--od": Math.max(0, 1 - 1.8 * f.grow).toFixed(3),
   };
 }
 
-export const MORPH_VARS = ["--bl", "--bt", "--bb", "--br", "--bp", "--bc", "--bo", "--bn", "--ba", "--bg", "--mx", "--my", "--la", "--ox", "--oy", "--os"] as const;
+export const MORPH_VARS = ["--bl", "--bt", "--bb", "--br", "--bp", "--bc", "--bo", "--bn", "--ba", "--bg", "--mx", "--my", "--la", "--ox", "--oy", "--od"] as const;

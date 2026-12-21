@@ -2208,7 +2208,7 @@ mod linux {
                         let (_, name): (String, String) = msg.read2().unwrap();
                         let props = player(playing, position);
                         match props.get(&name) {
-                            Some(v) => msg.method_return().append1(var(value_box(&v.0))),
+                            Some(v) => msg.method_return().append1(var(value_box(&*v.0))),
                             None => Message::error(
                                 &msg,
                                 &"org.freedesktop.DBus.Error.UnknownProperty".into(),
@@ -2257,7 +2257,7 @@ mod linux {
             conn.channel().flush();
         }
 
-        fn value_box(v: &Box<dyn RefArg>) -> Box<dyn RefArg> {
+        fn value_box(v: &dyn RefArg) -> Box<dyn RefArg> {
             v.box_clone()
         }
     }

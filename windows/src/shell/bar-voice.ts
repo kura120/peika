@@ -1,5 +1,5 @@
-// One ask, by voice or typed, in the Peika glass look: the resting bar opens
-// downwards into one glass box that shows Listening (8:307), Thinking (9:296)
+// One ask, by voice or typed, in the Peika glass look: the frame of the resting
+// bar opens downwards and holds one box that shows Listening (8:307), Thinking (9:296)
 // or Done (9:430), and folds back into the bar when it is over. Everything is
 // read from the snapshot (`voice` and `turn`) and asked through `host.ask`.
 // The box never ends or sends a turn on its own clock: only Enter, a click, or
@@ -14,14 +14,15 @@ import type { Snapshot, ThemeHost, ThemeStreams, VoiceState } from "../contract/
 import type { Ticker } from "./bar-ticker";
 import { h, type BarWords } from "./bar-dom";
 import { buildDone } from "./bar-done";
+import { buildQuestion } from "./bar-question";
 import { buildThinking } from "./bar-thinking";
-import { askFace, follow, heardNothing, QUIET_LEVEL, sameStart, sendLeft, splitWords, stillStrand, strand, wordRuns, type Face, type Foot } from "./bar-voice-model";
+import { askFace, follow, HEARD_LINE, HEARD_LINES, heardHeight, heardNothing, QUIET_LEVEL, sameStart, sendLeft, splitWords, WAVE, WAVE_STEP, wavePath, wordRuns, type Face, type Foot } from "./bar-voice-model";
 import { countRing, wavePicture } from "./bar-voice-draw";
 import { cue } from "./cues";
 import type { Disposer } from "./dispose";
 import { createLoop, easeOut, linear } from "./loop";
-import type { OrbSet } from "./orb";
-import { createTips, setTip } from "./tip";
+import type { Mood } from "./dog-moods";
+import { createTips } from "./tip";
 
 /** For a development page: what each picture of the wave costs. */
 export interface VoiceDev {
@@ -35,15 +36,22 @@ export interface AskDeps {
   readonly snapshot: () => Snapshot;
   readonly ask: ThemeHost["ask"];
   readonly streams: ThemeStreams;
-  readonly orbs: OrbSet;
+  /** How loud the voice is, yours or Peika's own: for the dog. */
+  readonly loudness: (level: number) => void;
   readonly words: BarWords;
   readonly locale: string;
   readonly now: () => number;
   readonly ticker: Ticker;
   readonly theme: HTMLElement;
+  /** The one frame the box is put into (bar-rest.ts): it is told the face and the heights, and changes its size. */
+  readonly frame: HTMLElement;
   readonly uid: number;
   /** Talk again (Try again, V): the app opens the microphone; the box sends nothing. Without it there is no Try again. */
   readonly onTalk?: (() => void) | undefined;
+  /** Esc for the answer while another program has the keyboard (BarOptions). */
+  readonly holdEsc?: ((on: boolean) => Promise<boolean>) | undefined;
+  /** The window is put away: no key is held for what nobody sees. */
+  readonly away: () => boolean;
   readonly openHome: () => void;
   /** Ask a follow-up: the resting bar takes the question. */
   readonly followUp: (about: string) => void;
@@ -54,8 +62,14 @@ export interface AskDeps {
   readonly clock?: () => number;
 }
 
+/** What the dog does, and what for. */
+export interface DogMood {
+  readonly mood: Mood;
+  readonly key: string;
+}
+
 export interface AskView {
-  /** The glass box: in the theme while it is up. */
+  /** The box, without a glass of its own: in the frame while it is up. */
   readonly stage: HTMLElement;
   /** Whether the box is on show (folding away counts). */
   up(): boolean;
@@ -67,13 +81,19 @@ export interface AskView {
   /** Whether Esc is the box's. */
   escStops(): boolean;
   esc(): void;
+  closeAnswer(): void;
+  awayChanged(): void;
   /** Enter: sends what was heard in the pause after speech. Returns whether it was the box's. */
   enter(): boolean;
   /** V: Try again when nothing was heard. Returns whether it was the box's. */
   talk(): boolean;
   hasFocus(): boolean;
-  /** The orb on show, for the place of Peika's dot. */
-  dot(): HTMLElement;
+  /** What the dog on the frame's edge does for this ask; `key` is new when he does it anew. */
+  mood(): DogMood;
+  /** What a click on him does, when that is the box's: he stops the listening, or tries again. Null: it is the bar's. */
+  dogTip(): string | null;
+  /** The click on him. Returns whether it was the box's. */
+  dogClick(): boolean;
   readonly dev: {
     frames(): number;
     pending(): boolean;
@@ -83,25 +103,27 @@ export interface AskView {
 }
 
 /** The box folds back into the bar (the prototype's fold of a big change). */
-const FOLD_MS = 260;
-const LEVEL_UP = 18;
-const LEVEL_DOWN = 70;
-const BAND_UP = 22;
-const BAND_DOWN = 90;
+const FOLD_MS = 340;
+const LEVEL_UP = 45;
+const LEVEL_DOWN = 130;
+/** A click on a button of the box also gives it the keyboard: the keys are named once the click has done its work. */
+const FOCUS_MS = 250;
 /** The voice says nothing for this long: the wave may settle. */
 const SILENT_MS = 200;
-/** The hush of the room while the pause runs or nothing was heard. */
-const HUSH = 0.03;
 
 export function createAsk(deps: AskDeps): AskView {
-  const { own, words, orbs, theme } = deps;
+  const { own, words, theme, frame } = deps;
   const v = words.voice;
   const reduced = (): boolean => theme.dataset["motion"] === "reduced";
   const loop = createLoop({ own, reduced, ...(deps.clock ? { clock: deps.clock } : {}) });
 
   // ------------------------------------------------------------- the box
-  const box = h("div", "pk-ask pk-rest-glass", h("i", "pk-rest-sh"), h("i", "pk-rest-gl"), h("i", "pk-glass-fill"));
-  box.dataset["face"] = "rest";
+  const box = h("div", "pk-ask");
+  const faceIs = (f: Face): void => {
+    box.dataset["face"] = f;
+    frame.dataset["face"] = f;
+  };
+  faceIs("rest");
   box.setAttribute("role", "region");
   const tips = createTips(own, box);
 
@@ -114,32 +136,60 @@ export function createAsk(deps: AskDeps): AskView {
   let voiceBefore: VoiceState | null = null;
 
   // ------------------------------------------------------------- Listening
-  // The orbs are the prototype's (ORB in proto/main.ts): a box of 112, 44 and 32 px round a sphere half as wide.
-  const orbL = orbs.orb(56, () => mounted && face === "listening", "listening", true);
-  const orbButton = h("button", "pk-ask-orb pk-ask-orb-l", orbL.node);
-  orbButton.type = "button";
   const line = h("div", "pk-said-line");
   const said = h("div", "pk-said", line);
   said.setAttribute("aria-live", "polite");
   const missText = h("div", "pk-said-miss", v.missed);
   const wave = wavePicture();
-  const footListen = h("div", "pk-lfoot pk-lfoot-listen", h("span", "pk-lfoot-live", v.listening), h("span", "pk-lfoot-dot", "·"), h("span", "pk-lfoot-hint", v.sayStop), h("kbd", "pk-kbd", "Esc"));
+  const stopHint = h("span", "pk-lfoot-hint", v.sayStop);
+  const stopKey = h("kbd", "pk-kbd", "Esc");
+  const footListen = h("div", "pk-lfoot pk-lfoot-listen", h("span", "pk-lfoot-live", v.listening), h("span", "pk-lfoot-dot", "·"), stopHint, stopKey);
   const count = countRing(14);
   const sendNow = h("button", "pk-lnk", v.sendNow);
   sendNow.type = "button";
   const cancel = h("button", "pk-ask-btn pk-lbtn", v.cancel, h("kbd", "pk-kbd pk-kbd-sm", "Esc"));
   cancel.type = "button";
   const footSend = h("div", "pk-lfoot pk-lfoot-send", count.svg, h("span", "pk-lfoot-live", v.sending), h("span", "pk-lfoot-dot", "·"), sendNow, cancel);
-  const tryAgain = h("button", "pk-ask-btn pk-lbtn", v.tryAgain, h("kbd", "pk-kbd pk-kbd-sm", "V"));
+  const tryKey = h("kbd", "pk-kbd pk-kbd-sm", "V");
+  const tryAgain = h("button", "pk-ask-btn pk-lbtn", v.tryAgain, tryKey);
   tryAgain.type = "button";
-  const footMiss = h("div", "pk-lfoot pk-lfoot-miss", tryAgain, h("span", "pk-lfoot-hint", v.orPress), h("kbd", "pk-kbd", "Esc"));
-  const listening = h("div", "pk-ask-pane pk-listen", orbButton, said, missText, wave.svg, footListen, footSend, footMiss);
+  const missHint = h("span", "pk-lfoot-hint", v.orPress);
+  const missKey = h("kbd", "pk-kbd", "Esc");
+  const footMiss = h("div", "pk-lfoot pk-lfoot-miss", tryAgain, missHint, missKey);
+  const listening = h("div", "pk-ask-pane pk-listen", said, missText, wave.svg, footListen, footSend, footMiss);
   listening.dataset["pane"] = "listening";
 
-  // ------------------------------------------------------------- Thinking, Done
+  /** Said "OK Peika", the box is up while another app has the keyboard: its keys are named only when they reach it. */
+  let escWanted = false;
+  let escHeld = false;
+  /** An answer is up and the keyboard is elsewhere: Esc is taken for it, and given back as it goes. */
+  const wantEsc = (on: boolean): void => {
+    if (on === escWanted || deps.holdEsc === undefined) return;
+    escWanted = on;
+    const named = (held: boolean): void => {
+      if (own.disposed || escWanted !== on) return;
+      escHeld = held;
+      syncKeys();
+    };
+    deps.holdEsc(on).then(named, () => named(false));
+  };
+  own.add(() => wantEsc(false));
+  const syncKeys = (): void => {
+    // The click that closes it gives it the keyboard too: the button does not change under the pointer.
+    if (folding !== null) return;
+    const here = typeof document.hasFocus !== "function" || document.hasFocus();
+    stopHint.textContent = here ? v.sayStop : v.sayStopOrPress;
+    for (const one of [stopKey, tryKey, missHint, missKey]) one.hidden = !here;
+    const answer = mounted && face === "done";
+    wantEsc(answer && !here && !deps.away());
+    box.dataset["keys"] = String(here || (answer && escHeld));
+  };
+  own.listen(window, "focus", () => own.timeout(syncKeys, FOCUS_MS));
+  own.listen(window, "blur", syncKeys);
+
+  // ------------------------------------------------------------- Question, Thinking, Done
+  const question = buildQuestion({ own, words, ask: deps.ask, cancel: () => tell({ type: "voice-stop" }) });
   const thinking = buildThinking({ own, words, loop, stop: () => stopTurn() });
-  const orbT = orbs.orb(22, () => mounted && face === "thinking", "thinking", true);
-  thinking.node.prepend(h("span", "pk-ask-orb pk-ask-orb-t", orbT.node));
   const done = buildDone({
     own,
     words,
@@ -149,6 +199,7 @@ export function createAsk(deps: AskDeps): AskView {
     ask: deps.ask,
     uid: deps.uid,
     fold: () => foldNow(),
+    close: () => closeDone(),
     followUp: (about) => {
       deps.followUp(about);
       foldNow();
@@ -159,13 +210,8 @@ export function createAsk(deps: AskDeps): AskView {
     },
     reduced,
   });
-  const orbD = orbs.orb(16, () => mounted && face === "done", "resting", true);
-  done.node.prepend(h("span", "pk-ask-orb pk-ask-orb-d", orbD.node));
-  box.append(listening, thinking.node, done.node);
+  box.append(listening, question.node, thinking.node, done.node);
   own.add(() => {
-    orbL.remove();
-    orbT.remove();
-    orbD.remove();
     box.remove();
   });
 
@@ -177,6 +223,15 @@ export function createAsk(deps: AskDeps): AskView {
   let shown: string[] = [];
   let spans: HTMLElement[] = [];
   let glide: (() => void) | null = null;
+  let lines = 1;
+
+  /** The box is as tall as the words heard; within one ask it only grows, so words heard again differently do not make it jump. */
+  const growFor = (words: number): void => {
+    const now = words === 0 ? 1 : Math.max(1, Math.round((line.offsetHeight || 0) / HEARD_LINE));
+    lines = words === 0 ? 1 : Math.max(lines, now);
+    said.dataset["full"] = String(lines > HEARD_LINES);
+    frame.style.setProperty("--pk-l-h", `${heardHeight(lines)}px`);
+  };
 
   /** The words as heard: the newest settle in, the last few stay pale until confirmed. */
   const drawWords = (voice: VoiceState): void => {
@@ -202,6 +257,7 @@ export function createAsk(deps: AskDeps): AskView {
     shown = next;
     const runs = wordRuns(heard?.text.text ?? "", heard?.final === true);
     spans.forEach((span, at) => (span.dataset["firm"] = String(runs[at]?.firm === true)));
+    growFor(next.length);
     // The words already there glide to their new places as a new one joins (FLIP).
     if (!moving) return;
     const shifts = before.map((was, at) => {
@@ -232,19 +288,16 @@ export function createAsk(deps: AskDeps): AskView {
 
   // ------------------------------------------------------------- the wave
   let goal = 0;
-  let goalBands: readonly number[] | null = null;
   let level = 0;
-  const bands = [0, 0, 0, 0, 0, 0];
+  /** The level at each step back, the newest first: what the bars show from the middle outwards. */
+  const past: number[] = new Array<number>(WAVE.half + 1).fill(0);
   let heardAt = -Infinity;
-  let waveTime = 0;
+  let part = 0;
   let stopWave: (() => void) | null = null;
   let leaveLevel: (() => void) | null = null;
   const clockNow = (): number => (deps.clock ? deps.clock() : typeof performance !== "undefined" ? performance.now() : Date.now());
 
-  const drawStill = (k: number): void => {
-    wave.teal.setAttribute("d", stillStrand(0, k));
-    wave.violet.setAttribute("d", stillStrand(1, k));
-  };
+  const drawStill = (k: number): void => wave.bars.setAttribute("d", wavePath(past.map(() => k), k, 0));
 
   const waveTick = (_now: number, dt: number): boolean => {
     if (!mounted || face !== "listening" || reduced()) {
@@ -252,25 +305,20 @@ export function createAsk(deps: AskDeps): AskView {
       return false;
     }
     const started = clockNow();
-    waveTime += dt;
-    const hush = foot !== "listen";
-    const g = hush ? HUSH : goal;
-    level = follow(level, g, dt, LEVEL_UP, LEVEL_DOWN);
-    let loud = 0;
-    for (let at = 0; at < bands.length; at += 1) {
-      const want = hush || goalBands === null ? 0 : (goalBands[at] ?? 0);
-      bands[at] = follow(bands[at] ?? 0, want, dt, BAND_UP, BAND_DOWN);
-      loud = Math.max(loud, bands[at] ?? 0);
+    // In the pause, with nothing heard, or with no sample for a while, it runs down.
+    const silent = foot !== "listen" || clockNow() - heardAt > SILENT_MS;
+    level = follow(level, silent ? 0 : goal, dt, LEVEL_UP, LEVEL_DOWN);
+    part += dt / WAVE_STEP;
+    for (; part >= 1; part -= 1) {
+      past.pop();
+      past.unshift(level);
     }
-    const withBands = goalBands !== null && !hush ? bands : null;
-    wave.teal.setAttribute("d", strand(0.2 + 1.25 * level, waveTime, 0, withBands));
-    wave.violet.setAttribute("d", strand(0.16 + 1.15 * level, waveTime, 1, withBands));
-    deps.dev?.onFrame?.(clockNow() - started, 2);
+    wave.bars.setAttribute("d", wavePath(past, level, part));
+    deps.dev?.onFrame?.(clockNow() - started, 1);
     // The voice keeps it moving; once it is silent and the wave has settled, it stops until the next sample.
-    const silent = hush || clockNow() - heardAt > SILENT_MS;
-    const settled = level < QUIET_LEVEL && g < QUIET_LEVEL + 0.01 && loud < 0.02;
+    const settled = level < QUIET_LEVEL && past.every((one) => one < QUIET_LEVEL);
     if (silent && settled) {
-      if (foot === "miss") drawStill(0.2);
+      drawStill(0);
       stopWave = null;
       return false;
     }
@@ -281,20 +329,36 @@ export function createAsk(deps: AskDeps): AskView {
     if (!mounted || face !== "listening") return;
     if (reduced()) {
       // Reduced motion: the wave as the file draws it, still.
-      drawStill(1);
+      drawStill(0.6);
       return;
     }
     stopWave ??= loop.want(waveTick);
   };
 
+  const speaks = (): boolean => {
+    const { voice } = deps.snapshot();
+    return voice.feed.state === "live" && voice.state === "speaking";
+  };
+  function mood(): DogMood {
+    if (!mounted || folding !== null) return { mood: "rest", key: "" };
+    if (face === "listening") return { mood: foot === "miss" ? "puzzled" : "listen", key: "" };
+    if (face === "question") return { mood: "listen", key: "" };
+    if (face === "thinking") return { mood: "think", key: "" };
+    if (speaks()) return { mood: "speak", key: "" };
+    const { turn } = deps.snapshot();
+    const key = turn.id ?? "";
+    if (done.node.dataset["kind"] === "timer") return { mood: "attend", key };
+    return { mood: turn.steps.some((step) => step.state === "failed") ? "puzzled" : "tell", key };
+  }
+
   const syncLevel = (): void => {
-    const want = mounted && face === "listening" && foot !== "miss";
+    const want = mounted && folding === null && ((face === "listening" && foot !== "miss") || face === "question" || (face === "done" && speaks()));
     if (want && leaveLevel === null) {
       leaveLevel = own.add(
         deps.streams.voiceLevel((sample) => {
           goal = Number.isFinite(sample.level) ? Math.min(1, Math.max(0, sample.level)) : 0;
-          goalBands = sample.bands ?? null;
           heardAt = clockNow();
+          deps.loudness(goal);
           wakeWave();
         }),
       );
@@ -302,7 +366,6 @@ export function createAsk(deps: AskDeps): AskView {
       leaveLevel();
       leaveLevel = null;
       goal = 0;
-      goalBands = null;
     }
     if (mounted && face === "listening") wakeWave();
     else if (stopWave !== null) {
@@ -332,18 +395,23 @@ export function createAsk(deps: AskDeps): AskView {
   };
 
   // ------------------------------------------------------------- faces
-  const panes: Readonly<Record<Exclude<Face, "rest">, HTMLElement>> = { listening, thinking: thinking.node, done: done.node };
+  const panes: Readonly<Record<Exclude<Face, "rest">, HTMLElement>> = { listening, question: question.node, thinking: thinking.node, done: done.node };
 
-  const labelFor = (f: Face): string => (f === "listening" ? v.listening : f === "thinking" ? v.thinking : f === "done" ? v.done : "");
+  const labelFor = (f: Face): string => (f === "listening" || f === "question" ? v.listening : f === "thinking" ? v.thinking : f === "done" ? v.done : "");
 
   function foldAway(): void {
     if (!mounted || folding !== null) return;
-    box.dataset["face"] = "rest";
+    wantEsc(false);
+    faceIs("rest");
+    // In Quiet, or hidden for an hour, what waits under it is the small dot, not the pill.
+    const s = deps.snapshot();
+    const small = (s.quick.feed.state === "live" && s.quick.quiet) || (s.prefs.feed.state === "live" && (s.prefs.hiddenUntil ?? 0) > deps.now());
+    frame.dataset["back"] = small ? "small" : "full";
     for (const pane of Object.values(panes)) pane.dataset["on"] = "false";
+    question.leave();
     thinking.leave();
     done.leave();
     syncLevel();
-    orbs.refresh();
     let ended = false;
     const cancel = loop.tween(FOLD_MS, () => {}, linear, () => {
       ended = true;
@@ -351,8 +419,7 @@ export function createAsk(deps: AskDeps): AskView {
       mounted = false;
       delete box.dataset["enter"];
       tips.hide();
-      orbs.refresh();
-      deps.changed();
+        deps.changed();
     });
     // Under reduced motion the tween has already ended: nothing is folding.
     if (ended) return;
@@ -364,6 +431,13 @@ export function createAsk(deps: AskDeps): AskView {
     const turn = deps.snapshot().turn;
     if (face === "done" && turn.id !== null) folded = turn.id;
     refresh();
+  }
+
+  /** Closed by the user: Peika stops saying it too. A fold of its own lets it finish. */
+  function closeDone(): void {
+    const { voice } = deps.snapshot();
+    if (voice.feed.state === "live" && voice.state === "speaking" && voice.interrupt.ok) tell({ type: "voice-interrupt" });
+    foldNow();
   }
 
   function stopTurn(): void {
@@ -380,7 +454,8 @@ export function createAsk(deps: AskDeps): AskView {
       missed = true;
       cue("error");
     }
-    if (voice.feed.state === "live" && voice.state === "listening") missed = false;
+    // Listened to again, or the voice itself let it go.
+    if (voice.feed.state === "live" && (voice.state === "listening" || (missed && voice.heard === null))) missed = false;
     voiceBefore = voice;
     const was = mounted ? face : "rest";
     const wasFoot = foot;
@@ -390,7 +465,7 @@ export function createAsk(deps: AskDeps): AskView {
     if (face !== was || (face === "listening" && foot !== wasFoot)) {
       if (face === "listening" && foot !== "miss" && (was !== "listening" || wasFoot === "miss")) cue("listenStart");
       else if (face === "thinking" && was === "listening") cue("send");
-      else if (face === "done") cue("done");
+      else if (face === "done") cue(s.turn.steps.some((step) => step.state === "failed") ? "error" : "done");
       else if (face === "rest" && was === "listening") cue("listenStop");
     }
     if (face === "rest") {
@@ -404,29 +479,38 @@ export function createAsk(deps: AskDeps): AskView {
     }
     if (!mounted) {
       mounted = true;
-      // The box grows out of the resting bar (a CSS animation from the pill's size).
+      // The frame grows.
       box.dataset["enter"] = String(!reduced());
     }
-    box.dataset["face"] = face;
+    faceIs(face);
     box.dataset["foot"] = foot;
     box.setAttribute("aria-label", labelFor(face));
     for (const [name, pane] of Object.entries(panes)) {
       const on = name === face;
       const changed = pane.dataset["on"] !== String(on);
       pane.dataset["on"] = String(on);
+      if (changed && !on && name === "question") question.leave();
       if (changed && !on && name === "thinking") thinking.leave();
       if (changed && !on && name === "done") done.leave();
     }
     if (face === "listening") {
-      orbL.set(foot === "miss" ? "resting" : "listening");
-      setTip(orbButton, foot === "miss" ? v.tryAgain : v.stopListening);
       tryAgain.hidden = deps.onTalk === undefined;
       drawWords(foot === "miss" ? { ...voice, words: null } : voice);
       drawSend(voice, deps.now());
     }
-    if (face === "thinking") thinking.show(s, was === "thinking" || !entering);
-    if (face === "done") done.show(s, was !== "done" || entering);
-    orbs.refresh();
+    syncKeys();
+    if (face === "question") {
+      question.show(s);
+      frame.style.setProperty("--pk-q-h", `${question.height()}px`);
+    }
+    if (face === "thinking") {
+      thinking.show(s, was === "thinking" || !entering);
+      frame.style.setProperty("--pk-t-h", `${thinking.height()}px`);
+    }
+    if (face === "done") {
+      done.show(s, was !== "done" || entering);
+      frame.style.setProperty("--pk-more", `${done.more()}px`);
+    }
     syncLevel();
     deps.changed();
   }
@@ -439,10 +523,6 @@ export function createAsk(deps: AskDeps): AskView {
     refresh();
     return true;
   };
-  own.listen(orbButton, "click", () => {
-    if (foot === "miss") talk();
-    else tell({ type: "voice-stop" });
-  });
   own.listen(sendNow, "click", () => tell({ type: "voice-send" }));
   own.listen(cancel, "click", () => tell({ type: "voice-stop" }));
   own.listen(tryAgain, "click", () => talk());
@@ -471,11 +551,15 @@ export function createAsk(deps: AskDeps): AskView {
           stopWave();
           stopWave = null;
         }
-        if (face === "listening") drawStill(1);
+        if (face === "listening") drawStill(0.6);
       }
       thinking.motionChanged();
       syncLevel();
     },
+    closeAnswer() {
+      if (mounted && face === "done") closeDone();
+    },
+    awayChanged: syncKeys,
     escStops: () => mounted && face !== "rest",
     esc() {
       if (face === "listening") {
@@ -483,8 +567,9 @@ export function createAsk(deps: AskDeps): AskView {
           missed = false;
           refresh();
         } else tell({ type: "voice-stop" });
-      } else if (face === "thinking") stopTurn();
-      else if (face === "done") foldNow();
+      } else if (face === "question") tell({ type: "voice-stop" });
+      else if (face === "thinking") stopTurn();
+      else if (face === "done") closeDone();
     },
     enter() {
       if (!mounted || face !== "listening" || foot !== "send") return false;
@@ -496,7 +581,15 @@ export function createAsk(deps: AskDeps): AskView {
       const active = typeof document !== "undefined" ? document.activeElement : null;
       return active !== null && box.contains(active);
     },
-    dot: () => (face === "thinking" ? orbT.node : face === "done" ? orbD.node : orbL.node),
+    mood,
+    dogTip: () => (!mounted || folding !== null || face !== "listening" ? null : foot === "miss" ? (deps.onTalk ? v.tryAgain : null) : v.stopListening),
+    dogClick() {
+      if (!mounted || folding !== null || face !== "listening") return false;
+      if (foot !== "miss") tell({ type: "voice-stop" });
+      else if (deps.onTalk) talk();
+      else return false;
+      return true;
+    },
     dev: {
       frames: () => loop.frames(),
       pending: () => loop.running(),

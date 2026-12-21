@@ -1,0 +1,137 @@
+/* The one frame (bar-rest.ts): the resting pill's glass, which also holds an ask
+   (bar-voice.css) and what needs you (bar-needs.css). There is one shadow, one
+   glow, one fill and one rim; what changes is the frame's size and what is in it.
+   data-holds says whose it is, data-face which picture of an ask, data-back
+   where a folding ask goes. Comes after the other bar styles: at the same weight
+   these win. Nothing moves at rest. */
+
+/* ------------------------------------------------------------ its sizes */
+
+.pk-look .pk-rest-bar[data-holds="ask"][data-face] {
+  --pk-w: 500px;
+  --pk-h: 52px;
+  --pk-r: 28px;
+  --pk-t: 40px;
+  inset-block-start: var(--pk-t);
+  inset-inline-start: calc(50% - var(--pk-w) / 2);
+  width: var(--pk-w);
+  height: var(--pk-h);
+  border-radius: var(--pk-r);
+  cursor: default;
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="listening"] {
+  --pk-h: var(--pk-l-h, 124px);
+  --pk-r: 30px;
+  --pk-glow: rgb(139 168 206 / .2);
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="question"] {
+  --pk-h: var(--pk-q-h, 230px);
+  --pk-r: 30px;
+  --pk-glow: rgb(139 168 206 / .2);
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="thinking"] {
+  --pk-h: var(--pk-t-h, 178px);
+  --pk-r: 30px;
+  --pk-glow: rgb(139 168 206 / .24);
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="done"] {
+  --pk-h: calc(212px + var(--pk-more, 0px));
+  --pk-r: 30px;
+}
+/* Folding into the small form, or Quiet's dot. */
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="rest"][data-back="small"] {
+  --pk-w: 30px;
+  --pk-h: 30px;
+  --pk-r: 15px;
+  --pk-t: 10px;
+  opacity: .85;
+}
+.pk-look .pk-rest-bar[data-holds="needs"] {
+  --pk-glow: rgb(234 176 98 / .35);
+  inset-inline-start: calc(50% - 310px);
+  width: 620px;
+  height: 56px;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------ its glass */
+
+/* The pointer lights the resting bar only. */
+.pk-look .pk-rest-bar[data-holds="ask"][data-face] > .pk-glass-fill,
+.pk-look .pk-rest-bar[data-holds="needs"][data-form] > .pk-glass-fill {
+  background: rgb(30 33 38 / .82);
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="done"] > .pk-glass-fill {
+  background: rgb(30 33 38 / .93);
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="rest"][data-back="small"] > .pk-glass-fill {
+  background: rgb(20 22 25 / .45);
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="rest"][data-back="small"] > :is(.pk-rest-sh, .pk-rest-gl) {
+  opacity: 0;
+}
+.pk-look .pk-rest-bar[data-holds="needs"]::before {
+  opacity: 0;
+}
+
+/* ----------------------------------------------------- the bar's own words */
+
+/* They are away while the frame holds something else, and back as an ask folds. */
+.pk-look .pk-rest-bar[data-holds="needs"][data-form] > :is(.pk-rest-dot, .pk-rest-ring, .pk-rest-ask, .pk-rest-ck, .pk-rest-more, .pk-rest-count),
+.pk-look .pk-rest-bar[data-holds="ask"][data-face]:not([data-face="rest"]) > :is(.pk-rest-ring, .pk-rest-ask, .pk-rest-ck, .pk-rest-more, .pk-rest-count),
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="rest"][data-back="small"] > :is(.pk-rest-ask, .pk-rest-ck, .pk-rest-more, .pk-rest-count) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* An ask has the dog on its edge. Folding into the small form, or Quiet's dot, his head is asleep there already. */
+.pk-look .pk-rest-bar[data-holds="ask"] > .pk-rest-dot {
+  visibility: hidden;
+}
+.pk-look .pk-rest-bar[data-holds="ask"][data-face="rest"][data-back="small"] > .pk-rest-dot {
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 15px);
+  width: 30px;
+  height: 30px;
+  opacity: 1;
+  visibility: visible;
+}
+
+/* --------------------------------------------------------------- motion */
+
+/* From what needed you to Quiet's dot: no spring, or so small a frame would nearly close. */
+.pk-look[data-motion="full"] .pk-rest-bar[data-folding] {
+  transition-timing-function: cubic-bezier(.32, .72, 0, 1);
+}
+/* Into an ask, from face to face and back: one curve that starts at once and lands
+   softly. Needs you keeps the bar's own spring (bar-rest.css). */
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"] {
+  transition:
+    width 380ms cubic-bezier(.32, .72, 0, 1),
+    height 380ms cubic-bezier(.32, .72, 0, 1),
+    inset 380ms cubic-bezier(.32, .72, 0, 1),
+    border-radius 380ms cubic-bezier(.32, .72, 0, 1),
+    opacity 180ms cubic-bezier(.22, 1, .36, 1),
+    transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"][data-face="rest"] {
+  transition-duration: 340ms;
+}
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"] > .pk-glass-fill,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"] > .pk-rest-sh,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"] > .pk-rest-gl {
+  transition: background-color 320ms cubic-bezier(.22, 1, .36, 1), opacity 260ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"] > .pk-rest-ask,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"] > .pk-rest-ck,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"] > .pk-rest-more,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="needs"] > .pk-rest-ask,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="needs"] > .pk-rest-ck,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="needs"] > .pk-rest-more {
+  transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms;
+}
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"][data-face="rest"] > .pk-rest-ask,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"][data-face="rest"] > .pk-rest-ck,
+.pk-look[data-motion="full"] .pk-rest-bar[data-holds="ask"][data-face="rest"] > .pk-rest-more {
+  transition: opacity 200ms cubic-bezier(.22, 1, .36, 1) 120ms, visibility 0s;
+}

@@ -87,18 +87,31 @@ test("the pause: its ring follows the voice's since and until, never past its en
   assert.equal(M.sendLeft({ since: 5, until: 5 }, 5), 0);
 });
 
-test("the wave: the bands shape it, a still level draws the still strand, the follow eases both ways", () => {
-  const flat = M.strand(0, 0, 0, null);
-  const loud = M.strand(1, 0, 0, null);
-  const shaped = M.strand(1, 0, 0, [0, 0, 0, 0, 0, 1]);
-  assert.match(flat, /^M/);
-  assert.notEqual(flat, loud);
-  assert.notEqual(loud, shaped, "the bands change the wave");
-  assert.equal(M.bandAt([0, 0, 0, 0, 0, 1], 1), 1);
-  assert.equal(M.bandAt([0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 0.3), 0.5);
-  assert.match(M.stillStrand(0, 0), /^M/);
-  assert.ok(M.follow(0, 1, 16, 50, 200) > M.follow(1, 0, 16, 50, 200) - 1 + 0, "eases");
+test("the wave: bars even on both sides, the voice now in the middle, flowing outwards without a jump; dots when it is quiet", () => {
+  const reach = (d) => [...d.matchAll(/v([\d.]+)/g)].map((m) => Number(m[1]));
+  const n = 2 * M.WAVE.half + 1;
+  const past = Array.from({ length: M.WAVE.half + 1 }, (_, at) => (at % 5) / 5);
+  const bars = reach(M.wavePath(past, 0.9, 0.4));
+  assert.equal(bars.length, n);
+  assert.deepEqual(bars, [...bars].reverse(), "the same on both sides of the middle");
+  assert.ok(reach(M.wavePath([], 0, 0)).every((one) => one < 0.1), "no voice: dots");
+  assert.ok(reach(M.wavePath(past.map(() => 9), 9, 0)).every((one) => one <= 2 * M.WAVE.amp), "never past its height");
+  // The end of one step is the start of the next.
+  assert.deepEqual(reach(M.wavePath(past, 0.9, 1)), reach(M.wavePath([0.9, ...past.slice(0, -1)], 0.9, 0)));
+  assert.ok(M.follow(0, 1, 16, 50, 200) > 0 && M.follow(1, 0, 16, 50, 200) < 1, "eases");
   assert.ok(M.follow(0, 1, 1000, 50, 200) === 1, "never overshoots");
+});
+
+test("the bar is there the moment the box has folded onto it: only leaving waits for a fade", () => {
+  const css = readFileSync(new URL("../src/shell/bar-rest.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const rule = css.match(/\[data-motion="full"\] \.pk-rest-bar \{([^}]*)\}/)[1];
+  assert.match(rule, /visibility 0s;/);
+});
+
+test("the box grows a line at a time with what is heard, up to a limit", () => {
+  assert.deepEqual([0, 1, 2, 3].map(M.heardHeight), [124, 124, 140, 166]);
+  assert.equal(M.heardHeight(M.HEARD_LINES + 5), M.heardHeight(M.HEARD_LINES));
+  assert.equal(M.BOX.listening[1], M.heardHeight(1));
 });
 
 test("the fold: held stands still, resumed runs on from where it stood; the line never says 0", () => {
@@ -251,7 +264,7 @@ test("done: Undo is one undo with its id; Copy writes the answer on the click on
     await flush();
     assert.equal(written.length, 1);
     const now = s.standIn.snapshot().turn.answer;
-    assert.equal(written[0], `${now.line.text} ${now.text.text}`, "the line and the answer as the snapshot has them (the contract bounds them)");
+    assert.equal(written[0], now.text.text, "the answer as the snapshot has it (the contract bounds it), without Peika's own line");
     assert.ok(byText(s.box(), "Copied"), "says Copied");
     s.controls.setTurn(ANSWER());
     await flush();
@@ -262,6 +275,55 @@ test("done: Undo is one undo with its id; Copy writes the answer on the click on
     if (had) Object.defineProperty(globalThis, "navigator", had);
     else delete globalThis.navigator;
   }
+});
+
+test("done: the question is the quiet line and the answer the card's; Close and Esc each close it, and ask nothing", async () => {
+  const s = setup();
+  for (const [at, close] of [() => byClass(s.box(), "pk-done-close")[0].fire("click"), () => s.key("Escape")].entries()) {
+    s.controls.setTurn(ANSWER({ id: `t-close-${at}` }));
+    await flush();
+    assert.equal(s.face(), "done");
+    const one = (name) => byClass(s.box(), name)[0];
+    assert.equal(one("pk-done-asked").textContent, "You typedWhat changed in the summer site today?");
+    assert.equal(one("pk-done-who").textContent, "Here's what I found.");
+    assert.equal(one("pk-done-sub").textContent, "Three pages changed.");
+    assert.equal(one("pk-done-head").hidden, true);
+    assert.equal(one("pk-done-close").textContent, "CloseEsc", "the key is on the button");
+    close();
+    // The box folds in 340 ms; a busy machine draws it late. Left alone the answer stays 6 s.
+    for (const end = Date.now() + 2500; s.box() !== undefined && Date.now() < end; ) await wait(50);
+    assert.equal(s.box(), undefined, "gone at once, not after its own six seconds");
+  }
+  assert.deepEqual(real(s.calls), []);
+  // Only Peika's line: it is the answer. Nothing asked: it is the first line.
+  s.controls.setTurn(ANSWER({ id: "t-line", answer: { line: ours("Done."), text: outside(""), undo: null, timerId: null } }));
+  await flush();
+  assert.deepEqual([byClass(s.box(), "pk-done-who")[0].hidden, byClass(s.box(), "pk-done-sub")[0].textContent], [true, "Done."]);
+  s.controls.setTurn(ANSWER({ id: "t-failed", steps: [{ id: "a", label: ours("Read it"), state: "failed" }] }));
+  await flush();
+  assert.equal(byClass(s.box(), "pk-done")[0].dataset["failed"], "true");
+  s.bar.dispose();
+});
+
+test("done: a long answer grows the box by whole lines, draws its Markdown as text, scrolls by keyboard and stays long enough to read", async () => {
+  assert.equal(M.moreFor("Yes."), 0);
+  assert.equal(M.moreFor("a\nb"), 2 * M.LINE_PX);
+  assert.equal(M.moreFor("word ".repeat(2000)), M.MORE_LINES * M.LINE_PX);
+  assert.equal(M.foldFor(6, "Yes."), 6);
+  assert.equal(M.foldFor(6, "word ".repeat(80)), 23);
+  assert.equal(M.foldFor(6, "word ".repeat(2000)), 60);
+  const s = setup();
+  s.controls.setTurn(ANSWER({ answer: { line: ours("Claude Code answered"), text: outside(`**Two** things:\n- <img src=x>\n- ${"word ".repeat(60)}`), undo: null, timerId: null } }));
+  await flush();
+  const sub = byClass(s.box(), "pk-done-sub")[0];
+  assert.equal(byClass(s.box(), "pk-done")[0].dataset["long"], "true");
+  assert.notEqual(s.box().parentNode.style.getPropertyValue("--pk-more"), "0px");
+  assert.equal(sub.tabIndex, 0);
+  assert.ok(sub.textContent.includes("<img src=x>") && !sub.textContent.includes("**"), "text only");
+  s.controls.setTurn(ANSWER({ id: "t-short" }));
+  await flush();
+  assert.equal(s.box().parentNode.style.getPropertyValue("--pk-more"), "0px");
+  s.bar.dispose();
 });
 
 test("done folds after fold-after with one timeout; a hover holds it and letting go resumes; then no frame and no timer", async () => {
@@ -357,7 +419,7 @@ test("the theme never sends a turn on its own clock: voice-send only from Enter,
   for (const file of ["bar-done.ts", "bar-thinking.ts", "bar-voice-model.ts", "bar-voice-draw.ts"]) assert.ok(!read(file).includes("voice-send"), file);
 });
 
-test("bar-voice.css: under .pk-look, motion only under data-motion or the reduced fallback, nothing loops, no hex but the aurora's tokens", () => {
+test("bar-voice.css: under .pk-look, motion only under data-motion or the reduced fallback, nothing loops, no hex", () => {
   const css = read("bar-voice.css");
   assert.deepEqual(motionViolations(css), []);
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -119,9 +119,61 @@ pub struct Settings {
     /// Flow dictation (flow/mod.rs): hold a key, speak, the words are pasted.
     /// Off until the user turns it on: off means no keyboard hook and no pill.
     pub flow: FlowPref,
+    /// The island's theme as older builds wrote it: "classic" or "plain". Plain
+    /// (Koro's glass, src/boot-plain.ts) is now the only theme, whatever this
+    /// says (`plain_theme`); it is kept as it comes so an older build reads it.
+    pub theme: String,
+    /// Plain starts in a row that did not reach `theme_ready` (theme.rs);
+    /// zero again on the first that does. Rust's to keep: what a page sends
+    /// back is ignored, as for `desktop_peika`.
+    pub theme_failed_starts: u32,
+    /// What the Plain theme keeps (src/host/settings.ts).
+    pub plain: PlainPref,
     /// Fields this build does not know, written by a newer one.
     #[serde(flatten)]
     pub other: Map<String, Value>,
+}
+
+/// `Settings::plain`: the Plain theme's quick controls, the bar's choices and
+/// how the bar rests. Kept as it comes, like `peika_outfit`: the host reads
+/// whatever it does not know as the default.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PlainPref {
+    /// Only a dim dot and no words; requests still come.
+    pub quiet: bool,
+    /// "follow" or "dark".
+    pub mode: String,
+    /// "follow" (the system's animation setting), "full" or "reduced".
+    pub motion: String,
+    pub look: String,
+    /// The bar's parts the user changed: "always", "when-in-use" or "never".
+    pub bar: BTreeMap<String, String>,
+    /// Seconds before the resting bar shrinks to its dot; 0 for never.
+    pub shrink_after: u32,
+    /// The status under the resting bar: "always", "busy" or "never".
+    pub status_chip: String,
+    /// Seconds before an answer that is done folds away.
+    pub fold_after: u32,
+    /// Fields this build does not know, written by a newer one.
+    #[serde(flatten)]
+    pub other: Map<String, Value>,
+}
+
+impl Default for PlainPref {
+    fn default() -> Self {
+        Self {
+            quiet: false,
+            mode: "follow".into(),
+            motion: "follow".into(),
+            look: "glass".into(),
+            bar: BTreeMap::new(),
+            shrink_after: 60,
+            status_chip: "always".into(),
+            fold_after: 6,
+            other: Map::new(),
+        }
+    }
 }
 
 /// `Settings::flow`. The key and the lists are kept as they come, like
@@ -334,12 +386,22 @@ impl Default for Settings {
             crypto_coins: "BTC, ETH, SOL".into(),
             away_minutes: 10,
             flow: FlowPref::default(),
+            theme: crate::theme::PLAIN.into(),
+            theme_failed_starts: 0,
+            plain: PlainPref::default(),
             other: Map::new(),
         }
     }
 }
 
 impl Settings {
+    /// Whether the theme chosen is Plain; any other value is Classic.
+    /// Plain is the only theme: Classic is left only as one run's way back
+    /// when Plain does not start (theme.rs), until the old island is removed.
+    pub fn plain_theme(&self) -> bool {
+        true
+    }
+
     /// Puts back what a page cannot know: the version and the fields of a newer
     /// build, which the page's copy of the settings does not carry (or drops),
     /// taken from `current`. Nested ones too, `desktop_peika` included.
@@ -348,6 +410,7 @@ impl Settings {
         self.other = current.other.clone();
         self.flow.other = current.flow.other.clone();
         self.voice.other = current.voice.other.clone();
+        self.plain.other = current.plain.other.clone();
         self.desktop_peika.other = current.desktop_peika.other.clone();
     }
 }
@@ -768,7 +831,10 @@ mod tests {
   "cryptoCurrency": "EUR",
   "cryptoCoins": "DOGE, ADA",
   "awayMinutes": 25,
-  "flow": { "enabled": true, "key": "RightAlt", "replacements": [["cloud code", "Claude Code"]], "dictionary": ["Supabase", "Peika"], "snippets": [["my address", "12 Rue Pasteur"]], "styles": [["slack", "sentences"]], "keepHistory": true, "cleanup": true, "translateTo": "French", "cleanupProvider": "ollama" }
+  "flow": { "enabled": true, "key": "RightAlt", "replacements": [["cloud code", "Claude Code"]], "dictionary": ["Supabase", "Peika"], "snippets": [["my address", "12 Rue Pasteur"]], "styles": [["slack", "sentences"]], "keepHistory": true, "cleanup": true, "translateTo": "French", "cleanupProvider": "ollama" },
+  "theme": "plain",
+  "themeFailedStarts": 1,
+  "plain": { "quiet": true, "mode": "dark", "motion": "full", "look": "other", "bar": { "music": "never" }, "shrinkAfter": 30, "statusChip": "busy", "foldAfter": 9 }
 }"##;
 
     /// What `CUSTOM` loads as: the same, plus the `version` a file from before
@@ -1100,6 +1166,17 @@ mod tests {
     }
 
     #[test]
+    fn plain_is_the_theme_whatever_the_file_says() {
+        assert!(Settings::default().plain_theme());
+        assert_eq!(Settings::default().theme, "plain");
+        for said in [None, Some(json!("classic")), Some(json!("plain")), Some(json!("glass")), Some(json!(""))] {
+            let loaded = parse(&custom_with("theme", said.clone())).unwrap_or_default();
+            assert!(loaded.plain_theme(), "{said:?}");
+        }
+        assert_eq!(Settings::default().theme_failed_starts, 0);
+    }
+
+    #[test]
     fn requests_are_in_their_own_window_unless_the_file_says_otherwise() {
         assert!(Settings::default().requests_in_window);
         // An older file, without the field.
@@ -1382,6 +1459,9 @@ mod tests {
                 "cryptoCoins",
                 "awayMinutes",
                 "flow",
+                "theme",
+                "themeFailedStarts",
+                "plain",
             ]
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -1466,7 +1546,7 @@ mod tests {
         let (dir, file) = scratch("future-nested");
         let added = json!({ "fromTheFuture": { "a": [1, 2], "b": null } });
         let sections =
-            [("flow", added.clone()), ("voice", added.clone()), ("desktopPeika", added.clone())];
+            [("flow", added.clone()), ("voice", added.clone()), ("desktopPeika", added.clone()), ("plain", added.clone())];
         std::fs::write(&file, from_the_future(json!({}), &sections)).unwrap();
         save_to(&file, &load_from(&file)).unwrap();
         let after = written(&file);
@@ -1488,13 +1568,13 @@ mod tests {
                 ("flow", json!({ "x": 1 })),
                 ("voice", json!({ "y": 2 })),
                 ("desktopPeika", json!({ "z": 3 })),
+                ("plain", json!({ "p": 4 })),
             ],
         ))
         .unwrap();
         assert_eq!(current.version, 7);
         // The page's copy knows none of those, and changes one setting.
-        let mut page = Settings::default();
-        page.screen = "cursor".into();
+        let mut page = Settings { screen: "cursor".into(), ..Settings::default() };
         page.keep_unknown_from(&current);
         let after = shown(&page);
         assert_eq!(after["version"], 7);
@@ -1502,6 +1582,7 @@ mod tests {
         assert_eq!(after["flow"]["x"], 1);
         assert_eq!(after["voice"]["y"], 2);
         assert_eq!(after["desktopPeika"]["z"], 3);
+        assert_eq!(after["plain"]["p"], 4);
         assert_eq!(after["screen"], "cursor");
         current.version = SETTINGS_VERSION;
     }

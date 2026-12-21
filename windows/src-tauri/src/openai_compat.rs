@@ -255,7 +255,7 @@ fn parse_models(p: &Provider, json: &Value) -> Vec<ModelInfo> {
             b.2.cmp(&a.2).then_with(|| a.0.label.to_lowercase().cmp(&b.0.label.to_lowercase()))
         }),
         // Hundreds of "vendor/model" ids in no particular order.
-        "nvidia" => models.sort_by(|a, b| a.0.label.to_lowercase().cmp(&b.0.label.to_lowercase())),
+        "nvidia" => models.sort_by_key(|m| m.0.label.to_lowercase()),
         _ => {}
     }
     models.into_iter().map(|(m, _, _)| m).collect()

@@ -101,7 +101,7 @@ function setup({ locale = "en", ask, find, patch: patched, dir, width, loud = fa
   const bar = mountBar(root, host, { locale, onHome: () => homes.push(1), now: () => clock.now, ...(dir ? { dir } : {}) });
   const theme = root.children[0];
   const toolbar = byRole(theme, "toolbar")[0];
-  const open = () => byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
+  const open = () => bar.openBar();
   const item = (label) => byLabel(toolbar, label);
   const panel = () => byRole(theme, "dialog")[0];
   const press = (label) => {

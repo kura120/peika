@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { among } from "../src/core/capabilities/match.ts";
 import { levenshtein, normalise, soundKey } from "../src/voice/entity.ts";
 import { UNSURE_WORD, heardWith, likeness, sureOf } from "../src/voice/resolve.ts";
-import { applyVoice } from "../src/island/voice.ts";
+import { applyVoice } from "../src/voice/listen.ts";
 
 test("a name is compared without its accents, its capitals and its punctuation", () => {
   assert.equal(normalise("  Café-Crème, s'il vous plaît! "), "cafe creme s il vous plait");

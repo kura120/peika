@@ -24,7 +24,7 @@ export const answerAsk = (value: unknown): AskResult => {
 
 const refusalFor = (ask: Ask): AskResult => {
   switch (ask.type) {
-    // Part b does these three; until then they say so.
+    // Done by the page's window drive (drive.ts); without one, they say so.
     case "show":
     case "hide":
     case "open-settings":
@@ -58,7 +58,14 @@ const refusalFor = (ask: Ask): AskResult => {
     case "shelf-remove":
     case "shelf-send":
     case "shelf-drag-out":
-      return refuse("The shelf is not here yet.");
+    case "shelf-open":
+    case "shelf-undo-remove":
+    case "capture-paste":
+    case "capture-copy":
+    case "capture-ask":
+    case "capture-draw":
+    case "capture-close":
+      return refuse("Dropping a file works in the app.");
     case "music-control":
       return refuse("Music is not here yet.");
     case "start-timer":
@@ -80,10 +87,15 @@ const refusalFor = (ask: Ask): AskResult => {
     case "set-motion":
     case "set-bar-choice":
     case "set-pref":
+    case "set-hotkey":
       return refuse("This setting is not changed from here yet.");
     case "hide-for":
       return refuse("The window is not driven from here yet.");
     case "open-chat":
+    case "leave-chats":
+    case "list-models":
+    case "delete-chat":
+    case "open-pull":
     case "new-chat":
     case "send-chat":
     case "choose-chat-model":

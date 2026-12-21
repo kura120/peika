@@ -178,10 +178,14 @@ test("cues are named and make no sound yet", () => {
 function setup({ locale = "en", patch } = {}) {
   const standIn = createStandIn();
   const calls = [];
+  const listeners = [];
   const host = {
     version: standIn.version,
     snapshot: () => ({ ...standIn.snapshot(), ...(patch ?? {}) }),
-    subscribe: (l) => standIn.subscribe(l),
+    subscribe: (l) => {
+      listeners.push(l);
+      return standIn.subscribe(l);
+    },
     ask: (r) => {
       calls.push(r);
       return standIn.ask(r);
@@ -201,7 +205,9 @@ function setup({ locale = "en", patch } = {}) {
     input.fire("input");
   };
   const key = (k, init = {}) => input.fire("keydown", { key: k, ...init });
-  return { standIn, calls, bar, theme, input, type, key };
+  /** The snapshot changed (`patch` was written to). */
+  const tell = () => listeners.forEach((l) => l());
+  return { standIn, calls, bar, theme, input, type, key, tell };
 }
 
 test("at rest: the pill you type in, Ask Peika anything, Ctrl K; mounting asks nothing", () => {
@@ -290,14 +296,77 @@ test("the small form: shrinking keeps the orb as a button that wakes it; Quiet's
     assert.equal(s.bar.rest.form(), "full");
     assert.deepEqual(real(s.calls), [], "waking asks nothing");
     s.bar.dispose();
-    const q = setup({ patch: { quick: { ...createStandIn().snapshot().quick, quiet: true } } });
+    const q = setup({ patch: { requests: [], quick: { ...createStandIn().snapshot().quick, quiet: true } } });
     assert.equal(q.bar.rest.form(), "quiet");
     assert.equal(byClass(q.theme, "pk-rest-quiet")[0].dataset.on, "true");
     q.bar.dispose();
   });
 });
 
-test("an agent's question at rest: the chip says who waits; the bar has no warm edge and its orb is not warm", () => {
+const wait = (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms));
+const quietSnap = (quiet) => ({ ...createStandIn().snapshot().quick, quiet });
+
+test("Quiet from the menu: the bar and the menu stay while the pointer is on the menu, and fold once it leaves", async () => {
+  const patch = { requests: [], quick: quietSnap(false) };
+  const s = setup({ patch });
+  const tab = byClass(s.theme, "pk-rest-bar")[0];
+  const menu = byClass(s.theme, "pk-menu")[0];
+  const dot = byClass(s.theme, "pk-rest-quiet")[0];
+  tab.fire("pointerenter");
+  byClass(s.theme, "pk-rest-more")[0].fire("click", { detail: 1 });
+  tab.fire("pointerleave");
+  menu.fire("pointerenter");
+  patch.quick = quietSnap(true);
+  s.tell();
+  await wait(700);
+  assert.equal(s.bar.rest.form(), "full", "held by the pointer on the menu");
+  assert.equal(menu.dataset.on, "true");
+  // Over the gap to the flyout and on it: still in use.
+  const fly = byClass(s.theme, "pk-fly")[0];
+  menu.fire("pointerleave");
+  fly.fire("pointerenter");
+  await wait(700);
+  assert.equal(s.bar.rest.form(), "full", "held by the pointer on the flyout");
+  fly.fire("pointerleave");
+  await wait(600);
+  assert.equal(s.bar.rest.form(), "quiet");
+  assert.equal(menu.dataset.on, undefined, "the menu goes with the bar");
+  await wait(700);
+  assert.equal(tab.dataset.form, "gone");
+  assert.equal(tab.dataset.morph, undefined);
+  assert.equal(dot.dataset.on, "true");
+  assert.equal(s.bar.rest.pending(), false, "nothing runs once it is folded");
+  s.bar.dispose();
+});
+
+test("Quiet folds the bar into its dot and back by the morph; the dot shows only where the morph ends", async () => {
+  const patch = { requests: [], quick: quietSnap(false) };
+  const s = setup({ patch });
+  const tab = byClass(s.theme, "pk-rest-bar")[0];
+  const dot = byClass(s.theme, "pk-rest-quiet")[0];
+  patch.quick = quietSnap(true);
+  s.tell();
+  assert.equal(s.bar.rest.form(), "quiet");
+  assert.deepEqual([tab.dataset.morph, dot.dataset.on], ["shrink", undefined], "the bar draws in; no second dot over it");
+  await wait(200);
+  // Turned back midway.
+  patch.quick = quietSnap(false);
+  s.tell();
+  assert.deepEqual([s.bar.rest.form(), tab.dataset.form, tab.dataset.morph], ["full", "full", "wake"]);
+  await wait(1100); // The bar, then the dog over its edge.
+  assert.deepEqual([tab.dataset.morph, dot.dataset.on, s.bar.rest.pending()], [undefined, undefined, false]);
+  s.bar.dispose();
+});
+
+test("a morph turned back starts from the moment on show and ends where it should", () => {
+  const from = S.shrinkFrame(200);
+  const end = S.wakeFrame(S.WAKE_MS);
+  assert.deepEqual(S.turnBack(from, end, 0), from);
+  assert.deepEqual(S.turnBack(from, end, 1), end);
+  assert.ok(S.turnBack(from, end, 0.5).grow > from.grow);
+});
+
+test("an agent's question at rest: the chip says who waits; the bar has no warm edge and the dog does not ask for attention", () => {
   // No request: only the sample's two questions (Claude Code's and Codex's) wait.
   const s = setup({ patch: { requests: [] } });
   assert.ok(createStandIn().snapshot().questions.questions.length >= 2);
@@ -306,7 +375,7 @@ test("an agent's question at rest: the chip says who waits; the bar has no warm 
   const chip = byClass(s.theme, "pk-rest-chip")[0];
   assert.equal(chip.dataset.warn, "true", "the chip says something waits");
   assert.match(chip.textContent, /Claude Code needs you/);
-  assert.match(read("bar.ts"), /state === "needs" \? "resting" : state/, "the resting orb shows needs as resting");
+  assert.notEqual(byClass(tab, "pk-dog")[0].dataset.mood, "attend", "only a request makes him ask for attention");
   s.bar.dispose();
 });
 
@@ -348,5 +417,46 @@ test("the new files: no timer, frame, markup or storage by name; style only thro
     const before = css.slice(0, m.index);
     const rule = before.slice(before.lastIndexOf("}") + 1);
     assert.ok(/data-motion|prefers-reduced-motion|data-morph/.test(rule) || /@media \(prefers-reduced-motion/.test(before.slice(before.lastIndexOf("@media"))), `a transition outside the motion rules: ${rule.trim().slice(0, 60)}`);
+  }
+});
+
+test("the rows: an agent is offered words only when Peika can write to it; New chat only after an answer, and each is one ask", async () => {
+  const { rowsFor } = await import("../src/shell/ask-list.ts");
+  const { BAR_TEXT } = await import("../src/shell/bar-text.ts");
+  const snap = createStandIn().snapshot();
+  const asked = [];
+  const act = { ask: async (request) => (asked.push(request), { ok: true }), openHome() {}, openSettings() {}, done() {} };
+  const rows = (patch) => rowsFor({ ...snap, ...patch }, "hello", BAR_TEXT.rest, act);
+  const working = { id: "w", title: "web", agent: { id: "claude-code", name: "Claude Code", color: "#D97757" }, state: "working" };
+  const agent = (patch) => rows({ sessions: [working], ...patch }).some((row) => row.always === "agent");
+  assert.equal(agent({ details: { feed: { state: "live" }, items: [] } }), true);
+  assert.equal(agent({ details: { feed: { state: "live" }, items: [{ sessionId: "w", send: { ok: false } }] } }), false);
+  assert.equal(agent({ details: { feed: { state: "unavailable" }, items: [] } }), false);
+  assert.equal(rows({ answer: null }).some((row) => row.label === "New chat"), false);
+  rows({ answer: { id: "a", question: "q", text: "t" } }).find((row) => row.label === "New chat").run();
+  assert.deepEqual(asked, [{ type: "new-chat" }]);
+});
+
+test("a click outside Peika lets go of the box: the bar no longer looks typed in", () => {
+  const blurs = [];
+  const before = globalThis.addEventListener;
+  globalThis.addEventListener = (type, fn) => {
+    if (type === "blur") blurs.push(fn);
+  };
+  try {
+    const s = setup();
+    const bar = byClass(s.theme, "pk-rest-bar")[0];
+    s.type("");
+    assert.equal(bar.dataset.asking, "true");
+    // As in the app: the box hears its blur as the window loses the keyboard, but stays the active element.
+    document.hasFocus = () => false;
+    s.input.fire("blur");
+    for (const fn of blurs) fn({ type: "blur" });
+    delete document.hasFocus;
+    assert.notEqual(document.activeElement, s.input);
+    assert.equal(bar.dataset.asking, "false");
+    s.bar.dispose();
+  } finally {
+    globalThis.addEventListener = before;
   }
 });

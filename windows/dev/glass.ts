@@ -30,16 +30,19 @@ import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/settings.css";
 import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
 import "../src/shell/moments.css";
 import "../src/shell/bar-needs.css";
+import "../src/shell/bar-frame.css";
 import "../src/shell/notes.css";
 import "../src/shell/pages.css";
 import "../src/shell/convo.css";
 import "./glass.css";
 import { createStandIn, ours, outside, yes, no, type Snapshot, type StandIn, type ThemeHost, type TurnState } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
+import type { SectionId } from "../src/shell/settings-model";
 import { pickedLocale } from "./lang";
 import { desktop } from "./glass-desktop";
 import { calm, div, heldHost, idle, settled, type HeldHost } from "./stand-kit";
@@ -82,6 +85,8 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   if (motion !== "follow") void stand.ask({ type: "set-motion", motion });
   set(stand);
   view = heldHost(stand, asking ? {} : { patch: settled });
+  // Settings → Size zooms the page on the desktop (glass-desktop.ts).
+  stand.subscribe(() => desk?.changed());
   // The shell's press areas reach the desktop side as they reach a real host.
   const host: ThemeHost = {
     ...view.host,
@@ -179,6 +184,75 @@ panel.append(hd, groups, note, status, meter, counted, div("grp gl-dev-count", c
 document.body.append(panel);
 
 let meterTimer = 0;
+// ---- Settings: the sections, the search, the hotkeys and the states.
+const settingsAt = (section?: SectionId, set: (stand: StandIn) => void = calm): void => {
+  fresh(set);
+  handle?.settings.open(section);
+};
+const settingsFromHome = (): void => {
+  homeWith(calm, true);
+  [...frame.querySelectorAll<HTMLElement>(".pk-home-ib")].at(-1)?.click();
+  if (handle?.settings.shown() !== true) handle?.settings.open();
+};
+const settingsSearch = (): void => {
+  settingsAt("general");
+  const input = frame.querySelector<HTMLInputElement>(".pk-set-search");
+  if (!input) return;
+  input.value = "sound";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+};
+const settingsDown = (): void => {
+  fresh(calm);
+  const away = { state: "unavailable" as const, words: ours("Not available in this look yet.") };
+  view.hold({ prefs: { ...snap().prefs, feed: away } });
+  handle?.settings.open("notifications");
+};
+const settingsLacking = (section: SectionId): void => {
+  fresh(calm);
+  view.hold({ prefs: { ...snap().prefs, settings: undefined, lists: undefined } });
+  handle?.settings.open(section);
+};
+const press = (init: KeyboardEventInit): void => void window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+const record = (init: KeyboardEventInit | null, which = 0): void => {
+  settingsAt("hotkeys");
+  frame.querySelectorAll<HTMLElement>(".pk-set-hk[aria-label*=\"Press to change\"]")[which]?.click();
+  if (init) press(init);
+};
+devGroup("Settings", [
+  ["Open from Home", settingsFromHome],
+  ["Open (the menu's Settings)", () => settingsAt()],
+  ["General", () => settingsAt("general")],
+  ["Appearance", () => settingsAt("appearance")],
+  ["Agents", () => settingsAt("agents")],
+  ["Voice", () => settingsAt("voice")],
+]);
+devGroup("Settings", [
+  ["Permissions", () => settingsAt("permissions")],
+  ["Notifications", () => settingsAt("notifications")],
+  ["Integrations", () => settingsAt("integrations")],
+  ["Hotkeys", () => settingsAt("hotkeys")],
+  ["About", () => settingsAt("about")],
+]);
+devGroup("Settings", [
+  ["Search: sound", settingsSearch],
+  ["Prefs not available", settingsDown],
+  ["General: host keeps none", () => settingsLacking("general")],
+  ["Agents: host keeps none", () => settingsLacking("agents")],
+  ["Voice: host keeps none", () => settingsLacking("voice")],
+  ["Integrations: host keeps none", () => settingsLacking("integrations")],
+  ["Record a hotkey", () => record(null)],
+  ["Press Ctrl+Alt+T", () => record({ key: "t", ctrlKey: true, altKey: true })],
+  ["Press Ctrl+K (refused)", () => record({ key: "k", ctrlKey: true })],
+  ["Press Win+T (refused)", () => record({ key: "t", metaKey: true })],
+  ["Press a bare Enter (refused)", () => record({ key: "Enter" })],
+  ["Press a taken key", () => record({ key: " ", code: "Space", ctrlKey: true, shiftKey: true }, 2)],
+]);
+devGroup("Settings", [
+  ["Reduced: Settings", () => (setMotion("reduced"), settingsAt("appearance"))],
+  ["Motion: full again", () => setMotion("full")],
+  ["Esc", () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))],
+]);
+
 const runningCss = (): number => document.getAnimations().filter((a) => a.playState === "running").length;
 function syncPanel(): void {
   for (const one of sync) one();
@@ -766,6 +840,7 @@ devGroup("Page", [
 const desk = desktop({
   theme,
   panel,
+  size: () => stand.snapshot().prefs.size ?? 100,
   cursor: (p) => {
     const box = frame.getBoundingClientRect();
     stand.controls.cursorAt(p === null ? null : { x: p.x - box.left, y: p.y - box.top });
@@ -776,4 +851,6 @@ if (startTheme === "light" || startTheme === "dark") root.dataset["theme"] = sta
 if (params.get("text") === "200") root.style.fontSize = "200%";
 // Open from the start in a browser tab; on the desktop it would cover a corner of the screen.
 if (params.get("dev") === "1" || (params.get("dev") !== "0" && desk === null)) panel.classList.add("on");
+// On the desktop the theme mounts once the page has its zoom, so it starts at its own size.
+await desk?.ready;
 fresh();

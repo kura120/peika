@@ -3,12 +3,13 @@
 // the real one: snapshots cannot be written to, an ask always resolves, and a
 // request is answered only by a click in Peika's own window (here, `controls`).
 
-import type { Ask, AskResult } from "./asks";
+import type { Ask, AskResult, PrefChange } from "./asks";
 import { LEVEL_BANDS, MAX_CURSOR_PER_SECOND, MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
 import { isVoiceOpen, readAsk, readCursor } from "./check";
+import { HOTKEY_DEFAULTS, HOTKEY_IDS, REFUSAL_TEXT, hotkeyRefusal } from "./hotkeys";
 import type { ThemeHost } from "./host";
 import type { AgentQuestion, Happened, Job, Light, LightId, LightUse, Presence, RequestRoom, ShelfItem } from "./island";
-import type { FindResult, Found, IslandSize, MusicState, Point, Rect, StepState, TimerItem, TurnState, VoiceName, VoiceState } from "./island-more";
+import type { FindResult, Found, IslandSize, PrefsState, MusicState, Point, Rect, StepState, TimerItem, TurnState, VoiceName, VoiceState } from "./island-more";
 import type { Feed, Support } from "./label";
 import { no, ours, outside, yes } from "./label";
 import type { ChatRow, ConversationPart, SessionDetail } from "./island-chats";
@@ -18,6 +19,34 @@ import type { CursorSample, LevelSample } from "./stream";
 import { createRateLimit } from "./stream";
 import type { SessionRow, Snapshot } from "./types";
 import { CONTRACT_VERSION } from "./version";
+
+/** The preferences with one of them changed. */
+const withPref = (prefs: PrefsState, change: PrefChange): PrefsState => {
+  switch (change.pref) {
+    case "shrinkAfter":
+      return { ...prefs, shrinkAfter: change.value };
+    case "foldAfter":
+      return { ...prefs, foldAfter: change.value };
+    case "statusChip":
+      return { ...prefs, statusChip: change.value };
+    case "size":
+      return { ...prefs, size: change.value };
+    case "notify":
+      return { ...prefs, notify: { ...prefs.notify, [change.source]: change.value } };
+    case "quietHours":
+      return { ...prefs, quietHours: change.value };
+    case "evenInQuiet":
+      return { ...prefs, evenInQuiet: change.value };
+    case "soundsUi":
+      return { ...prefs, sounds: { volume: 60, needs: "chime", ...prefs.sounds, ui: change.value } };
+    case "volume":
+      return { ...prefs, sounds: { ui: true, needs: "chime", ...prefs.sounds, volume: change.value } };
+    case "setting":
+      return { ...prefs, settings: { ...prefs.settings, [change.key]: change.value } };
+    case "needsSound":
+      return { ...prefs, sounds: { ui: true, volume: 60, ...prefs.sounds, needs: change.value } };
+  }
+};
 
 /** The twenty areas of the new island. */
 export type IslandArea =
@@ -207,6 +236,8 @@ export function createStandIn(options?: StandInOptions): StandIn {
   let phase = 0;
   let events = 0;
   let drops = 0;
+  /** The shelf item removed last, and where it was, until it is put back or another goes. */
+  let shelfGone: { readonly item: ShelfItem; readonly at: number } | null = null;
   /** Answers proposed and waiting for the user's click in Peika's own window. */
   const proposed = new Set<string>();
 
@@ -568,6 +599,19 @@ export function createStandIn(options?: StandInOptions): StandIn {
         answer(row.id, words);
         return { ok: true };
       }
+      case "leave-chats":
+        return { ok: true };
+      case "list-models":
+        return state.chats.providers.some((one) => one.id === request.providerId) ? { ok: true } : refuse("Peika has no such provider.");
+      case "open-pull":
+        return state.chats.pulls.some((one) => one.id === request.id && one.n !== null) ? { ok: true } : refuse("This branch has no pull request yet.");
+      case "delete-chat": {
+        const row = state.chats.items.find((one) => one.id === request.id);
+        if (row === undefined) return refuse("Peika has no such chat.");
+        if (row.owner !== "peika" || row.sessionId !== null || row.busy) return refuse("Claude Code keeps this one.");
+        change({ chats: { ...state.chats, items: state.chats.items.filter((one) => one.id !== row.id) } });
+        return { ok: true };
+      }
       case "stop-chat": {
         const row = state.chats.items.find((one) => one.id === request.id);
         if (row === undefined) return refuse("Peika has no such chat.");
@@ -594,6 +638,10 @@ export function createStandIn(options?: StandInOptions): StandIn {
         if (row === undefined) return refuse("Peika has no such chat.");
         if (row.claude === null) return refuse("Only Claude Code works in a folder.");
         if (request.folderId === undefined && !state.chats.chooseFolder.ok) return refuse(why(state.chats.chooseFolder));
+        if (request.folderId === "none") {
+          putChat(row.id, (one) => ({ ...one, folderId: null, claude: one.claude === null ? null : { ...one.claude, folderId: null } }));
+          return { ok: true };
+        }
         // Without a folder id the host's own dialog opens; here the dialog is stood for by one sample folder.
         const picked = request.folderId === undefined ? "f-picked" : request.folderId;
         let folders = state.chats.folders;
@@ -745,9 +793,12 @@ export function createStandIn(options?: StandInOptions): StandIn {
         return { ok: true };
       }
       case "shelf-remove": {
-        if (!state.shelf.items.some((one) => one.id === request.id)) return refuse("Peika has no such item.");
+        const gone = state.shelf.items.find((one) => one.id === request.id);
+        if (gone === undefined) return refuse("Peika has no such item.");
+        shelfGone = { item: { ...gone, heldFor: null }, at: state.shelf.items.indexOf(gone) };
         change({
-          shelf: { ...state.shelf, items: state.shelf.items.filter((one) => one.id !== request.id), room: state.shelf.room + 1 },
+          // The stand-in keeps no timer: it can be put back until the next removal.
+          shelf: { ...state.shelf, items: state.shelf.items.filter((one) => one.id !== request.id), room: state.shelf.room + 1, undo: { name: gone.name, until: now() + 5000 } },
           happened: { ...state.happened, items: happened("You removed an item from the shelf.", "Only Peika's copy was removed.") },
         });
         return { ok: true };
@@ -763,6 +814,19 @@ export function createStandIn(options?: StandInOptions): StandIn {
           change({ shelf: { ...state.shelf, items: state.shelf.items.map((one) => (one.id === request.id ? { ...one, heldFor: "next-words" } : one)) } });
         }
         return { ok: true };
+      }
+      case "shelf-undo-remove": {
+        const back = shelfGone;
+        if (back === null) return refuse("There is nothing to put back.");
+        shelfGone = null;
+        const items = [...state.shelf.items.slice(0, back.at), back.item, ...state.shelf.items.slice(back.at)];
+        const { undo: _gone, ...rest } = state.shelf;
+        change({ shelf: { ...rest, items, room: rest.room - 1 } });
+        return { ok: true };
+      }
+      case "shelf-open": {
+        // Nothing is opened here: the real app opens Koro's copy.
+        return state.shelf.items.some((one) => one.id === request.id) ? { ok: true } : refuse("Peika has no such item.");
       }
       case "shelf-drag-out": {
         const item = state.shelf.items.find((one) => one.id === request.id);
@@ -936,7 +1000,18 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "set-pref": {
         const away = gone(state.prefs.feed);
         if (away !== null) return refuse(away);
-        change({ prefs: request.pref === "shrinkAfter" ? { ...state.prefs, shrinkAfter: request.value } : request.pref === "foldAfter" ? { ...state.prefs, foldAfter: request.value } : { ...state.prefs, statusChip: request.value } });
+        change({ prefs: withPref(state.prefs, request) });
+        return { ok: true };
+      }
+      case "set-hotkey": {
+        const away = gone(state.prefs.feed);
+        if (away !== null) return refuse(away);
+        const why = hotkeyRefusal(request.combo);
+        if (why !== null) return refuse(REFUSAL_TEXT[why]);
+        const have = { ...HOTKEY_DEFAULTS, ...state.prefs.hotkeys };
+        const taken = request.combo === "" ? undefined : HOTKEY_IDS.find((id) => id !== request.id && have[id] === request.combo);
+        if (taken !== undefined) return refuse("Another hotkey has it.");
+        change({ prefs: { ...state.prefs, hotkeys: { ...have, [request.id]: request.combo } } });
         return { ok: true };
       }
       case "hide-for": {

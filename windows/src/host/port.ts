@@ -1,9 +1,10 @@
 // What the host reads from the app, as a small port, so a test or a development
 // page can give it a fake. The real one is `real.ts`. Nothing here answers a
-// request: the port can read the two tables and follow their events, and that
+// request: the port can read the two tables and follow their events, read and
+// save the settings a theme draws by, and send a question to the chat, and that
 // is all.
 
-import type { RequestInfo, SessionRow } from "../contract/index";
+import type { DiffRow, RequestInfo, SessionRow } from "../contract/index";
 
 /** The kernel's table of sessions, as `kernel_sessions` and the event `kernel-sessions` give it. */
 export interface SessionsPayload {
@@ -19,10 +20,241 @@ export interface RequestsPayload {
   readonly requests: readonly RequestInfo[];
 }
 
+/** The `plain` part of the settings: what the Plain theme keeps. */
+export interface PlainSettings {
+  readonly quiet: boolean;
+  readonly mode: string;
+  readonly motion: string;
+  readonly look: string;
+  /** The bar's choices the user changed, by part. */
+  readonly bar: Readonly<Record<string, string>>;
+  readonly shrinkAfter: number;
+  readonly statusChip: string;
+  readonly foldAfter: number;
+}
+
+/** What to change; everything else stays as it is, and the bar's choices are added to the ones kept. */
+export interface SettingsChange {
+  readonly plain?: Partial<PlainSettings>;
+  /** Only ever off: turning the voice on gives the microphone, which is the user's click in Peika's window. */
+  readonly voiceOff?: true;
+  /** Who answers the chat from now on. */
+  readonly chat?: ChatChoice;
+  /** Claude Code's own options, as the settings write them. */
+  readonly claude?: ClaudeChoice;
+}
+
+/** An empty `dir` is no folder; an empty `effort` leaves it to Claude Code. */
+export interface ClaudeChoice {
+  readonly dir?: string;
+  readonly effort?: string;
+  readonly mode?: string;
+}
+
+/** Who a saved conversation was with, and where it works (a folder, or empty). */
+export interface ChatChoice {
+  readonly provider: string;
+  readonly model: string;
+  readonly dir: string;
+}
+
+/** A change to a file: its full path, the counts, and its changed lines with the ones around them. */
+export interface FileChange {
+  readonly path: string;
+  readonly add: number;
+  readonly del: number;
+  readonly isNew: boolean;
+  readonly rows: readonly DiffRow[];
+  /** There is more than `rows` shows. */
+  readonly cut: boolean;
+}
+
+/** A saved conversation, opened. */
+export interface SavedChat extends ChatChoice {
+  readonly title: string;
+  readonly turns: readonly { readonly role: string; readonly content: string; readonly changes?: readonly FileChange[] }[];
+}
+
+/** A tool an agent used. Times are in ms since 1970; `ended` is null while it runs. */
+export interface SessionStep {
+  readonly id: string;
+  readonly tool: string;
+  readonly what: string;
+  readonly at: number;
+  readonly ended: number | null;
+  readonly failed: boolean;
+}
+
+/** What a conversation's agent session is and does. */
+export interface SessionFacts {
+  readonly session: string;
+  readonly branch: string;
+  readonly model: string;
+  readonly startedAt: number;
+  /** The last ones, oldest first. */
+  readonly steps: readonly SessionStep[];
+  /** Oldest first; `step` is the step that made it. */
+  readonly changes: readonly (FileChange & { readonly step: string })[];
+}
+
+export interface ReadChat extends SavedChat {
+  readonly facts: SessionFacts | null;
+}
+
+/** The pull requests of a conversation's folder, and its branches without one. */
+export interface Pulls {
+  readonly remote: readonly { readonly number: number; readonly title: string; readonly branch: string; readonly url: string; readonly draft: boolean }[];
+  readonly local: readonly { readonly branch: string; readonly pushed: boolean; readonly current: boolean }[];
+}
+
+/** An answer as it comes: the whole text so far, or a file changed on the way. */
+export type LiveAnswer = { readonly text: string } | { readonly change: FileChange };
+
+/** The chat, through Peika's guarded commands. */
+export interface ChatPort {
+  /** One question to whoever the settings say, with a file of Peika's when one is held; the whole answer. Rejects with the reason, in words. */
+  send(text: string, file?: { readonly name: string; readonly path: string }): Promise<{ readonly text: string; readonly conversationId?: string | null }>;
+  /** Follows the answer that is being written. Resolves to the function that stops following. */
+  live(handler: (part: LiveAnswer) => void): Promise<() => void>;
+  /** Ends a Claude Code answer under way. */
+  stop(): Promise<void>;
+  /** The next question starts a new conversation. */
+  reset(): Promise<void>;
+  /** The saved conversations, newest first; null when the app did not answer. */
+  conversations(): Promise<unknown>;
+  /** A saved conversation to read: nothing is opened, sent or changed. Rejects with the reason. */
+  read(id: string): Promise<ReadChat>;
+  /** The chat carries on from a saved one. Rejects with the reason. */
+  open(id: string): Promise<SavedChat>;
+  /** Forgets a conversation Peika keeps. */
+  remove(id: string): Promise<void>;
+  /** The models a provider offers. Rejects with the reason. */
+  models(provider: string): Promise<readonly { readonly id: string; readonly label: string }[]>;
+  /** For the folder of this conversation. Rejects with the reason. */
+  pulls(id: string): Promise<Pulls>;
+  /** Windows' own folder dialog; null when the user chose none. */
+  pickFolder(): Promise<string | null>;
+  /** Brings forward the window a session runs in, or opens its folder. */
+  openSession(session: string, dir: string | null): Promise<boolean>;
+  /** Opens a web address in the browser. */
+  openUrl(url: string): Promise<void>;
+  /** The user's click on a toast Peika draws itself: true for that click only. */
+  confirm(title: string, change: string, action: string): Promise<boolean>;
+}
+
+export interface SettingsPort {
+  /** All of Peika's settings now; null when the app did not answer. Never throws. */
+  read(): Promise<unknown>;
+  /** Saves a change over the settings as they are now. */
+  save(change: SettingsChange): Promise<void>;
+}
+
+/** What the page's voice does now. Texts are as they come: the host cuts them. */
+export interface VoiceReport {
+  readonly state: "ready" | "listening" | "thinking" | "speaking" | "stopped" | "muted" | "error";
+  /** Why it is stopped, muted or in error. */
+  readonly reason: string | null;
+  readonly words: { readonly text: string; readonly final: boolean } | null;
+  /** Something was said and no words came of it. */
+  readonly heard: string | null;
+  /** Voice's own question, with its answers in order. */
+  readonly question: { readonly id: string; readonly text: string; readonly choices: readonly { readonly label: string; readonly hint: string }[]; readonly freeText: boolean; readonly at: number } | null;
+  /** The command under way, or the last one with its answer. */
+  readonly turn: {
+    readonly id: string;
+    readonly said: string;
+    readonly steps: readonly { readonly id: string; readonly label: string; readonly state: "working" | "done" | "failed" }[];
+    readonly answer: string | null;
+  } | null;
+}
+
+/** The page's voice. Nothing here opens the microphone. */
+export interface VoicePort {
+  now(): VoiceReport;
+  /** Told at each change. Returns the function that stops following. */
+  follow(handler: () => void): () => void;
+  /** How loud the microphone hears, or Peika speaks, 0 to 1. */
+  level(handler: (level: number, who: "you" | "peika") => void): () => void;
+  /** Ends the command under way. */
+  stop(): void;
+  /** Peika stops talking. */
+  hush(): void;
+  /** Answers voice's question: the answer at this place, or words. */
+  answer(answer: { readonly at: number } | { readonly text: string }): void;
+}
+
+/** A file Peika copied into its inbox. */
+export interface DroppedCopy {
+  readonly name: string;
+  readonly path: string;
+  readonly size: number;
+}
+
+/** Spotify, through the app's listener (src-tauri/src/spotify.rs). It runs only while its integration is on. */
+export interface MusicPort {
+  /** The player each time it changes. */
+  follow(handler: (value: unknown) => void): Promise<() => void>;
+  /** The track's cover, `{artUrl, dataUrl}`, when it has been read. */
+  artwork(handler: (value: unknown) => void): Promise<() => void>;
+  /** The player now; null when nothing answers. */
+  refresh(): Promise<unknown>;
+  /** `playPause`, `next` or `previous`; true when the player took it. */
+  control(action: "playPause" | "next" | "previous"): Promise<boolean>;
+}
+
+/** Files dropped on the theme, through Peika's inbox. Nothing here reads a file the system did not hand over in a drop. */
+export interface ShelfPort {
+  /** Follows drops: the paths the system handed over. Resolves to the function that stops following. */
+  drops(handler: (paths: readonly string[]) => void): Promise<() => void>;
+  /** Copies a dropped path into the inbox (once per drop). Rejects with the reason. */
+  take(path: string): Promise<DroppedCopy>;
+  /** Deletes Peika's copy, only inside the inbox. */
+  remove(path: string): Promise<void>;
+  /** Opens Koro's copy in the user's app, or shows a program in its folder; the app refuses anything outside the inbox. */
+  open(path: string): Promise<void>;
+  /** Screenshots the user took; without it there is no capture card. */
+  readonly captures?: CapturePort;
+}
+
+/** A screenshot as the app sends it: its temp file, its size and a small preview. */
+export interface Shot {
+  readonly path: string;
+  readonly width: number;
+  readonly height: number;
+  readonly thumb: string;
+}
+
+/** The screenshots of the capture card. Each call names the temp file; the app refuses any other. */
+export interface CapturePort {
+  /** Follows new screenshots. Resolves to the function that stops following. */
+  taken(handler: (shot: Shot) => void): Promise<() => void>;
+  paste(path: string): Promise<void>;
+  copy(path: string): Promise<void>;
+  draw(path: string): Promise<void>;
+  /** Moves it into the inbox as Koro's own copy. */
+  keep(path: string): Promise<DroppedCopy>;
+  /** Deletes the temp file; never fails. */
+  discard(path: string): Promise<void>;
+}
+
 export interface HostPort {
   /** The table now; null when the app did not answer. Never throws. */
   sessions(): Promise<SessionsPayload | null>;
   requests(): Promise<RequestsPayload | null>;
   /** Follows an event. Resolves to the function that stops following. */
-  follow(event: "kernel-sessions" | "kernel-requests", handler: (payload: unknown) => void): Promise<() => void>;
+  follow(event: "kernel-sessions" | "kernel-requests" | "settings-changed", handler: (payload: unknown) => void): Promise<() => void>;
+  /** Without it the quick controls, the bar's choices and the preferences are not fed. */
+  readonly settings?: SettingsPort;
+  /** Without it nothing typed goes anywhere. */
+  readonly chat?: ChatPort;
+  /** Without it the voice is not shown. */
+  readonly voice?: VoicePort;
+  /** Without it nothing can be dropped on the shelf. */
+  readonly shelf?: ShelfPort;
+  /** Without it the music area stays unfed. */
+  readonly music?: MusicPort;
+  /** A short sound by name (core/sound.ts), as the settings allow; without it none. */
+  readonly sound?: (name: string) => void;
+  /** Where the cursor is while it is near what the theme draws (window px), and null once it went; without it no rim follows it from outside. */
+  readonly cursor?: (handler: (value: unknown) => void) => Promise<() => void>;
 }

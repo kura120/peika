@@ -17,6 +17,7 @@ export interface MenuActions {
   readonly ask: ThemeHost["ask"];
   readonly snap: () => Snapshot;
   openHome(): void;
+  openSettings(): void;
   hideForHour(): void;
   /** The menu opened or closed (the bar shows its chip and shadow by it). */
   toggled(open: boolean): void;
@@ -29,6 +30,8 @@ export interface Menu {
   open(anchor: HTMLElement, byKey: boolean): void;
   close(focusBack?: boolean): void;
   isOpen(): boolean;
+  /** Open, and opened from the keys: no pointer needs to be on it. */
+  byKeys(): boolean;
   flyOpen(): boolean;
   /** Redraws the switches and the summary from the snapshot. */
   sync(): void;
@@ -159,7 +162,7 @@ export function buildMenu(own: Disposer, words: Words["bar"]["rest"], id: string
   });
   own.listen(settings, "click", () => {
     close(false);
-    void act.ask({ type: "open-settings" }).catch(() => undefined);
+    act.openSettings();
   });
   own.listen(hide, "click", () => {
     close(false);
@@ -226,6 +229,7 @@ export function buildMenu(own: Disposer, words: Words["bar"]["rest"], id: string
     },
     close,
     isOpen: () => open,
+    byKeys: () => open && node.dataset["keys"] === "true",
     flyOpen: () => flyOn,
     sync,
     items: () => [...buttons],

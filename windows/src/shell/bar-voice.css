@@ -1,69 +1,32 @@
 /* One ask in the Peika glass look (bar-voice.ts, bar-thinking.ts,
    bar-done.ts), as the prototype draws it (dev/proto/proto.css: Listening
-   8:307, Thinking 9:296, Done 9:430). The resting bar opens downwards into one
-   glass box: Listening 640 x 311, Thinking 640 x 266, Done 600 x 212, all with
-   a 30 px radius, 14 px from the top; it folds back to the 500 x 52 pill. Every
-   position below is the prototype's, from the box's top left. Text sizes are
+   8:307, Thinking 9:296, Done 9:430), made smaller: the 500 x 52 pill at rest
+   keeps its width and its orb and its frame (bar-frame.css) grows downwards into Listening (124 px, and a line more for each further line heard),
+   Thinking (up to 265) or Done (212), with a 30 px radius, 14 px from the top,
+   and folds back. Positions are from the box's top left. Text sizes are
    in rem (14 px = .875rem). Nothing moves at rest: transitions and animations
    are under [data-motion="full"] or the reduced-motion fallback, and nothing
    loops; what turns while a step works is a custom property from the loop. */
 
 /* While an ask is on show the box is in the bar's place. */
-.pk-look[data-voice="on"] .pk-bar-stage-bar,
-.pk-look[data-voice="on"] .pk-bar-stage-rest {
+.pk-look[data-voice="on"] .pk-bar-stage-bar {
   visibility: hidden;
   pointer-events: none;
-}
-
-/* The aurora's violet and peach for this file, from the tokens: the wave, the working ring, the timer's ring and the fold. */
-.pk-look .pk-ask {
-  --pk-violet: var(--look-aurora-violet);
-  --pk-peach: var(--look-aurora-peach);
 }
 
 /* ------------------------------------------------------------- the box */
 
 .pk-look .pk-ask {
-  --pk-w: 500px;
-  --pk-h: 52px;
-  --pk-r: 28px;
   position: absolute;
-  inset-block-start: 14px;
-  inset-inline-start: calc(50% - var(--pk-w) / 2);
-  width: var(--pk-w);
-  height: var(--pk-h);
-  border-radius: var(--pk-r);
-  box-sizing: border-box;
-  isolation: isolate;
+  inset: 0;
+  border-radius: inherit;
   overflow: hidden;
+  z-index: 5;
   color: var(--look-text);
   font-family: var(--look-font-ui);
   font-optical-sizing: none;
   -webkit-font-smoothing: antialiased;
   line-height: normal;
-  pointer-events: auto;
-}
-.pk-look .pk-ask[data-face="listening"] {
-  --pk-w: 640px;
-  --pk-h: 311px;
-  --pk-r: 30px;
-  --pk-glow: rgb(94 235 212 / .25);
-}
-.pk-look .pk-ask[data-face="thinking"] {
-  --pk-w: 640px;
-  --pk-h: 266px;
-  --pk-r: 30px;
-  --pk-glow: rgb(140 125 255 / .28);
-}
-.pk-look .pk-ask[data-face="done"] {
-  --pk-w: 600px;
-  --pk-h: 212px;
-  --pk-r: 30px;
-}
-/* The shadow and the glow reach outside the glass: the box clips its panes, not its layers. */
-.pk-look .pk-ask > .pk-rest-sh,
-.pk-look .pk-ask > .pk-rest-gl {
-  inset: 0;
 }
 
 /* The panes: one at a time, cross-faded in place. */
@@ -71,8 +34,8 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
-  width: 640px;
-  height: 311px;
+  width: 500px;
+  height: 100%;
   z-index: 2;
   opacity: 0;
   visibility: hidden;
@@ -81,52 +44,15 @@
   opacity: 1;
   visibility: visible;
 }
+.pk-look .pk-ask-pane[data-pane="question"] {
+  height: var(--pk-q-h, 230px);
+}
 .pk-look .pk-ask-pane[data-pane="thinking"] {
-  height: 266px;
+  height: var(--pk-t-h, 178px);
 }
 .pk-look .pk-ask-pane[data-pane="done"] {
-  width: 600px;
-  height: 212px;
+  height: calc(212px + var(--pk-more, 0px));
 }
-.pk-look .pk-ask-orb {
-  position: absolute;
-  display: block;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-}
-.pk-look .pk-ask-orb-l {
-  inset-block-start: 23px;
-  inset-inline-start: 264px;
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.pk-look .pk-ask-orb-t {
-  inset-block-start: 32px;
-  inset-inline-start: 36px;
-}
-.pk-look .pk-ask-orb-d {
-  inset-block-start: 27px;
-  inset-inline-start: 31px;
-}
-.pk-look .pk-ask-orb-l .pk-orb {
-  width: 56px;
-  height: 56px;
-  margin: 28px;
-}
-.pk-look .pk-ask-orb-t .pk-orb {
-  width: 22px;
-  height: 22px;
-}
-.pk-look .pk-ask-orb-d .pk-orb {
-  width: 16px;
-  height: 16px;
-}
-
 /* Buttons: pills (9:328) and round icon buttons. */
 .pk-look .pk-ask-btn {
   box-sizing: border-box;
@@ -176,7 +102,7 @@
   cursor: default;
 }
 .pk-look .pk-ask button:focus-visible {
-  outline: 2px solid rgb(139 124 255 / .95);
+  outline: 2px solid rgb(139 168 206 / .95);
   outline-offset: 2px;
 }
 
@@ -184,25 +110,27 @@
 
 .pk-look .pk-said {
   position: absolute;
-  inset-block-start: 151px;
-  inset-inline-start: 25px;
-  width: 590px;
-  height: 60px;
+  /* As tall as the box leaves: a new line shows as the box grows for it. Past the most lines, the newest stay in view. */
+  inset-block: 20px 68px;
+  inset-inline-start: 27px;
+  width: 446px;
   overflow: hidden;
-  /* Centred both ways; when the words run longer, the newest stay in view. */
   display: flex;
-  flex-direction: column-reverse;
-  text-align: center;
-  font: 600 1.375rem/30px var(--look-font-ui);
+  flex-direction: column;
+  font: 600 1.125rem/26px var(--look-font-ui);
   letter-spacing: -.01em;
   white-space: normal;
 }
+.pk-look .pk-said[data-full="true"] {
+  flex-direction: column-reverse;
+}
 .pk-look .pk-said-line {
+  flex: none;
   margin-block: auto;
 }
 .pk-look .pk-word {
   display: inline-block;
-  color: rgb(244 245 250 / .45);
+  color: rgb(241 243 245 / .45);
   transform: translate(calc(var(--pk-dx, 0px) * var(--pk-glide, 0)), calc(var(--pk-dy, 0px) * var(--pk-glide, 0)));
 }
 .pk-look .pk-word[data-firm="true"] {
@@ -210,11 +138,10 @@
 }
 .pk-look .pk-said-miss {
   position: absolute;
-  inset-block-start: 166px;
-  inset-inline-start: 25px;
-  width: 590px;
-  text-align: center;
-  font: 600 1.375rem/30px var(--look-font-ui);
+  inset-block-start: 25px;
+  inset-inline-start: 27px;
+  width: 446px;
+  font: 600 1.125rem/26px var(--look-font-ui);
   letter-spacing: -.01em;
   color: var(--look-muted);
   opacity: 0;
@@ -227,25 +154,21 @@
 }
 .pk-look .pk-ask-wave {
   position: absolute;
-  inset-block-start: 227px;
-  inset-inline-start: 200px;
+  inset-block-end: 39px;
+  inset-inline-start: 90px;
   overflow: visible;
 }
-.pk-look .pk-ask-strand {
-  stroke-opacity: .85;
-}
-.pk-look .pk-ask-teal {
+.pk-look .pk-ask-bars {
   stroke: var(--look-live);
-}
-.pk-look .pk-ask-violet {
-  stroke: var(--pk-violet);
+  stroke-opacity: .85;
 }
 
 /* The foot's three faces: listening, the pause before it sends, and nothing heard. */
 .pk-look .pk-lfoot {
   position: absolute;
-  inset-inline-start: 0;
-  width: 640px;
+  inset-block-end: 9px;
+  inset-inline: 22px;
+  height: 27px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -255,14 +178,7 @@
   visibility: hidden;
 }
 .pk-look .pk-lfoot-listen {
-  inset-block-start: 271px;
-  height: 19px;
   gap: 7px;
-}
-.pk-look .pk-lfoot-send,
-.pk-look .pk-lfoot-miss {
-  inset-block-start: 266px;
-  height: 27px;
 }
 .pk-look .pk-ask[data-foot="listen"] .pk-lfoot-listen,
 .pk-look .pk-ask[data-foot="send"] .pk-lfoot-send,
@@ -290,6 +206,11 @@
   min-width: 34px;
   text-align: center;
 }
+.pk-look .pk-ask[data-keys="false"] .pk-lbtn .pk-kbd,
+.pk-look .pk-ask .pk-kbd[hidden],
+.pk-look .pk-ask .pk-lfoot-hint[hidden] {
+  display: none;
+}
 .pk-look .pk-lfoot .pk-kbd-sm {
   min-width: 0;
 }
@@ -310,6 +231,10 @@
   gap: 7px;
   padding-inline-end: 7px;
 }
+/* Without its key a button is an even pill. */
+.pk-look .pk-ask[data-keys="false"] .pk-lbtn {
+  padding-inline-end: 12px;
+}
 .pk-look .pk-lbtn .pk-kbd-sm {
   background: rgb(0 0 0 / .22);
   color: var(--look-muted);
@@ -326,12 +251,107 @@
   stroke-dashoffset: 0;
 }
 
+/* ------------------------------------------------------------- Question */
+
+.pk-look .pk-q-title {
+  position: absolute;
+  inset-block-start: 22px;
+  inset-inline-start: 25px;
+  width: 450px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  font: 600 1.125rem/26px var(--look-font-ui);
+  letter-spacing: -.01em;
+  overflow: hidden;
+}
+.pk-look .pk-q-rows {
+  position: absolute;
+  inset-block-start: 84px;
+  inset-inline: 22px;
+}
+.pk-look .pk-q-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  height: 40px;
+  margin-block-end: 4px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 13px;
+  background: rgb(255 255 255 / .06);
+  color: var(--look-text);
+  font: 600 .875rem/20px var(--look-font-ui);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pk-look .pk-q-row:hover {
+  background: rgb(255 255 255 / .14);
+}
+.pk-look .pk-q-row:active {
+  background: rgb(255 255 255 / .05);
+}
+.pk-look .pk-q-n {
+  flex: none;
+  min-width: 10px;
+  color: var(--look-live);
+}
+.pk-look .pk-q-label,
+.pk-look .pk-q-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-q-label {
+  flex: 0 1 auto;
+}
+.pk-look .pk-q-note {
+  flex: 0 2 auto;
+  min-width: 0;
+  color: var(--look-muted);
+  font-weight: 400;
+  font-size: .75rem;
+}
+.pk-look .pk-q-row .pk-kbd {
+  flex: none;
+  color: var(--look-muted);
+}
+.pk-look .pk-q-words {
+  position: absolute;
+  inset-block-start: 84px;
+  inset-inline: 22px;
+  box-sizing: border-box;
+  height: 60px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  background: rgb(255 255 255 / .06);
+  font: 400 .9375rem/22px var(--look-font-ui);
+  overflow: hidden auto;
+}
+.pk-look .pk-q-rows[hidden],
+.pk-look .pk-q-words[hidden] {
+  display: none;
+}
+.pk-look .pk-q-foot {
+  position: absolute;
+  inset-block-end: 13px;
+  inset-inline: 35px 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pk-look .pk-q .pk-grow {
+  flex: 1 1 0;
+}
+
 /* ------------------------------------------------------------- Thinking */
 
 .pk-look .pk-think-label {
   position: absolute;
   inset-block-start: 24px;
-  inset-inline-start: 83px;
+  inset-inline-start: 25px;
   font: 600 .75rem/normal var(--look-font-ui);
   color: var(--look-muted);
   white-space: nowrap;
@@ -339,8 +359,8 @@
 .pk-look .pk-think-quote {
   position: absolute;
   inset-block-start: 41px;
-  inset-inline-start: 83px;
-  width: 532px;
+  inset-inline-start: 25px;
+  width: 450px;
   font: 500 .9375rem/21px var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
@@ -352,7 +372,7 @@
   position: absolute;
   inset-block-start: 81px;
   inset-inline-start: 25px;
-  width: 590px;
+  width: 450px;
   height: 1px;
   background: rgb(255 255 255 / .08);
 }
@@ -360,7 +380,7 @@
   position: absolute;
   inset-block-start: 98px;
   inset-inline-start: 25px;
-  width: 590px;
+  width: 450px;
 }
 .pk-look .pk-step {
   position: relative;
@@ -396,7 +416,7 @@
   stroke: rgb(255 255 255 / .15);
 }
 .pk-look .pk-step-arc {
-  stroke: var(--pk-violet);
+  stroke: var(--look-accent);
 }
 .pk-look .pk-step-work {
   transform: rotate(var(--pk-spin, 0deg));
@@ -412,7 +432,7 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 26px;
-  max-width: 564px;
+  max-width: 424px;
   font: 500 .875rem/normal var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
@@ -424,14 +444,14 @@
 }
 /* The step at work: a light passes along its words (its place is a custom property from the loop). */
 .pk-look[data-motion="full"] .pk-step[data-look="work"] .pk-step-text {
-  background: linear-gradient(90deg, var(--look-text) 0%, var(--look-text) 40%, rgb(185 176 255) 50%, var(--look-text) 60%, var(--look-text) 100%) var(--pk-shine, 100%) 0 / 250% 100%;
+  background: linear-gradient(90deg, var(--look-text) 0%, var(--look-text) 40%, rgb(169 192 224) 50%, var(--look-text) 60%, var(--look-text) 100%) var(--pk-shine, 100%) 0 / 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .pk-look .pk-think-where {
   position: absolute;
-  inset-block-start: 224px;
+  inset-block-end: 27px;
   inset-inline-start: 25px;
   display: flex;
   align-items: center;
@@ -439,9 +459,6 @@
   font: 500 .75rem/normal var(--look-font-ui);
   color: var(--look-muted);
   white-space: nowrap;
-}
-.pk-look .pk-think-where[data-away="true"] {
-  inset-block-start: 223.5px;
 }
 .pk-look .pk-think-mark:empty {
   display: none;
@@ -452,8 +469,8 @@
   height: 16px;
 }
 .pk-look .pk-think-stop {
-  inset-block-start: 217.5px;
-  inset-inline-start: 588px;
+  inset-block-end: 20px;
+  inset-inline-end: 24px;
 }
 
 /* ----------------------------------------------------------------- Done */
@@ -461,22 +478,48 @@
 .pk-look .pk-done-head {
   position: absolute;
   inset-block-start: 24px;
-  inset-inline-start: 67px;
-  width: 510px;
+  inset-inline: 18px 136px;
   font: 600 1rem/22px var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* What was asked: quiet, so the answer under it is what is read first. */
+.pk-look .pk-done-asked {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline: 18px 136px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  color: var(--look-muted);
+  font: 500 .8125rem/22px var(--look-font-ui);
+  white-space: nowrap;
+}
+.pk-look .pk-done-by {
+  flex: none;
+}
+.pk-look .pk-done-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  quotes: auto;
+}
+.pk-look .pk-done-close {
+  position: absolute;
+  inset-block-start: 21px;
+  inset-inline-end: 23px;
+}
 .pk-look .pk-done-card {
   position: absolute;
   inset-block-start: 65px;
   inset-inline-start: 23px;
-  width: 554px;
-  height: 70px;
+  width: 454px;
+  height: calc(70px + var(--pk-more, 0px));
   border-radius: 16px;
-  background: rgb(255 255 255 / .06);
+  /* Nearly solid: the window behind must not be read through the answer. */
+  background: rgb(42 46 52 / .96);
 }
 .pk-look .pk-done-card::after {
   content: "";
@@ -495,13 +538,13 @@
   stroke: rgb(255 255 255 / .12);
 }
 .pk-look .pk-ring-arc {
-  stroke: var(--pk-violet);
+  stroke: var(--look-accent);
 }
 .pk-look .pk-done-name {
   position: absolute;
   inset-block-start: 18px;
   inset-inline-start: 75px;
-  max-width: 390px;
+  max-width: 310px;
   font: 600 .9375rem/normal var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
@@ -519,57 +562,88 @@
 }
 .pk-look .pk-done-stop {
   inset-block-start: 21px;
-  inset-inline-start: 512px;
+  inset-inline-end: 14px;
+}
+/* The answer: who it is from, small, then its text, the largest and brightest of the box. */
+.pk-look .pk-done-who {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(169 192 224);
+  font: 600 .75rem/16px var(--look-font-ui);
+}
+.pk-look .pk-done-who[hidden],
+.pk-look .pk-done-asked[hidden],
+.pk-look .pk-done-head[hidden] {
+  display: none;
+}
+.pk-look .pk-done[data-failed="true"] .pk-done-who {
+  color: var(--look-failed);
 }
 .pk-look .pk-done-icon {
-  position: absolute;
-  inset-block-start: 17px;
-  inset-inline-start: 23px;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  flex: none;
   display: grid;
   place-items: center;
-  background: rgb(139 124 255 / .16);
-  color: rgb(196 187 255);
+  width: 14px;
+  height: 14px;
 }
-.pk-look .pk-done-title {
+.pk-look .pk-done-whot {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-done-sub {
   position: absolute;
-  inset-block-start: 17px;
-  inset-inline-start: 75px;
-  width: 460px;
-  font: 600 .875rem/normal var(--look-font-ui);
+  inset-block-start: 33px;
+  inset-inline: 18px;
+  font: 400 .9375rem/21px var(--look-font-ui);
   color: var(--look-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  quotes: auto;
 }
-.pk-look .pk-done-sub {
-  position: absolute;
-  inset-block-start: 37px;
-  inset-inline-start: 75px;
-  width: 460px;
-  font: 400 .75rem/normal var(--look-font-ui);
-  color: var(--look-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* No line above it: it stands in the middle of the card. */
+.pk-look .pk-done-who[hidden] + .pk-done-sub {
+  inset-block-start: 24px;
 }
-.pk-look .pk-done[data-kind="timer"] :is(.pk-done-icon, .pk-done-title, .pk-done-sub),
+/* An answer of more than a line: the card grows with it (--pk-more, bar-done.ts), then the text scrolls. */
+.pk-look .pk-done[data-long="true"] .pk-done-sub {
+  inset-block-start: 33px;
+  height: calc(27px + var(--pk-more, 0px));
+  white-space: normal;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  text-overflow: clip;
+}
+.pk-look .pk-done[data-long="true"] .pk-done-sub .pk-md {
+  font: 400 .9375rem/21px var(--look-font-ui);
+  color: var(--look-text);
+}
+.pk-look .pk-done-sub:focus-visible {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.pk-look .pk-done[data-kind="timer"] :is(.pk-done-who, .pk-done-sub),
 .pk-look .pk-done[data-kind="answer"] :is(.pk-ask-ring, .pk-done-name, .pk-done-left, .pk-done-stop) {
   display: none;
 }
 .pk-look .pk-done-acts {
   position: absolute;
-  inset-block-start: 149px;
+  inset-block-start: calc(149px + var(--pk-more, 0px));
   inset-inline-start: 23px;
   display: flex;
   gap: 8px;
 }
 .pk-look .pk-done-fold {
   position: absolute;
-  inset-block-start: 155px;
+  inset-block-start: calc(155px + var(--pk-more, 0px));
   inset-inline-end: 23px;
   font: 400 .75rem/normal var(--look-font-ui);
   color: var(--look-muted);
@@ -578,9 +652,9 @@
 }
 .pk-look .pk-done-track {
   position: absolute;
-  inset-block-start: 190px;
+  inset-block-start: calc(190px + var(--pk-more, 0px));
   inset-inline-start: 23px;
-  width: 554px;
+  width: 454px;
   height: 3px;
   border-radius: 2px;
   background: rgb(255 255 255 / .08);
@@ -590,7 +664,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--pk-violet) 0%, var(--look-live) 50%, var(--pk-peach) 100%);
+  background: var(--look-accent);
   transform-origin: 0 50%;
   transform: scaleX(var(--pk-fold-now, .361));
 }
@@ -600,21 +674,6 @@
 
 /* --------------------------------------------------------------- motion */
 
-/* The box grows out of the bar and folds back into it: 360 ms on a spring for the big change, 260 ms between faces. */
-.pk-look[data-motion="full"] .pk-ask {
-  transition:
-    width 260ms cubic-bezier(.3, 1.32, .5, 1),
-    height 260ms cubic-bezier(.3, 1.32, .5, 1),
-    inset-inline-start 260ms cubic-bezier(.3, 1.32, .5, 1),
-    border-radius 260ms cubic-bezier(.22, 1, .36, 1);
-}
-.pk-look[data-motion="full"] .pk-ask[data-face="rest"] {
-  transition-duration: 260ms;
-  transition-timing-function: cubic-bezier(.22, 1, .36, 1);
-}
-.pk-look[data-motion="full"] .pk-ask[data-enter="true"] {
-  animation: pk-ask-grow 360ms cubic-bezier(.3, 1.32, .5, 1);
-}
 .pk-look[data-motion="full"] .pk-ask-pane {
   transform: translateY(-4px);
   transition: opacity 140ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 140ms, transform 220ms cubic-bezier(.22, 1, .36, 1);
@@ -628,6 +687,12 @@
 }
 .pk-look[data-motion="full"] .pk-ask-btn:active {
   transform: scale(.96);
+}
+.pk-look[data-motion="full"] .pk-q-row {
+  transition: background-color 120ms cubic-bezier(.22, 1, .36, 1), transform 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-q-row:active {
+  transform: scale(.99);
 }
 .pk-look[data-motion="full"] .pk-ask-ib {
   transition: background-color 120ms cubic-bezier(.22, 1, .36, 1), transform 120ms cubic-bezier(.22, 1, .36, 1);
@@ -683,7 +748,8 @@
   animation: pk-tick-pop 420ms cubic-bezier(.3, 1.32, .5, 1) both;
 }
 /* Done arrives: the line sweeps in, then the card rises, then the actions and the fold. */
-.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-head {
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-head,
+.pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-asked {
   animation: pk-sweep-in 520ms cubic-bezier(.22, 1, .36, 1) both;
 }
 .pk-look[data-motion="full"] .pk-done[data-in="true"] .pk-done-card {
@@ -731,14 +797,6 @@
   }
 }
 
-@keyframes pk-ask-grow {
-  from {
-    width: 500px;
-    height: 52px;
-    border-radius: 28px;
-    inset-inline-start: calc(50% - 250px);
-  }
-}
 @keyframes pk-word-in {
   from {
     opacity: 0;
@@ -834,10 +892,6 @@
 /* -------------------------------------------------------- forced colours */
 
 @media (forced-colors: active) {
-  .pk-look .pk-ask {
-    border: 1px solid CanvasText;
-    background: Canvas;
-  }
   .pk-look .pk-word,
   .pk-look .pk-word[data-firm="true"],
   .pk-look .pk-step-text {

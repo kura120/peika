@@ -3,6 +3,7 @@
 // dragging out are marked as not available, with words, because nothing in
 // the real app can feed them yet.
 
+import { SETTINGS } from "./settings-spec";
 import { live, no, ours, outside, unavailable, yes } from "./label";
 import { sampleChats, sampleDetails } from "./sample-chats";
 import type { Snapshot } from "./types";
@@ -373,7 +374,31 @@ export const sample = (now: number = NOW): Snapshot => ({
       { part: "quick", mode: "always", locked: true },
     ],
   },
-  prefs: { feed: live, shrinkAfter: 60, statusChip: "always", hiddenUntil: null, foldAfter: 6 },
+  prefs: {
+    feed: live,
+    shrinkAfter: 60,
+    statusChip: "always",
+    hiddenUntil: null,
+    foldAfter: 6,
+    size: 100,
+    notify: { finished: true, failed: true, timer: true, mail: true, shelf: true, peika: true },
+    quietHours: "off",
+    evenInQuiet: true,
+    sounds: { ui: true, volume: 60, needs: "chime" },
+    settings: Object.fromEntries(Object.entries(SETTINGS).map(([key, spec]) => [key, spec.def])),
+    lists: {
+      agents: [
+        { key: "claude", name: "Claude Code", file: "~/.claude/settings.json", hook: true },
+        { key: "codex", name: "Codex", file: "~/.codex/config.toml", hook: true },
+        { key: "gemini", name: "Gemini CLI", file: "~/.gemini/settings.json", hook: true },
+        { key: "antigravity", name: "Antigravity", file: "~/.gemini/antigravity/settings.json", hook: false },
+      ],
+      screens: [{ id: "pointer", name: "The screen with the pointer" }, { id: "main", name: "Main screen" }, { id: "laptop", name: "Built-in screen" }],
+      mics: [{ id: "default", name: "Default microphone" }, { id: "usb", name: "Headset" }, { id: "cam", name: "Webcam" }],
+      voices: [{ id: "ava", name: "Ava" }, { id: "leo", name: "Leo" }, { id: "iris", name: "Iris" }],
+    },
+    hotkeys: { talk: "V", home: "Ctrl+Shift+Space", settings: "Ctrl+,", chats: "", quiet: "Ctrl+Shift+Q", shelf: "", hide: "" },
+  },
   details: sampleDetails(now),
   chats: sampleChats(now),
 });

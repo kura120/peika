@@ -19,6 +19,10 @@ import { setTip } from "./tip";
 
 export const PAGE_WIDTH = 980;
 export const PAGE_HEIGHT = 668;
+/** Chats, with a session at its right. */
+export const CHATS_WIDTH = 1240;
+/** From this width on, the session fits beside the list and the conversation. */
+export const CHATS_THREE = 1040;
 /** Below this width the left column of a detail makes room for the conversation. */
 export const PAGE_NARROW = 820;
 
@@ -54,7 +58,7 @@ export function card(cls: string, ...children: (Node | string)[]): HTMLElement {
   return el;
 }
 
-export function createPage(deps: PageDeps, o: { readonly cls: string; readonly label: string; readonly head: HTMLElement; readonly grid: HTMLElement; readonly extra?: readonly HTMLElement[] }): Page {
+export function createPage(deps: PageDeps, o: { readonly cls: string; readonly label: string; readonly head: HTMLElement; readonly grid: HTMLElement; readonly extra?: readonly HTMLElement[]; readonly width?: number }): Page {
   const { own, theme } = deps;
   const node = h("div", `pk-pg ${o.cls}`);
   node.setAttribute("role", "dialog");
@@ -110,7 +114,7 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
     // A page keeps its place when Peika's request window comes up: the window sits over it, and the page dims behind.
     const top = HOME_TOP;
     node.dataset["behind"] = requestRect(deps.snapshot().requestRoom, box.width) === null ? "off" : "on";
-    const width = Math.max(0, Math.min(PAGE_WIDTH, box.width - 32));
+    const width = Math.max(0, Math.min(o.width ?? PAGE_WIDTH, box.width - 32));
     // The head is 36 px with a 25 px gap above the cards; 12 px are left under them.
     const height = Math.max(360, Math.min(PAGE_HEIGHT, box.height - top - 36 - 25 - 12));
     node.dataset["mode"] = box.width < PAGE_NARROW ? "narrow" : "wide";

@@ -2,11 +2,18 @@
 // line of words and, hands-free, Cancel and Paste. It draws plain data and
 // calls plain callbacks; the contract has nothing about dictation yet.
 //
-// No frame loop: a level sets each bar's height once and CSS glides it. The
-// only waits are the settle timeouts, each cleared when a new level comes.
+// No frame loop of its own: a level sets each bar's height once and CSS glides
+// it. The only waits are the settle timeouts, each cleared when a new level
+// comes, and the short wait that lets the card fade out. With `dog` on, the
+// Koro dog (dog.ts) peeks over the card's top edge and plays a mood: he
+// listens (his ears follow the voice), thinks, or is puzzled; his loop runs
+// only while the card is shown and stops when it is hidden.
 
 import { el, sizedDot } from "./closed";
 import { iconButton } from "./controls";
+import { createDog, type Dog } from "./dog";
+import type { Mood } from "./dog-moods";
+import { createLoop } from "./loop";
 import { Disposer } from "./dispose";
 import type { DotState } from "./dot";
 import { BARS, pushLevel, targets } from "./pill-levels";
@@ -35,6 +42,27 @@ export interface PillCard {
 /** No level for this long: the voice has stopped and the bars settle. */
 const QUIET_AFTER_MS = 250;
 const SETTLE_EVERY_MS = 90;
+/** The card fades out this long (pill-card.css) before it is emptied. */
+export const FADE_MS = 240;
+/** A message longer than this (characters) fills three lines of the card. */
+const LONG_MESSAGE = 70;
+
+/** What the dog does for each state. A message that only informs is told; one that says something failed puzzles him. */
+const INFORMS = new Set(["copied", "asheard", "elevated", "away"]);
+function moodFor(view: PillView): Mood {
+  switch (view.state) {
+    case "listening":
+    case "locked":
+      return "listen";
+    case "working":
+    case "cleaning":
+      return "think";
+    case "message":
+      return INFORMS.has(view.message) ? "tell" : "puzzled";
+    default:
+      return "rest";
+  }
+}
 
 const DOT_FOR: Record<Exclude<PillView["state"], "hidden">, DotState> = {
   listening: "listening",
@@ -66,6 +94,10 @@ const hearsVoice = (state: PillView["state"]): boolean => state === "listening" 
 export interface PillOptions {
   /** The language to draw in, such as "ar" or "pt-BR". Without it, or if it is not one of the ten, English. */
   locale?: string;
+  /** Draw the Koro dog on the card's top edge instead of the dot: the Plain pill does. */
+  dog?: boolean;
+  /** Whether motion is reduced now (the dog is still then). Without it, the system's setting. */
+  reducedMotion?: () => boolean;
 }
 
 export function drawPillCard(actions: PillActions, options: PillOptions = {}): PillCard {
@@ -84,6 +116,12 @@ export function drawPillCard(actions: PillActions, options: PillOptions = {}): P
   const words = el("div", "pk-pill-caption");
   words.setAttribute("role", "status");
   words.setAttribute("aria-live", "polite");
+
+  const reduced =
+    options.reducedMotion ?? ((): boolean => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const dog: Dog | null = options.dog ? createDog({ own: owner, loop: createLoop({ own: owner, reduced }) }) : null;
+  if (dog) dog.node.setAttribute("aria-hidden", "true");
+  let cancelClear: (() => void) | undefined;
 
   let current: PillView["state"] = "hidden";
   let history: number[] = [];
@@ -114,10 +152,18 @@ export function drawPillCard(actions: PillActions, options: PillOptions = {}): P
     part.dispose();
     part = owner.child();
     stopSettle();
+    cancelClear?.();
+    cancelClear = undefined;
     if (view.state === "hidden") {
       history = [];
       node.classList.remove("is-on");
-      node.replaceChildren();
+      // He ducks while the card fades, then the card is emptied.
+      dog?.feel("rest");
+      dog?.set(false);
+      cancelClear = owner.timeout(() => {
+        cancelClear = undefined;
+        node.replaceChildren();
+      }, FADE_MS);
       return;
     }
     if (!hearsVoice(view.state) || !wasHearing) history = [];
@@ -130,7 +176,12 @@ export function drawPillCard(actions: PillActions, options: PillOptions = {}): P
     const middle = el("div", "pk-pill-middle");
     if (hearsVoice(view.state)) middle.append(barRow);
     middle.append(words);
-    node.replaceChildren(dotBox, middle);
+    node.replaceChildren(...(dog ? [dog.node] : [dotBox]), middle);
+    if (dog) {
+      // A long message makes the card tall, and he would not fit in the window above it: he stays down for it.
+      dog.set(view.state !== "message" || (words.textContent ?? "").length <= LONG_MESSAGE);
+      dog.feel(moodFor(view), `${view.state}:${view.message}`);
+    }
 
     if (view.state === "locked") {
       const press = (control: HTMLButtonElement, run: () => void): HTMLButtonElement => {
@@ -159,6 +210,7 @@ export function drawPillCard(actions: PillActions, options: PillOptions = {}): P
     paint();
     stopSettle();
     cancelSettle = owner.timeout(settle, QUIET_AFTER_MS);
+    dog?.level(value);
   }
 
   return { node, show, level, dispose: () => owner.dispose() };

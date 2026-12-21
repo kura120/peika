@@ -1,8 +1,8 @@
 /* The bar at rest (bar-rest.ts) in the Peika glass look, as the prototype
    draws it (dev/proto/proto.css: the bar, the small form, Quiet, the status
    chip, the suggestions, the quick menu, the tooltip and the rim light). Every
-   number is the prototype's: the pill is 500 x 52 at 14 px from the top, its
-   input at 83, Ctrl K at 447, "···" at 463. Glass is a shadow layer, a glow
+   number is the prototype's, but for the dog's room: the pill is 500 x 52 at
+   40 px from the top, its input at 26, Ctrl K at 447, "···" at 463. Glass is a shadow layer, a glow
    layer and a fill under the content, with a 1 px rim on top; the window is
    transparent, so nothing blurs the desktop. Text sizes are in rem (14 px =
    .875rem); boxes are in px, as the press areas are. Nothing moves at rest:
@@ -56,7 +56,7 @@
   z-index: -1;
 }
 .pk-look .pk-glass-fill {
-  background: rgb(23 23 43 / .74);
+  background: rgb(30 33 38 / .82);
 }
 .pk-look .pk-rest-sh {
   background: rgb(0 0 0 / .35);
@@ -86,7 +86,7 @@
 /* ------------------------------------------------------------- the pill */
 
 .pk-look .pk-rest-bar {
-  inset-block-start: 14px;
+  inset-block-start: 40px;
   inset-inline-start: calc(50% - 250px);
   width: 500px;
   height: 52px;
@@ -109,7 +109,7 @@
   opacity: 1;
 }
 .pk-look .pk-rest-bar[data-form="small"] > .pk-glass-fill {
-  background: rgb(13 13 26 / .45);
+  background: rgb(20 22 25 / .45);
 }
 .pk-look .pk-rest-bar[data-form="small"] > .pk-rest-sh,
 .pk-look .pk-rest-bar[data-form="small"] > .pk-rest-gl {
@@ -125,10 +125,66 @@
 /* Hover brightens the pill and shows "···" (Ctrl K moves over). */
 .pk-look .pk-rest-bar[data-form="full"]:hover > .pk-glass-fill,
 .pk-look .pk-rest-bar[data-hot="true"] > .pk-glass-fill {
-  background: rgb(30 30 56 / .8);
+  background: rgb(42 46 52 / .88);
 }
 
-/* The orb: a 40 px button round the 30 px sphere at (41, 26). */
+/* The dog (dog.ts): a button at the middle of the top edge. His canvas reaches
+   8 px out at each side and 10 over his head; it takes no pointer, so beside
+   him a click goes to what is under the window. */
+.pk-look .pk-dog {
+  position: absolute;
+  inset-block-start: -31px;
+  inset-inline-start: calc(50% - 30px);
+  width: 60px;
+  height: 31px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 18px 4px 4px;
+  background: none;
+  color: inherit;
+  z-index: 6;
+  cursor: pointer;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pk-look .pk-dog[data-up="true"] {
+  visibility: visible;
+}
+.pk-look .pk-dog-canvas {
+  position: absolute;
+  top: -10px;
+  left: -22px;
+  width: 104px;
+  height: 54px;
+  visibility: visible;
+  pointer-events: none;
+}
+.pk-look .pk-dog[data-up="true"] > :is(.pk-dog-ears, .pk-dog-head) {
+  pointer-events: auto;
+}
+.pk-look .pk-dog-ears,
+.pk-look .pk-dog-head {
+  position: absolute;
+  display: block;
+}
+.pk-look .pk-dog-ears {
+  top: 2px;
+  left: 0;
+  width: 60px;
+  height: 23px;
+}
+.pk-look .pk-dog-head {
+  top: 0;
+  left: 10px;
+  width: 40px;
+  height: 31px;
+}
+.pk-look .pk-rest-bar[data-morph] > .pk-dog {
+  transform: translateY(var(--bt, 0px));
+}
+
+/* The small form: a button with his head in its middle, asleep (a still picture, dog-draw.ts). */
 .pk-look .pk-rest-bar .pk-rest-dot {
   position: absolute;
   inset-block-start: 6px;
@@ -140,42 +196,41 @@
   border-radius: 50%;
   z-index: 4;
 }
-.pk-look .pk-rest-bar .pk-rest-dot .pk-orb {
+.pk-look .pk-dog-mini {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  pointer-events: none;
+}
+.pk-look .pk-rest-bar .pk-rest-dot > .pk-dog-mini {
   position: absolute;
-  inset-block-start: 5px;
-  inset-inline-start: 5px;
+  inset-block-start: calc(50% - 10px);
+  inset-inline-start: calc(50% - 10px);
 }
-.pk-look .pk-rest-bar .pk-rest-grey {
+/* The full bar has the dog instead. */
+.pk-look .pk-rest-bar[data-form="full"]:not([data-morph]) > .pk-rest-dot {
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
-/* In the small form the sphere is 9 px at (16, 15), grey. */
+/* In the small form his head is in the middle, at (16, 15) with a count beside it. */
 .pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot {
   inset-block-start: 0;
-  inset-inline-start: 1px;
+  inset-inline-start: calc(50% - 24px);
   width: 30px;
   height: 30px;
 }
 .pk-look .pk-rest-bar[data-form="small"][data-count="false"] .pk-rest-dot {
-  inset-inline-start: 0;
-}
-.pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot .pk-orb {
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  transform: scale(.3);
-}
-.pk-look .pk-rest-bar[data-form="small"] .pk-rest-dot .pk-orb:not(.pk-rest-grey) {
-  opacity: 0;
-}
-.pk-look .pk-rest-bar[data-form="small"] .pk-rest-grey {
-  opacity: 1;
+  inset-inline-start: calc(50% - 15px);
 }
 
-/* The input where the placeholder was (x 83). */
+/* The input (x 26). */
 .pk-look .pk-rest-ask {
   position: absolute;
   inset-block-start: 14px;
-  inset-inline-start: 83px;
-  width: 352px;
+  inset-inline-start: 26px;
+  width: 409px;
   height: 24px;
   box-sizing: border-box;
   margin: 0;
@@ -189,15 +244,34 @@
   z-index: 2;
   outline: none;
 }
+/* A file of the shelf goes with the next words: a paperclip, and the words move over for it. */
+.pk-look .pk-rest-clip {
+  position: absolute;
+  inset-block-start: 19px;
+  inset-inline-start: 24px;
+  display: flex;
+  color: var(--look-live);
+  opacity: 0;
+  pointer-events: none;
+}
+.pk-look .pk-rest-bar[data-held="true"] .pk-rest-clip {
+  opacity: 1;
+}
+.pk-look .pk-rest-bar[data-held="true"] .pk-rest-ask {
+  padding-inline-start: 20px;
+}
+.pk-look .pk-rest-bar[data-form="small"] .pk-rest-clip {
+  visibility: hidden;
+}
 .pk-look .pk-rest-ask::placeholder {
   color: var(--look-muted);
   opacity: 1;
 }
 .pk-look .pk-rest-bar[data-asking="true"] .pk-rest-ask {
-  width: 312px;
+  width: 369px;
 }
 .pk-look .pk-rest-bar[data-asking="true"] .pk-rest-ask::placeholder {
-  color: rgb(169 174 194 / .5);
+  color: rgb(167 175 184 / .5);
 }
 
 /* Small keyboard hints. */
@@ -249,6 +323,9 @@
 .pk-look .pk-rest-more:hover {
   background: rgb(255 255 255 / .15);
 }
+.pk-look .pk-rest-more[aria-expanded="true"] {
+  background: rgb(255 255 255 / .18);
+}
 .pk-look .pk-rest-more:active {
   background: rgb(255 255 255 / .06);
   transform: scale(.92);
@@ -261,12 +338,12 @@
   pointer-events: auto;
 }
 
-/* The small form's count beside the orb (x 31, y 7.5). */
+/* The small form's count beside his head (x 31, y 7.5). */
 .pk-look .pk-rest-count {
   position: absolute;
   inset-block-start: 7.5px;
   inset-inline-start: 31px;
-  color: rgb(244 245 250 / .75);
+  color: rgb(241 243 245 / .75);
   font: 700 .75rem/normal var(--look-font-ui);
   font-variant-numeric: tabular-nums;
   z-index: 2;
@@ -281,8 +358,8 @@
   visibility: hidden;
 }
 
-/* Focus: the bar you type in reads from across the screen. A crisp violet to
-   teal rim over the glass, a faint teal light inside it, a soft teal glow and
+/* Focus: the bar you type in reads from across the screen. A crisp slate
+   rim over the glass, a faint light of the same inside it, a soft glow and
    a deeper shadow under it, and a small lift. */
 .pk-look .pk-rest-ring {
   position: absolute;
@@ -291,7 +368,7 @@
   padding: 1.5px;
   background:
     linear-gradient(180deg, rgb(255 255 255 / .45) 0%, rgb(255 255 255 / 0) 60%),
-    linear-gradient(90deg, color-mix(in srgb, var(--look-aurora-violet) 95%, transparent) 0%, color-mix(in srgb, var(--look-aurora-teal) 95%, transparent) 55%, color-mix(in srgb, var(--look-aurora-violet) 80%, transparent) 100%);
+    linear-gradient(90deg, color-mix(in srgb, var(--look-accent) 95%, transparent) 0%, color-mix(in srgb, var(--look-accent-soft) 95%, transparent) 55%, color-mix(in srgb, var(--look-accent) 80%, transparent) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -301,18 +378,18 @@
 }
 .pk-look .pk-rest-bar[data-asking="true"] {
   --pk-rim: linear-gradient(180deg, rgb(255 255 255 / .46) 0%, rgb(255 255 255 / .12) 45%, rgb(255 255 255 / .1) 100%);
-  --pk-glow: rgb(94 234 212 / .34);
+  --pk-glow: rgb(139 168 206 / .34);
   transform: translateY(2px) scale(1.012);
 }
 .pk-look .pk-rest-bar[data-asking="true"] > .pk-rest-ring {
   opacity: 1;
 }
 .pk-look .pk-rest-bar > .pk-glass-fill {
-  box-shadow: inset 0 0 22px rgb(94 234 212 / 0);
+  box-shadow: inset 0 0 22px rgb(139 168 206 / 0);
 }
 .pk-look .pk-rest-bar[data-asking="true"] > .pk-glass-fill {
-  background: rgb(28 28 54 / .84);
-  box-shadow: inset 0 0 22px rgb(94 234 212 / .12);
+  background: rgb(36 40 46 / .9);
+  box-shadow: inset 0 0 22px rgb(139 168 206 / .12);
 }
 .pk-look .pk-rest-bar[data-asking="true"] > .pk-rest-sh {
   background: rgb(0 0 0 / .5);
@@ -331,8 +408,9 @@
    glass inside it grows from the small form (--bl, --bt, --bb: how far in from
    each side), colours up from the small form's grey (--bc), is a little
    see-through as the dot is (--bo); the words come last (--bp); the count
-   fades (--bn); the orb rides the growing start (--ox, --oy, --os) and its
-   colour comes back (--oc). One tween sets them; no transition runs meanwhile. */
+   fades (--bn); his small head stays in the middle (--ox, --oy) and goes
+   (--od), and the dog looks over the edge. One tween sets them; no transition runs meanwhile. */
+.pk-look .pk-rest-quiet[data-snap],
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]),
 .pk-look .pk-rest-bar:is([data-morph], [data-snap]) * {
   transition: none !important;
@@ -346,45 +424,38 @@
   border-radius: var(--br, 28px);
 }
 .pk-look .pk-rest-bar[data-morph] > .pk-glass-fill {
-  background: color-mix(in srgb, rgb(23 23 43 / .74) calc(var(--bc, 1) * 100%), rgb(13 13 26 / .45));
+  background: color-mix(in srgb, rgb(30 33 38 / .82) calc(var(--bc, 1) * 100%), rgb(20 22 25 / .45));
 }
 .pk-look .pk-rest-bar[data-morph] > .pk-rest-sh {
   opacity: var(--ba, 1);
 }
 .pk-look .pk-rest-bar[data-morph] > .pk-rest-gl {
   opacity: 1;
-  --pk-glow: rgb(140 125 255 / var(--bg, 0));
+  --pk-glow: rgb(139 168 206 / var(--bg, 0));
 }
 .pk-look .pk-rest-bar[data-morph] :is(.pk-rest-ask, .pk-rest-ck, .pk-rest-more) {
   opacity: var(--bp, 0);
   visibility: visible;
 }
 .pk-look .pk-rest-bar[data-morph] .pk-rest-count {
+  inset-block-start: calc(var(--oy, 15px) - 7.5px);
+  inset-inline-start: calc(var(--ox, 16px) + 15px);
   opacity: var(--bn, 0);
 }
 .pk-look .pk-rest-bar[data-morph] .pk-rest-dot {
   inset-block-start: calc(var(--oy, 26px) - 20px);
-  inset-inline-start: calc(var(--ox, 41px) - 20px);
+  inset-inline-start: calc(var(--ox, 241px) - 20px);
   width: 40px;
   height: 40px;
-}
-.pk-look .pk-rest-bar[data-morph] .pk-rest-dot .pk-orb {
-  inset-block-start: 5px;
-  inset-inline-start: 5px;
-  transform: scale(var(--os, 1));
-}
-.pk-look .pk-rest-bar[data-morph] .pk-rest-dot .pk-orb:not(.pk-rest-grey) {
-  opacity: var(--oc, 1);
-}
-.pk-look .pk-rest-bar[data-morph] .pk-rest-grey {
-  opacity: calc(1 - var(--oc, 1));
+  opacity: var(--od, 1);
+  pointer-events: none;
 }
 
 /* ------------------------------------------------- the pills under it */
 
 .pk-look .pk-rest-chip,
 .pk-look .pk-rest-hint {
-  inset-block-start: 80px;
+  inset-block-start: 106px;
   inset-inline-start: 50%;
   translate: -50% 0;
   height: 33px;
@@ -431,13 +502,13 @@
 }
 .pk-look .pk-rest-chip[data-warn="true"] .pk-chip-dot {
   background: var(--look-need);
-  box-shadow: 0 0 6px rgb(253 186 116 / .6);
+  box-shadow: 0 0 6px rgb(234 176 98 / .6);
 }
 .pk-look .pk-rest-chip[data-warn="true"] > .pk-chip-text {
   color: var(--look-need);
 }
 .pk-look .pk-rest-chip:hover > .pk-glass-fill {
-  background: rgb(30 30 56 / .82);
+  background: rgb(42 46 52 / .9);
 }
 
 /* Hidden for an hour: a word where the bar was, with Undo. */
@@ -467,7 +538,7 @@
   background: rgb(255 255 255 / .16);
 }
 
-/* Quiet's dot: 50 x 30 at 10 px from the top, the dimmed orb and who waits. */
+/* Quiet's dot: 50 x 30 at 10 px from the top, his head asleep and who waits. */
 .pk-look .pk-rest-quiet {
   inset-block-start: 10px;
   inset-inline-start: calc(50% - 25px);
@@ -481,7 +552,7 @@
   cursor: pointer;
 }
 .pk-look .pk-rest-quiet > .pk-glass-fill {
-  background: rgb(13 13 26 / .45);
+  background: rgb(20 22 25 / .45);
 }
 .pk-look .pk-rest-quiet[data-on="true"] {
   opacity: .85;
@@ -492,25 +563,32 @@
 .pk-look .pk-rest-quiet[data-on="true"]:hover {
   opacity: 1;
 }
-/* The 30 px orb at a third, its centre at (16, 15), as the small form draws it. */
-.pk-look .pk-rest-quiet .pk-orb {
+/* Nobody waits: only his head, as the small form has it. */
+.pk-look .pk-rest-quiet[data-count="false"] {
+  inset-inline-start: calc(50% - 15px);
+  width: 30px;
+}
+/* In the same place as the small form draws it. */
+.pk-look .pk-rest-quiet > .pk-dog-mini {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 1px;
-  transform: scale(.3);
+  inset-block-start: 5px;
+  inset-inline-start: 6px;
+}
+.pk-look .pk-rest-quiet[data-count="false"] > .pk-dog-mini {
+  inset-inline-start: 5px;
 }
 .pk-look .pk-quiet-count {
   position: absolute;
   inset-block-start: 7.5px;
   inset-inline-start: 31px;
-  color: rgb(244 245 250 / .75);
+  color: rgb(241 243 245 / .75);
   font: 700 .75rem/normal var(--look-font-ui);
 }
 
 /* ----------------------------------------------------- the suggestions */
 
 .pk-look .pk-sugg {
-  inset-block-start: 74px;
+  inset-block-start: 100px;
   inset-inline-start: calc(50% - 250px);
   width: 500px;
   border-radius: 20px;
@@ -524,14 +602,14 @@
 }
 .pk-look .pk-sugg[data-on="true"],
 .pk-look .pk-menu[data-on="true"],
-.pk-look .pk-fly[data-on="true"] {
+.pk-look .pk-fly.pk-fly[data-on="true"] {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transform: none;
 }
 .pk-look .pk-sugg > .pk-glass-fill {
-  background: rgb(23 23 43 / .8);
+  background: rgb(30 33 38 / .88);
 }
 .pk-look .pk-sugg-list {
   position: relative;
@@ -582,9 +660,9 @@
   border-radius: 50%;
   background: var(--pk-dot, var(--look-muted));
 }
-.pk-look .pk-sugg-ic > .pk-sugg-orb {
-  width: 16px;
-  height: 16px;
+.pk-look .pk-sugg-ic > .pk-dog-mini {
+  width: 18px;
+  height: 18px;
 }
 .pk-look .pk-sugg-label {
   color: var(--look-muted);
@@ -600,10 +678,10 @@
   font-weight: 650;
 }
 .pk-look .pk-sugg-row[data-sel="true"] .pk-sugg-label {
-  color: rgb(244 245 250 / .86);
+  color: rgb(241 243 245 / .86);
 }
 .pk-look .pk-sugg-hint {
-  color: rgb(169 174 194 / .75);
+  color: rgb(167 175 184 / .75);
   font: 400 .75rem/normal var(--look-font-ui);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -622,7 +700,7 @@
 /* -------------------------------------------------------- the menu */
 
 .pk-look .pk-menu {
-  inset-block-start: 74px;
+  inset-block-start: 100px;
   inset-inline-start: calc(50% - 11px);
   width: 252px;
   border-radius: 18px;
@@ -631,11 +709,15 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-6px) scale(.985);
-  transform-origin: 100% 0;
+  /* It grows out of "···", whose middle is 14 px in from the menu's end. */
+  transform: translateY(-4px) scale(.92);
+  transform-origin: calc(100% - 14px) -22px;
+}
+.pk-look[dir="rtl"] .pk-menu {
+  transform-origin: 14px -22px;
 }
 .pk-look .pk-menu > .pk-glass-fill {
-  background: rgb(23 23 43 / .82);
+  background: rgb(30 33 38 / .9);
 }
 .pk-look .pk-menu-list,
 .pk-look .pk-fly-body {
@@ -667,7 +749,7 @@
 .pk-look .pk-menu-item:focus-visible,
 .pk-look .pk-caps-row:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1.5px rgb(139 124 255 / .9);
+  box-shadow: inset 0 0 0 1.5px rgb(139 168 206 / .9);
 }
 .pk-look .pk-menu-ic {
   width: 16px;
@@ -715,13 +797,13 @@
   background: rgb(255 255 255 / .08);
 }
 
-/* A switch: 30 x 18, teal while on, a little smaller in a menu. */
+/* A switch: 30 x 18, the accent while on, a little smaller in a menu. */
 .pk-look .pk-switch {
   position: relative;
   width: 30px;
   height: 18px;
   border-radius: 9px;
-  background: rgb(169 174 194 / .35);
+  background: rgb(167 175 184 / .35);
   flex: none;
   transform: scale(.85);
   transform-origin: 100% 50%;
@@ -747,7 +829,7 @@
 
 /* The capabilities' flyout, on the menu's inline-start side. */
 .pk-look .pk-fly {
-  inset-block-start: calc(74px + var(--fly-top, 0px));
+  inset-block-start: calc(100px + var(--fly-top, 0px));
   inset-inline-start: calc(50% - 291px);
   width: 272px;
   border-radius: 16px;
@@ -756,11 +838,16 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateX(6px) scale(.985);
-  transform-origin: 100% 0;
+  /* Out of its row in the menu. */
+  transform: translateX(8px) scale(.95);
+  transform-origin: 100% 28px;
+}
+.pk-look[dir="rtl"] .pk-fly {
+  transform: translateX(-8px) scale(.95);
+  transform-origin: 0 28px;
 }
 .pk-look .pk-fly > .pk-glass-fill {
-  background: rgb(23 23 43 / .86);
+  background: rgb(30 33 38 / .9);
 }
 .pk-look .pk-fly-body {
   gap: 4px;
@@ -808,9 +895,9 @@
   color: var(--look-muted);
 }
 .pk-look .pk-caps-row[data-on="true"] .pk-caps-well {
-  background: rgb(94 234 212 / .14);
+  background: rgb(139 168 206 / .14);
   color: var(--look-live);
-  box-shadow: inset 0 0 0 1px rgb(94 234 212 / .22);
+  box-shadow: inset 0 0 0 1px rgb(139 168 206 / .22);
 }
 .pk-look .pk-caps-text {
   flex: 1;
@@ -835,7 +922,7 @@
   font: 500 .6875rem/normal var(--look-font-ui);
 }
 .pk-look .pk-caps-row:not([data-on="true"]) .pk-caps-state {
-  color: rgb(169 174 194 / .7);
+  color: rgb(167 175 184 / .7);
 }
 
 /* ---------------------------------------------------------- the tooltip */
@@ -848,7 +935,7 @@
   pointer-events: none;
   padding: 5px 9px 6px;
   border-radius: 8px;
-  background: rgb(30 30 54 / .9);
+  background: rgb(42 46 52 / .9);
   box-shadow: 0 6px 18px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(255 255 255 / .1);
   color: var(--look-text);
   font: 500 .75rem/15px var(--look-font-ui);
@@ -871,7 +958,7 @@
   width: 8px;
   height: 8px;
   margin: -4px 0 0 -4px;
-  background: rgb(30 30 54 / .9);
+  background: rgb(42 46 52 / .9);
   box-shadow: inset -1px -1px 0 rgb(255 255 255 / .1);
   transform: rotate(45deg);
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
@@ -897,7 +984,11 @@
     border-radius 260ms cubic-bezier(.22, 1, .36, 1),
     opacity 180ms cubic-bezier(.22, 1, .36, 1),
     transform 220ms cubic-bezier(.22, 1, .36, 1),
-    visibility 0s linear 180ms;
+    visibility 0s;
+}
+/* Only leaving waits for its fade. Coming back is at once. */
+.pk-look[data-motion="full"] .pk-rest-bar[data-form="gone"] {
+  transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, 0s, 180ms;
 }
 .pk-look[data-motion="full"] .pk-rest-bar > :is(.pk-glass-fill, .pk-rest-sh, .pk-rest-gl) {
   transition: background-color 180ms cubic-bezier(.22, 1, .36, 1), opacity 260ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1);
@@ -938,11 +1029,18 @@
 .pk-look[data-motion="full"] .pk-rest-quiet[data-on="true"] {
   transition: opacity 240ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
 }
-.pk-look[data-motion="full"] :is(.pk-sugg, .pk-menu, .pk-fly) {
+.pk-look[data-motion="full"] .pk-sugg {
   transition: opacity 130ms cubic-bezier(.22, 1, .36, 1), transform 130ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 130ms;
 }
-.pk-look[data-motion="full"] :is(.pk-sugg, .pk-menu, .pk-fly)[data-on="true"] {
+.pk-look[data-motion="full"] .pk-sugg[data-on="true"] {
   transition: opacity 180ms cubic-bezier(.22, 1, .36, 1), transform 180ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
+}
+/* The menu and its flyout are seen at once and settle after; they leave quicker than they come. */
+.pk-look[data-motion="full"] :is(.pk-menu, .pk-fly) {
+  transition: opacity 100ms linear, transform 120ms cubic-bezier(.4, 0, 1, 1), visibility 0s linear 120ms;
+}
+.pk-look[data-motion="full"] :is(.pk-menu, .pk-fly)[data-on="true"] {
+  transition: opacity 80ms linear, transform 220ms cubic-bezier(.2, 1.25, .35, 1), visibility 0s;
 }
 .pk-look[data-motion="full"] .pk-menu-caps > svg:last-child {
   transition: transform 140ms cubic-bezier(.22, 1, .36, 1);

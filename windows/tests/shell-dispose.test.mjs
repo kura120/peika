@@ -98,7 +98,8 @@ test("interval fires more than once, stops after dispose and after its own cance
   own.interval(() => a++, 5);
   const cancel = own.interval(() => b++, 5);
   assert.equal(leaks.counts().intervals, 2);
-  await wait(40);
+  // Up to two seconds: a busy computer runs timers late.
+  for (let tries = 0; tries < 50 && !(a > 1 && b > 1); tries += 1) await wait(40);
   assert.ok(a > 1 && b > 1);
   cancel();
   assert.equal(leaks.counts().intervals, 1);

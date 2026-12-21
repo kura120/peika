@@ -10,11 +10,14 @@
 
 import type { Rect, Snapshot, ThemeHost } from "../contract/index";
 import type { BarWords, Memory } from "./bar-dom";
-import { buildChats, type ChatsOpts, type ChatsView } from "./chats";
+import { buildChats, type ChatDraft, type ChatsOpts, type ChatsView } from "./chats";
 import { cue } from "./cues";
 import { buildDetail, type DetailView } from "./detail";
 import type { Disposer } from "./dispose";
 import type { Page } from "./page";
+import { buildSettings, type SettingsView } from "./settings";
+import type { SectionId } from "./settings-model";
+import type { Words } from "./words";
 
 /** The share of the leaving page's time that passes before the next page's first card (the prototype's). */
 export const HANDOFF = 0.4;
@@ -29,6 +32,11 @@ export interface PagesDeps {
   readonly theme: HTMLElement;
   readonly reduced: () => boolean;
   readonly hideTip: () => void;
+  readonly locale: string;
+  /** The window words (the settings page's own). */
+  readonly win: Words["window"];
+  /** Peika's own settings window. */
+  readonly openWindow: () => void;
   readonly clock?: () => number;
   /** Home is on show. */
   readonly hasHome: () => boolean;
@@ -48,14 +56,24 @@ export interface PagesDeps {
   readonly review: (id: string) => void;
 }
 
-type Cur = { readonly kind: "detail"; readonly view: DetailView; readonly own: Disposer } | { readonly kind: "chats"; readonly view: ChatsView; readonly own: Disposer };
+/** What every page gives the manager (Settings has its own frame, with the same scrim). */
+type Leaf = Pick<Page, "node" | "open" | "close" | "layout" | "content" | "dev"> & { update(): void; back(): boolean };
+type Cur =
+  | { readonly kind: "detail"; readonly view: DetailView; readonly own: Disposer }
+  | { readonly kind: "chats"; readonly view: ChatsView; readonly own: Disposer }
+  | { readonly kind: "settings"; readonly view: Leaf; readonly settings: SettingsView; readonly own: Disposer };
 
 export interface Pages {
   active(): boolean;
-  /** "detail", "chats" or null. */
-  kind(): "detail" | "chats" | null;
+  /** "detail", "chats", "settings" or null. */
+  kind(): "detail" | "chats" | "settings" | null;
+  openSettings(want?: { section?: SectionId }): void;
+  /** The settings page, when it is the one on show. */
+  settings(): SettingsView | null;
   openDetail(id: string): void;
   openChats(opts?: ChatsOpts): void;
+  /** What is typed in Chats, unsent; with Chats closed, what was there as it closed. */
+  readonly draft: { read(): ChatDraft | null; clear(): void };
   /** Esc: closes what is open inside the page, else goes back one level. */
   esc(): void;
   /** Back to Home (or away from it). */
@@ -71,10 +89,13 @@ export interface Pages {
 export function createPages(deps: PagesDeps): Pages {
   const { own } = deps;
   let cur: Cur | null = null;
-  let gone: { readonly view: Page; readonly own: Disposer; readonly stop: () => void } | null = null;
+  let gone: { readonly view: Leaf; readonly own: Disposer; readonly stop: () => void } | null = null;
   /** Where Esc and the Home button go from the open page. */
   let back: "home" | "chats" | "session" | "rest" = "home";
   let lastSession = "";
+  let lastDraft: ChatDraft | null = null;
+  /** The section the settings page opens on. */
+  let section: SectionId | undefined;
 
   const finishGone = (): void => {
     if (!gone) return;
@@ -85,6 +106,7 @@ export function createPages(deps: PagesDeps): Pages {
     done.view.node.remove();
   };
   const retire = (page: Cur, ms: number): void => {
+    if (page.kind === "chats") lastDraft = page.view.draft();
     finishGone();
     gone = { view: page.view, own: page.own, stop: own.timeout(finishGone, ms + 40) };
   };
@@ -119,8 +141,47 @@ export function createPages(deps: PagesDeps): Pages {
     deps.enter();
     return { ms: 0, handoff: false };
   }
-  function mount(kind: "detail" | "chats"): Cur {
+  function mount(kind: "detail" | "chats" | "settings"): Cur {
     const child = own.child();
+    if (kind === "settings") {
+      const settings = buildSettings({
+        own: child,
+        host: deps.host,
+        snapshot: deps.snapshot,
+        words: deps.words,
+        win: deps.win,
+        locale: deps.locale,
+        memory: deps.memory,
+        theme: deps.theme,
+        from: back === "rest" ? "rest" : "home",
+        onHome: () => api.toHome(),
+        onClose: () => api.toRest(true),
+        onWindow: deps.openWindow,
+        ...(deps.clock ? { clock: deps.clock } : {}),
+      });
+      const view: Leaf = {
+        node: settings.node,
+        open(delay) {
+          // The scrim of the window that goes is the scrim of this one: it comes at once.
+          settings.node.dataset["hand"] = delay > 0 ? "true" : "false";
+          const want = section;
+          section = undefined;
+          settings.open(delay, want);
+        },
+        close(handoff) {
+          // Handed to another window, the scrim goes at once: it is that window's too.
+          if (handoff) settings.node.dataset["handoff"] = "true";
+          else delete settings.node.dataset["handoff"];
+          return settings.leave();
+        },
+        layout: () => settings.layout(),
+        content: () => settings.content(),
+        update: () => settings.refresh(),
+        back: () => false,
+        dev: settings.dev,
+      };
+      return { kind, view, settings, own: child };
+    }
     if (kind === "detail") {
       const view = buildDetail(pageDeps(child));
       return { kind, view, own: child };
@@ -136,10 +197,10 @@ export function createPages(deps: PagesDeps): Pages {
     });
     return { kind, view, own: child };
   }
-  function enterPage(kind: "detail" | "chats", show: (page: Cur) => void, newBack: typeof back): void {
+  function enterPage(kind: "detail" | "chats" | "settings", show: (page: Cur) => void, newBack: typeof back): void {
     const was = cur;
     if (was && was.kind === kind) {
-      back = newBack;
+      if (kind !== "settings") back = newBack;
       show(was);
       deps.changed();
       return;
@@ -159,7 +220,8 @@ export function createPages(deps: PagesDeps): Pages {
     active: () => cur !== null,
     kind: () => cur?.kind ?? null,
     openDetail(id) {
-      const from: "home" | "chats" | "rest" = cur?.kind === "chats" ? "chats" : cur || deps.hasHome() ? "home" : "rest";
+      const fromSettings = cur?.kind === "settings";
+      const from: "home" | "chats" | "rest" = cur?.kind === "chats" ? "chats" : fromSettings ? (back === "rest" ? "rest" : "home") : cur || deps.hasHome() ? "home" : "rest";
       lastSession = id;
       const newBack: typeof back = cur?.kind === "chats" ? "chats" : from === "home" || (cur?.kind === "detail" && back === "home") ? "home" : "rest";
       enterPage(
@@ -170,8 +232,19 @@ export function createPages(deps: PagesDeps): Pages {
         newBack,
       );
     },
+    openSettings(want = {}) {
+      section = want.section;
+      if (cur?.kind === "settings") {
+        if (section !== undefined) cur.settings.show(section);
+        section = undefined;
+        return;
+      }
+      const newBack: typeof back = cur ? (back === "rest" ? "rest" : "home") : deps.hasHome() ? "home" : "rest";
+      enterPage("settings", () => undefined, newBack);
+    },
+    settings: () => (cur?.kind === "settings" ? cur.settings : null),
     openChats(opts = {}) {
-      const newBack: typeof back = opts.from === "session" ? "session" : cur?.kind === "detail" && back === "home" ? "home" : deps.hasHome() || (cur?.kind === "chats" && back === "home") ? "home" : opts.from ?? "rest";
+      const newBack: typeof back = opts.from === "session" ? "session" : cur?.kind === "settings" ? (back === "rest" ? "rest" : "home") : cur?.kind === "detail" && back === "home" ? "home" : deps.hasHome() || (cur?.kind === "chats" && back === "home") ? "home" : opts.from ?? "rest";
       enterPage(
         "chats",
         (p) => {
@@ -179,6 +252,13 @@ export function createPages(deps: PagesDeps): Pages {
         },
         newBack,
       );
+    },
+    draft: {
+      read: () => (cur?.kind === "chats" ? cur.view.draft() : lastDraft),
+      clear() {
+        lastDraft = null;
+        if (cur?.kind === "chats") cur.view.clearDraft();
+      },
     },
     esc() {
       if (!cur) return;

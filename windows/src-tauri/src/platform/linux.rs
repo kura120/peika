@@ -269,6 +269,18 @@ pub fn open_url(url: &str) {
     let _ = Command::new("xdg-open").arg(url).spawn();
 }
 
+/// Opens a file in the app the desktop has for its kind.
+pub fn open_file(path: &std::path::Path) {
+    let _ = Command::new("xdg-open").arg(path).spawn();
+}
+
+/// Opens the file's folder (xdg-open cannot select the file in it).
+pub fn show_in_folder(path: &std::path::Path) {
+    if let Some(dir) = path.parent() {
+        let _ = Command::new("xdg-open").arg(dir).spawn();
+    }
+}
+
 pub fn reveal_folder(path: &str) {
     let _ = Command::new("xdg-open").arg(path).spawn();
 }

@@ -39,6 +39,7 @@ Proto.getBoundingClientRect = function () {
   if (c.includes("pk-plate") && c.includes("pk-bar")) return box(336, 0, 700, 46);
   if (c.includes("pk-bar-panel")) return box(0, 0, 360, 300);
   for (const [name, width] of Object.entries(CELLS)) if (c.includes(name)) return box(400, 0, width, 44);
+  if (c.includes("pk-dog")) return box(653, 9, 60, 31);
   if (c.includes("pk-bar-dot")) return this.parentNode?.className.includes("pk-bar-tab") ? box(656, 3, 54, 30) : box(346, 2, 40, 44);
   if (c.includes("pk-bar-item")) return box(600, 0, 50, 44);
   return box(0, 0, 0, 0);
@@ -97,7 +98,7 @@ function setup({ locale = "en", ask, patch, dir, later = false } = {}) {
   const bar = mountBar(root, host, { locale, onHome: () => homes.push(1), ...(dir ? { dir } : {}) });
   const theme = root.children[0];
   const toolbar = byRole(theme, "toolbar")[0];
-  const open = () => byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
+  const open = () => bar.openBar();
   const item = (label) => byLabel(toolbar, label);
   return { root, theme, toolbar, bar, host, standIn, calls, homes, open, item, controls: standIn.controls };
 }
@@ -281,14 +282,34 @@ test("the structure: roles, one tab stop, the items in order, nothing drawn for 
   assert.equal(textOf(field), "Ask, find or doCtrl K");
   assert.equal(field.listeners.get("keydown"), undefined, "and binds no key of its own");
   assert.equal(document.listeners.get("keydown").length, 1, "the only key listener of the document is the one for Esc and Ctrl K");
-  assert.equal(byLabel(s.theme, "Open the bar. Something needs you").tagName, "BUTTON", "the rest dot");
+  assert.equal(byClass(s.theme, "pk-dog")[0].getAttribute("aria-label"), "Open Home. Something needs you", "the dog");
   for (const word of ["Music", "Timers", "Plan used", "Today", "What happened", "Shelf", "Quick controls"]) assert.ok(!textOf(s.theme).includes(word), word);
   assert.equal(items[1].getAttribute("aria-controls") !== null, true);
   assert.equal(items[2].getAttribute("aria-expanded"), "false");
   s.bar.dispose();
 });
 
-test("the dot: at rest it opens the bar; in the bar it opens Home, tells onHome once and sends nothing else", () => {
+test("the dog at rest opens Home, never the wide bar, and is down behind it; Home's close button takes Home away", () => {
+  const s = setup();
+  const dog = byClass(s.theme, "pk-dog")[0];
+  assert.deepEqual([dog.dataset.up, dog.tabIndex], ["true", 0]);
+  dog.fire("click");
+  assert.equal(s.theme.dataset.size, "home");
+  assert.equal(s.homes.length, 1);
+  assert.deepEqual([dog.dataset.up, dog.tabIndex], [undefined, -1], "behind the bar");
+  const close = byClass(s.theme, "pk-home-x")[0];
+  assert.equal(close.getAttribute("aria-label"), "Close Home");
+  assert.equal(document.activeElement, close, "a press opened it: the focus is on what closes it");
+  close.fire("click");
+  assert.equal(document.activeElement, dog, "and goes back to him");
+  assert.equal(dog.dataset.up, "true");
+  assert.equal(dog.getAttribute("aria-label"), "Open Home. Something needs you");
+  assert.notEqual(s.theme.dataset.size, "bar");
+  assert.equal(s.theme.dataset.size, "rest");
+  s.bar.dispose();
+});
+
+test("the wide bar, when it is opened: its dot opens Home, tells onHome once and sends nothing else", () => {
   const s = setup();
   assert.equal(s.theme.dataset.size, "rest");
   const before = s.calls.length;
@@ -328,7 +349,7 @@ test("sends nothing by itself: only press areas and dot places, and only when th
   assert.ok(withPanel.areas.length <= MAX_AREAS);
   const dots = s.calls.filter((c) => c.type === "set-dot-places");
   assert.equal(dots.length, 1, "the dots did not move, so they were told once");
-  assert.deepEqual(dots[0].places, { rest: { x: 683, y: 18 }, bar: { x: 366, y: 24 }, home: { x: 683, y: 18 } });
+  assert.deepEqual(dots[0].places, { rest: { x: 683, y: 25 }, bar: { x: 366, y: 24 }, home: { x: 683, y: 25 } }, "at rest and under Home: the dog");
   s.bar.dispose();
 });
 
@@ -371,7 +392,7 @@ test("Esc steps one at a time; a press elsewhere only closes; a press on a plate
   assert.equal(document.activeElement, s.item(RUNNING_LABEL), "to the item");
   document.fire("keydown", { key: "Escape", target: s.item(RUNNING_LABEL) });
   assert.equal(s.theme.dataset.size, "rest", "then the bar");
-  assert.equal(document.activeElement, byLabel(s.theme, "Open the bar. Something needs you"), "to the dot");
+  assert.equal(document.activeElement, byClass(s.theme, "pk-dog")[0], "to the dog");
   const calls = s.calls.length;
   document.fire("keydown", { key: "Escape", target: document.body });
   assert.equal(s.theme.dataset.size, "rest", "nothing open: nothing to close");
@@ -794,7 +815,7 @@ test("in the ten languages: lang, dir, and every label is the table's text", asy
       translate("Your bar", code),
     ], code);
     assert.equal(textOf(byClass(s.toolbar, "pk-bar-ask-text")[0]), translate("Ask, find or do", code));
-    assert.equal(byLabel(s.theme, translate("Open the bar. Something needs you", code)).tagName, "BUTTON");
+    assert.equal(byClass(s.theme, "pk-dog")[0].getAttribute("aria-label"), translate("Open Home. Something needs you", code));
     s.open();
     const panel = openPanel(s, labels[2]);
     assert.equal(panel.getAttribute("aria-label"), translate("What's running", code));
@@ -893,13 +914,14 @@ test("nothing is left after dispose: no listener, no timer, no frame, no node", 
   globalThis.getComputedStyle = () => ({ getPropertyValue: () => "#F4F5FA" });
   try {
     const standIn = createStandIn();
-    const host = { version: standIn.version, snapshot: () => standIn.snapshot(), subscribe: (l) => standIn.subscribe(l), ask: (r) => standIn.ask(r), find: standIn.find, streams: standIn.streams };
+    let answered = false;
+    const host = { version: standIn.version, snapshot: () => (answered ? { ...standIn.snapshot(), requests: [] } : standIn.snapshot()), subscribe: (l) => standIn.subscribe(l), ask: (r) => standIn.ask(r), find: standIn.find, streams: standIn.streams };
     const root = dom.root();
     const bar = mountBar(root, host, { onHome() {} });
     const theme = root.children[0];
     await flush();
     const open = (label) => byLabel(theme, label).fire("click");
-    byClass(theme, "pk-bar-tab")[0].find("BUTTON")[0].fire("click");
+    bar.openBar();
     for (const label of [RUNNING_LABEL, WHO_LABEL, "Seeing: In use", "Your bar"]) open(label);
     standIn.controls.addJob({ ...SAMPLE.jobs.jobs[0], id: "j-more" });
     await standIn.ask({ type: "stop-job", id: "j-more" });
@@ -907,8 +929,16 @@ test("nothing is left after dispose: no listener, no timer, no frame, no node", 
     open("Your bar");
     document.fire("keydown", { key: "Escape", target: theme });
     document.fire("keydown", { key: "Escape", target: theme });
-    // Back at rest the only thing waiting is the auto-shrink's one timeout (bar-rest.ts).
-    assert.deepEqual(leaks.counts(), { timers: 1, intervals: 0, frames: 0, listeners: 0 }, "while mounted");
+    // A request holds the frame, and it never lets the bar shrink: nothing waits at all.
+    assert.equal(standIn.snapshot().requests.length > 0, true);
+    assert.equal(byClass(theme, "pk-rest-bar")[0].dataset.holds, "needs");
+    assert.deepEqual(leaks.counts(), { timers: 1, intervals: 0, frames: 0, listeners: 0 }, "while a request waits: the next flick of the dog's ear (dog.ts)");
+    // Once it is answered, what waits besides is the auto-shrink's one timeout (bar-rest.ts).
+    answered = true;
+    standIn.controls.addJob({ ...SAMPLE.jobs.jobs[0], id: "j-after" });
+    await flush();
+    assert.equal(byClass(theme, "pk-rest-bar")[0].dataset.holds, "rest");
+    assert.deepEqual(leaks.counts(), { timers: 2, intervals: 0, frames: 0, listeners: 0 }, "while mounted");
     bar.dispose();
     bar.dispose();
     leaks.assertNone("after dispose");

@@ -105,38 +105,38 @@ test("every state draws a sphere with a conic gradient and its inner shadows, cl
   }
 });
 
-test("resting is the aurora, closed on itself: violet, teal, peach, violet; the rest of the picture is still", () => {
+test("resting is slate, from deep to pale and closed on itself; the rest of the picture is still", () => {
   const ctx = fakeCtx();
   drawOrb(ctx, frame("resting"));
   assert.deepEqual(
     conic(ctx).stops.map((s) => s[1]),
-    ["rgba(139,124,255,1.000)", "rgba(94,234,212,1.000)", "rgba(253,186,140,1.000)", "rgba(139,124,255,1.000)"],
+    ["rgba(95,125,166,1.000)", "rgba(139,168,206,1.000)", "rgba(211,222,236,1.000)", "rgba(95,125,166,1.000)"],
   );
   assert.deepEqual(conic(ctx).stops.map((s) => s[0]), [0, 0.35, 0.7, 1], "the prototype's stops");
   assert.equal(count(ctx, "stroke"), 0, "no ring and no arc");
 });
 
-test("needs you warms the gradient to amber, pink and gold, with an amber glow", () => {
+test("needs you warms the gradient to amber, copper and gold, with an amber glow", () => {
   const ctx = fakeCtx();
   drawOrb(ctx, frame("needs"));
   assert.deepEqual(
     conic(ctx).stops.map((s) => s[1]),
-    ["rgba(253,186,116,1.000)", "rgba(251,113,133,1.000)", "rgba(253,230,138,1.000)", "rgba(253,186,116,1.000)"],
+    ["rgba(234,176,98,1.000)", "rgba(201,138,60,1.000)", "rgba(246,217,165,1.000)", "rgba(234,176,98,1.000)"],
   );
   const glow = ctx.calls.find((c) => c[0] === "set" && c[1] === "shadowColor");
-  assert.ok(glow[2].startsWith("rgba(252,153,89,"), "amber glow");
+  assert.ok(glow[2].startsWith("rgba(234,176,98,"), "amber glow");
   assert.equal(count(ctx, "stroke"), 0);
 });
 
-test("quiet is grey-violet at 55 percent with no glow", () => {
+test("quiet is grey at 55 percent with no glow", () => {
   const ctx = fakeCtx();
   drawOrb(ctx, frame("quiet"));
   assert.ok(ctx.calls.some((c) => c[0] === "set" && c[1] === "globalAlpha" && c[2] === 0.55));
-  assert.deepEqual(conic(ctx).stops.map((s) => s[1]), ["rgba(107,102,158,1.000)", "rgba(77,115,122,1.000)", "rgba(107,102,158,1.000)"], "grey violet and grey teal");
+  assert.deepEqual(conic(ctx).stops.map((s) => s[1]), ["rgba(107,114,123,1.000)", "rgba(84,91,100,1.000)", "rgba(107,114,123,1.000)"], "two greys");
   assert.equal(count(ctx, "stroke"), 0);
 });
 
-test("listening draws two teal rings that grow with the level; thinking draws a violet arc of 150 degrees", () => {
+test("listening draws two slate rings that grow with the level; thinking draws a slate arc of 150 degrees", () => {
   const quiet = fakeCtx();
   drawOrb(quiet, frame("listening", { level: 0, level2: 0 }));
   const loud = fakeCtx();
@@ -152,7 +152,7 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   assert.ok(a0 > 15 && Math.max(a1, b1) <= 39, "outside the sphere at rest, inside the canvas at full level");
   // As the prototype draws them (proto/orb.ts): at 74 and 92 of a 96 px box round a 48 px sphere.
   assert.ok(Math.abs(a0 - ((15 * 74) / 48 - 0.75)) < 1e-9 && Math.abs(b0 - ((15 * 92) / 48 - 0.75)) < 1e-9, "the prototype's rings");
-  assert.ok(loud.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(94,234,212,")), "teal");
+  assert.ok(loud.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(139,168,206,")), "slate");
 
   const think = fakeCtx();
   drawOrb(think, frame("thinking", { spin: 2 }));
@@ -160,7 +160,7 @@ test("listening draws two teal rings that grow with the level; thinking draws a 
   const arc = think.calls.filter((c) => c[0] === "arc").pop();
   assert.ok(Math.abs(arc[5] - arc[4] - (150 * Math.PI) / 180) < 1e-9, "about 150 degrees");
   assert.equal(arc[4], 2, "from the turn");
-  assert.ok(think.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(139,124,255,")), "violet");
+  assert.ok(think.calls.some((c) => c[0] === "set" && c[1] === "strokeStyle" && String(c[2]).startsWith("rgba(139,168,206,")), "slate");
 });
 
 test("reduced motion: no ring and no arc; listening and thinking differ by the colour of the glow", () => {
@@ -170,8 +170,8 @@ test("reduced motion: no ring and no arc; listening and thinking differ by the c
     assert.equal(count(ctx, "stroke"), 0, state);
     return ctx.calls.find((c) => c[0] === "set" && c[1] === "shadowColor")[2];
   };
-  assert.ok(glowOf("listening").startsWith("rgba(94,234,212,"));
-  assert.ok(glowOf("thinking").startsWith("rgba(140,125,255,"));
+  assert.ok(glowOf("listening").startsWith("rgba(139,168,206,"));
+  assert.ok(glowOf("thinking").startsWith("rgba(211,222,236,"));
 });
 
 test("without conic gradients the sphere still draws, with a linear one", () => {
@@ -181,7 +181,7 @@ test("without conic gradients the sphere still draws, with a linear one", () => 
   assert.ok(ctx.gradients.some((g) => g.kind === "createLinearGradient"));
 });
 
-test("the warm edge: three sides, amber to pink to gold; nothing when nothing waits", () => {
+test("the warm edge: three sides, amber to copper to gold; nothing when nothing waits", () => {
   const off = fakeCtx();
   drawEdge(off, 400, 46, 2, 28, false);
   assert.equal(count(off, "stroke"), 0);
@@ -189,7 +189,7 @@ test("the warm edge: three sides, amber to pink to gold; nothing when nothing wa
   drawEdge(on, 400, 46, 2, 28, true);
   assert.equal(count(on, "stroke"), 2, "a wide soft one and a thin bright one");
   const g = on.gradients[0];
-  assert.deepEqual(g.stops.map((s) => s[1]), ["rgba(253,186,116,1.000)", "rgba(251,113,133,1.000)", "rgba(253,230,138,1.000)"]);
+  assert.deepEqual(g.stops.map((s) => s[1]), ["rgba(234,176,98,1.000)", "rgba(201,138,60,1.000)", "rgba(246,217,165,1.000)"]);
   assert.equal(count(on, "arcTo"), 4, "the two bottom corners, twice");
 });
 
@@ -250,8 +250,76 @@ test("it draws once at the start and once on a change of state; the same state d
   assert.equal(clears(), 1);
   s.set.set("needs");
   assert.equal(clears(), 2);
-  s.set.set("quiet");
+  s.set.set("resting");
   assert.equal(clears(), 3);
+  idle(s);
+  s.own.dispose();
+});
+
+/** Runs the frames that wait, to the end of a fade. */
+const settle = (s) => {
+  let frames = 0;
+  while (queue.size > 0 && frames < 100) {
+    s.run(16);
+    frames += 1;
+  }
+  return frames;
+};
+const draws = (ctx) => ctx.calls.filter((c) => c[0] === "drawImage").length;
+
+test("into Quiet and out of it the orb dims: one picture fades into the other, then no frame waits", () => {
+  queue.clear();
+  const s = setup();
+  const ctx = s.ctxs[0];
+  for (const state of ["quiet", "resting"]) {
+    ctx.calls.length = 0;
+    s.set.set(state);
+    assert.equal(queue.size, 1, `${state}: a fade has begun`);
+    assert.equal(count(ctx, "clearRect"), 0, "what was there stays until the first frame");
+    const frames = settle(s);
+    assert.ok(frames > 20 && frames < 40, `about half a second: ${frames} frames`);
+    const alphas = ctx.calls.filter((c) => c[0] === "set" && c[1] === "globalAlpha").map((c) => c[2]).slice(0, (frames - 1) * 2);
+    for (let i = 0; i < alphas.length; i += 2) assert.ok(Math.abs(alphas[i] + alphas[i + 1] - 1) < 1e-9, "the two parts make one whole");
+    const fresh = alphas.filter((_, i) => i % 2 === 1);
+    assert.deepEqual([...fresh].sort((a, b) => a - b), fresh, "it only goes one way");
+    const after = ctx.calls.slice(ctx.calls.findLastIndex((c) => c[0] === "clearRect"));
+    assert.equal(after.some((c) => c[0] === "drawImage"), false, "it ends on the plain picture");
+    idle(s);
+    assert.equal(s.set.loopOn(), false);
+  }
+  s.own.dispose();
+});
+
+test("turned back halfway, the fade starts from what is on the canvas", () => {
+  queue.clear();
+  const s = setup();
+  s.set.set("quiet");
+  for (let i = 0; i < 10; i += 1) s.run(16);
+  const made = s.ctxs.length;
+  s.set.set("resting");
+  assert.equal(draws(s.ctxs[made]), 1, "the canvas as it is now is what it fades from");
+  settle(s);
+  idle(s);
+  s.own.dispose();
+});
+
+test("the dimming is at once with reduced motion, off screen or on a hidden page; a page hidden midway ends it", () => {
+  for (const how of ["reduced", "off", "page"]) {
+    queue.clear();
+    const s = setup(how === "reduced" ? { motion: "reduced" } : {});
+    if (how === "off") s.shown.value = false;
+    if (how === "page") s.hide(true);
+    s.set.set("quiet");
+    assert.equal(draws(s.ctxs[0]), 0, how);
+    assert.equal(count(s.ctxs[0], "clearRect"), 2, how);
+    idle(s);
+    s.own.dispose();
+  }
+  queue.clear();
+  const s = setup();
+  s.set.set("quiet");
+  s.run(16);
+  s.hide(true);
   idle(s);
   s.own.dispose();
 });
@@ -263,6 +331,7 @@ test("resting, needs you and quiet leave no timer and no frame pending", () => {
     s.set.set(state);
     s.set.refresh();
     s.set.motionChanged();
+    settle(s);
     idle(s);
     assert.equal(s.set.loopOn(), false);
   }
@@ -283,6 +352,8 @@ test("listening runs one frame loop and listens to the loudness; leaving the sta
   s.set.set("thinking");
   assert.deepEqual([queue.size, s.listeners.size], [1, 0], "thinking has a loop and no loudness");
   s.set.set("resting");
+  const last = settle(s);
+  assert.ok(last > 20 && last < 40, `it sinks back in about 0.4 s: ${last} frames`);
   idle(s);
   s.own.dispose();
 });
@@ -370,7 +441,7 @@ test("reduced motion draws the state again by colour when the setting changes", 
   const last = ctx.calls.filter((c) => c[0] === "clearRect").length;
   assert.ok(last > 0);
   const after = ctx.calls.slice(ctx.calls.findLastIndex((c) => c[0] === "clearRect"));
-  assert.ok(after.some((c) => c[0] === "set" && c[1] === "shadowColor" && String(c[2]).startsWith("rgba(94,234,212,")), "a teal glow");
+  assert.ok(after.some((c) => c[0] === "set" && c[1] === "shadowColor" && String(c[2]).startsWith("rgba(139,168,206,")), "a slate glow");
   assert.equal(after.filter((c) => c[0] === "stroke").length, 0, "no ring");
   s.own.dispose();
 });
@@ -431,9 +502,73 @@ test("an orb with its own view of the state: the bar at rest stays resting while
   assert.equal(calm.state(), "listening", "the other states pass through");
   calm.remove();
   s.set.set("resting");
-  s.run();
+  settle(s);
   idle(s);
   s.own.dispose();
+});
+
+test("into Listening the rings grow out of the sphere, with no jump; turned back halfway they sink from where they are", () => {
+  queue.clear();
+  const s = setup();
+  const ctx = s.ctxs[0];
+  const ring = () => {
+    const after = ctx.calls.slice(ctx.calls.findLastIndex((c) => c[0] === "clearRect"));
+    const at = after.findLastIndex((c) => c[0] === "stroke");
+    return at < 0 ? null : after.slice(0, at).filter((c) => c[0] === "arc").at(-1)[3];
+  };
+  s.set.set("listening");
+  const seen = [];
+  for (let i = 0; i < 20; i += 1) {
+    s.run(16);
+    seen.push(ring() ?? 15);
+  }
+  assert.ok(seen[0] < 16, "from the edge of the sphere");
+  assert.ok(seen.at(-1) > 24, String(seen.at(-1)));
+  for (let i = 1; i < seen.length; i += 1) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 2.5, "smoothly");
+  s.set.set("resting");
+  s.run(16);
+  assert.ok(Math.abs((ring() ?? 15) - seen.at(-1)) < 2.5, "no jump back");
+  settle(s);
+  assert.equal(ring(), null);
+  idle(s);
+  s.own.dispose();
+});
+
+test("the bar's own orb lives at rest: one timer at a time, its colours drift; hidden, dimmed, off or reduced it stops", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  queue.clear();
+  const s = setup();
+  const on = { value: true };
+  const orb = s.set.orb(30, () => true, undefined, false, undefined, () => on.value);
+  const ctx = s.ctxs.at(-1);
+  const pictures = () => count(ctx, "clearRect");
+  const after = (ms) => {
+    const before = pictures();
+    for (let at = 0; at < ms; at += 42) t.mock.timers.tick(42);
+    return pictures() - before;
+  };
+  const live = after(1000);
+  assert.ok(live >= 22 && live <= 25, `about 24 a second: ${live}`);
+  assert.equal(queue.size, 0, "no frame, only the timer");
+  assert.equal(count(s.ctxs[0], "clearRect"), 1, "the others stay still");
+  on.value = false;
+  assert.ok(after(500) <= 1);
+  on.value = true;
+  s.set.refresh();
+  assert.ok(after(500) > 9, "and goes on when it is seen again");
+  s.hide(true);
+  assert.equal(after(500), 0);
+  s.hide(false);
+  assert.ok(after(500) > 9);
+  s.theme.dataset.motion = "reduced";
+  s.set.motionChanged();
+  assert.ok(after(500) <= 1);
+  delete s.theme.dataset.motion;
+  orb.set("quiet");
+  settle(s);
+  assert.equal(after(500), 0);
+  s.own.dispose();
+  assert.equal(after(500), 0);
 });
 
 test("no leaks: every listener, timer and frame of a set is gone with it", () => {

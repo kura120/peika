@@ -75,6 +75,10 @@ export interface BootInfo {
   hookPath: string;
   /** False where the OS has no global cursor (Wayland): see Island.followPageCursor. */
   cursorPoll: boolean;
+  /** The theme this run's island page loads: the setting, unless Plain already failed in this run (src-tauri/src/theme.rs). */
+  theme: "classic" | "plain";
+  /** A debug build started with PEIKA_BREAK_THEME=1: the Plain page fails on purpose. Always false in a release build. */
+  breakTheme: boolean;
 }
 
 /** The bundled engine's parts (src-tauri/src/speech/engine.rs): what hears free speech, and Peika's voice. */
@@ -104,6 +108,13 @@ export const Bridge = {
   focusWindow: (focused: boolean) => call<void>("focus_window", { focused }),
 
   reposition: () => call<void>("reposition"),
+
+  /** The Plain theme's press areas, window-logical [x, y, width, height]: the window takes the mouse there only. */
+  setIslandAreas: (areas: readonly (readonly [number, number, number, number])[]) => call<void>("set_island_areas", { areas }),
+  /** The Plain page drew its first snapshot (src-tauri/src/theme.rs). */
+  themeReady: () => call<void>("theme_ready"),
+  /** The Plain page could not start and loaded Classic itself. */
+  themeFailed: () => call<void>("theme_failed"),
 
   /**
    * Seconds since the keyboard or mouse was last used; null where the system
@@ -238,7 +249,11 @@ export const Bridge = {
   /** The saved conversations, newest first. */
   conversationsList: () => call<ConversationSummary[]>("conversations_list"),
   /** Opens a saved conversation: the Rust side carries on from it. */
+  /** A saved conversation to read; the chat stays on its own. */
+  conversationRead: (id: string) => callOrThrow<ShownConversation>("conversation_read", { id }),
   conversationOpen: (id: string) => callOrThrow<SavedConversation>("conversation_open", { id }),
+  /** The same list for the folder a conversation works in, found from its id. */
+  conversationPulls: (id: string) => callOrThrow<RepoPulls>("conversation_pulls", { id }),
   conversationDelete: (id: string) => call<void>("conversation_delete", { id }),
   /** The pull requests of the folder Claude Code works in (git and the GitHub CLI). */
   repoPulls: () => callOrThrow<RepoPulls>("repo_pulls"),
@@ -263,6 +278,13 @@ export const Bridge = {
     callOrThrow<LocalServer>("local_connect", { provider, url }),
   /** Copies a dropped file into the inbox. */
   ingestFile: (path: string) => callOrThrow<DroppedFile>("ingest_file", { path }),
+  /** Deletes Peika's copy of a dropped file; Rust refuses anything outside the inbox. */
+  inboxRemove: (path: string) => callOrThrow<void>("inbox_remove", { path }),
+  inboxOpen: (path: string) => callOrThrow<void>("inbox_open", { path }),
+  /** The Plain theme's capture card, with the reason when it fails. */
+  captureDo: (what: "capture_copy" | "capture_paste" | "capture_open", path: string) => callOrThrow<void>(what, { path }),
+  /** Ask about a capture: it becomes Koro's own copy in the inbox. */
+  captureKeep: (path: string) => callOrThrow<DroppedFile>("capture_keep", { path }),
   /** The screen capture card's Copy: puts the picture (a PNG file) on the clipboard. */
   captureCopy: (path: string) => call<void>("capture_copy", { path }),
   /** The capture card's Paste: pastes the picture into the window that was in front before the capture. */
@@ -449,6 +471,8 @@ export const Bridge = {
   voiceRest: () => call<void>("voice_rest"),
   /** Holds Ctrl+Shift+1…`numbers` and, for a text field, Ctrl+Shift+Enter while a question is on screen; 0 and false lets go. */
   voiceAskKeys: (numbers: number, enter: boolean) => call<void>("voice_ask_keys", { numbers, enter }),
+  /** Plain: holds Esc for the answer on screen while another program has the keyboard; false gives it back. Whether it is held. */
+  voiceAnswerEsc: (on: boolean) => call<boolean>("voice_answer_esc", { on }),
   /** Starts the installed app that name means: its name and whether a window of it was seen to come, or null. */
   voiceOpenApp: (name: string) => call<{ name: string; seen: boolean } | null>("voice_open_app", { name }),
   /** The installed apps nearest to what was heard, for "Open Spotify?": opens nothing. */
@@ -522,6 +546,12 @@ export interface ConversationSummary {
   updated: number;
   /** A session of Claude Code's own (a terminal, the Claude app): Peika has no record to delete. */
   external?: boolean;
+  /** The model it was last with; empty when only its session knows. */
+  model?: string;
+  /** Its Claude Code session, when it has one. */
+  session?: string;
+  /** What that session was started from: `cli`, `claude-desktop`, … */
+  entry?: string;
 }
 
 /** repo_pulls.rs: the open pull requests on GitHub, and the local branches without one. */
@@ -543,6 +573,23 @@ export interface SavedConversation extends ConversationSummary {
   model: string;
   /** An answer during which Claude Code edited files carries them (core/diff.ts, diffOfSaved). */
   turns: { role: string; content: string; edits?: SavedEdit[] }[];
+}
+
+/** What a Claude Code session is and does (claude_sessions.rs, Detail). Times are as its transcript writes them. */
+export interface SessionDetailRaw {
+  session: string;
+  branch: string;
+  model: string;
+  started: string;
+  /** Its last tool calls, oldest first; `ended` is empty while one runs. */
+  steps: { id: string; tool: string; what: string; at: string; ended: string; failed: boolean }[];
+  /** The edits that went through, oldest first, each with its step's id. */
+  files: (SavedEdit & { step: string })[];
+}
+
+/** A conversation to show: `conversation_read`. */
+export interface ShownConversation extends SavedConversation {
+  detail: SessionDetailRaw | null;
 }
 
 export interface LocalServer {
@@ -664,7 +711,9 @@ export type BridgeEvent =
   | { name: "hook"; payload: Record<string, unknown> }
   | { name: "kernel-sessions"; payload: KernelSessions }
   | { name: "kernel-requests"; payload: KernelRequests }
-  | { name: "screen-changed"; payload: null };
+  | { name: "screen-changed"; payload: null }
+  | { name: "press-outside"; payload: null }
+  | { name: "pointer-away"; payload: null };
 
 /** The `dictation` event: `level` is how loud (0…1), `text` the words so far, or why it failed. */
 export interface DictationEvent {

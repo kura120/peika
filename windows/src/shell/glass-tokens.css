@@ -6,34 +6,38 @@
    the glass. */
 
 .pk-look[data-look="glass"] {
-  /* The fill: rgb(23 23 43) at 73 %, never below 72 %. */
-  --look-fill-rgb: 23 23 43;
-  --look-fill-hex: #17172B;
-  --look-fill-alpha: .73;
-  --look-fill: rgb(23 23 43 / .73);
-  --look-surface-1: rgb(23 23 43 / .73);
+  /* The fill: graphite, rgb(30 33 38) at 82 %, never below 80 %. */
+  --look-fill-rgb: 30 33 38;
+  --look-fill-hex: #1E2126;
+  --look-fill-alpha: .82;
+  --look-fill: rgb(30 33 38 / .82);
+  --look-surface-1: rgb(30 33 38 / .82);
   --look-surface-2: rgb(255 255 255 / .05);
   --look-surface-3: rgb(255 255 255 / .09);
 
   /* Text and lines. */
-  --look-text: #F4F5FA;
-  --look-muted: #A9AEC2;
+  --look-text: #F1F3F5;
+  --look-muted: #A7AFB8;
   --look-wire: rgb(255 255 255 / .26);
   --look-hair: rgb(255 255 255 / .10);
-  --look-primary: #F4F5FA;
-  --look-on-primary: #17172B;
-  --look-dot: #F4F5FA;
-  --look-dot-rgb: 244 245 250;
-  --look-off: #8E93A8;
+  --look-primary: #F1EEE8;
+  --look-on-primary: #1B1D20;
+  --look-dot: #F1F3F5;
+  --look-dot-rgb: 241 243 245;
+  --look-off: #8B939C;
   --look-code: rgb(0 0 0 / .32);
-  --look-focus: #5EEAD4;
+  --look-focus: #8BA8CE;
   --look-scroll: rgb(255 255 255 / .18);
 
-  /* States: needs you, failed, live or on. */
-  --look-need: #FDBA74;
-  --look-need-dot: #FDBA74;
-  --look-failed: #F87171;
-  --look-live: #5EEAD4;
+  /* States: needs you, failed, live or on. Amber says one thing, that something
+     needs you, and is used for nothing else. Live is the accent. */
+  --look-need: #EAB062;
+  --look-need-dot: #EAB062;
+  --look-failed: #E5827C;
+  --look-live: #8BA8CE;
+
+  /* What a diff adds: green, as everywhere. */
+  --look-added: #86BD9C;
 
   /* Agents keep their own flat colours. */
   --look-claude: #FF9F7A;
@@ -41,12 +45,10 @@
   --look-local: #74DDB6;
   --look-codex: #7FD9E4;
 
-  /* The aurora is Peika's own: the orb, the edge that needs you, the plan-used
-     fill and the voice. Never decoration, never an agent or a service. */
-  --look-aurora-violet: #8B7CFF;
-  --look-aurora-teal: #5EEAD4;
-  --look-aurora-peach: #FDBA8C;
-  --look-aurora: linear-gradient(90deg, #8B7CFF, #5EEAD4 55%, #FDBA8C);
+  /* The one accent, the app icon's slate in a lighter tone: focus, the voice,
+     what is on, how much of the plan is used. Flat, never a gradient of hues. */
+  --look-accent: #8BA8CE;
+  --look-accent-soft: #A9C0E0;
 
   /* The rim light: a 1 px border, a vertical gradient. */
   --look-rim-top: rgb(255 255 255 / .34);

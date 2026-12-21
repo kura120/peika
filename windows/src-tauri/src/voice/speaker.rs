@@ -83,7 +83,7 @@ impl Voiceprints {
             return Err("the voiceprint model is incomplete".into());
         }
         let model = CString::new(model.to_string_lossy().as_bytes()).map_err(|_| "a path has a NUL".to_string())?;
-        let provider = CString::new("cpu").unwrap();
+        let provider = c"cpu".to_owned();
         // SAFETY: `library` is the pinned 1.13.8 build (engine.rs checks its SHA-256 when it is downloaded) and stays loaded as long as
         // the functions taken from it can be called (`_library` is a field of `Voiceprints`). Each function type is the C
         // signature of its symbol in that header, which is what `function` requires. `config` holds pointers to `model` and

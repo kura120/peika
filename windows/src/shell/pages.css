@@ -16,7 +16,7 @@
 .pk-look .pk-pg {
   --pk-ink: var(--look-text);
   --pk-ink2: var(--look-muted);
-  --pk-teal: var(--look-live);
+  --pk-accent: var(--look-live);
   --pk-amber: var(--look-need);
   --pk-red: var(--look-failed);
   position: absolute;
@@ -52,13 +52,13 @@
 .pk-look .pk-pg textarea:focus-visible,
 .pk-look .pk-pg input:focus-visible,
 .pk-look .pk-pg [tabindex]:focus-visible {
-  outline: 2px solid rgb(139 124 255 / .9);
+  outline: 2px solid rgb(139 168 206 / .9);
   outline-offset: 1px;
 }
 .pk-look .pk-pg-dim {
   position: absolute;
   inset: 0;
-  background: rgb(5 6 13 / .6);
+  background: rgb(6 7 9 / .62);
   opacity: 0;
   pointer-events: none;
 }
@@ -72,7 +72,7 @@
 .pk-look .pk-pg-body {
   position: absolute;
   inset-inline: 0;
-  top: var(--pk-pg-top, 113px);
+  top: var(--pk-pg-top, 139px);
   margin-inline: auto;
   width: var(--pk-pg-w, 980px);
   display: flex;
@@ -133,7 +133,9 @@
 .pk-look .pk-num { font-variant-numeric: tabular-nums; }
 .pk-look .pk-bad { color: var(--look-failed); }
 .pk-look .pk-work { color: var(--look-live); }
-.pk-look .pk-kbd {
+/* A page's own small key (Esc on its Home button). Scoped to pages: unscoped,
+   it came after bar-rest.css and turned the resting bar's Ctrl K small too. */
+.pk-look .pk-pg .pk-kbd {
   display: inline-flex;
   align-items: center;
   height: 14px;
@@ -172,7 +174,7 @@
   filter: blur(16px);
 }
 .pk-look .pk-pc-fill {
-  background: rgb(23 23 43 / .72);
+  background: rgb(30 33 38 / .8);
 }
 .pk-look .pk-pc::before {
   content: "";
@@ -268,21 +270,21 @@
   opacity: .4;
 }
 .pk-look .pk-pb-red {
-  background: rgb(248 113 113 / .12);
+  background: rgb(229 130 124 / .12);
   color: var(--look-failed);
 }
 .pk-look .pk-pb-red svg {
   color: var(--look-failed);
 }
 .pk-look .pk-pb-red:hover:not(:disabled) {
-  background: rgb(248 113 113 / .2);
+  background: rgb(229 130 124 / .2);
 }
 .pk-look .pk-pb-amber {
   background: var(--look-need);
-  color: #2a1606;
+  color: #26190a;
 }
 .pk-look .pk-pb-amber:hover:not(:disabled) {
-  background: #fec68b;
+  background: #f2c17e;
 }
 .pk-look .pk-d-hbtn {
   padding: 0 12px 0 10px;
@@ -324,26 +326,26 @@
   height: 7px;
   border-radius: 50%;
   background: var(--look-live);
-  box-shadow: 0 0 6px rgb(94 234 212 / .7);
+  box-shadow: 0 0 6px rgb(139 168 206 / .7);
   flex: none;
 }
 .pk-look .pk-st-sep {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgb(169 174 194 / .6);
+  background: rgb(167 175 184 / .6);
   flex: none;
 }
 .pk-look .pk-st-notime .pk-st-sep {
   display: none;
 }
 .pk-look .pk-st-waiting {
-  background: rgb(253 186 116 / .12);
-  box-shadow: inset 0 0 0 1px rgb(253 186 116 / .24);
+  background: rgb(234 176 98 / .12);
+  box-shadow: inset 0 0 0 1px rgb(234 176 98 / .24);
 }
 .pk-look .pk-st-waiting .pk-st-dot {
   background: var(--look-need);
-  box-shadow: 0 0 6px rgb(253 186 116 / .7);
+  box-shadow: 0 0 6px rgb(234 176 98 / .7);
 }
 .pk-look .pk-st-waiting .pk-sb12 {
   color: var(--look-need);
@@ -352,18 +354,18 @@
   box-shadow: none;
 }
 .pk-look .pk-st-failed {
-  background: rgb(248 113 113 / .1);
-  box-shadow: inset 0 0 0 1px rgb(248 113 113 / .22);
+  background: rgb(229 130 124 / .1);
+  box-shadow: inset 0 0 0 1px rgb(229 130 124 / .22);
 }
 .pk-look .pk-st-failed .pk-st-dot {
-  background: #fca5a5;
-  box-shadow: 0 0 6px rgb(248 113 113 / .6);
+  background: #eeaaa5;
+  box-shadow: 0 0 6px rgb(229 130 124 / .6);
 }
 .pk-look .pk-st-failed .pk-sb12 {
-  color: #fca5a5;
+  color: #eeaaa5;
 }
 .pk-look .pk-st-idle .pk-st-dot {
-  background: rgb(169 174 194 / .6);
+  background: rgb(167 175 184 / .6);
   box-shadow: none;
 }
 
@@ -547,8 +549,8 @@
   margin: 0 14px 8px;
   padding: 10px 10px 10px 12px;
   border-radius: 14px;
-  background: rgb(253 186 116 / .1);
-  box-shadow: inset 0 0 0 1px rgb(253 186 116 / .24);
+  background: rgb(234 176 98 / .1);
+  box-shadow: inset 0 0 0 1px rgb(234 176 98 / .24);
   flex: none;
 }
 .pk-look .pk-d-req.on {
@@ -562,7 +564,7 @@
   place-items: center;
   flex: none;
   color: var(--look-need);
-  background: rgb(253 186 116 / .14);
+  background: rgb(234 176 98 / .14);
 }
 .pk-look .pk-d-req-t {
   flex: 1;
@@ -589,7 +591,7 @@
   display: flex;
   flex-direction: column;
   border-radius: inherit;
-  background: rgb(20 20 38 / .94);
+  background: rgb(28 31 36 / .94);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -671,7 +673,7 @@
 }
 .pk-look .pk-s-find:focus-within {
   background: rgb(255 255 255 / .09);
-  box-shadow: inset 0 0 0 1.5px rgb(139 124 255 / .9);
+  box-shadow: inset 0 0 0 1.5px rgb(139 168 206 / .9);
 }
 .pk-look .pk-s-find svg {
   flex: none;
@@ -775,7 +777,7 @@
   border-radius: 50%;
   vertical-align: 1px;
   background: var(--look-live);
-  box-shadow: 0 0 6px rgb(94 234 212 / .7);
+  box-shadow: 0 0 6px rgb(139 168 206 / .7);
 }
 .pk-look .pk-ch-tag {
   flex: none;
@@ -896,10 +898,10 @@
   flex: none;
 }
 .pk-look .pk-pr-draft .pk-pr-dot {
-  background: rgb(169 174 194 / .6);
+  background: rgb(167 175 184 / .6);
 }
 .pk-look .pk-pr-local .pk-pr-dot {
-  background: var(--look-need);
+  background: var(--look-accent-soft);
 }
 .pk-look .pk-pr-st {
   padding: 1px 5px;
@@ -914,9 +916,9 @@
   width: 14px;
   height: 14px;
 }
-.pk-look .pk-pr-ck.pass { color: var(--look-live); }
-.pk-look .pk-pr-ck.fail { color: #fca5a5; }
-.pk-look .pk-pr-ck.run { color: var(--look-need); }
+.pk-look .pk-pr-ck.pass { color: var(--look-added); }
+.pk-look .pk-pr-ck.fail { color: #eeaaa5; }
+.pk-look .pk-pr-ck.run { color: var(--look-muted); }
 .pk-look .pk-ch-empty {
   display: flex;
   flex-direction: column;
@@ -932,6 +934,9 @@
 }
 
 /* The model picker: its button in the box, and its glass above it. */
+.pk-look .pk-pk-btn[hidden] {
+  display: none;
+}
 .pk-look .pk-pk-btn {
   display: inline-flex;
   align-items: center;
@@ -990,7 +995,7 @@
   pointer-events: auto;
 }
 .pk-look .pk-pk > .pk-pc-fill {
-  background: rgb(23 23 43 / .94);
+  background: rgb(30 33 38 / .94);
 }
 .pk-look .pk-pk::before {
   content: "";
@@ -1039,6 +1044,13 @@
   flex-direction: column;
   gap: 2px;
   margin: 0 -4px 2px;
+  max-height: 236px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--look-scroll) transparent;
+}
+.pk-look .pk-pk-models > * {
+  flex: none;
 }
 .pk-look .pk-pk-model {
   display: flex;
@@ -1159,7 +1171,7 @@
   gap: 1px;
   padding: 6px;
   border-radius: 14px;
-  background: rgb(28 28 50 / .98);
+  background: rgb(34 37 42 / .98);
   box-shadow: 0 14px 34px rgb(0 0 0 / .45), inset 0 0 0 1px rgb(255 255 255 / .1);
 }
 .pk-look .pk-fd.open .pk-fd-list {
@@ -1216,6 +1228,56 @@
 }
 .pk-look .pk-fd-when {
   flex: none;
+}
+
+/* Chats with the session at its right: the conversation takes what is left. */
+.pk-look .pk-chats .pk-ch-main {
+  max-width: none;
+}
+.pk-look .pk-ch-session {
+  flex-shrink: 0;
+}
+.pk-look .pk-ch-roww.deletable .pk-ch-row {
+  padding-inline-end: 40px;
+}
+.pk-look .pk-pib.pk-ch-del {
+  position: absolute;
+  inset-inline-end: 8px;
+  opacity: 0;
+}
+.pk-look .pk-ch-roww:hover .pk-pib.pk-ch-del,
+.pk-look .pk-pib.pk-ch-del:focus-visible {
+  opacity: 1;
+}
+.pk-look .pk-ch-undo {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / .05);
+  flex: none;
+}
+.pk-look .pk-ch-undo.on {
+  display: flex;
+}
+.pk-look .pk-ch-undo > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-ch-undob {
+  flex: none;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--look-live);
+}
+.pk-look .pk-ch-undob:hover {
+  background: rgb(255 255 255 / .08);
 }
 
 /* ------------------------------------------------------------ narrow */
@@ -1330,7 +1392,7 @@
   animation: pk-pg-blink 1.2s ease-in-out 8;
 }
 @keyframes pk-pg-pulse {
-  50% { box-shadow: 0 0 0 4px rgb(94 234 212 / .16), 0 0 10px rgb(94 234 212 / .8); }
+  50% { box-shadow: 0 0 0 4px rgb(139 168 206 / .16), 0 0 10px rgb(139 168 206 / .8); }
 }
 @keyframes pk-pg-blink {
   50% { opacity: .35; }

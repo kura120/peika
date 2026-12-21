@@ -136,9 +136,7 @@ impl Limits {
         Limits { connect: Duration::from_secs(10).min(total), total, body: MAX_BODY, redirects: Redirects::None }
     }
 
-    /// A different connect time, still never more than the total. No caller
-    /// needs one yet; it is part of the builder.
-    #[allow(dead_code)]
+    /// A different connect time, still never more than the total.
     pub fn connect(mut self, connect: Duration) -> Self {
         self.connect = connect.min(self.total);
         self
@@ -170,10 +168,21 @@ impl Limits {
     }
 }
 
+/// Makes ring rustls' crypto for the whole process, once, before the first
+/// client: reqwest is built without a provider of its own (see Cargo.toml) and
+/// panics without one. Another part may have chosen first; that choice stands.
+fn use_ring() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    });
+}
+
 /// The one place in the program that builds an HTTP client (a test checks it).
 /// With `loopback` set, requests to this machine skip any system proxy, which
 /// would otherwise see (and usually fail) a loopback address.
 pub fn build(limits: &Limits, loopback: bool) -> Result<reqwest::Client, String> {
+    use_ring();
     let policy = match limits.redirects {
         Redirects::None => reqwest::redirect::Policy::none(),
         Redirects::Follow(hops) => reqwest::redirect::Policy::limited(hops),

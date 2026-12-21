@@ -349,6 +349,6 @@ mod tests {
         assert_eq!(voice_named("robot"), Voice::FEMALE);
         // The same calm pace for both.
         assert_eq!(Voice::FEMALE.speed, Voice::MALE.speed);
-        assert!(Voice::FEMALE.speed < 1.0);
+        const { assert!(Voice::FEMALE.speed < 1.0) };
     }
 }
