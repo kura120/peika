@@ -870,27 +870,27 @@
    "ru": "Ещё записываю последние слова.",
    "id": "Masih menuliskan kata-kata terakhir."
   },
-  "That window runs as administrator, so Peika cannot type into it. The words are copied: press Ctrl+V.": {
-   "zh-Hans": "该窗口以管理员身份运行，Peika 无法向其输入。文字已复制：请按 Ctrl+V。",
-   "hi": "वह विंडो व्यवस्थापक के रूप में चल रही है, इसलिए Peika उसमें टाइप नहीं कर सकता। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
-   "es": "Esa ventana se ejecuta como administrador, así que Peika no puede escribir en ella. Las palabras están copiadas: pulsa Ctrl+V.",
-   "ar": "تعمل تلك النافذة بصلاحيات المسؤول، لذا لا يستطيع Peika الكتابة فيها. نُسخت الكلمات: اضغط Ctrl+V.",
-   "fr": "Cette fenêtre s'exécute en administrateur, Peika ne peut donc pas y écrire. Les mots sont copiés : appuie sur Ctrl+V.",
-   "bn": "ওই উইন্ডোটি অ্যাডমিনিস্ট্রেটর হিসেবে চলছে, তাই Peika তাতে টাইপ করতে পারে না। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
-   "pt-BR": "Essa janela é executada como administrador, então o Peika não consegue digitar nela. As palavras foram copiadas: pressione Ctrl+V.",
-   "ru": "Это окно запущено от имени администратора, поэтому Peika не может в него печатать. Слова скопированы: нажмите Ctrl+V.",
-   "id": "Jendela itu berjalan sebagai administrator, jadi Peika tidak dapat mengetik di dalamnya. Kata-katanya sudah disalin: tekan Ctrl+V."
+  "That window runs as administrator, so Koro cannot type into it. The words are copied: press Ctrl+V.": {
+   "zh-Hans": "该窗口以管理员身份运行，Koro 无法向其输入。文字已复制：请按 Ctrl+V。",
+   "hi": "वह विंडो व्यवस्थापक के रूप में चल रही है, इसलिए Koro उसमें टाइप नहीं कर सकता। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
+   "es": "Esa ventana se ejecuta como administrador, así que Koro no puede escribir en ella. Las palabras están copiadas: pulsa Ctrl+V.",
+   "ar": "تعمل تلك النافذة بصلاحيات المسؤول، لذا لا يستطيع Koro الكتابة فيها. نُسخت الكلمات: اضغط Ctrl+V.",
+   "fr": "Cette fenêtre s'exécute en administrateur, Koro ne peut donc pas y écrire. Les mots sont copiés : appuie sur Ctrl+V.",
+   "bn": "ওই উইন্ডোটি অ্যাডমিনিস্ট্রেটর হিসেবে চলছে, তাই Koro তাতে টাইপ করতে পারে না। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
+   "pt-BR": "Essa janela é executada como administrador, então o Koro não consegue digitar nela. As palavras foram copiadas: pressione Ctrl+V.",
+   "ru": "Это окно запущено от имени администратора, поэтому Koro не может в него печатать. Слова скопированы: нажмите Ctrl+V.",
+   "id": "Jendela itu berjalan sebagai administrator, jadi Koro tidak dapat mengetik di dalamnya. Kata-katanya sudah disalin: tekan Ctrl+V."
   },
-  "Peika could not go back to the window you were in. The words are copied: press Ctrl+V.": {
-   "zh-Hans": "Peika 无法回到你之前所在的窗口。文字已复制：请按 Ctrl+V。",
-   "hi": "Peika आप जिस विंडो में थे उस पर वापस नहीं जा सका। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
-   "es": "Peika no pudo volver a la ventana en la que estabas. Las palabras están copiadas: pulsa Ctrl+V.",
-   "ar": "تعذّر على Peika العودة إلى النافذة التي كنت فيها. نُسخت الكلمات: اضغط Ctrl+V.",
-   "fr": "Peika n'a pas pu revenir à la fenêtre où tu étais. Les mots sont copiés : appuie sur Ctrl+V.",
-   "bn": "Peika আপনার আগের উইন্ডোতে ফিরে যেতে পারেনি। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
-   "pt-BR": "O Peika não conseguiu voltar à janela em que você estava. As palavras foram copiadas: pressione Ctrl+V.",
-   "ru": "Peika не смог вернуться в окно, где вы были. Слова скопированы: нажмите Ctrl+V.",
-   "id": "Peika tidak dapat kembali ke jendela tempat Anda tadi. Kata-katanya sudah disalin: tekan Ctrl+V."
+  "Koro could not go back to the window you were in. The words are copied: press Ctrl+V.": {
+   "zh-Hans": "Koro 无法回到你之前所在的窗口。文字已复制：请按 Ctrl+V。",
+   "hi": "Koro आप जिस विंडो में थे उस पर वापस नहीं जा सका। शब्द कॉपी हो गए हैं: Ctrl+V दबाएँ।",
+   "es": "Koro no pudo volver a la ventana en la que estabas. Las palabras están copiadas: pulsa Ctrl+V.",
+   "ar": "تعذّر على Koro العودة إلى النافذة التي كنت فيها. نُسخت الكلمات: اضغط Ctrl+V.",
+   "fr": "Koro n'a pas pu revenir à la fenêtre où tu étais. Les mots sont copiés : appuie sur Ctrl+V.",
+   "bn": "Koro আপনার আগের উইন্ডোতে ফিরে যেতে পারেনি। শব্দগুলো কপি করা হয়েছে: Ctrl+V চাপুন।",
+   "pt-BR": "O Koro não conseguiu voltar à janela em que você estava. As palavras foram copiadas: pressione Ctrl+V.",
+   "ru": "Koro не смог вернуться в окно, где вы были. Слова скопированы: нажмите Ctrl+V.",
+   "id": "Koro tidak dapat kembali ke jendela tempat Anda tadi. Kata-katanya sudah disalin: tekan Ctrl+V."
   },
   "Windows refused the keystroke. The words are copied: press Ctrl+V.": {
    "zh-Hans": "Windows 拒绝了该按键。文字已复制：请按 Ctrl+V。",
