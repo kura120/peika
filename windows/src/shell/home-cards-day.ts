@@ -6,6 +6,7 @@
 
 import type { ShelfItem, ShelfState } from "../contract/index";
 import { h, keyedRender, labelNode, send } from "./bar-dom";
+import { glassCard } from "./card";
 import { MAX_NAME } from "../contract/index";
 import { cutName, formatClock, formatDuration, formatLeft, musicPosition, parseMinutes } from "./bar-model";
 import { cardState, coverOf, LIST_MAX, planOf, resetWhen } from "./bar-home-model";
@@ -328,11 +329,9 @@ type Which = "happened" | "shelf";
 /** What happened or the shelf (`kinds`): a row with its count and a chevron that opens its list in place. */
 export function buildLinks(deps: CardDeps, kinds: readonly Which[]): Card {
   const { words } = deps;
-  const el = h("div", `pk-hc pk-hc-reveal pk-hc-links ${kinds.map((one) => `pk-hc-${one}`).join(" ")}`);
-  const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
-  for (const layer of layers) layer.setAttribute("aria-hidden", "true");
+  const el = glassCard("div", `pk-hc pk-hc-reveal pk-hc-links ${kinds.map((one) => `pk-hc-${one}`).join(" ")}`);
   const box = h("div", "pk-hc-linkrows");
-  el.append(...layers, box);
+  el.append(box);
   let open: Which | null = null;
   const parts = kinds.map((which) => {
     const title = words.yours.parts[which];

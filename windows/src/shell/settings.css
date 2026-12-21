@@ -493,7 +493,7 @@
   visibility: visible;
   pointer-events: auto;
 }
-.pk-look .pk-set-pop > .pk-hc-fill {
+.pk-look .pk-set-pop > .pk-card-fill {
   background: rgb(30 33 38 / .9);
 }
 .pk-look .pk-set-pop-list {

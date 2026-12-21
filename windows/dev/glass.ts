@@ -26,8 +26,11 @@
 // and `handle` are the ones on show now. Calling devGroup again with the same
 // title adds a row under the same header.
 
+import "../src/shell/font.css";
 import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
+import "../src/shell/rim.css";
+import "../src/shell/card.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
 import "../src/shell/settings.css";

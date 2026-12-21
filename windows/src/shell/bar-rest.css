@@ -9,15 +9,6 @@
    transitions are under [data-motion="full"] or the reduced-motion fallback,
    and the wake and the rim light are drawn by custom properties (loop.ts). */
 
-/* Inter, as the prototype sets it (glass-tokens.css names it first). */
-@font-face {
-  font-family: "Koro Inter";
-  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: block;
-}
-
 /* ------------------------------------------------------------ the stage */
 
 .pk-look .pk-rest {
@@ -66,21 +57,6 @@
 .pk-look .pk-rest-gl {
   background: var(--pk-glow, rgb(0 0 0 / 0));
   filter: blur(22px);
-}
-/* The rim: a 1 px inside stroke, a gradient from top to bottom. */
-.pk-look .pk-rest-glass::before,
-.pk-look .pk-rest-bar::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--pk-rim, linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .07) 45%, rgb(255 255 255 / .05) 100%));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-  z-index: 3;
 }
 
 /* ------------------------------------------------------------- the pill */
@@ -395,14 +371,6 @@
   background: rgb(0 0 0 / .5);
 }
 
-/* The rim light: a crisp core over a wide halo, over the resting rim itself,
-   so lighting up never dims the rest of it. --la is 0 when it is out. */
-.pk-look .pk-rest-bar[data-lit="true"]::before {
-  background:
-    radial-gradient(70px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / var(--la, 0)), rgb(255 255 255 / 0) 100%),
-    radial-gradient(190px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / calc(.55 * var(--la, 0))), rgb(255 255 255 / 0) 100%),
-    var(--pk-rim, linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .07) 45%, rgb(255 255 255 / .05) 100%));
-}
 
 /* Waking and shrinking (bar-small.ts): the pill keeps the full bar's box; the
    glass inside it grows from the small form (--bl, --bt, --bb: how far in from
@@ -1091,10 +1059,6 @@
   .pk-look .pk-rest-bar {
     border: 1px solid CanvasText;
     background: Canvas;
-  }
-  .pk-look .pk-rest-glass::before,
-  .pk-look .pk-rest-bar::before {
-    display: none;
   }
   .pk-look .pk-rest-bar[data-asking="true"] {
     outline: 2px solid Highlight;

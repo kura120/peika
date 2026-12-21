@@ -11,8 +11,11 @@
 // sound (plain-sounds.ts). When the first snapshot is drawn it tells Rust
 // (theme_ready); a start that throws is caught by main.ts, which shows Try again.
 
+import "./shell/font.css";
 import "./shell/glass-tokens.css";
 import "./shell/glass-blocks.css";
+import "./shell/rim.css";
+import "./shell/card.css";
 import "./shell/bar.css";
 import "./shell/bar-home.css";
 import "./shell/settings.css";

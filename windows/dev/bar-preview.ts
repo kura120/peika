@@ -16,8 +16,11 @@
 //   ?orb (instead of the bar: the orb's five states side by side; with ?motion=reduced|full)
 // The voice scenes drive the stand-in and a made-up loudness; there is no microphone.
 
+import "../src/shell/font.css";
 import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
+import "../src/shell/rim.css";
+import "../src/shell/card.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
 import "../src/shell/settings.css";

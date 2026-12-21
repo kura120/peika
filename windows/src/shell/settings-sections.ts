@@ -6,6 +6,7 @@
 
 import { LANGUAGES, SETTINGS, type SettingKey, type PrefLists, HOTKEY_DEFAULTS, HOTKEY_FIXED, HOTKEY_IDS, NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS, SIZE_DEFAULT, SIZE_MAX, SIZE_MIN, SIZE_STEP, SHRINK_CHOICES, FOLD_DEFAULT, FOLD_MAX, FOLD_MIN, type HotkeyId, type NeedsSound, type NoteSource, type QuietHours, type Ask, type Snapshot } from "../contract/index";
 import { h, keyedRender, send } from "./bar-dom";
+import { glassCard } from "./card";
 import { fill } from "./locale";
 import { CAPS, capList } from "./caps";
 import { cue } from "./cues";
@@ -92,8 +93,7 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, go
     return reg(rowOf(label, line, ...controls), `${label} ${line} ${more}`, avail);
   }
   function card(title: string | null, build: () => Array<Node | null>): HTMLElement {
-    const el = h("div", "pk-hc pk-hc-reveal pk-set-card", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"));
-    for (const layer of [el.children[0], el.children[1]]) layer?.setAttribute("aria-hidden", "true");
+    const el = glassCard("div", "pk-hc pk-hc-reveal pk-set-card");
     const rec: CardRec = { el, rows: [] };
     cur.cards.push(rec);
     curCard = rec;
@@ -156,8 +156,7 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, go
       const note = s.prefs.fieldNote;
       box.replaceChildren(
         ...groupsOf(s, sec.id).map((group) => {
-          const el = h("div", "pk-hc pk-hc-reveal pk-set-card", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"));
-          for (const layer of [el.children[0], el.children[1]]) layer?.setAttribute("aria-hidden", "true");
+          const el = glassCard("div", "pk-hc pk-hc-reveal pk-set-card");
           if (group.title !== undefined) el.append(h("div", "pk-set-hd", h("span", "pk-set-hd-t", group.title)));
           if (group.line !== undefined) el.append(h("div", "pk-set-sub pk-set-card-line", group.line));
           const card: CardRec = { el, rows: [] };

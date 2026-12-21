@@ -21,7 +21,7 @@ import { buildLinks, buildMusic, buildPlan, buildTimers, buildToday } from "./ho
 import { fill, type Locale } from "./locale";
 import { createLoop, type Loop } from "./loop";
 import type { OrbSet } from "./orb";
-import { RIM_REACH, createRim, type Rim } from "./rim";
+import { createLights, shownCards } from "./card";
 import { setTip } from "./tip";
 
 export interface HomeDeps {
@@ -150,26 +150,11 @@ export function buildHome(deps: HomeDeps): HomeView {
 
   // ------------------------------------------------------ the rim light
   const loop: Loop = createLoop({ own, reduced, ...(deps.clock ? { clock: deps.clock } : {}) });
-  const lit = (): HTMLElement[] => [...stage.querySelectorAll(".pk-hc")] as HTMLElement[];
-  const rims = new Map<HTMLElement, Rim>();
-  const rimOf = (el: HTMLElement): Rim => {
-    let rim = rims.get(el);
-    if (rim === undefined) {
-      rim = createRim(loop, el, () => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, top: r.top, width: r.width, height: r.height };
-      }, RIM_REACH);
-      rims.set(el, rim);
-    }
-    return rim;
-  };
+  const lights = createLights(loop, () => shownCards(stage));
   const aim = (x: number, y: number): void => {
-    if (!on || loop.reduced()) return;
-    for (const el of lit()) rimOf(el).aim({ x, y });
+    if (on) lights.aim(x, y);
   };
-  const release = (): void => {
-    for (const rim of rims.values()) rim.release();
-  };
+  const release = (): void => lights.release();
   own.listen(stage, "pointermove", (event) => {
     const e = event as PointerEvent;
     if (e.pointerType === "mouse") aim(e.clientX, e.clientY);
@@ -290,7 +275,7 @@ export function buildHome(deps: HomeDeps): HomeView {
       setDelays(timing);
       on = false;
       release();
-      for (const rim of rims.values()) rim.reset();
+      lights.reset();
       stage.dataset["on"] = "false";
       stage.dataset["leaving"] = "true";
       return timing.closeMs;
@@ -314,7 +299,7 @@ export function buildHome(deps: HomeDeps): HomeView {
     dev: {
       frames: () => loop.frames(),
       pending: () => loop.running(),
-      cards: () => lit().length,
+      cards: () => stage.querySelectorAll(".pk-hc").length,
       timing: () => ({ enter: timing.enter, leave: timing.leave, openMs: timing.openMs, closeMs: timing.closeMs }),
     },
   };

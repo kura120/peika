@@ -10,6 +10,7 @@
 // the bars' settling, which stop when the card is hidden.
 
 import "../shell/tokens.css";
+import "../shell/font.css";
 import "../shell/glass-tokens.css";
 import "../shell/bar-rest.css";
 import "../shell/controls.css";

@@ -1,0 +1,10 @@
+/* Inter, as the prototype sets it (glass-tokens.css names it first), for every
+   window that draws the glass look. */
+@font-face {
+  font-family: "Koro Inter";
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+

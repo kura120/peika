@@ -7,6 +7,7 @@
 
 import type { Snapshot, ThemeHost } from "../contract/index";
 import { h, keyedRender, labelNode, send, type BarWords, type Memory } from "./bar-dom";
+import { glassCard } from "./card";
 import { cardState, CAPS_MAX, capsShown, runningRows, stopAllSupport, type CardState } from "./bar-home-model";
 import { CAPS, capList, capState } from "./caps";
 import type { Disposer } from "./dispose";
@@ -69,9 +70,7 @@ export interface Shell {
 
 /** The glass, the header and the fold every card has. `plus` is the "+" of a card with nothing in it. */
 export function cardShell(deps: CardDeps, options: { readonly cls: string; readonly title: string; readonly plus?: string; readonly onPlus?: () => void }): Shell {
-  const el = h("div", `pk-hc pk-hc-reveal ${options.cls}`);
-  const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
-  for (const layer of layers) layer.setAttribute("aria-hidden", "true");
+  const el = glassCard("div", `pk-hc pk-hc-reveal ${options.cls}`);
   const full = h("span", "pk-hc-full");
   const note = h("span", "pk-hc-note");
   const head = h("div", "pk-hc-hd", h("span", "pk-hc-title", options.title), full, note);
@@ -82,7 +81,7 @@ export function cardShell(deps: CardDeps, options: { readonly cls: string; reado
   }
   const body = h("div", "pk-hc-fold-in");
   const fold = h("div", "pk-hc-fold", body);
-  el.append(...layers, head, fold);
+  el.append(head, fold);
   el.dataset["state"] = "full";
   return {
     el,
@@ -303,13 +302,11 @@ function smallWave(): SVGSVGElement {
 export function buildTalk(deps: CardDeps): Card {
   const { words } = deps;
   const talk = deps.onTalk;
-  const el = h(talk ? "button" : "div", "pk-hc pk-hc-reveal pk-hc-talk");
+  const el = glassCard(talk ? "button" : "div", "pk-hc pk-hc-reveal pk-hc-talk");
   if (talk) (el as HTMLButtonElement).type = "button";
-  const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
-  for (const layer of layers) layer.setAttribute("aria-hidden", "true");
   const slot = h("span", "pk-hc-dog", miniDog(48, true).node);
   const text = h("span", "pk-hc-talk-text", h("span", "pk-hc-talk-title", words.home.hey), h("span", "pk-hc-line", words.home.heyNote));
-  el.append(...layers, slot, text, smallWave());
+  el.append(slot, text, smallWave());
   if (talk) {
     el.setAttribute("aria-label", words.home.hey);
     deps.own.listen(el, "click", () => talk());

@@ -7,8 +7,11 @@
 // which is what the bar shows in the real app until a part feeds it.
 //   ?lang=<code>
 
+import "../src/shell/font.css";
 import "../src/shell/glass-tokens.css";
 import "../src/shell/glass-blocks.css";
+import "../src/shell/rim.css";
+import "../src/shell/card.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
 import "../src/shell/settings.css";

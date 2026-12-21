@@ -20,6 +20,7 @@
 
 import type { AskResult, ChatClaude, ChatProvider, ChatRow, ClaudeEffort, ClaudeMode, SessionDetail, Snapshot, ThemeHost } from "../contract/index";
 import { h, labelNode, send, type BarWords, type Memory } from "./bar-dom";
+import { glassLayers } from "./card";
 import { agentMarkOf } from "./agent-mark";
 import { agoOf, buildComposer, buildHistory, edgeFade, type ConvoDeps } from "./convo";
 import { convoIcon } from "./convo-icons";
@@ -317,7 +318,10 @@ export function buildChats(deps: ChatsDeps): ChatsView {
   const pkCC = h("div", "pk-pk-cc");
   const pkNote = span("pk-r12 pk-c2 pk-pk-note", "");
   const picker = h("div", "pk-pk", span("pk-m11 pk-c2 pk-pk-l", w.provider), pkChips, span("pk-m11 pk-c2 pk-pk-l", w.model), pkModels, pkCC, pkNote);
-  picker.append(h("span", "pk-pc-sh"), h("span", "pk-pc-fill"));
+  picker.classList.add("pk-card", "pk-rim");
+  picker.dataset["rim"] = "soft";
+  picker.dataset["light"] = "off";
+  picker.append(...glassLayers());
   picker.setAttribute("role", "dialog");
   picker.setAttribute("aria-label", w.pickerLabel);
   let pkProvider = "";
