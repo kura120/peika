@@ -119,9 +119,9 @@ pub struct Settings {
     /// Flow dictation (flow/mod.rs): hold a key, speak, the words are pasted.
     /// Off until the user turns it on: off means no keyboard hook and no pill.
     pub flow: FlowPref,
-    /// The island's theme: "classic" (the island and the cloud) or "plain"
-    /// (Peika glass, src/boot-plain.ts). Kept as it comes; anything but
-    /// "plain" reads as Classic (`plain_theme`). New and old files: Classic.
+    /// The island's theme as older builds wrote it: "classic" or "plain". Plain
+    /// (Koro's glass, src/boot-plain.ts) is now the only theme, whatever this
+    /// says (`plain_theme`); it is kept as it comes so an older build reads it.
     pub theme: String,
     /// Plain starts in a row that did not reach `theme_ready` (theme.rs);
     /// zero again on the first that does. Rust's to keep: what a page sends
@@ -386,7 +386,7 @@ impl Default for Settings {
             crypto_coins: "BTC, ETH, SOL".into(),
             away_minutes: 10,
             flow: FlowPref::default(),
-            theme: crate::theme::CLASSIC.into(),
+            theme: crate::theme::PLAIN.into(),
             theme_failed_starts: 0,
             plain: PlainPref::default(),
             other: Map::new(),
@@ -396,8 +396,10 @@ impl Default for Settings {
 
 impl Settings {
     /// Whether the theme chosen is Plain; any other value is Classic.
+    /// Plain is the only theme: Classic is left only as one run's way back
+    /// when Plain does not start (theme.rs), until the old island is removed.
     pub fn plain_theme(&self) -> bool {
-        self.theme == crate::theme::PLAIN
+        true
     }
 
     /// Puts back what a page cannot know: the version and the fields of a newer
@@ -1164,16 +1166,12 @@ mod tests {
     }
 
     #[test]
-    fn the_theme_is_classic_unless_the_file_says_plain() {
-        assert!(!Settings::default().plain_theme());
-        let older = parse(&custom_with("theme", None)).unwrap_or_default();
-        assert_eq!(older.theme, "classic");
-        assert!(!older.plain_theme());
-        let plain = parse(&custom_with("theme", Some(json!("plain")))).unwrap_or_default();
-        assert!(plain.plain_theme());
-        for odd in [json!("Plain"), json!("glass"), json!("")] {
-            let loaded = parse(&custom_with("theme", Some(odd.clone()))).unwrap_or_default();
-            assert!(!loaded.plain_theme(), "{odd}");
+    fn plain_is_the_theme_whatever_the_file_says() {
+        assert!(Settings::default().plain_theme());
+        assert_eq!(Settings::default().theme, "plain");
+        for said in [None, Some(json!("classic")), Some(json!("plain")), Some(json!("glass")), Some(json!(""))] {
+            let loaded = parse(&custom_with("theme", said.clone())).unwrap_or_default();
+            assert!(loaded.plain_theme(), "{said:?}");
         }
         assert_eq!(Settings::default().theme_failed_starts, 0);
     }

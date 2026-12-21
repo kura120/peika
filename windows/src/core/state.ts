@@ -356,7 +356,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cryptoCoins: "BTC, ETH, SOL",
   awayMinutes: 10,
   flow: DEFAULT_FLOW,
-  theme: "classic",
+  theme: "plain",
   themeFailedStarts: 0,
   plain: { quiet: false, mode: "follow", motion: "follow", look: "glass", bar: {}, shrinkAfter: 60, statusChip: "always", foldAfter: 6 },
 };

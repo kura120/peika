@@ -26,19 +26,10 @@ pub const PLAIN: &str = "plain";
 
 /// How long a Plain page has to say it is drawn.
 pub const READY_WITHIN: Duration = Duration::from_secs(10);
-/// Failed starts in a row after which the theme goes back to Classic (as the app's own safe start).
-pub const FAILS_BEFORE_CLASSIC: u32 = 2;
-
-/// What one failed start leaves: the new count, and whether the theme goes back to Classic.
-#[derive(Debug, PartialEq, Eq)]
-pub struct AfterFailure {
-    pub failed_starts: u32,
-    pub back_to_classic: bool,
-}
-
-pub fn after_failure(failed_starts: u32) -> AfterFailure {
-    let failed_starts = failed_starts.saturating_add(1);
-    AfterFailure { failed_starts, back_to_classic: failed_starts >= FAILS_BEFORE_CLASSIC }
+/// The count of failed starts in a row after one more. Plain is the only theme: a failed
+/// start shows Classic for that run only, and the next run tries Plain again.
+pub fn after_failure(failed_starts: u32) -> u32 {
+    failed_starts.saturating_add(1)
 }
 
 /// The theme this run's island page loads.
@@ -153,26 +144,16 @@ pub fn theme_failed(app: AppHandle, webview: Webview) -> Result<(), &'static str
     Ok(())
 }
 
-/// One failed start: Classic for this run, the count kept, and Classic for good after two.
+/// One failed start: Classic for this run, and the count kept.
 fn failed(app: &AppHandle, why: &str, reload: bool) {
     FAILED_THIS_RUN.store(true, Ordering::Release);
     let Some(shared) = app.try_state::<crate::Shared>() else { return };
     // A Plain page that got as far as its bar may have sent areas; Classic never clears them.
     shared.gate.set_areas(Vec::new());
-    let mut back = false;
     let next = settings::update(&shared.settings, |s| {
-        let after = after_failure(s.theme_failed_starts);
-        s.theme_failed_starts = after.failed_starts;
-        if after.back_to_classic {
-            s.theme = CLASSIC.into();
-            back = true;
-        }
+        s.theme_failed_starts = after_failure(s.theme_failed_starts);
     });
-    crate::log::line(format!(
-        "theme: plain did not start ({why}), {} in a row; classic for this run{}",
-        next.theme_failed_starts,
-        if back { " and from now on" } else { "" }
-    ));
+    crate::log::line(format!("theme: plain did not start ({why}), {} in a row; classic for this run", next.theme_failed_starts));
     follow(app, &next);
     let _ = app.emit("settings-changed", next);
     if reload {
@@ -219,21 +200,18 @@ mod tests {
     }
 
     #[test]
-    fn two_failed_starts_in_a_row_go_back_to_classic() {
-        assert_eq!(after_failure(0), AfterFailure { failed_starts: 1, back_to_classic: false });
-        assert_eq!(after_failure(1), AfterFailure { failed_starts: 2, back_to_classic: true });
-        assert_eq!(after_failure(7), AfterFailure { failed_starts: 8, back_to_classic: true });
-        assert_eq!(after_failure(u32::MAX), AfterFailure { failed_starts: u32::MAX, back_to_classic: true });
+    fn a_failed_start_is_counted_and_never_chooses_classic_for_good() {
+        assert_eq!(after_failure(0), 1);
+        assert_eq!(after_failure(7), 8);
+        assert_eq!(after_failure(u32::MAX), u32::MAX);
     }
 
     #[test]
-    fn requests_are_in_their_window_while_plain_is_on() {
+    fn requests_are_in_their_window_with_the_one_theme() {
         let mut settings = Settings { requests_in_window: false, ..Settings::default() };
-        assert!(!requests_in_window(&settings));
-        settings.theme = PLAIN.into();
         assert!(requests_in_window(&settings));
-        settings.theme = "something else".into();
-        assert!(!requests_in_window(&settings));
+        settings.theme = "classic".into();
+        assert!(requests_in_window(&settings));
     }
 
     #[test]
