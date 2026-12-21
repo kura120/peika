@@ -2938,39 +2938,6 @@
    "ru": "GitHub не ответил.",
    "id": "GitHub tidak menjawab."
   },
-  "Cut": {
-   "zh-Hans": "剪切",
-   "hi": "काटें",
-   "es": "Cortar",
-   "ar": "قص",
-   "fr": "Couper",
-   "bn": "কাট করুন",
-   "pt-BR": "Recortar",
-   "ru": "Вырезать",
-   "id": "Potong"
-  },
-  "Paste": {
-   "zh-Hans": "粘贴",
-   "hi": "पेस्ट करें",
-   "es": "Pegar",
-   "ar": "لصق",
-   "fr": "Coller",
-   "bn": "পেস্ট করুন",
-   "pt-BR": "Colar",
-   "ru": "Вставить",
-   "id": "Tempel"
-  },
-  "Select all": {
-   "zh-Hans": "全选",
-   "hi": "सभी चुनें",
-   "es": "Seleccionar todo",
-   "ar": "تحديد الكل",
-   "fr": "Tout sélectionner",
-   "bn": "সব নির্বাচন করুন",
-   "pt-BR": "Selecionar tudo",
-   "ru": "Выделить всё",
-   "id": "Pilih semua"
-  },
   "Yes": {
    "zh-Hans": "是",
    "hi": "हाँ",

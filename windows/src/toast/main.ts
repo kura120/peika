@@ -7,7 +7,6 @@
 // off screen and the sound context suspended. Like every other window of the
 // app, the motion plays whatever the system's animation setting says.
 
-import "../style.css";
 import "./toast.css";
 
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";

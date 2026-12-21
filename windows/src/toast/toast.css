@@ -1,7 +1,117 @@
-/* The toasts' window (toast.html). Built from the island's own pieces —
-   style.css's .card + wash, .dot, .btn with its .kbd, .icon-btn — on the
-   island's black, so a toast reads as a piece of the island set down in the
-   corner. Timings are stack.ts's ENTER_MS and LEAVE_MS. */
+/* The toasts' window (toast.html): a black card set down in the corner, with
+   the old island's buttons. Everything the window draws is in this file.
+   Timings are stack.ts's ENTER_MS and LEAVE_MS. */
+
+:root {
+  color-scheme: dark;
+  /* After the Latin fonts: the scripts of the other interface languages. */
+  --font: system-ui, "Segoe UI Variable Text", "Segoe UI", "Segoe UI Emoji", "Nirmala UI",
+    "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali",
+    "Noto Sans Arabic", "Noto Sans CJK SC", "Noto Sans SC", "Droid Sans Fallback", sans-serif;
+  --ink: #f5f6f8;
+  --ink-2: #f1f2f4;
+  --dim: #9398a1;
+  --dim-4: #5f646d;
+  --hairline: rgba(255, 255, 255, 0.035);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+.card {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+}
+
+/* The kind's colour, rising from below. */
+.card.wash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(280px 280px at 50% 130%, var(--wash) 0%, rgba(0, 0, 0, 0) 70%);
+  pointer-events: none;
+}
+
+.dot {
+  display: inline-block;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.btn {
+  font: 500 12.5px var(--font);
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 999px;
+  cursor: default;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.08s ease-out, background 0.12s ease-out;
+}
+
+.btn:active {
+  transform: scale(0.94);
+}
+
+.btn.primary {
+  background: var(--ink);
+  color: #0b0c0e;
+}
+
+.btn.secondary {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--ink-2);
+}
+
+.btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.btn .kbd {
+  font-size: 10.5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  opacity: 0.55;
+}
+
+.btn.primary .kbd {
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+
+.btn.secondary .kbd {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.icon-btn {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--dim-4);
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
 
 #toasts {
   position: fixed;
@@ -17,7 +127,7 @@
   width: 340px;
   transform: translate(var(--x), var(--y));
   opacity: 1;
-  /* The island's overshoot (style.css .view.on). */
+  /* A small overshoot as it lands. */
   transition:
     transform 0.38s cubic-bezier(0.3, 1.2, 0.4, 1),
     opacity 0.24s ease-out;
@@ -45,7 +155,6 @@
 }
 
 .toast-card {
-  height: auto;
   background: #000;
   border-color: rgba(255, 255, 255, 0.08);
 }
