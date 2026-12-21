@@ -255,7 +255,8 @@ export function buildRest(deps: RestDeps): RestView {
     const asking = s.sessions.filter((one) => one.state === "needs-you");
     return asking.length > 0 ? { agent: asking[0]?.agent.name ?? "", n: asking.length } : null;
   };
-  const focused = (): boolean => document.activeElement === input;
+  // A window that lost the keyboard keeps its active element: the box is not typed in then.
+  const focused = (): boolean => document.activeElement === input && (typeof document.hasFocus !== "function" || document.hasFocus());
   const focusInside = (): boolean => {
     const a = document.activeElement as Node | null;
     return a !== null && tab.contains(a);
@@ -631,16 +632,20 @@ export function buildRest(deps: RestDeps): RestView {
     idleStop?.();
     refreshAsk();
   });
-  own.listen(input, "blur", () => {
+  const letGo = (): void => {
     // A follow-up that was not asked goes with the caret.
     if (input.value === "") input.placeholder = words.ask;
     suggest.open(false);
     render();
     if (peek && !hovered) foldPeekLater();
-  });
+  };
+  own.listen(input, "blur", letGo);
   // A click outside Peika takes the window's focus but leaves the caret in the box: let go of it, so the bar stops looking typed in.
+  // The page sends no second blur for it (the box had its blur as the window lost the keyboard), so it lets go here too.
   own.listen(window, "blur", () => {
-    if (focused()) input.blur();
+    if (document.activeElement !== input) return;
+    input.blur();
+    letGo();
   });
   own.listen(input, "input", refreshAsk);
   own.listen(input, "keydown", (event) => {

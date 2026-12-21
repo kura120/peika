@@ -79,6 +79,8 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
   hear("press-outside", () => {
     const now = document.activeElement;
     if (typing && now instanceof HTMLElement && root.contains(now)) now.blur();
+    // Blurred in a window that lost the keyboard already, the box sends no event: look again.
+    caret();
   });
   // The mouse left where the window takes it, and the window let it through at once: the page was never told. What it
   // still thinks the pointer is over hears it leave, as it would have.

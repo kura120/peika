@@ -446,10 +446,12 @@ test("a click outside Peika lets go of the box: the bar no longer looks typed in
     const bar = byClass(s.theme, "pk-rest-bar")[0];
     s.type("");
     assert.equal(bar.dataset.asking, "true");
-    for (const fn of blurs) fn({ type: "blur" });
-    assert.notEqual(document.activeElement, s.input);
-    // The page sends the box its own blur as it lets go.
+    // As in the app: the box hears its blur as the window loses the keyboard, but stays the active element.
+    document.hasFocus = () => false;
     s.input.fire("blur");
+    for (const fn of blurs) fn({ type: "blur" });
+    delete document.hasFocus;
+    assert.notEqual(document.activeElement, s.input);
     assert.equal(bar.dataset.asking, "false");
     s.bar.dispose();
   } finally {
