@@ -70,7 +70,6 @@ function fake(change = {}) {
       voice: { enabled: true, wake: true, brain: "", engine: "system", hearingModel: "parakeet-0.6b", followUp: 8, speak: false, speaker: "female" },
     },
     chat: { provider: "anthropic", model: "claude-opus-5", busy: false, draft: "", conversationId: "c1", messages: 2 },
-    outfit: "auto",
     recap: { enabled: true, hideProjects: false },
     peika: { supported: true, onDesktop: false, asleep: false },
     paused: false,
@@ -161,9 +160,6 @@ function fake(change = {}) {
     conversations: async () => Object.entries(SAVED).map(([id, c]) => ({ id, title: c.title, dir: c.dir, updated: 1_790_000_000 })),
     openConversation: async (id) => id in SAVED && act(`chat:open:${id}`, () => Object.assign(s.chat, { conversationId: id, messages: SAVED[id].messages })),
 
-    outfits: () => [{ id: "auto", label: "Auto (seasons)" }, { id: "none", label: "None" }, { id: "crown", label: "Crown" }],
-    outfit: () => s.outfit,
-    wearOutfit: (id) => act(`wear:${id}`, () => (s.outfit = id)),
 
     recapOptions: () => ({ ...s.recap }),
     recapLines: async () => (s.refuse ? null : ["12 sessions", "Busiest day: Tuesday"]),
@@ -296,8 +292,6 @@ const CASES = [
   { name: "list_conversations" },
   { name: "open_conversation", args: { conversation: "c2" }, refused: "failed" },
 
-  { name: "list_outfits" },
-  { name: "wear_outfit", args: { outfit: "crown" }, refused: "failed" },
 
   { name: "read_recap", refused: "failed" },
   { name: "set_recap_enabled", args: { on: false }, refused: "failed" },
@@ -376,10 +370,10 @@ test("the tiers: a click for what cannot be put back, an inverse for what can", 
   assert.deepEqual(of("reversible"), [
     "add_pills", "cancel_timer", "keep_only_pills", "new_chat", "pause_music", "pause_peika", "peika_come_home", "peika_to_desktop",
     "pick_chat_model", "play_music", "remove_pills", "replace_pill", "resume_peika", "set_main_pill", "set_music_volume",
-    "set_peika_asleep", "set_recap_enabled", "set_recap_hide_projects", "set_repeat", "set_shuffle", "set_timer", "wear_outfit",
+    "set_peika_asleep", "set_recap_enabled", "set_recap_hide_projects", "set_repeat", "set_shuffle", "set_timer",
   ]);
   assert.deepEqual(of("read"), [
-    "current_view", "find", "get_setting", "list_conversations", "list_outfits", "list_pills", "list_services", "list_sessions",
+    "current_view", "find", "get_setting", "list_conversations", "list_pills", "list_services", "list_sessions",
     "more_tools", "now_playing", "read_agent_question", "read_chat", "read_peika", "read_permission_request", "read_recap",
     "read_session_output", "read_timer", "service_report", "web_search",
   ]);
@@ -507,7 +501,6 @@ test("nothing to put back: no inverse", () => {
   assert.equal(get("remove_pills").inverse({ pills: ["integration_stripe"] }), null);
   assert.equal(get("set_main_pill").inverse({ pill: "integration_claude" }), null);
   assert.equal(get("cancel_timer").inverse({}), null);
-  assert.equal(get("wear_outfit").inverse({ outfit: "auto" }), null);
   assert.equal(get("resume_peika").inverse({}), null);
   // A chat that is not saved cannot be opened again.
   assert.equal(app({ chat: { provider: "anthropic", model: "m", busy: false, draft: "", conversationId: null, messages: 3 } }).get("new_chat").inverse({}), null);
@@ -748,7 +741,7 @@ test("more_tools lists the areas, then one area's capabilities with what each do
   const { get, registry: reg } = app();
   const areas = (await get("more_tools").run({}, context())).data.areas;
   assert.deepEqual(areas.map((a) => a.area), [
-    "music", "pills", "sessions", "permissions", "timer", "apps", "views", "settings", "chat", "wardrobe", "recap", "peika", "services", "web", "app",
+    "music", "pills", "sessions", "permissions", "timer", "apps", "views", "settings", "chat", "recap", "peika", "services", "web", "app",
   ]);
   assert.deepEqual(get("more_tools").args.area.enum, areas.map((a) => a.area));
   assert.equal(areas.flatMap((a) => a.capabilities).length, reg.all().length);
@@ -933,7 +926,7 @@ test("no words decide what a sentence means: no pattern is matched against anyth
 test("appAreas gives each area's capabilities under one area name", () => {
   const made = fake();
   const areas = appAreas(made.host, registry());
-  assert.equal(areas.length, 15);
+  assert.equal(areas.length, 14);
   for (const area of areas) assert.equal(new Set(area.capabilities.map((c) => c.area)).size, 1);
 });
 

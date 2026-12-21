@@ -208,7 +208,7 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
       return { view, open: view !== "rest" };
     },
     resume: () => "home",
-    // The wardrobe and the weekly recap are Classic's.
+    // The weekly recap is not in Plain yet.
     placeOf: (name) => (name === "chat" ? "chats" : name === "overview" ? "home" : null),
     nameOf: (place) => (place === "chats" ? "chat" : place === "home" || place === "rest" ? "overview" : place),
     free: () => !deps.paused.on,
@@ -315,7 +315,6 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
     // Saved through Rust, which tells every window: the host follows that.
     settingsChanged: () => runtime?.settingsChanged(),
     paused: (on) => void deps.setPaused(on),
-    outfit: () => undefined,
   };
 
   const statusIs = (next: VoiceStatus | null): void => {

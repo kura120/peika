@@ -22,7 +22,6 @@ import { Sound } from "../core/sound";
 import { SPOTIFY_ID, Spotify, spotifyPosition } from "../core/spotify";
 import { State, type Settings } from "../core/state";
 import { LANGUAGES, t } from "../i18n/i18n";
-import { OUTFIT_KEYS, OUTFIT_SELECTIONS, parseOutfit } from "../peika/wardrobe";
 import { Recap } from "../recap/recap";
 import { formatDuration } from "../recap/summary";
 import { askToast, showToast } from "../toast/api";
@@ -296,16 +295,6 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
       if (place === null || !(await ask.openChat(id))) return false;
       turn.goTo(place);
       return true;
-    },
-
-    // ── Wardrobe ──
-    outfits: () => OUTFIT_SELECTIONS.map((id) => ({ id, label: t(OUTFIT_KEYS[id]) })),
-    outfit: () => parseOutfit(State.settings.peikaOutfit),
-    wearOutfit(id) {
-      const selection = OUTFIT_SELECTIONS.find((o) => o === id);
-      if (!selection) return false;
-      tell.outfit(selection);
-      return parseOutfit(State.settings.peikaOutfit) === selection;
     },
 
     // ── Recap ──

@@ -229,14 +229,6 @@ export interface AppHost {
   /** Opens one in the chat. */
   openConversation(id: string): Promise<boolean>;
 
-  // ── Wardrobe ──
-  /** Every outfit, "auto" and "none" included, in the wardrobe's order. */
-  outfits(): readonly { id: string; label: string }[];
-  /** What is picked now. */
-  outfit(): string;
-  /** Keeps an outfit, as a click in the wardrobe does. */
-  wearOutfit(id: string): boolean;
-
   // ── Recap ──
   /** Its two switches, as they are now. */
   recapOptions(): RecapOptions;

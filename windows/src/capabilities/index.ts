@@ -18,7 +18,6 @@ import type { Area } from "./shared";
 import { system } from "./system";
 import { timer } from "./timer";
 import { views } from "./views";
-import { wardrobe } from "./wardrobe";
 import { web } from "./web";
 
 export type { AppHost } from "./host";
@@ -27,7 +26,7 @@ export type { AppHost } from "./host";
 export function appAreas(host: AppHost, registry: Pick<Registry, "undo" | "areas" | "get" | "execute" | "lastChange" | "named" | "all">): Area[] {
   const declared = [
     music(host), pills(host), sessions(host), permissions(host), timer(host), apps(host), views(host),
-    settings(host), chat(host), wardrobe(host), recap(host), peika(host), services(host), web(host),
+    settings(host), chat(host), recap(host), peika(host), services(host), web(host),
   ];
   const names = new Set(declared.flatMap((area) => area.capabilities.map((c) => c.area)));
   // Koro's own area is declared last: `more_tools` is told the names of all of them.

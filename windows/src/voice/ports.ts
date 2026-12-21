@@ -9,7 +9,6 @@
 
 import type { AppHost, ChatNow, WebResult } from "../capabilities/host";
 import type { ScreenContext } from "../core/capabilities/types";
-import type { OutfitSelection } from "../peika/wardrobe";
 import type { Ask, VoiceResult } from "./result";
 
 /** What is on screen while a sentence is heard and worked out. */
@@ -107,8 +106,6 @@ export interface TellPorts {
   settingsChanged(): void;
   /** An ability paused Koro, or lifted the pause. */
   paused(on: boolean): void;
-  /** An outfit was picked: kept, as a click in the wardrobe does. */
-  outfit(selection: OutfitSelection): void;
 }
 
 export interface VoicePorts {

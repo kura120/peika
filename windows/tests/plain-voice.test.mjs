@@ -327,9 +327,9 @@ test("a view voice opens is the bar's own, once the turn is over; one the theme 
   assert.equal(came.status, "done");
   assert.equal(handle().at(), "home", "and the box that goes does not close it");
   assert.equal(snap().turn.id, null);
-  view = "wardrobe";
+  view = "recap";
   say("woke");
-  say("final", "open the wardrobe", { turn: 2 });
+  say("final", "open the weekly recap", { turn: 2 });
   await settled();
   assert.equal(came.status, "failed");
   assert.equal(snap().turn.steps.at(-1).state, "failed");
