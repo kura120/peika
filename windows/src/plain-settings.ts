@@ -724,7 +724,8 @@ export function createPlainSettings(): FieldsSource {
     if (id.startsWith("flow.copy:")) {
       const entry = flowEntries.find((e) => `flow.copy:${e.at}` === id);
       if (entry === undefined || typeof navigator === "undefined" || !navigator.clipboard) return no(t("Not available"));
-      await navigator.clipboard.writeText(entry.text);
+      const copied = await navigator.clipboard.writeText(entry.text).then(() => true, () => false);
+      if (!copied) return no(t("Not available"));
       say(id, t("Copied"), "ok");
       tell();
       return ok;

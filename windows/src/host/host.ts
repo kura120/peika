@@ -228,10 +228,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
         if (port.confirm === undefined) return { ok: false, reason: "Koro cannot ask for the microphone here." };
         const title = "Turn on the microphone?";
         const what = "Koro listens for \u201cHey Koro\u201d and for the Talk to Koro shortcut. Windows shows a microphone in the taskbar while he listens.";
-        void port.confirm(title, what, "Turn on").then(
-          (yes) => (yes ? save({ voiceOn: true }) : undefined),
-          () => undefined,
-        );
+        void port
+          .confirm(title, what, "Turn on")
+          .then((yes) => (yes ? save({ voiceOn: true }) : undefined))
+          .catch(() => undefined);
         return { ok: true, waitingForClick: true };
       }
       change = { voiceOff: true };
