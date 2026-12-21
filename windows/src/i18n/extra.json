@@ -661,39 +661,6 @@
    "ru": "Прикрепить активное окно к чату",
    "id": "Lampirkan jendela depan ke obrolan"
   },
-  "Auto (seasons)": {
-   "zh-Hans": "自动（随季节）",
-   "hi": "ऑटो (मौसम के अनुसार)",
-   "es": "Auto (estaciones)",
-   "ar": "تلقائي (حسب المواسم)",
-   "fr": "Auto (saisons)",
-   "bn": "অটো (ঋতু অনুযায়ী)",
-   "pt-BR": "Auto (estações)",
-   "ru": "Авто (по сезону)",
-   "id": "Otomatis (musim)"
-  },
-  "Auto · follows the seasons (now: {outfit})": {
-   "zh-Hans": "自动 · 随季节变化（当前：{outfit}）",
-   "hi": "ऑटो · मौसम के साथ बदलता है (अभी: {outfit})",
-   "es": "Auto · sigue las estaciones (ahora: {outfit})",
-   "ar": "تلقائي · يتبع المواسم (الآن: {outfit})",
-   "fr": "Auto · suit les saisons (en ce moment : {outfit})",
-   "bn": "অটো · ঋতু অনুযায়ী বদলায় (এখন: {outfit})",
-   "pt-BR": "Auto · acompanha as estações (agora: {outfit})",
-   "ru": "Авто · по сезону (сейчас: {outfit})",
-   "id": "Otomatis · mengikuti musim (sekarang: {outfit})"
-  },
-  "Auto · {outfit}": {
-   "zh-Hans": "自动 · {outfit}",
-   "hi": "ऑटो · {outfit}",
-   "es": "Auto · {outfit}",
-   "ar": "تلقائي · {outfit}",
-   "fr": "Auto · {outfit}",
-   "bn": "অটো · {outfit}",
-   "pt-BR": "Auto · {outfit}",
-   "ru": "Авто · {outfit}",
-   "id": "Otomatis · {outfit}"
-  },
   "Auto-close": {
    "zh-Hans": "自动关闭",
    "hi": "अपने आप बंद",
@@ -770,39 +737,6 @@
    "pt-BR": "Resposta da API inválida: {error}",
    "ru": "Некорректный ответ API: {error}",
    "id": "Respons API tidak valid: {error}"
-  },
-  "Beanie": {
-   "zh-Hans": "毛线帽",
-   "hi": "ऊनी टोपी",
-   "es": "Gorro de lana",
-   "ar": "قبعة صوفية",
-   "fr": "Bonnet",
-   "bn": "উলের টুপি",
-   "pt-BR": "Gorro",
-   "ru": "Шапка",
-   "id": "Kupluk"
-  },
-  "Bow": {
-   "zh-Hans": "蝴蝶结",
-   "hi": "बो",
-   "es": "Lazo",
-   "ar": "فيونكة",
-   "fr": "Nœud",
-   "bn": "বো",
-   "pt-BR": "Laço",
-   "ru": "Бантик",
-   "id": "Pita"
-  },
-  "Bunny ears": {
-   "zh-Hans": "兔耳朵",
-   "hi": "खरगोश के कान",
-   "es": "Orejas de conejo",
-   "ar": "أذنا أرنب",
-   "fr": "Oreilles de lapin",
-   "bn": "খরগোশের কান",
-   "pt-BR": "Orelhas de coelho",
-   "ru": "Заячьи ушки",
-   "id": "Telinga kelinci"
   },
   "Can't read {path}: {error}": {
    "zh-Hans": "无法读取 {path}：{error}",
@@ -1078,17 +1012,6 @@
    "pt-BR": "Somente contagens e nomes de projeto — nunca comandos, arquivos ou prompts. Mantido neste computador por 12 semanas.",
    "ru": "Только счётчики и названия проектов — никогда команды, файлы или промпты. Хранится на этом компьютере 12 недель.",
    "id": "Hanya hitungan dan nama proyek — tidak pernah perintah, file, atau prompt. Disimpan di komputer ini selama 12 minggu."
-  },
-  "Crown": {
-   "zh-Hans": "王冠",
-   "hi": "मुकुट",
-   "es": "Corona",
-   "ar": "تاج",
-   "fr": "Couronne",
-   "bn": "মুকুট",
-   "pt-BR": "Coroa",
-   "ru": "Корона",
-   "id": "Mahkota"
   },
   "Custom server": {
    "zh-Hans": "自定义服务器",
@@ -2102,17 +2025,6 @@
    "ru": "Сервер, совместимый с OpenAI",
    "id": "Server kompatibel OpenAI"
   },
-  "Party hat": {
-   "zh-Hans": "派对帽",
-   "hi": "पार्टी टोपी",
-   "es": "Gorro de fiesta",
-   "ar": "قبعة الحفلة",
-   "fr": "Chapeau de fête",
-   "bn": "পার্টি টুপি",
-   "pt-BR": "Chapéu de festa",
-   "ru": "Праздничный колпак",
-   "id": "Topi pesta"
-  },
   "Pick a model above the chat box first.": {
    "zh-Hans": "请先在聊天框上方选择一个模型。",
    "hi": "पहले चैट बॉक्स के ऊपर एक मॉडल चुनें।",
@@ -2167,17 +2079,6 @@
    "pt-BR": "Aba anterior",
    "ru": "Предыдущая вкладка",
    "id": "Tab sebelumnya"
-  },
-  "Pumpkin": {
-   "zh-Hans": "南瓜",
-   "hi": "कद्दू",
-   "es": "Calabaza",
-   "ar": "يقطينة",
-   "fr": "Citrouille",
-   "bn": "কুমড়া",
-   "pt-BR": "Abóbora",
-   "ru": "Тыква",
-   "id": "Labu"
   },
   "Reconnect Claude Code…": {
    "zh-Hans": "重新连接 Claude Code…",
@@ -2278,28 +2179,6 @@
    "ru": "Перезапустите OpenCode, чтобы загрузить плагин.",
    "id": "Mulai ulang OpenCode untuk memuat plugin."
   },
-  "Round glasses": {
-   "zh-Hans": "圆框眼镜",
-   "hi": "गोल चश्मा",
-   "es": "Gafas redondas",
-   "ar": "نظارة دائرية",
-   "fr": "Lunettes rondes",
-   "bn": "গোল চশমা",
-   "pt-BR": "Óculos redondos",
-   "ru": "Круглые очки",
-   "id": "Kacamata bulat"
-  },
-  "Santa hat": {
-   "zh-Hans": "圣诞帽",
-   "hi": "सांता टोपी",
-   "es": "Gorro de Papá Noel",
-   "ar": "قبعة بابا نويل",
-   "fr": "Bonnet de Père Noël",
-   "bn": "সান্তা টুপি",
-   "pt-BR": "Gorro de Papai Noel",
-   "ru": "Шапка Санты",
-   "id": "Topi Sinterklas"
-  },
   "Saturday": {
    "zh-Hans": "星期六",
    "hi": "शनिवार",
@@ -2332,17 +2211,6 @@
    "pt-BR": "Salva. Ela nunca vai para o disco.",
    "ru": "Сохранено. Ключ никогда не попадает на диск.",
    "id": "Tersimpan. Kunci tidak pernah ditulis ke disk."
-  },
-  "Scarf": {
-   "zh-Hans": "围巾",
-   "hi": "मफ़लर",
-   "es": "Bufanda",
-   "ar": "وشاح",
-   "fr": "Écharpe",
-   "bn": "মাফলার",
-   "pt-BR": "Cachecol",
-   "ru": "Шарф",
-   "id": "Syal"
   },
   "Secret key": {
    "zh-Hans": "私密密钥",
@@ -2651,17 +2519,6 @@
    "pt-BR": "Domingo",
    "ru": "Воскресенье",
    "id": "Minggu"
-  },
-  "Sunglasses": {
-   "zh-Hans": "墨镜",
-   "hi": "धूप का चश्मा",
-   "es": "Gafas de sol",
-   "ar": "نظارة شمسية",
-   "fr": "Lunettes de soleil",
-   "bn": "সানগ্লাস",
-   "pt-BR": "Óculos de sol",
-   "ru": "Солнечные очки",
-   "id": "Kacamata hitam"
   },
   "That key can't be used in a shortcut.": {
    "zh-Hans": "这个键不能用于快捷键。",
@@ -3069,17 +2926,6 @@
    "pt-BR": "Onde você programa",
    "ru": "Где вы пишете код",
    "id": "Tempat Anda membuat kode"
-  },
-  "Witch hat": {
-   "zh-Hans": "女巫帽",
-   "hi": "चुड़ैल की टोपी",
-   "es": "Sombrero de bruja",
-   "ar": "قبعة ساحرة",
-   "fr": "Chapeau de sorcière",
-   "bn": "ডাইনির টুপি",
-   "pt-BR": "Chapéu de bruxa",
-   "ru": "Шляпа ведьмы",
-   "id": "Topi penyihir"
   },
   "Work from any app. Click a shortcut to change it, then press the new keys — Esc cancels, Backspace removes it.": {
    "zh-Hans": "在任何应用中都可使用。点击某个快捷键即可修改，然后按下新的按键 — Esc 取消，Backspace 删除。",
@@ -4431,61 +4277,6 @@
    "pt-BR": "Ainda não há conversas",
    "ru": "Пока нет бесед",
    "id": "Belum ada percakapan"
-  },
-  "Koro stays in the island on this desktop": {
-   "zh-Hans": "在此桌面上，Koro 只待在灵动岛里",
-   "hi": "इस डेस्कटॉप पर Koro आइलैंड में ही रहता है",
-   "es": "En este escritorio, Koro se queda en la isla",
-   "ar": "على سطح المكتب هذا يبقى Koro في الجزيرة",
-   "fr": "Sur ce bureau, Koro reste dans l'île",
-   "bn": "এই ডেস্কটপে Koro আইল্যান্ডেই থাকে",
-   "pt-BR": "Nesta área de trabalho, Koro fica na ilha",
-   "ru": "На этом рабочем столе Koro остаётся в острове",
-   "id": "Di desktop ini, Koro tetap di pulau"
-  },
-  "On the desktop": {
-   "zh-Hans": "在桌面上",
-   "hi": "डेस्कटॉप पर",
-   "es": "En el escritorio",
-   "ar": "على سطح المكتب",
-   "fr": "Sur le bureau",
-   "bn": "ডেস্কটপে",
-   "pt-BR": "Na área de trabalho",
-   "ru": "На рабочем столе",
-   "id": "Di desktop"
-  },
-  "In the island": {
-   "zh-Hans": "在灵动岛里",
-   "hi": "आइलैंड में",
-   "es": "En la isla",
-   "ar": "في الجزيرة",
-   "fr": "Dans l'île",
-   "bn": "আইল্যান্ডে",
-   "pt-BR": "Na ilha",
-   "ru": "В острове",
-   "id": "Di pulau"
-  },
-  "Asleep": {
-   "zh-Hans": "睡着了",
-   "hi": "सो रहा है",
-   "es": "Dormido",
-   "ar": "نائم",
-   "fr": "Endormi",
-   "bn": "ঘুমাচ্ছে",
-   "pt-BR": "Dormindo",
-   "ru": "Спит",
-   "id": "Tidur"
-  },
-  "Awake": {
-   "zh-Hans": "醒着",
-   "hi": "जाग रहा है",
-   "es": "Despierto",
-   "ar": "مستيقظ",
-   "fr": "Réveillé",
-   "bn": "জেগে আছে",
-   "pt-BR": "Acordado",
-   "ru": "Не спит",
-   "id": "Bangun"
   },
   "Decline this request?": {
    "zh-Hans": "拒绝这个请求？",

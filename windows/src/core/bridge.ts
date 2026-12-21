@@ -3,7 +3,7 @@
 // `npm run dev` alone.
 
 import { invoke } from "@tauri-apps/api/core";
-import { emitTo, listen } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { SavedEdit } from "./diff";
 import type { FlowEntry, FlowPillState, FlowStats } from "./flow";
@@ -330,26 +330,6 @@ export const Bridge = {
   /** Opens the folder of the image saved last. */
   recapRevealSaved: () => call<void>("recap_reveal_saved"),
 
-  // ── Koro on the desktop (src-tauri/src/desktop.rs) ───────────────────────
-  desktopInfo: () => call<DesktopInfo>("desktop_peika_info"),
-  /** Dragged out of the island: (x, y) is the pointer in island-window coordinates. */
-  desktopPickUp: (x: number, y: number) => call<boolean>("desktop_peika_pick_up", { x, y }),
-  /** Linux: the pointer moved during that drag (Windows carries him from Rust). */
-  desktopCarry: (x: number, y: number) => call<void>("desktop_peika_carry", { x, y }),
-  desktopCarryEnd: (x: number, y: number) => call<void>("desktop_peika_carry_end", { x, y }),
-  /** A drag started on the desktop Koro; resolves to his top-left corner. */
-  desktopDragBegin: () => call<[number, number] | null>("desktop_peika_drag_begin"),
-  /** X11: top-left corner, physical pixels. */
-  desktopDragMove: (x: number, y: number) => call<void>("desktop_peika_drag_move", { x, y }),
-  desktopDragEnd: (x: number, y: number) => call<void>("desktop_peika_drag_end", { x, y }),
-  /** From the island to his spot. False: no spot on any connected display.
-   *  `anywhere`: the first-visit corner then, rather than staying home. */
-  desktopFlyOut: (anywhere = false) => call<boolean>("desktop_peika_fly_out", { anywhere }),
-  /** To the island, then hidden. `forget`: he lives in the island again. */
-  desktopFlyHome: (forget: boolean) => call<boolean>("desktop_peika_fly_home", { forget }),
-  /** Asleep, the cursor poll stops. */
-  desktopSetAsleep: (asleep: boolean) => call<void>("desktop_peika_set_asleep", { asleep }),
-
   // ── Spotify (src-tauri/src/spotify.rs) ────────────────────────────────────
   /** Reads the player again (the card came on screen) and reports it. */
   spotifyRefresh: () => call<SpotifyState | null>("spotify_refresh"),
@@ -500,24 +480,6 @@ export interface ShortcutsReport {
   portal?: "pending" | "active" | null;
 }
 
-/** How the desktop Koro's window works here (platform::DesktopMode). */
-export type DesktopMode = "poll" | "window" | "layer" | "off";
-
-export interface DesktopInfo {
-  mode: DesktopMode;
-  /** He was on the desktop when the app last quit. */
-  onDesktop: boolean;
-}
-
-/** An event for one window only (island ⇄ desktop Koro). Never throws. */
-export async function emitToWindow(label: string, event: string, payload?: unknown) {
-  if (!IS_TAURI) return;
-  try {
-    await emitTo(label, event, payload);
-  } catch (err) {
-    console.error(`[peika] emit ${event} failed`, err);
-  }
-}
 
 export interface IntegrationUpdate {
   id: string;

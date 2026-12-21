@@ -27,7 +27,6 @@ import { installContextMenu } from "../views/menu";
 import { agentsSection } from "./agents";
 import { colorDot } from "./colors";
 import { initMotion } from "./motion";
-import { mountBand } from "./band";
 import { renderDiff, statusDot } from "./parts";
 import { SEARCH_ENGINES } from "./search";
 import {
@@ -2432,7 +2431,7 @@ function drawShell(pages: Record<string, HTMLElement>) {
   const leafButtons = new Map<string, HTMLElement>();
   const groupOf: Record<string, string> = {};
   const heading = h("h1", {});
-  const pane = h("main", { id: "pane" }, mountBand(), heading, ...Object.values(pages));
+  const pane = h("main", { id: "pane" }, heading, ...Object.values(pages));
   const tree = h("nav", { id: "tree", "aria-label": t("Settings") });
 
   for (const [group, leaves] of TREE) {

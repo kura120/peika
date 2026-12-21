@@ -118,13 +118,6 @@ export interface RecapOptions {
 
 export type RecapOption = "enabled" | "hideProjects";
 
-export interface PeikaNow {
-  /** False where the desktop Koro's window cannot be placed. */
-  supported: boolean;
-  onDesktop: boolean;
-  asleep: boolean;
-}
-
 export interface AppHost {
   // ── Music (Spotify) ──
   music(): MusicNow;
@@ -236,14 +229,6 @@ export interface AppHost {
   recapLines(): Promise<readonly string[] | null>;
   /** Sets one switch and saves; true when it was saved. */
   setRecapOption(option: RecapOption, on: boolean): Promise<boolean>;
-
-  // ── Koro on the desktop ──
-  peika(): PeikaNow;
-  /** From the island to his spot on the desktop. False when he has none. */
-  peikaFlyOut(): Promise<boolean>;
-  /** Back into the island. */
-  peikaFlyHome(): Promise<boolean>;
-  setPeikaAsleep(asleep: boolean): boolean;
 
   // ── Services ──
   /** The services shown as pills, each with what it last reported. */

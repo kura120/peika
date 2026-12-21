@@ -41,7 +41,7 @@ test("a release build has the empty function", () => {
 
 test("every part is tripped at its start and at work", () => {
   const rust = sources.filter((file) => file.endsWith(".rs")).map((file) => readFileSync(file, "utf8"));
-  for (const part of ["RELAY", "VOICE", "FLOW", "ISLAND", "DESKTOP", "SPOTIFY", "SPEAKER"]) {
+  for (const part of ["RELAY", "VOICE", "FLOW", "ISLAND", "SPOTIFY", "SPEAKER"]) {
     for (const point of ["Start", "Work"]) {
       const call = `supervisor::trip(supervisor::${part}, Point::${point})`;
       assert.ok(rust.some((text) => text.includes(call)), call);

@@ -34,7 +34,6 @@ pub const RELAY: &str = "relay";
 pub const VOICE: &str = "voice";
 pub const FLOW: &str = "flow";
 pub const ISLAND: &str = "island";
-pub const DESKTOP: &str = "desktop";
 pub const SPOTIFY: &str = "spotify";
 pub const SPEAKER: &str = "speaker";
 /// Not a part but a one-shot job: for `trip` only.
@@ -1032,7 +1031,7 @@ mod tests {
     #[test]
     fn every_part_can_be_tripped_at_its_start_and_at_work() {
         use super::debug::Fuse;
-        const ALL: [&str; 7] = [RELAY, VOICE, FLOW, ISLAND, DESKTOP, SPOTIFY, SPEAKER];
+        const ALL: [&str; 6] = [RELAY, VOICE, FLOW, ISLAND, SPOTIFY, SPEAKER];
         for name in ALL {
             let (start, work) = (Fuse::parse(name), Fuse::parse(&format!("{name}@work")));
             for other in ALL.iter().filter(|other| **other != name) {

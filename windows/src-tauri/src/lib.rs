@@ -13,7 +13,6 @@ mod codex_plan;
 mod config_file;
 mod conversations;
 mod crypto;
-mod desktop;
 mod edge;
 mod files;
 mod flow;
@@ -121,7 +120,7 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
         theme_changed = current.plain_theme() != settings.plain_theme();
         autostart_changed = current.autostart != settings.autostart;
         shortcuts_changed = current.shortcuts != settings.shortcuts;
-        // Where Koro sits on the desktop is desktop.rs's to say, not a webview's.
+        // The old desktop Koro's spot is kept as it was stored, whatever a webview sends.
         let mut settings = settings;
         settings.desktop_peika = current.desktop_peika.clone();
         // The count of failed starts is theme.rs's; a theme chosen anew starts from zero.
@@ -919,7 +918,6 @@ struct Start {
 enum Step {
     Tray,
     Supervisor,
-    Desktop,
     Toast,
     Capture,
     RequestWindow,
@@ -943,8 +941,6 @@ const START_LIST: &[(Step, &str, &[&str], Role)] = &[
     // Essential, as no part can start without it, but it never fails: even
     // without its thread it says so in the log, and the start goes on.
     (Step::Supervisor, "supervisor", &[], Role::Essential),
-    // It asks the supervisor for its cursor poll.
-    (Step::Desktop, "desktop", &["supervisor"], Role::Optional),
     (Step::Toast, "toast", &[], Role::Optional),
     (Step::Capture, "capture", &[], Role::Optional),
     // Nothing depends on it: the island answers everything without it.
@@ -987,19 +983,14 @@ fn start_of(step: Step) -> fn(&Start) -> Result<(), String> {
                 voice::speak::part(),
                 flow::part(),
                 island::part(),
-                desktop::part(),
                 spotify::part(),
             ];
             supervisor::start(&s.app, parts);
             Ok(())
         },
         // The Koro window and the capture overlay are made when first
-        // needed (create_settings_window, capture::start). Desktop Koro
-        // and the toasts must answer at once, so theirs are made now.
-        Step::Desktop => |s| {
-            desktop::setup(&s.app);
-            Ok(())
-        },
+        // needed (create_settings_window, capture::start). The toasts must
+        // answer at once, so theirs is made now.
         Step::Toast => |s| {
             toast::setup(&s.app);
             Ok(())
@@ -1212,16 +1203,6 @@ pub fn run() {
             recap::recap_clear,
             recap::recap_save_png,
             recap::recap_reveal_saved,
-            desktop::desktop_peika_info,
-            desktop::desktop_peika_pick_up,
-            desktop::desktop_peika_carry,
-            desktop::desktop_peika_carry_end,
-            desktop::desktop_peika_drag_begin,
-            desktop::desktop_peika_drag_move,
-            desktop::desktop_peika_drag_end,
-            desktop::desktop_peika_fly_out,
-            desktop::desktop_peika_fly_home,
-            desktop::desktop_peika_set_asleep,
             sounds::custom_sounds,
             sounds::custom_sound,
             sounds::reveal_sounds_folder,
@@ -1356,7 +1337,6 @@ mod start_units_tests {
         let mut expected = vec![
             "tray",
             "supervisor",
-            "desktop",
             "toast",
             "capture",
             "request-window",

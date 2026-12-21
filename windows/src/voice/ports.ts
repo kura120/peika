@@ -80,11 +80,6 @@ export interface AskPorts
   stopChat(): boolean;
   newChat(): boolean;
   openChat(id: string): Promise<boolean>;
-  /** Koro on the desktop. */
-  desktop(): {
-    supported: boolean;
-    controller: { readonly phase: string; flyOutOrHome(): Promise<unknown>; flyHome(): Promise<unknown> };
-  };
 }
 
 /** What the page is told, to draw it or to follow. */

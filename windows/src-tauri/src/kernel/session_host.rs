@@ -338,32 +338,13 @@ mod tests {
         assert_eq!(payload(&table(&events)).sessions.len(), 64);
     }
 
-    /// `id: { name: "…", color: "…" }`, each in `KNOWN_AGENTS`.
-    fn known_in_the_island() -> Vec<(String, String, String)> {
-        let source = include_str!("../../../src/island/agents.ts").replace("\r\n", "\n");
-        let after = source.split_once("KNOWN_AGENTS: Record<string, KnownAgent> = {").map_or("", |(_, rest)| rest);
-        let body = after.split_once("\n};").map_or("", |(body, _)| body);
-        let quoted = |line: &str, key: &str| {
-            let rest = line.split_once(key)?.1.split_once('"')?.1;
-            Some(rest.split_once('"')?.0.to_string())
-        };
-        body.lines()
-            .filter_map(|line| {
-                let id = line.split_once(": {")?.0.trim().trim_matches('"').to_string();
-                Some((id, quoted(line, "name:")?, quoted(line, "color:")?))
-            })
-            .collect()
-    }
-
     #[test]
-    fn the_agents_are_those_of_the_island() {
-        let known = known_in_the_island();
-        assert_eq!(known.len(), 10);
+    fn the_agents_are_eleven_with_claude_code_first() {
+        assert_eq!(AGENTS.len(), 11);
         let ours: Vec<_> =
             AGENTS.iter().map(|(id, name, color)| (id.to_string(), name.to_string(), color.to_string())).collect();
         let claude = ("claude-code".to_string(), "Claude Code".to_string(), "#D97757".to_string());
         assert_eq!(ours.first(), Some(&claude));
-        assert!(ours.iter().skip(1).eq(known.iter()), "{ours:?} and {known:?}");
         for (id, name, color) in AGENTS {
             assert_eq!(agent_info(id), AgentInfo { id: id.into(), name: name.into(), color });
         }

@@ -3,8 +3,8 @@
 Peika is a small animated cloud at the top of the screen that shows AI coding agent sessions (Claude Code, Gemini CLI, Antigravity and more) and a few integrations, and lets the user approve, answer, chat and drop files from it. It is a fork of Coucou, renamed and redrawn. The app is `windows/` (Tauri, for Windows and Linux).
 
 ## Where things are
-- `windows/src-tauri/` — Rust: the app, the agent hooks (`agents.rs`, `agent_hooks.rs`), voice, platform code. `windows/hook/` — the `peika-hook` relay. `windows/src/` — TypeScript: the island, views, settings, and the character in `src/peika/` (`engine.ts` draws the cloud with Canvas, `outfits.ts` the wardrobe, `greeting.ts` the launch greeting).
-- `windows/dev/mascot-preview.html` — every state, outfit and the peekaboo of the cloud side by side (`npm run dev`, then `/dev/mascot-preview.html`; `?outfits`, `?hands`).
+- `windows/src-tauri/` — Rust: the app, the agent hooks (`agents.rs`, `agent_hooks.rs`), voice, platform code. `windows/hook/` — the `peika-hook` relay. `windows/src/` — TypeScript: the bar (Koro glass, `src/shell/`, mounted by `boot-plain.ts` through `src/host/`; Koro the dog is `src/shell/dog*.ts`), the old settings window, the toasts and the dictation pill.
+- `windows/dev/glass.html` — every part of the bar with the app's rows (`npm run dev`, then `/dev/glass.html`).
 - `windows/README.md` — what the app does and how to install it.
 - `NotchBuddy/` — the macOS and iPhone app (Swift; `Sources/PeikaKit` is shared, `Sources/App` is Mac-only), `relay/` — the iPhone push relay (Cloudflare Worker). Renamed to Peika but never built since (no Mac here); the Apple team id is cleared. `design/`, `docs/` — inherited prototypes, specs (French) and Pages site; the sounds and other media are the original author's (see `LICENSE-ASSETS.md`). `windows/vite.config.ts` reads the sounds from `NotchBuddy/Resources/sounds`.
 

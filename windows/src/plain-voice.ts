@@ -291,7 +291,6 @@ export function plainVoice(deps: PlainVoiceDeps): PlainVoice {
       chats = { chat: id };
       return true;
     },
-    desktop: () => ({ supported: false, controller: { phase: "away", flyOutOrHome: async () => undefined, flyHome: async () => undefined } }),
   };
 
   const tell: TellPorts = {

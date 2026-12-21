@@ -2,7 +2,6 @@
 
 import type { Ask } from "../voice/result";
 import type { BotEmoteName, BotStateName, IslandMode, IslandViewName } from "./layout";
-import type { EyeShape } from "../peika/engine";
 import {
   DEFAULT_MAIN_PILL, HOST_OS, MAX_DECLARED, availablePills, takesSlot, orderPills, pillDefinition, sanitizeDeclared,
   toggleDeclared, type HostOs, type PillDefinition,
@@ -12,7 +11,6 @@ import type { ProviderId } from "./providers";
 import type { ApprovalPreview, FileDiff } from "./diff";
 import type { VoiceResult } from "../voice/runner";
 import type { Bindings } from "./shortcuts";
-import { DEFAULT_OUTFIT, type Outfit } from "../peika/wardrobe";
 import { DEFAULT_FLOW, type FlowPref } from "./flow";
 import { pillColor } from "./pill-colors";
 import { Spotify, musicCardShown, musicPlaying } from "./spotify";
@@ -37,7 +35,6 @@ export interface AgentTask {
   source: AgentSource;
   isIntegration: boolean;
   emote?: BotEmoteName | null;
-  miniEye?: EyeShape | null;
   pillBadge?: PillBadge | null;
   sessionCwd?: string | null;
   /** Claude Code's session, so "Open terminal" can find the window it runs in. */
@@ -226,8 +223,8 @@ export interface Settings {
   /** Global shortcuts the user changed, by action id (see core/shortcuts.ts). */
   shortcuts: Bindings;
   /**
-   * Koro's outfit: "auto" (dresses for the season), "none" or an outfit id.
-   * Same raw values as the Mac's "peikaOutfit"; read it through parseOutfit.
+   * The old cloud's outfit, kept as Rust stores it ("auto" by default); the
+   * wardrobe is gone and nothing reads it.
    */
   peikaOutfit: string;
   /**
@@ -346,7 +343,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lmstudioUrl: "",
   customUrl: "",
   shortcuts: {},
-  peikaOutfit: DEFAULT_OUTFIT,
+  peikaOutfit: "auto",
   pillColors: {},
   language: "",
   voice: { enabled: false, wake: true, brain: "", brainModel: "", engine: "system", hearingModel: "parakeet-0.6b", followUp: 8, speak: false, speaker: "female", embedModel: "", cloud: false, webAnswers: false, webSearch: "browser", debugLog: false },
@@ -499,15 +496,6 @@ class AppState {
   cardSelection: number | null = null;
   /** Rows in the list on screen, 0 when there is none (AppState.cardItemCount). */
   cardItemCount = 0;
-  /**
-   * Koro is out of the island — on the desktop, flying, or being dragged
-   * there — so the island's own Koro is hidden (AppState.peikaOnDesktop).
-   */
-  peikaOnDesktop = false;
-
-  /** Outfit shown on Koro while the pointer rests on a wardrobe button. */
-  wardrobePreview: Outfit | null = null;
-
   lastActivity = performance.now();
 
   settings: Settings = { ...DEFAULT_SETTINGS };

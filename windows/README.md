@@ -54,9 +54,6 @@ You can also [build it yourself](#build-it-yourself).
 | Click the small island | It opens. With **Settings → General → Open on hover**, resting the pointer on it is enough, and it folds again shortly after the pointer leaves (click inside to keep it open) |
 | Click Peika | It gets annoyed. Three times in a row and it goes dizzy |
 | Rest the pointer on Peika for two seconds | Hearts |
-| Right-click Peika | The wardrobe: rest the pointer on an outfit to try it on, click to keep it. **Auto** dresses him for the season (witch hat in October, Santa hat in December…) |
-| Drag Peika out of the island | He moves onto your desktop and hangs out there, in his outfit, watching your cursor. Drop him back on the island to bring him home |
-| On the desktop: click / right-click / double-click Peika | Poke him / the wardrobe / he flies home. Drag him to move him |
 | Drag a file onto the island | Peika turns into a box, swallows it, then offers to answer questions about it |
 | Click a file in the session ticker | Its diff opens in the island; ↗ opens the file in VS Code, ‹ or `Esc` goes back |
 | `Esc` | Closes the island |
@@ -68,8 +65,6 @@ You can also [build it yourself](#build-it-yourself).
 | `Ctrl+Alt+F` | Windows: attaches the window in front (its app, its title, a browser's address) to a new chat. It shows on a chip you can take off before you send. Letting go of Peika on the desktop with `Ctrl` held over a window does the same |
 | `Ctrl+Alt+→` / `Ctrl+Alt+←` | Next / previous pill |
 | `Ctrl+Alt+S` | Mutes or unmutes Peika |
-| `Ctrl+Alt+G` | Opens the wardrobe |
-| `Ctrl+Alt+D` | Sends Peika to the desktop, or brings him home |
 | `Ctrl+Alt+X` | Windows: dims the screen; drag out the part to capture (`Esc` or a right click cancels). Peika swallows it, and its card offers **Paste** (into the window you were in), **Copy**, **Ask** (a new chat about it) and **Draw on it** (opens it in Paint). The image stays in Peika's temp folder only while the card has it |
 | `Ctrl+Alt+N` | Opens and closes the island (off until you turn it on) |
 | In the open island: `Ctrl+→` `Ctrl+←`, `Ctrl+1`–`Ctrl+9` | Switch pills |

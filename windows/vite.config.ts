@@ -85,7 +85,6 @@ export default defineConfig({
       input: {
         island: resolve(__dirname, "index.html"),
         settings: resolve(__dirname, "settings.html"),
-        peika: resolve(__dirname, "peika.html"),
         toast: resolve(__dirname, "toast.html"),
         capture: resolve(__dirname, "capture.html"),
         pill: resolve(__dirname, "pill.html"),

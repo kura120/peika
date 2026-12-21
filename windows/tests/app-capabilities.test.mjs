@@ -71,7 +71,6 @@ function fake(change = {}) {
     },
     chat: { provider: "anthropic", model: "claude-opus-5", busy: false, draft: "", conversationId: "c1", messages: 2 },
     recap: { enabled: true, hideProjects: false },
-    peika: { supported: true, onDesktop: false, asleep: false },
     paused: false,
     quit: false,
     // A copy: the cases below are data, and stay as they are written.
@@ -165,10 +164,6 @@ function fake(change = {}) {
     recapLines: async () => (s.refuse ? null : ["12 sessions", "Busiest day: Tuesday"]),
     setRecapOption: async (option, on) => act(`recap:${option}=${on}`, () => (s.recap[option] = on)),
 
-    peika: () => ({ ...s.peika }),
-    peikaFlyOut: async () => act("peika:out", () => (s.peika.onDesktop = true)),
-    peikaFlyHome: async () => act("peika:home", () => (s.peika.onDesktop = false)),
-    setPeikaAsleep: (asleep) => act(`peika:asleep=${asleep}`, () => (s.peika.asleep = asleep)),
 
     services: () => [{ id: "integration_github", name: "GitHub", line: "main: passing" }, { id: "integration_vercel", name: "Vercel", line: "" }],
     serviceInfo: (id) => (id === "integration_github" ? ["main: passing", "2 open pull requests"] : []),
@@ -297,10 +292,6 @@ const CASES = [
   { name: "set_recap_enabled", args: { on: false }, refused: "failed" },
   { name: "set_recap_hide_projects", args: { on: true }, refused: "failed" },
 
-  { name: "read_peika" },
-  { name: "peika_to_desktop", refused: "failed" },
-  { name: "peika_come_home", with: { peika: { supported: true, onDesktop: true, asleep: false } }, refused: "failed" },
-  { name: "set_peika_asleep", with: { peika: { supported: true, onDesktop: true, asleep: false } }, args: { asleep: true }, refused: "failed" },
 
   { name: "list_services" },
   { name: "service_report", args: { service: "integration_github" } },
@@ -368,13 +359,13 @@ test("the tiers: a click for what cannot be put back, an inverse for what can", 
   const of = (tier) => Object.keys(tiers).filter((name) => tiers[name] === tier).sort();
   assert.deepEqual(of("confirm"), ["answer_agent_question", "decline_permission", "quit_peika", "send_chat_message"]);
   assert.deepEqual(of("reversible"), [
-    "add_pills", "cancel_timer", "keep_only_pills", "new_chat", "pause_music", "pause_peika", "peika_come_home", "peika_to_desktop",
+    "add_pills", "cancel_timer", "keep_only_pills", "new_chat", "pause_music", "pause_peika",
     "pick_chat_model", "play_music", "remove_pills", "replace_pill", "resume_peika", "set_main_pill", "set_music_volume",
-    "set_peika_asleep", "set_recap_enabled", "set_recap_hide_projects", "set_repeat", "set_shuffle", "set_timer",
+    "set_recap_enabled", "set_recap_hide_projects", "set_repeat", "set_shuffle", "set_timer",
   ]);
   assert.deepEqual(of("read"), [
     "current_view", "find", "get_setting", "list_conversations", "list_pills", "list_services", "list_sessions",
-    "more_tools", "now_playing", "read_agent_question", "read_chat", "read_peika", "read_permission_request", "read_recap",
+    "more_tools", "now_playing", "read_agent_question", "read_chat", "read_permission_request", "read_recap",
     "read_session_output", "read_timer", "service_report", "web_search",
   ]);
   // The one whose tier depends on its arguments: a setting's own.
@@ -726,22 +717,11 @@ test("only an http(s) address is opened", async () => {
   assert.deepEqual(log, []);
 });
 
-test("Koro: where the desktop cannot have him, and asleep only out there", async () => {
-  const stuck = app({ peika: { supported: false, onDesktop: false, asleep: false } });
-  for (const name of ["peika_to_desktop", "peika_come_home", "set_peika_asleep"]) {
-    assert.equal(typeof stuck.get(name).available(), "string", name);
-    assert.equal((await stuck.get(name).run({ asleep: true }, context())).status, "failed", name);
-  }
-  const home = app();
-  assert.equal((await home.get("set_peika_asleep").run({ asleep: true }, context())).status, "failed");
-  assert.deepEqual([...stuck.log, ...home.log], []);
-});
-
 test("more_tools lists the areas, then one area's capabilities with what each does", async () => {
   const { get, registry: reg } = app();
   const areas = (await get("more_tools").run({}, context())).data.areas;
   assert.deepEqual(areas.map((a) => a.area), [
-    "music", "pills", "sessions", "permissions", "timer", "apps", "views", "settings", "chat", "recap", "peika", "services", "web", "app",
+    "music", "pills", "sessions", "permissions", "timer", "apps", "views", "settings", "chat", "recap", "services", "web", "app",
   ]);
   assert.deepEqual(get("more_tools").args.area.enum, areas.map((a) => a.area));
   assert.equal(areas.flatMap((a) => a.capabilities).length, reg.all().length);
@@ -926,7 +906,7 @@ test("no words decide what a sentence means: no pattern is matched against anyth
 test("appAreas gives each area's capabilities under one area name", () => {
   const made = fake();
   const areas = appAreas(made.host, registry());
-  assert.equal(areas.length, 14);
+  assert.equal(areas.length, 13);
   for (const area of areas) assert.equal(new Set(area.capabilities.map((c) => c.area)).size, 1);
 });
 
