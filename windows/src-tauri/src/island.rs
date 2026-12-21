@@ -566,6 +566,11 @@ fn poll_cursor(app: &AppHandle, gate: &PollGate) -> How {
             if down && !was_down {
                 let handle = app.clone();
                 let _ = app.run_on_main_thread(move || platform::unblock_webview_drops(&handle));
+                // A press somewhere else: the island's window is not always told it lost the keyboard (it is
+                // made not to take it), so it hears of the press, once, and lets go of a caret it holds.
+                if !on_island {
+                    let _ = app.emit_to(WINDOW_LABEL, "press-outside", ());
+                }
             }
             was_down = down;
 

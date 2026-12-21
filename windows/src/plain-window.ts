@@ -4,7 +4,7 @@
 // window go to the app. Nothing here answers a request.
 
 import type { IslandSize, Rect } from "./contract/index";
-import { Bridge } from "./core/bridge";
+import { Bridge, onEvent } from "./core/bridge";
 import type { WindowDrive } from "./host/index";
 
 /** A box in the window's logical px, as Rust takes it. */
@@ -67,6 +67,16 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
   const later = (): void => void Promise.resolve().then(caret);
   root.addEventListener("focusin", later);
   root.addEventListener("focusout", later);
+  // A press outside the island (the app's cursor watch): the caret goes, as it would in any window that lost the keyboard.
+  let gone = false;
+  let unlisten: (() => void) | null = null;
+  void onEvent<null>("press-outside", () => {
+    const now = document.activeElement;
+    if (typing && now instanceof HTMLElement && root.contains(now)) now.blur();
+  }).then((off) => {
+    if (gone) off();
+    else unlisten = off;
+  });
   const shown = async (on: boolean): Promise<boolean> => {
     if (on && paused.on) {
       paused.on = false;
@@ -94,6 +104,8 @@ export function plainWindow(root: HTMLElement, paused: { on: boolean }, away: (o
       sizes.disconnect();
       root.removeEventListener("focusin", later);
       root.removeEventListener("focusout", later);
+      gone = true;
+      unlisten?.();
     },
   };
 }

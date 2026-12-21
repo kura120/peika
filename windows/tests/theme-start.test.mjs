@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { chooseStart } from "../src/boot-choice.ts";
 import { windowAreas, plainWindow } from "../src/plain-window.ts";
 import { createHost } from "../src/host/host.ts";
-import { sent } from "./tauri.mjs";
+import { emit, sent } from "./tauri.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(ROOT + path, "utf8");
@@ -124,6 +124,7 @@ test("the press areas of the size on show reach Rust in the window's px; another
   const caretWatch = new Map();
   const root = { querySelector: () => theme, contains: (n) => n === box, addEventListener: (t, fn) => caretWatch.set(t, fn), removeEventListener: (t) => caretWatch.delete(t) };
   const realInput = globalThis.HTMLInputElement;
+  const realElement = globalThis.HTMLElement;
   globalThis.HTMLInputElement ??= class {};
   globalThis.HTMLTextAreaElement ??= class {};
   const box = new globalThis.HTMLInputElement();
@@ -169,12 +170,25 @@ test("the press areas of the size on show reach Rust in the window's px; another
     await Promise.resolve();
     await Promise.resolve();
     assert.deepEqual(sent("focus_window").slice(n), [{ focused: true }, { focused: false }], "and gives it back");
+    // A press outside the island, as the app's cursor watch sees it, takes the caret away.
+    let blurred = 0;
+    box.blur = () => {
+      blurred += 1;
+    };
+    globalThis.HTMLElement = globalThis.HTMLInputElement;
+    document.activeElement = box;
+    caretWatch.get("focusin")();
+    await Promise.resolve();
+    await Promise.resolve();
+    emit("press-outside", null);
+    assert.equal(blurred, 1, "a press outside lets go of the caret");
     drive.dispose();
     assert.equal(wake, null);
     assert.equal(caretWatch.size, 0);
   } finally {
     globalThis.MutationObserver = real;
     globalThis.document = realDocument;
+    globalThis.HTMLElement = realElement;
     if (realInput === undefined) {
       delete globalThis.HTMLInputElement;
       delete globalThis.HTMLTextAreaElement;
