@@ -27,6 +27,8 @@ const EAR_R =
 const HEAD = "M328 4C392 4 444 50 446 138C447 178 432 214 404 238C384 254 358 262 328 262C298 262 272 254 252 238C224 214 209 178 210 138C212 50 264 4 328 4Z";
 /** His neck, behind his chin and down behind the bar: a lift shows a chin on a neck, not the sides of a box. */
 const NECK = "M262 200L394 200C400 250 408 300 414 360L242 360C248 300 256 250 262 200Z";
+/** How far in each paw sits from where the logo has it (units). */
+const PAW_IN = 34;
 const PAW_L =
   "M119.5,188c17.4,14.8,26.3,35.2,28.8,57.6c0.6,7.9,1,16-3.7,22.8c-5.5,6-11.7,8.6-19.9,9.1c-5.9-0.2-11-2.1-15.5-6c-6.7-7.2-6.6-15.9-7.3-25.4c-0.1-1.2-0.2-2.3-0.3-3.5c-0.2-2.8-0.4-5.7-0.6-8.5c0,0.4 0,0.4-0.2,2.4c-0.3,3.7-0.7,7.4-1,11.1c-0.1,1.3-0.2,2.5-0.3,3.8c-1.5,15-1.5,15-7.1,20.2c-5.7,4.5-11.5,5.9-18.7,5.8c-6.2-0.8-12.1-3.9-16.6-8.3c-2.5-4.3-3.5-7.9-3.9-12.9c-0.1-1.3-0.2-2.6-0.4-3.9c-0.1-1.3-0.2-2.7-0.4-4c-0.1-1.4-0.3-2.7-0.4-4.1c-0.3-3.3-0.6-6.7-0.9-10c0,0.8-0.1,1.5-0.1,2.3c-0.2,3.4-0.4,6.8-0.7,10.2c-0.1,1.2-0.1,2.4-0.2,3.6c-1,14.2-1,14.2-5.5,19.9c-7.1,5.6-13.3,8.1-22.4,7c-6.3-1.4-11.4-4.4-15.3-9.7C-0.2,254.8,4.3,236.9,8,224c6.3-19.2,19.9-35.6,37.9-44.8c24.9-11.9,52.1-8.3,73.5,8.8Z";
 const PAW_R =
@@ -166,8 +168,10 @@ export function drawDog(c: CanvasRenderingContext2D, pose: DogPose, scale: numbe
   }
   if (pose.paws > 0) {
     const at = pawsAt(pose.paws);
-    for (const [paw, tap] of [[s.pawL, act.tapL], [s.pawR, act.tapR]] as const) {
+    for (const [paw, tap, side] of [[s.pawL, act.tapL, 1], [s.pawR, act.tapR, -1]] as const) {
       part(at.y - (at.behind ? 0 : tap * TAP_UNITS * K), at.behind, () => {
+        // A little in from the logo's, nearer his chin.
+        c.translate(side * PAW_IN, 0);
         outline(paw);
         fur(paw);
       });

@@ -434,3 +434,25 @@ test("the rows: an agent is offered words only when Peika can write to it; New c
   rows({ answer: { id: "a", question: "q", text: "t" } }).find((row) => row.label === "New chat").run();
   assert.deepEqual(asked, [{ type: "new-chat" }]);
 });
+
+test("a click outside Peika lets go of the box: the bar no longer looks typed in", () => {
+  const blurs = [];
+  const before = globalThis.addEventListener;
+  globalThis.addEventListener = (type, fn) => {
+    if (type === "blur") blurs.push(fn);
+  };
+  try {
+    const s = setup();
+    const bar = byClass(s.theme, "pk-rest-bar")[0];
+    s.type("");
+    assert.equal(bar.dataset.asking, "true");
+    for (const fn of blurs) fn({ type: "blur" });
+    assert.notEqual(document.activeElement, s.input);
+    // The page sends the box its own blur as it lets go.
+    s.input.fire("blur");
+    assert.equal(bar.dataset.asking, "false");
+    s.bar.dispose();
+  } finally {
+    globalThis.addEventListener = before;
+  }
+});

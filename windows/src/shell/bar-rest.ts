@@ -638,6 +638,10 @@ export function buildRest(deps: RestDeps): RestView {
     render();
     if (peek && !hovered) foldPeekLater();
   });
+  // A click outside Peika takes the window's focus but leaves the caret in the box: let go of it, so the bar stops looking typed in.
+  own.listen(window, "blur", () => {
+    if (focused()) input.blur();
+  });
   own.listen(input, "input", refreshAsk);
   own.listen(input, "keydown", (event) => {
     const e = event as KeyboardEvent;
