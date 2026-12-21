@@ -35,6 +35,8 @@ export const MAX_PEOPLE = 16;
 export const MAX_HAPPENED = 50;
 /** Items on the shelf. */
 export const MAX_SHELF = 24;
+/** The longest screenshot preview a snapshot carries, in characters of its data URL (a 320 px wide PNG is far less). */
+export const MAX_THUMB = 600_000;
 /** Notes about requests held (Rust MAX_REQUESTS). */
 export const MAX_REQUEST_NOTES = 16;
 

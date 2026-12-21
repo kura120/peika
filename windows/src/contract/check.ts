@@ -33,6 +33,7 @@ import {
   MAX_REQUEST_NOTES,
   MAX_SENT_WORDS,
   MAX_SHELF,
+  MAX_THUMB,
   MAX_TIMER_MINUTES,
   MAX_TIMERS,
   MAX_USES,
@@ -130,6 +131,7 @@ import type {
   RequestRoom,
   ShelfItem,
   ShelfState,
+  TakenPicture,
   UndoState,
   Who,
 } from "./island";
@@ -535,6 +537,20 @@ const readShelfItem = (value: unknown): ShelfItem | null => {
   };
 };
 
+const sidePx = (value: unknown): number | null => (typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 100_000 ? value : null);
+
+/** A screenshot's preview: only a PNG or JPEG data URL, and not too long. */
+const readTaken = (value: unknown): TakenPicture | null => {
+  const box = rec(value);
+  const id = get(box, "id");
+  const width = sidePx(get(box, "width"));
+  const height = sidePx(get(box, "height"));
+  const thumb = get(box, "thumb");
+  if (box === null || !isId(id) || width === null || height === null || typeof thumb !== "string" || thumb.length > MAX_THUMB) return null;
+  if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(thumb)) return null;
+  return { id, width, height, thumb };
+};
+
 export const readShelf = (value: unknown): ShelfState => {
   const box = rec(value);
   const feed = box === null ? unavailable(NOTHING_YET) : readFeed(get(box, "feed"));
@@ -544,7 +560,9 @@ export const readShelf = (value: unknown): ShelfState => {
   const undo = rec(get(box, "undo"));
   const name = readLabel(get(undo, "name"), MAX_NAME, true);
   const until = get(undo, "until");
-  return name === null || typeof until !== "number" || !Number.isFinite(until) ? shelf : { ...shelf, undo: { name, until } };
+  const kept = name === null || typeof until !== "number" || !Number.isFinite(until) ? shelf : { ...shelf, undo: { name, until } };
+  const taken = readTaken(get(box, "taken"));
+  return taken === null ? kept : { ...kept, taken };
 };
 
 // ---- the rest of the new island -----------------------------------------------
@@ -1066,6 +1084,11 @@ export const readAsk = (value: unknown): Ask | null => {
       case "stop-everything":
       case "shelf-take-drop":
       case "shelf-undo-remove":
+      case "capture-paste":
+      case "capture-copy":
+      case "capture-ask":
+      case "capture-draw":
+      case "capture-close":
         return { type };
       case "resize": {
         const width = get(box, "width");

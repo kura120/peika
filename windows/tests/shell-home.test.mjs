@@ -368,6 +368,31 @@ test("Home's shelf: each file with its kind, Open, Send with my next words and R
   s.bar.dispose();
 });
 
+test("the capture card: under the bar while a screenshot waits, its four buttons and the close are one ask each after a moment", async () => {
+  const THUMB = "data:image/png;base64,iVBORw0KGgo=";
+  let taken = { id: "shot-1", width: 640, height: 400, thumb: THUMB };
+  let held = false;
+  const s = setup({ patch: (snap) => ({ shelf: { ...snap.shelf, items: held ? [{ id: "c", name: { text: "capture-1.png", source: "outside" }, kind: "picture", from: "captured", at: 0, bytes: 1, heldFor: "next-words", send: { ok: true }, dragOut: { ok: false, reason: { text: "no", source: "peika" } } }] : [], ...(taken ? { taken } : {}) } }) });
+  const card = byClass(s.theme, "pk-cap")[0];
+  assert.equal(card.dataset.on, "true");
+  assert.equal(byClass(card, "pk-cap-img")[0].src, THUMB);
+  assert.ok(textOf(card).includes("640 × 400"));
+  const buttons = s.buttons(card);
+  assert.deepEqual(buttons.map((b) => textOf(b) || b.getAttribute("aria-label")), ["Paste", "Copy", "Ask", "Draw on it", "Close"]);
+  buttons[0].fire("click");
+  assert.equal(real(s.calls).filter((c) => c.type.startsWith("capture-")).length, 0, "a fresh card ignores a click");
+  s.clock.now += 700;
+  for (const b of buttons) b.fire("click");
+  assert.deepEqual(real(s.calls).filter((c) => c.type.startsWith("capture-")).map((c) => c.type), ["capture-paste", "capture-copy", "capture-ask", "capture-draw", "capture-close"]);
+  // Gone from the snapshot: the card hides.
+  taken = undefined;
+  held = true;
+  s.standIn.controls.setMusic({ playing: true });
+  assert.equal(card.dataset.on, "false");
+  assert.equal(card.children.length, 0);
+  s.bar.dispose();
+});
+
 // ================================================== the words, the text
 
 test("Home draws in every language of the theme, the greeting and the cards", () => {

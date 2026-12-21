@@ -40,6 +40,7 @@ export type {
   RequestRoom,
   ShelfItem,
   ShelfState,
+  TakenPicture,
   UndoState,
   Who,
 } from "./island";

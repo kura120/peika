@@ -6,10 +6,13 @@
 // deleted UNDO_MS later unless `shelf-undo-remove` put it back. Opening one asks
 // the app, which opens the copy or shows a program in its folder. One item at a
 // time can be held for the user's next words, and goes with them to the chat.
+// A screenshot the user takes waits on the capture card (`taken`, its preview
+// only) until it is pasted, copied, drawn on, asked about (it then joins the
+// shelf, held for the next words) or thrown away. In Quiet it is not kept.
 
 import { MAX_NAME, MAX_SHELF, live, no, outside, unavailable, yes, type Ask, type AskResult, type ShelfItem, type ShelfState } from "../contract/index";
 import { deepFreeze } from "./freeze";
-import type { ShelfPort } from "./port";
+import type { DroppedCopy, ShelfPort, Shot } from "./port";
 
 /** How long the paths of a drop wait for the ask that takes them, ms: the page asks at once, the paths come a moment after. */
 export const DROP_KEEP_MS = 4000;
@@ -29,6 +32,10 @@ const kindOf = (name: string): ShelfItem["kind"] => {
 const cutName = (name: string): string => (name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name);
 
 const refuse = (reason: string): AskResult => ({ ok: false, reason });
+
+/** Not held any more. */
+const unheld = (one: { readonly item: ShelfItem; readonly path: string }): { readonly item: ShelfItem; readonly path: string } =>
+  one.item.heldFor === null ? one : { item: { ...one.item, heldFor: null }, path: one.path };
 
 /** What goes with the next words: Koro's copy. */
 export interface HeldFile {
@@ -52,7 +59,7 @@ interface Kept {
   readonly path: string;
 }
 
-export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: ShelfState) => void): HostShelf {
+export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: ShelfState) => void, quiet: () => boolean = () => false): HostShelf {
   let kept: Kept[] = [];
   let following = false;
   let disposed = false;
@@ -66,18 +73,25 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
   /** The item just removed, its place, and when its copy goes. */
   let removed: { readonly one: Kept; readonly at: number; readonly until: number } | null = null;
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The screenshot on the card, and its id for the theme. */
+  let shot: { readonly shot: Shot; readonly id: string } | null = null;
+  let shots = 0;
+  let stopShots: (() => void) | null = null;
 
-  const state = (): ShelfState =>
-    deepFreeze(
+  const state = (): ShelfState => {
+    const taken = shot === null ? {} : { taken: { id: shot.id, width: shot.shot.width, height: shot.shot.height, thumb: shot.shot.thumb } };
+    return deepFreeze(
       following
         ? {
             feed: live,
             items: kept.map((one) => one.item),
             room: Math.max(0, MAX_SHELF - kept.length),
             ...(removed === null ? {} : { undo: { name: removed.one.item.name, until: removed.until } }),
+            ...taken,
           }
-        : { feed: unavailable("Dropping a file works in the app."), items: [], room: 0 },
+        : { feed: unavailable("Dropping a file works in the app."), items: [], room: 0, ...taken },
     );
+  };
   const changed = (): void => {
     if (!disposed) tell(state());
   };
@@ -110,6 +124,113 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
       },
     );
 
+  /** A copy in the inbox, as a shelf item. */
+  const adopt = (copy: DroppedCopy, from: ShelfItem["from"]): ShelfItem => {
+    const name = cutName(copy.name !== "" ? copy.name : nameOf(copy.path));
+    return {
+      id: `shelf-${++count}`,
+      name: outside(name),
+      kind: kindOf(name),
+      from,
+      at: now(),
+      bytes: Number.isFinite(copy.size) && copy.size >= 0 ? copy.size : null,
+      heldFor: null,
+      send: yes,
+      dragOut: no("Dragging a file out of the shelf is not built yet."),
+    };
+  };
+
+  const captures = port.captures;
+  /** Lets go of the screenshot on the card; its temp file goes unless `keepFile`. */
+  const dropShot = (keepFile = false): Shot | null => {
+    const was = shot?.shot ?? null;
+    shot = null;
+    if (was !== null && !keepFile) void captures?.discard(was.path).catch(() => {});
+    return was;
+  };
+  if (captures !== undefined) {
+    void captures
+      .taken((next) => {
+        if (disposed) return;
+        // In Quiet nothing is shown, and the picture is not kept either.
+        if (quiet()) {
+          void captures.discard(next.path).catch(() => {});
+          return;
+        }
+        // A new one replaces the one on the card.
+        if (shot !== null && shot.shot.path !== next.path) dropShot();
+        shot = { shot: next, id: `shot-${++shots}` };
+        changed();
+      })
+      .then(
+        (stop) => {
+          if (disposed) stop();
+          else stopShots = stop;
+        },
+        () => {
+          // No screenshots to follow: there is no card.
+        },
+      );
+  }
+
+  /** A reason from the app, or ours. */
+  const why = (err: unknown, ours: string): string => (typeof err === "string" && err !== "" ? err.slice(0, 200) : ours);
+
+  const onCard = async (ask: "capture-paste" | "capture-copy" | "capture-ask" | "capture-draw" | "capture-close"): Promise<AskResult> => {
+    if (captures === undefined) return refuse("Screenshots work in the app.");
+    const now = shot?.shot;
+    if (now === undefined) return refuse("There is no screenshot on the card.");
+    switch (ask) {
+      case "capture-close":
+        dropShot();
+        changed();
+        return { ok: true };
+      case "capture-copy":
+        try {
+          await captures.copy(now.path);
+          return { ok: true };
+        } catch (err) {
+          return refuse(why(err, "Koro could not copy the screenshot."));
+        }
+      case "capture-draw":
+        try {
+          await captures.draw(now.path);
+          return { ok: true };
+        } catch (err) {
+          return refuse(why(err, "Koro could not open the screenshot."));
+        }
+      case "capture-paste": {
+        // The card goes at once; the paste is asked for, then the file is done with.
+        dropShot(true);
+        changed();
+        try {
+          await captures.paste(now.path);
+          return { ok: true };
+        } catch (err) {
+          return refuse(why(err, "Koro could not paste the screenshot."));
+        } finally {
+          void captures.discard(now.path).catch(() => {});
+        }
+      }
+      case "capture-ask": {
+        if (kept.length >= MAX_SHELF) return refuse("The shelf is full. Remove something first.");
+        let copy: DroppedCopy;
+        try {
+          copy = await captures.keep(now.path);
+        } catch (err) {
+          return refuse(why(err, "Koro could not keep the screenshot."));
+        }
+        if (disposed) return refuse("Koro closed.");
+        // keep() moved it into the inbox: the temp file is already gone.
+        if (shot?.shot.path === now.path) dropShot(true);
+        const item = adopt(copy, "captured");
+        kept = [{ item: { ...item, heldFor: "next-words" }, path: copy.path }, ...kept.map(unheld)];
+        changed();
+        return { ok: true };
+      }
+    }
+  };
+
   /** The paths of a drop: the last one if it is recent, else the next one, for a short time. */
   const pathsOfDrop = (): Promise<readonly string[] | null> => {
     const last = dropped;
@@ -139,20 +260,8 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
       try {
         const copy = await port.take(path);
         if (disposed) return refuse("Koro closed.");
-        const name = cutName(copy.name !== "" ? copy.name : nameOf(copy.path));
-        const item: ShelfItem = {
-          id: `shelf-${++count}`,
-          name: outside(name),
-          kind: kindOf(name),
-          from: "dropped",
-          at: now(),
-          bytes: Number.isFinite(copy.size) && copy.size >= 0 ? copy.size : null,
-          heldFor: null,
-          send: yes,
-          dragOut: no("Dragging a file out of the shelf is not built yet."),
-        };
         // Newest first.
-        kept = [{ item, path: copy.path }, ...kept];
+        kept = [{ item: adopt(copy, "dropped"), path: copy.path }, ...kept];
         added += 1;
       } catch (err) {
         why = typeof err === "string" && err !== "" ? err.slice(0, 200) : "Koro could not copy this file.";
@@ -245,6 +354,12 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
           return open(ask.id);
         case "shelf-send":
           return hold(ask.id, ask.to);
+        case "capture-paste":
+        case "capture-copy":
+        case "capture-ask":
+        case "capture-draw":
+        case "capture-close":
+          return onCard(ask.type);
         case "shelf-drag-out":
           return find(ask.id) === undefined ? refuse("That is not on the shelf any more.") : refuse("Dragging a file out of the shelf is not built yet.");
         default:
@@ -264,8 +379,16 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
       if (disposed) return;
       disposed = true;
       endWait(null);
-      // Koro is closing: nothing can be put back any more.
+      // Koro is closing: nothing can be put back any more, and the screenshot goes.
       forget();
+      dropShot();
+      const stopTaking = stopShots;
+      stopShots = null;
+      try {
+        stopTaking?.();
+      } catch {
+        // Already gone.
+      }
       dropped = null;
       const stop = stopDrops;
       stopDrops = null;

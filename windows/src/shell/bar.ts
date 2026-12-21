@@ -56,7 +56,8 @@ import { createAsk, type AskView, type VoiceDev } from "./bar-voice";
 import { shortQuestion } from "./bar-voice-model";
 import { createOrbSet, orbStateOf } from "./orb";
 import { buildRest, type Holds, type RestView } from "./bar-rest";
-import type { Mood } from "./dog-moods";
+import { GLAD_MS, type Mood } from "./dog-moods";
+import { buildCapture } from "./bar-capture";
 import { restIcon } from "./rest-icons";
 import { buildNeeds } from "./bar-needs";
 import { createNotes } from "./notes";
@@ -383,6 +384,28 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       },
     );
   });
+  // The screenshot just taken: a card under the bar, until one of its buttons is pressed.
+  const capture = buildCapture({
+    own,
+    snapshot: () => host.snapshot(),
+    ask: (request) => host.ask(request),
+    words: shellWords(locale).capture,
+    now,
+    landed: () => {
+      dropCount += 1;
+      feelDrop("glad");
+      const at = dropCount;
+      own.timeout(() => {
+        if (at === dropCount && dropMood?.mood === "glad") feelDrop(null);
+      }, GLAD_MS + 200);
+    },
+    asked: () => {
+      const held = snap().shelf.items.find((one) => one.heldFor === "next-words");
+      rest.followUp(held === undefined ? words.rest.ask : fill(words.rest.askAbout, { name: held.name.text }));
+    },
+    changed: () => publish(),
+  });
+  theme.append(capture.node);
   own.listen(dropPill, "animationend", (event) => {
     if (event.target === dropPill && (event as AnimationEvent).animationName === "pk-drop-out") dropEnd();
   });
@@ -1092,8 +1115,10 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
             voiceHere
               ? [...rest.dog.areas(), voice.stage].map((el) => areaOf(el, origin))
               : size === "rest"
-                ? [...(needs.shown() ? [...rest.dog.areas(), ...needs.areas()] : rest.areas()), ...notes.areas()].map((el) => areaOf(el, origin)).filter((r) => r.width > 0 && r.height > 0)
-                : [areaOf(bar, origin), ...(panelRect ? [panelRect] : [])],
+                ? [...(needs.shown() ? [...rest.dog.areas(), ...needs.areas()] : rest.areas()), ...notes.areas(), ...(capture.shown() ? [capture.node] : [])]
+                    .map((el) => areaOf(el, origin))
+                    .filter((r) => r.width > 0 && r.height > 0)
+                : [areaOf(bar, origin), ...(panelRect ? [panelRect] : []), ...(capture.shown() ? [areaOf(capture.node, origin)] : [])],
             room,
             origin.width,
           );
@@ -1192,6 +1217,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       return;
     }
     if (e.key !== "Escape" || e.isComposing) return;
+    // The capture card goes first: Esc throws the screenshot away.
+    if (!voiceHere && capture.close()) {
+      e.preventDefault();
+      return;
+    }
     const step = escStep({ voice: voice.escStops(), form: size === "home" ? false : (frame?.view.formOpen() ?? false), panel: frame !== null, bar: size === "bar", home: size === "home" });
     if (step === "none") return;
     e.preventDefault();
@@ -1234,6 +1264,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     motion();
     orbs.set(orbStateOf(snap()));
     rest.refresh();
+    capture.refresh();
     voice.refresh();
     needs.refresh();
     syncNeeds();
@@ -1268,6 +1299,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
   orbs.set(orbStateOf(snap()));
   layout();
+  capture.refresh();
   rest.refresh();
   voice.refresh();
   needs.refresh();

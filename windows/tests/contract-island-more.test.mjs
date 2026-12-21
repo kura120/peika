@@ -309,6 +309,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat", "leave-chats", "list-models", "delete-chat", "open-pull",
     // The shelf opens a copy and puts back the one just removed (host-shelf.test.mjs).
     "shelf-open", "shelf-undo-remove",
+    // The capture card (host-shelf.test.mjs).
+    "capture-paste", "capture-copy", "capture-ask", "capture-draw", "capture-close",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);

@@ -375,6 +375,20 @@ pub fn capture_open(path: String) -> Result<(), String> {
     crate::platform::no_console(&mut command).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Ask about it: the capture becomes Koro's own copy in the inbox, as a dropped
+/// file does, and its temp file goes. Only a capture of ours is taken.
+#[tauri::command]
+pub fn capture_keep(path: String) -> Result<crate::files::DroppedFile, String> {
+    let file = PathBuf::from(&path);
+    if !ours(&dir(), &file) || !file.is_file() {
+        return Err("not a capture".into());
+    }
+    crate::files::allow_dropped([path.clone()]);
+    let copy = crate::files::ingest(&path)?;
+    capture_discard(path);
+    Ok(copy)
+}
+
 /// The card is closed (or the capture was pasted): the file goes.
 #[tauri::command]
 pub fn capture_discard(path: String) {

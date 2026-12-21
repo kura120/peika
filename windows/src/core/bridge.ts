@@ -281,6 +281,10 @@ export const Bridge = {
   /** Deletes Peika's copy of a dropped file; Rust refuses anything outside the inbox. */
   inboxRemove: (path: string) => callOrThrow<void>("inbox_remove", { path }),
   inboxOpen: (path: string) => callOrThrow<void>("inbox_open", { path }),
+  /** The Plain theme's capture card, with the reason when it fails. */
+  captureDo: (what: "capture_copy" | "capture_paste" | "capture_open", path: string) => callOrThrow<void>(what, { path }),
+  /** Ask about a capture: it becomes Koro's own copy in the inbox. */
+  captureKeep: (path: string) => callOrThrow<DroppedFile>("capture_keep", { path }),
   /** The screen capture card's Copy: puts the picture (a PNG file) on the clipboard. */
   captureCopy: (path: string) => call<void>("capture_copy", { path }),
   /** The capture card's Paste: pastes the picture into the window that was in front before the capture. */

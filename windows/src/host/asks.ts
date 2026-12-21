@@ -60,6 +60,11 @@ const refusalFor = (ask: Ask): AskResult => {
     case "shelf-drag-out":
     case "shelf-open":
     case "shelf-undo-remove":
+    case "capture-paste":
+    case "capture-copy":
+    case "capture-ask":
+    case "capture-draw":
+    case "capture-close":
       return refuse("Dropping a file works in the app.");
     case "music-control":
       return refuse("Music is not here yet.");

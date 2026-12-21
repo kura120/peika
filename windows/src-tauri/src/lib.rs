@@ -1278,6 +1278,7 @@ pub fn run() {
             capture::capture_paste,
             capture::capture_open,
             capture::capture_discard,
+            capture::capture_keep,
             speech::dictate::dictation_begin,
             speech::dictate::dictation_finish,
             speech::dictate::dictation_cancel,

@@ -232,13 +232,19 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   };
 
   const shelf = port.shelf
-    ? hostShelf(port.shelf, now, (next) => {
-        if (disposed) return;
-        shelfNow = next;
-        pending.shelf = next;
-        snap = build();
-        changed();
-      })
+    ? hostShelf(
+        port.shelf,
+        now,
+        (next) => {
+          if (disposed) return;
+          shelfNow = next;
+          pending.shelf = next;
+          snap = build();
+          changed();
+        },
+        // In Quiet a screenshot is not kept.
+        () => kept.quick?.quiet === true,
+      )
     : null;
   if (shelf !== null) {
     shelfNow = shelf.state();

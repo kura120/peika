@@ -200,6 +200,29 @@ export interface ShelfPort {
   remove(path: string): Promise<void>;
   /** Opens Koro's copy in the user's app, or shows a program in its folder; the app refuses anything outside the inbox. */
   open(path: string): Promise<void>;
+  /** Screenshots the user took; without it there is no capture card. */
+  readonly captures?: CapturePort;
+}
+
+/** A screenshot as the app sends it: its temp file, its size and a small preview. */
+export interface Shot {
+  readonly path: string;
+  readonly width: number;
+  readonly height: number;
+  readonly thumb: string;
+}
+
+/** The screenshots of the capture card. Each call names the temp file; the app refuses any other. */
+export interface CapturePort {
+  /** Follows new screenshots. Resolves to the function that stops following. */
+  taken(handler: (shot: Shot) => void): Promise<() => void>;
+  paste(path: string): Promise<void>;
+  copy(path: string): Promise<void>;
+  draw(path: string): Promise<void>;
+  /** Moves it into the inbox as Koro's own copy. */
+  keep(path: string): Promise<DroppedCopy>;
+  /** Deletes the temp file; never fails. */
+  discard(path: string): Promise<void>;
 }
 
 export interface HostPort {

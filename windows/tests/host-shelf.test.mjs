@@ -27,10 +27,11 @@ afterEach(() => {
 
 const INBOX = "C:\\Users\\me\\AppData\\Local\\Peika\\inbox";
 
-async function open({ shelf = true, refuse = new Set(), clock = { at: 1_000_000 } } = {}) {
+async function open({ shelf = true, refuse = new Set(), clock = { at: 1_000_000 }, quiet = false } = {}) {
   const did = [];
   let dropped = null;
-  const kept = { now: { ...structuredClone(DEFAULT_SETTINGS), chatProvider: "ollama" } };
+  let shot = null;
+  const kept = { now: { ...structuredClone(DEFAULT_SETTINGS), chatProvider: "ollama", plain: { quiet } } };
   const port = {
     sessions: async () => null,
     requests: async () => null,
@@ -74,6 +75,20 @@ async function open({ shelf = true, refuse = new Set(), clock = { at: 1_000_000 
               did.push(["open", path]);
               if (path.endsWith("locked.txt")) throw "Windows could not open it.";
             },
+            captures: {
+              taken: async (handler) => {
+                shot = handler;
+                return () => void (shot = null);
+              },
+              paste: async (path) => void did.push(["paste", path]),
+              copy: async (path) => void did.push(["copy", path]),
+              draw: async (path) => {
+                did.push(["draw", path]);
+                throw "Paint is not here.";
+              },
+              keep: async (path) => (did.push(["keep", path]), { name: "capture-1.png", path: `${INBOX}\\capture-1.png`, size: 900 }),
+              discard: async (path) => void did.push(["discard", path]),
+            },
           },
         }
       : {}),
@@ -81,10 +96,11 @@ async function open({ shelf = true, refuse = new Set(), clock = { at: 1_000_000 
   const host = createHost(port, { now: () => clock.at });
   await host.ready();
   await settle();
-  return { host, did, clock, drop: (paths) => dropped?.(paths), following: () => dropped !== null };
+  return { host, did, clock, drop: (paths) => dropped?.(paths), following: () => dropped !== null, take: (one) => shot?.(one), taking: () => shot !== null };
 }
 
 const take = (host) => host.ask({ type: "shelf-take-drop" });
+const take_ = take;
 
 test("a drop the app reported, then the ask: the file is on the shelf by its name, and no path is in the snapshot", async () => {
   const { host, did, drop } = await open();
@@ -237,4 +253,71 @@ test("dispose stops following drops and leaves nothing waiting", async () => {
   assert.equal(following(), false);
   assert.equal((await asked).ok, false);
   leaks.assertNone("after dispose");
+});
+
+const THUMB = "data:image/png;base64,iVBORw0KGgo=";
+const shotAt = (n) => ({ path: `C:\\Temp\\Peika\\captures\\capture-${n}.png`, width: 640, height: 400, thumb: THUMB });
+const what = (did, kind) => did.filter(([one]) => one === kind).map(([, path]) => path);
+
+test("a screenshot waits on the card as its preview only; a new one replaces it and the old file goes", async () => {
+  const { host, did, take } = await open();
+  take(shotAt(1));
+  const first = host.snapshot().shelf.taken;
+  assert.deepEqual({ ...first, id: "x" }, { id: "x", width: 640, height: 400, thumb: THUMB });
+  assert.ok(!JSON.stringify(host.snapshot()).includes("captures"), "no path in the snapshot");
+  assert.deepEqual(readIsland({ ...host.snapshot() }).shelf.taken, first, "the contract's reader keeps it");
+  take(shotAt(2));
+  assert.notEqual(host.snapshot().shelf.taken.id, first.id);
+  assert.deepEqual(what(did, "discard"), [shotAt(1).path]);
+  host.dispose();
+});
+
+test("Copy and Draw keep the card and say why when they fail; Paste and the close button end it", async () => {
+  const { host, did, take } = await open();
+  take(shotAt(1));
+  assert.deepEqual(await host.ask({ type: "capture-copy" }), { ok: true });
+  assert.deepEqual(await host.ask({ type: "capture-draw" }), { ok: false, reason: "Paint is not here." });
+  assert.ok(host.snapshot().shelf.taken !== undefined);
+  assert.deepEqual(await host.ask({ type: "capture-paste" }), { ok: true });
+  assert.equal(host.snapshot().shelf.taken, undefined);
+  await tick();
+  assert.deepEqual(what(did, "paste"), [shotAt(1).path]);
+  assert.deepEqual(what(did, "discard"), [shotAt(1).path], "the file goes after the paste");
+  take(shotAt(2));
+  assert.deepEqual(await host.ask({ type: "capture-close" }), { ok: true });
+  assert.equal(host.snapshot().shelf.taken, undefined);
+  assert.deepEqual(what(did, "discard"), [shotAt(1).path, shotAt(2).path]);
+  assert.equal((await host.ask({ type: "capture-close" })).ok, false, "nothing on the card");
+  host.dispose();
+});
+
+test("Ask puts it on the shelf as Koro's own copy, held for the next words, which then carry it once", async () => {
+  const { host, did, take, drop } = await open();
+  drop(["C:\\a\\one.txt"]);
+  await take_(host);
+  await host.ask({ type: "shelf-send", id: host.snapshot().shelf.items[0].id, to: { kind: "next-words" } });
+  take(shotAt(1));
+  assert.deepEqual(await host.ask({ type: "capture-ask" }), { ok: true });
+  const shelf = host.snapshot().shelf;
+  assert.equal(shelf.taken, undefined);
+  assert.deepEqual(shelf.items.map((one) => [one.name.text, one.from, one.heldFor]), [["capture-1.png", "captured", "next-words"], ["one.txt", "dropped", null]]);
+  assert.deepEqual(what(did, "keep"), [shotAt(1).path]);
+  assert.deepEqual(what(did, "discard"), [], "keep moved the file: nothing to delete");
+  await host.ask({ type: "send-words", text: "What is this?", to: { kind: "peika" } });
+  await settle();
+  assert.deepEqual(did.filter(([one]) => one === "send"), [["send", "What is this?", { name: "capture-1.png", path: `${INBOX}\\capture-1.png` }]]);
+  host.dispose();
+});
+
+test("in Quiet a screenshot is not kept, and closing Koro throws away the one on the card", async () => {
+  const quiet = await open({ quiet: true });
+  quiet.take(shotAt(1));
+  assert.equal(quiet.host.snapshot().shelf.taken, undefined);
+  assert.deepEqual(what(quiet.did, "discard"), [shotAt(1).path]);
+  quiet.host.dispose();
+  const { host, did, take, taking } = await open();
+  take(shotAt(2));
+  host.dispose();
+  assert.equal(taking(), false, "stopped following");
+  assert.deepEqual(what(did, "discard"), [shotAt(2).path]);
 });

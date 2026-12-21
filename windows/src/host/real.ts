@@ -4,7 +4,7 @@
 import { Bridge, onDragDrop, onEvent, type BootInfo, type ChatEdit, type ShownConversation } from "../core/bridge";
 import { diffOfSaved, type SavedEdit } from "../core/diff";
 import { MAX_DIFF_LINES, MAX_DIFF_TEXT } from "../contract/index";
-import type { ChatChoice, FileChange, HostPort, ReadChat, SettingsChange } from "./port";
+import type { ChatChoice, FileChange, HostPort, ReadChat, SettingsChange, Shot } from "./port";
 
 type Settings = BootInfo["settings"];
 
@@ -125,6 +125,14 @@ export const realPort = (): HostPort => ({
     take: (path) => Bridge.ingestFile(path),
     remove: async (path) => void (await Bridge.inboxRemove(path)),
     open: async (path) => void (await Bridge.inboxOpen(path)),
+    captures: {
+      taken: async (handler) => stopper(await onEvent<Shot>("capture-taken", handler)),
+      paste: (path) => Bridge.captureDo("capture_paste", path),
+      copy: (path) => Bridge.captureDo("capture_copy", path),
+      draw: (path) => Bridge.captureDo("capture_open", path),
+      keep: (path) => Bridge.captureKeep(path),
+      discard: async (path) => void (await Bridge.captureDiscard(path)),
+    },
   },
   follow: async (event, handler) => {
     return stopper(await onEvent<unknown>(event, handler));

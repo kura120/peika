@@ -72,6 +72,13 @@ export type Ask =
   | { readonly type: "shelf-open"; readonly id: string }
   // Puts back the item just removed, while `ShelfState.undo` says it can.
   | { readonly type: "shelf-undo-remove" }
+  // The screenshot on the capture card (`ShelfState.taken`): paste it into the window that was in front, copy it,
+  // put it on the shelf held for the next words, open it to draw on, or throw it away.
+  | { readonly type: "capture-paste" }
+  | { readonly type: "capture-copy" }
+  | { readonly type: "capture-ask" }
+  | { readonly type: "capture-draw" }
+  | { readonly type: "capture-close" }
   // Music, timers and cards.
   | { readonly type: "music-control"; readonly action: "play-pause" | "next" | "previous" }
   // `minutes` is an integer, 1 to 1440; `name` at most 80.
