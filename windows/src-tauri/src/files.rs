@@ -142,7 +142,7 @@ const RUNS: &[&str] = &[
 /// Whether opening the file could run it.
 pub fn runs_as_program(path: &Path) -> bool {
     let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
-    ext.map_or(true, |e| RUNS.contains(&e.as_str()))
+    ext.is_none_or(|e| RUNS.contains(&e.as_str()))
 }
 
 /// What opening a copy does: open it in the user's own app, or show it in its folder.

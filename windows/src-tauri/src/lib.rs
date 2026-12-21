@@ -282,7 +282,7 @@ fn open_mail_draft(to: String, subject: String, body: String) -> bool {
 fn mail_draft(to: &str, subject: &str, body: &str) -> Option<String> {
     let to = to.trim();
     let address = |c: char| c.is_ascii_alphanumeric() || "._%+-@".contains(c);
-    if !to.is_empty() && !(to.len() <= 254 && to.matches('@').count() == 1 && to.chars().all(address)) {
+    if !(to.is_empty() || to.len() <= 254 && to.matches('@').count() == 1 && to.chars().all(address)) {
         return None;
     }
     let encode = |text: &str, most: usize| -> String {
