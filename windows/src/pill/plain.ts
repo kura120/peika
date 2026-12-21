@@ -17,7 +17,7 @@ import "./plain.css";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { FlowPillState } from "../core/flow";
 import type { Settings } from "../core/state";
-import { resolveLanguage, setLanguage, systemLanguages } from "../i18n/i18n";
+import { applyDocumentLanguage, resolveLanguage, setLanguage, systemLanguages, type Language } from "../i18n/i18n";
 import { drawPillCard, type PillCard, type PillView } from "../shell/pill-card";
 
 interface Heard {
@@ -33,18 +33,15 @@ const viewOf = (s: FlowPillState): PillView => ({ state: s.state, message: s.mes
 export class PlainPill {
   private card: PillCard;
   private state: FlowPillState = HIDDEN;
-  private locale: string;
-  /** The theme setting this page started with; another one reloads the page once the pill is hidden. */
-  private themeAtStart: string;
-  private themeChanged = false;
+  private locale: Language;
 
   constructor(
     private root: HTMLElement,
     language: string,
-    theme: string,
   ) {
     this.locale = resolveLanguage(language, systemLanguages());
-    this.themeAtStart = theme;
+    setLanguage(this.locale);
+    applyDocumentLanguage();
     this.card = this.draw();
     document.addEventListener("contextmenu", (e) => e.preventDefault());
   }
@@ -63,14 +60,14 @@ export class PlainPill {
     await onEvent<FlowPillState>("flow-pill", (s) => this.apply(s));
     await onEvent<Heard>("dictation", (e) => this.heard(e));
     await onEvent<Settings>("settings-changed", (s) => this.changed(s));
-    const now = await Bridge.flowPillState();
+    // A failed ask must not leave a half-started pill behind the old one.
+    const now = await Bridge.flowPillState().catch(() => null);
     if (now) this.apply(now);
   }
 
   apply(next: FlowPillState): void {
     this.state = next;
     this.card.show(viewOf(next));
-    if (next.state === "hidden" && this.themeChanged) location.reload();
   }
 
   heard(e: Heard): void {
@@ -87,16 +84,12 @@ export class PlainPill {
       this.card = this.draw();
       this.card.show(viewOf(this.state));
     }
-    if (s.theme !== this.themeAtStart) {
-      this.themeChanged = true;
-      if (this.state.state === "hidden") location.reload();
-    }
   }
 }
 
 /** Draws the Plain pill into the page's root and listens for the app. */
-export async function start(root: HTMLElement, language: string, theme: string): Promise<void> {
-  const pill = new PlainPill(root, language, theme);
+export async function start(root: HTMLElement, language: string): Promise<void> {
+  const pill = new PlainPill(root, language);
   await pill.start();
   // In a plain browser (npm run dev, /pill.html?theme=plain&state=listening)
   // there is no app: the state comes from the address, with a made-up voice.

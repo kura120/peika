@@ -60,10 +60,13 @@ test("the pill takes no focus in either theme: no focus call, and the card's but
   assert.match(classic, /"pointerdown", \(e\) => e\.preventDefault\(\)/);
 });
 
-test("the plain pill leaves nothing running when hidden, and reloads for another theme only then", () => {
+test("the plain pill has no frame loop, and a changed theme reloads the page only when the pill is hidden", () => {
   assert.doesNotMatch(plain, /requestAnimationFrame/);
-  assert.match(plain, /next\.state === "hidden" && this\.themeChanged/);
-  assert.match(plain, /this\.state\.state === "hidden"\) location\.reload\(\)/);
+  assert.match(main, /s\.theme !== atStart/);
+  assert.match(main, /changed && hidden/);
+  assert.match(main, /hidden = s\.state === "hidden"/);
+  // Both pills are watched: main.ts calls it after either one starts.
+  assert.equal((main.match(/await watchTheme\(boot\)/g) ?? []).length, 2);
 });
 
 test("the plain pill's page is see-through and sits at the foot, as the old one", () => {

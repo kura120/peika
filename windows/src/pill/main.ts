@@ -6,11 +6,36 @@
 // the old one takes its place; the window, its size, the events and the rule
 // that it takes no focus are the same in both.
 
-import { Bridge, IS_TAURI, type BootInfo } from "../core/bridge";
+import { Bridge, IS_TAURI, onEvent, type BootInfo } from "../core/bridge";
+import type { FlowPillState } from "../core/flow";
+import type { Settings } from "../core/state";
 
 /** In a plain browser there is no app: `?theme=plain` in the address picks the plain pill for a look. */
 function previewTheme(): "classic" | "plain" {
   return new URLSearchParams(location.search).get("theme") === "plain" ? "plain" : "classic";
+}
+
+/**
+ * Another theme in the settings loads this page again, once the pill is hidden
+ * (never while it is on screen). The baseline is the setting at start, so a run
+ * where Plain failed and Classic was drawn does not reload for nothing.
+ */
+async function watchTheme(boot: BootInfo | null): Promise<void> {
+  if (!IS_TAURI || !boot) return;
+  const atStart = boot.settings.theme;
+  let hidden = true;
+  let changed = false;
+  const check = (): void => {
+    if (changed && hidden) location.reload();
+  };
+  await onEvent<FlowPillState>("flow-pill", (s) => {
+    hidden = s.state === "hidden";
+    check();
+  });
+  await onEvent<Settings>("settings-changed", (s) => {
+    changed = s.theme !== atStart;
+    check();
+  });
 }
 
 async function main(): Promise<void> {
@@ -21,7 +46,8 @@ async function main(): Promise<void> {
   if (theme === "plain") {
     try {
       const plain = await import("./plain");
-      await plain.start(root, boot?.settings.language ?? "", boot?.settings.theme ?? "plain");
+      await plain.start(root, boot?.settings.language ?? "");
+      await watchTheme(boot);
       return;
     } catch (err) {
       console.error("[peika] the plain pill did not start; the old one for this run", err);
@@ -29,6 +55,7 @@ async function main(): Promise<void> {
     }
   }
   (await import("./classic")).start(root);
+  await watchTheme(boot);
 }
 
 void main();
