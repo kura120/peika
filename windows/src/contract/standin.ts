@@ -236,6 +236,8 @@ export function createStandIn(options?: StandInOptions): StandIn {
   let phase = 0;
   let events = 0;
   let drops = 0;
+  /** The shelf item removed last, and where it was, until it is put back or another goes. */
+  let shelfGone: { readonly item: ShelfItem; readonly at: number } | null = null;
   /** Answers proposed and waiting for the user's click in Peika's own window. */
   const proposed = new Set<string>();
 
@@ -791,9 +793,12 @@ export function createStandIn(options?: StandInOptions): StandIn {
         return { ok: true };
       }
       case "shelf-remove": {
-        if (!state.shelf.items.some((one) => one.id === request.id)) return refuse("Peika has no such item.");
+        const gone = state.shelf.items.find((one) => one.id === request.id);
+        if (gone === undefined) return refuse("Peika has no such item.");
+        shelfGone = { item: { ...gone, heldFor: null }, at: state.shelf.items.indexOf(gone) };
         change({
-          shelf: { ...state.shelf, items: state.shelf.items.filter((one) => one.id !== request.id), room: state.shelf.room + 1 },
+          // The stand-in keeps no timer: it can be put back until the next removal.
+          shelf: { ...state.shelf, items: state.shelf.items.filter((one) => one.id !== request.id), room: state.shelf.room + 1, undo: { name: gone.name, until: now() + 5000 } },
           happened: { ...state.happened, items: happened("You removed an item from the shelf.", "Only Peika's copy was removed.") },
         });
         return { ok: true };
@@ -809,6 +814,19 @@ export function createStandIn(options?: StandInOptions): StandIn {
           change({ shelf: { ...state.shelf, items: state.shelf.items.map((one) => (one.id === request.id ? { ...one, heldFor: "next-words" } : one)) } });
         }
         return { ok: true };
+      }
+      case "shelf-undo-remove": {
+        const back = shelfGone;
+        if (back === null) return refuse("There is nothing to put back.");
+        shelfGone = null;
+        const items = [...state.shelf.items.slice(0, back.at), back.item, ...state.shelf.items.slice(back.at)];
+        const { undo: _gone, ...rest } = state.shelf;
+        change({ shelf: { ...rest, items, room: rest.room - 1 } });
+        return { ok: true };
+      }
+      case "shelf-open": {
+        // Nothing is opened here: the real app opens Koro's copy.
+        return state.shelf.items.some((one) => one.id === request.id) ? { ok: true } : refuse("Peika has no such item.");
       }
       case "shelf-drag-out": {
         const item = state.shelf.items.find((one) => one.id === request.id);

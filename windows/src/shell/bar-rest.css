@@ -244,6 +244,25 @@
   z-index: 2;
   outline: none;
 }
+/* A file of the shelf goes with the next words: a paperclip, and the words move over for it. */
+.pk-look .pk-rest-clip {
+  position: absolute;
+  inset-block-start: 19px;
+  inset-inline-start: 24px;
+  display: flex;
+  color: var(--look-live);
+  opacity: 0;
+  pointer-events: none;
+}
+.pk-look .pk-rest-bar[data-held="true"] .pk-rest-clip {
+  opacity: 1;
+}
+.pk-look .pk-rest-bar[data-held="true"] .pk-rest-ask {
+  padding-inline-start: 20px;
+}
+.pk-look .pk-rest-bar[data-form="small"] .pk-rest-clip {
+  visibility: hidden;
+}
 .pk-look .pk-rest-ask::placeholder {
   color: var(--look-muted);
   opacity: 1;

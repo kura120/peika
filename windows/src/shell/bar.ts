@@ -56,6 +56,8 @@ import { createAsk, type AskView, type VoiceDev } from "./bar-voice";
 import { shortQuestion } from "./bar-voice-model";
 import { createOrbSet, orbStateOf } from "./orb";
 import { buildRest, type Holds, type RestView } from "./bar-rest";
+import type { Mood } from "./dog-moods";
+import { restIcon } from "./rest-icons";
 import { buildNeeds } from "./bar-needs";
 import { createNotes } from "./notes";
 import { createPages, type Pages } from "./bar-pages";
@@ -247,6 +249,9 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   const restDot = h("button", "pk-bar-dot");
   restDot.type = "button";
   // The bar at rest: the pill you type in, its chip, suggestions, menu and small forms (bar-rest.ts).
+  /** What a file makes him do: perked while it is over the bar, glad or puzzled once it is dropped. */
+  let dropMood: { readonly mood: Mood; readonly key: string } | null = null;
+  let dropCount = 0;
   const rest = buildRest({
     own,
     host,
@@ -262,7 +267,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     onDog: () => {
       if (!voiceHere || !voice.dogClick()) openHome("dot");
     },
-    mood: () => (voiceHere ? voice.mood() : needs.shown() ? { mood: "attend", key: String(needs.current()?.id ?? "") } : { mood: "rest", key: "" }),
+    mood: () => (voiceHere ? voice.mood() : dropMood !== null ? dropMood : needs.shown() ? { mood: "attend", key: String(needs.current()?.id ?? "") } : { mood: "rest", key: "" }),
     openSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
     openDetail: (id) => pages.openDetail(id),
     changed: () => publish(),
@@ -309,17 +314,30 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   dropPill.dataset["state"] = "";
   theme.append(dropPill);
   const dropHere = (): boolean => canTake(snap().shelf);
+  const feelDrop = (mood: Mood | null): void => {
+    dropMood = mood === null ? null : { mood, key: `drop-${dropCount}` };
+    rest.refresh();
+  };
   const dropEnd = (): void => {
     dropPill.dataset["state"] = "";
     delete theme.dataset["drop"];
+    if (dropMood !== null) feelDrop(null);
+  };
+  /** The pill: an icon that draws or shakes, and its words. */
+  const dropSay = (state: "over" | "done" | "refused", icon: "file" | "check" | "x", ...text: (Node | string)[]): void => {
+    const mark = h("span", "pk-drop-mark", restIcon(icon, 18));
+    mark.setAttribute("aria-hidden", "true");
+    dropPill.replaceChildren(mark, h("span", "pk-drop-text", ...text));
+    dropPill.dataset["state"] = state;
   };
   const dragIn = (event: Event): void => {
     event.preventDefault();
     if (!dropHere() || size === "bar" || voiceHere) return;
     if (dropPill.dataset["state"] !== "over") {
-      dropPill.replaceChildren(words.home.dropIt);
-      dropPill.dataset["state"] = "over";
+      dropCount += 1;
+      dropSay("over", "file", words.home.dropIt);
       theme.dataset["drop"] = "true";
+      feelDrop("perk");
     }
   };
   own.listen(theme, "dragenter", dragIn);
@@ -335,12 +353,39 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     if (taken) return dropEnd();
     const ok = dropPill.dataset["state"] === "over" && dropHere();
     if (!ok) return dropEnd();
-    send({ memory, ask: (request) => host.ask(request), own }, "shelf-drop", { type: "shelf-take-drop" }, () => {});
-    dropPill.replaceChildren(words.home.dropped);
-    dropPill.dataset["state"] = "done";
-    delete theme.dataset["drop"];
+    const before = new Set(snap().shelf.items.map((one) => one.id));
+    const at = dropCount;
+    dropPill.dataset["state"] = "waiting";
+    void host.ask({ type: "shelf-take-drop" }).then(
+      (result) => {
+        // Another drag began: this one says nothing more.
+        if (own.disposed || at !== dropCount) return;
+        delete theme.dataset["drop"];
+        if (result.ok) {
+          const added = snap().shelf.items.filter((one) => !before.has(one.id));
+          const name = added.length === 1 ? added[0]?.name : undefined;
+          if (name === undefined) dropSay("done", "check", words.home.dropped);
+          else {
+            const [head, tail] = words.home.droppedOne.split("{name}");
+            dropSay("done", "check", head ?? "", labelNode(name, "pk-drop-name"), tail ?? "");
+          }
+          feelDrop("glad");
+        } else {
+          dropSay("refused", "x", result.reason);
+          feelDrop("puzzled");
+        }
+      },
+      () => {
+        if (own.disposed || at !== dropCount) return;
+        delete theme.dataset["drop"];
+        dropSay("refused", "x", words.failed);
+        feelDrop("puzzled");
+      },
+    );
   });
-  own.listen(dropPill, "animationend", dropEnd);
+  own.listen(dropPill, "animationend", (event) => {
+    if (event.target === dropPill && (event as AnimationEvent).animationName === "pk-drop-out") dropEnd();
+  });
   root.append(theme);
   own.add(() => theme.remove());
 

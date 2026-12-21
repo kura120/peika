@@ -149,7 +149,10 @@ export function buildRest(deps: RestDeps): RestView {
   const dog = createDog({ own, loop });
   own.listen(dog.node, "click", () => deps.onDog());
   // The dog and his small head first: one of them is the pill's first button.
-  tab.append(dog.node, dot, shadow, glow, fillLayer, ring, input, ck, more, count);
+  // A file of the shelf goes with the next words: a paperclip at the start of the box.
+  const clip = h("span", "pk-rest-clip", restIcon("clip", 14));
+  clip.setAttribute("aria-hidden", "true");
+  tab.append(dog.node, dot, shadow, glow, fillLayer, ring, clip, input, ck, more, count);
 
   // ------------------------------------------------------ under the pill
   const chipDot = h("i", "pk-chip-dot");
@@ -617,6 +620,7 @@ export function buildRest(deps: RestDeps): RestView {
     input.tabIndex = typeable ? 0 : -1;
     more.tabIndex = typeable ? 0 : -1;
     tab.dataset["asking"] = String(focused());
+    tab.dataset["held"] = String(snap().shelf.items.some((one) => one.heldFor === "next-words"));
     // A follow-up's own line stays while the caret is in the box.
     if (!focused() && input.value === "") input.placeholder = askLine();
     if (menuOpen) tab.dataset["hot"] = "true";

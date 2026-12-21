@@ -2179,16 +2179,27 @@
    "ru": "Добавлять можно только файлы, перетащенные на остров.",
    "id": "Hanya file yang diletakkan di pulau yang bisa ditambahkan."
   },
-  "Only Peika's own copies can be removed.": {
-   "zh-Hans": "只能删除 Peika 自己的副本。",
-   "hi": "केवल Peika की अपनी कॉपियाँ हटाई जा सकती हैं।",
-   "es": "Solo se pueden quitar las copias propias de Peika.",
-   "ar": "يمكن إزالة نسخ Peika الخاصة فقط.",
-   "fr": "Seules les copies de Peika peuvent être retirées.",
-   "bn": "শুধু Peika-র নিজের কপিই সরানো যায়।",
-   "pt-BR": "Só as cópias do próprio Peika podem ser removidas.",
-   "ru": "Удалять можно только собственные копии Peika.",
-   "id": "Hanya salinan milik Peika yang bisa dihapus."
+  "Only Koro's own copies can be removed.": {
+   "zh-Hans": "只能删除 Koro 自己的副本。",
+   "hi": "केवल Koro की अपनी कॉपियाँ हटाई जा सकती हैं।",
+   "es": "Solo se pueden quitar las copias propias de Koro.",
+   "ar": "يمكن إزالة نسخ Koro الخاصة فقط.",
+   "fr": "Seules les copies de Koro peuvent être retirées.",
+   "bn": "শুধু Koro-র নিজের কপিই সরানো যায়।",
+   "pt-BR": "Só as cópias do próprio Koro podem ser removidas.",
+   "ru": "Удалять можно только собственные копии Koro.",
+   "id": "Hanya salinan milik Koro yang bisa dihapus."
+  },
+  "Only Koro's own copies can be opened.": {
+   "zh-Hans": "只能打开 Koro 自己的副本。",
+   "hi": "केवल Koro की अपनी कॉपियाँ खोली जा सकती हैं।",
+   "es": "Solo se pueden abrir las copias propias de Koro.",
+   "ar": "يمكن فتح نسخ Koro الخاصة فقط.",
+   "fr": "Seules les copies de Koro peuvent être ouvertes.",
+   "bn": "শুধু Koro-র নিজের কপিই খোলা যায়।",
+   "pt-BR": "Só as cópias do próprio Koro podem ser abertas.",
+   "ru": "Открывать можно только собственные копии Koro.",
+   "id": "Hanya salinan milik Koro yang bisa dibuka."
   },
   "Open Claude": {
    "zh-Hans": "打开 Claude",

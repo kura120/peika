@@ -134,9 +134,9 @@ test("Quiet: he is down from the start, and comes up after the bar when Quiet is
 
 const M = await import("../src/shell/dog-moods.ts");
 
-test("every mood that ends leaves him still; only listening, thinking and speaking go on", () => {
+test("every mood that ends leaves him still; only listening, thinking, speaking and a file held over him go on", () => {
   for (const [name, play] of Object.entries(M.PLAYS)) {
-    if (["listen", "think", "speak"].includes(name)) {
+    if (["listen", "think", "speak", "perk"].includes(name)) {
       assert.equal(play.ms, Infinity, name);
       continue;
     }

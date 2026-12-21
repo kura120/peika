@@ -2003,6 +2003,28 @@
    "ru": "Спросите о {name}",
    "id": "Tanyakan tentang {name}"
   },
+  "Open {name}": {
+   "zh-Hans": "打开 {name}",
+   "hi": "{name} खोलें",
+   "es": "Abrir {name}",
+   "ar": "فتح {name}",
+   "fr": "Ouvrir {name}",
+   "bn": "{name} খুলুন",
+   "pt-BR": "Abrir {name}",
+   "ru": "Открыть {name}",
+   "id": "Buka {name}"
+  },
+  "Removed {name}": {
+   "zh-Hans": "已移除 {name}",
+   "hi": "{name} हटाया गया",
+   "es": "Se quitó {name}",
+   "ar": "تمت إزالة {name}",
+   "fr": "{name} retiré",
+   "bn": "{name} সরানো হয়েছে",
+   "pt-BR": "{name} removido",
+   "ru": "{name} убран",
+   "id": "{name} dihapus"
+  },
   "Remove from the shelf": {
    "zh-Hans": "从暂存架移除",
    "hi": "शेल्फ से हटाएँ",
@@ -3300,6 +3322,17 @@
    "pt-BR": "Posição em {title}",
    "ru": "Позиция в {title}",
    "id": "Posisi di {title}"
+  },
+  "{name} is on the shelf.": {
+   "zh-Hans": "{name} 已放到暂存架。",
+   "hi": "{name} शेल्फ पर है।",
+   "es": "{name} está en el estante.",
+   "ar": "{name} على الرف.",
+   "fr": "{name} est sur l'étagère.",
+   "bn": "{name} তাকে রাখা আছে।",
+   "pt-BR": "{name} está na prateleira.",
+   "ru": "{name} на полке.",
+   "id": "{name} ada di rak."
   },
   "Put on the shelf.": {
    "zh-Hans": "已放到暂存架。",

@@ -1,9 +1,11 @@
-// The shelf: files the user dropped on the theme, as Peika's own copies in its
+// The shelf: files the user dropped on the theme, as Koro's own copies in its
 // inbox. A drop on the page is told to the host by the app (the paths the
 // system handed over, once each); `shelf-take-drop` copies them. An item keeps
 // its inbox path here and only here: the snapshot has its name, never a path.
-// Removing an item deletes Peika's copy, never the original. One item at a time
-// can be held for the user's next words, and goes with them to the chat.
+// Removing an item takes it off at once; Koro's copy, never the original, is
+// deleted UNDO_MS later unless `shelf-undo-remove` put it back. Opening one asks
+// the app, which opens the copy or shows a program in its folder. One item at a
+// time can be held for the user's next words, and goes with them to the chat.
 
 import { MAX_NAME, MAX_SHELF, live, no, outside, unavailable, yes, type Ask, type AskResult, type ShelfItem, type ShelfState } from "../contract/index";
 import { deepFreeze } from "./freeze";
@@ -11,6 +13,8 @@ import type { ShelfPort } from "./port";
 
 /** How long the paths of a drop wait for the ask that takes them, ms: the page asks at once, the paths come a moment after. */
 export const DROP_KEEP_MS = 4000;
+/** How long a removed item can be put back before Koro's copy is deleted, ms. */
+export const UNDO_MS = 5000;
 
 const PICTURES = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "svg", "ico", "tif", "tiff", "avif"]);
 
@@ -26,7 +30,7 @@ const cutName = (name: string): string => (name.length > MAX_NAME ? `${name.slic
 
 const refuse = (reason: string): AskResult => ({ ok: false, reason });
 
-/** What goes with the next words: Peika's copy. */
+/** What goes with the next words: Koro's copy. */
 export interface HeldFile {
   readonly name: string;
   readonly path: string;
@@ -59,11 +63,19 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
   /** A take that waits for its paths. */
   let waiting: ((paths: readonly string[] | null) => void) | null = null;
   let waitTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The item just removed, its place, and when its copy goes. */
+  let removed: { readonly one: Kept; readonly at: number; readonly until: number } | null = null;
+  let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   const state = (): ShelfState =>
     deepFreeze(
       following
-        ? { feed: live, items: kept.map((one) => one.item), room: Math.max(0, MAX_SHELF - kept.length) }
+        ? {
+            feed: live,
+            items: kept.map((one) => one.item),
+            room: Math.max(0, MAX_SHELF - kept.length),
+            ...(removed === null ? {} : { undo: { name: removed.one.item.name, until: removed.until } }),
+          }
         : { feed: unavailable("Dropping a file works in the app."), items: [], room: 0 },
     );
   const changed = (): void => {
@@ -115,7 +127,7 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
     if (!following) return refuse("Dropping a file works in the app.");
     if (kept.length >= MAX_SHELF) return refuse("The shelf is full. Remove something first.");
     const paths = await pathsOfDrop();
-    if (disposed) return refuse("Peika closed.");
+    if (disposed) return refuse("Koro closed.");
     if (paths === null || paths.length === 0) return refuse("Nothing came with the drop. Try dropping the file again.");
     let added = 0;
     let why = "";
@@ -126,7 +138,7 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
       }
       try {
         const copy = await port.take(path);
-        if (disposed) return refuse("Peika closed.");
+        if (disposed) return refuse("Koro closed.");
         const name = cutName(copy.name !== "" ? copy.name : nameOf(copy.path));
         const item: ShelfItem = {
           id: `shelf-${++count}`,
@@ -143,26 +155,66 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
         kept = [{ item, path: copy.path }, ...kept];
         added += 1;
       } catch (err) {
-        why = typeof err === "string" && err !== "" ? err.slice(0, 200) : "Peika could not copy this file.";
+        why = typeof err === "string" && err !== "" ? err.slice(0, 200) : "Koro could not copy this file.";
       }
     }
     if (added > 0) changed();
-    return added > 0 ? { ok: true } : refuse(why || "Peika could not copy this file.");
+    return added > 0 ? { ok: true } : refuse(why || "Koro could not copy this file.");
   };
 
   const find = (id: string): Kept | undefined => kept.find((one) => one.item.id === id);
 
-  const remove = async (id: string): Promise<AskResult> => {
+  /** Deletes the copy of the item removed last; it can no longer be put back. */
+  const forget = (): void => {
+    if (undoTimer !== null) clearTimeout(undoTimer);
+    undoTimer = null;
+    const gone = removed;
+    removed = null;
+    if (gone === null) return;
+    // Off the shelf all the same if this fails; the inbox is swept after a week.
+    void port.remove(gone.one.path).catch(() => {});
+  };
+
+  const remove = (id: string): AskResult => {
     const one = find(id);
     if (one === undefined) return refuse("That is not on the shelf any more.");
+    // One can be put back: the one removed before goes for good now.
+    forget();
+    const at = kept.indexOf(one);
     kept = kept.filter((other) => other !== one);
+    const held = one.item.heldFor === null ? one : { item: { ...one.item, heldFor: null }, path: one.path };
+    removed = { one: held, at, until: now() + UNDO_MS };
+    // The one timer for it, and only while it can be put back.
+    undoTimer = setTimeout(() => {
+      undoTimer = null;
+      forget();
+      changed();
+    }, UNDO_MS);
     changed();
-    try {
-      await port.remove(one.path);
-    } catch {
-      // Off the shelf all the same; the inbox is swept after a week.
-    }
     return { ok: true };
+  };
+
+  const undo = (): AskResult => {
+    const back = removed;
+    if (back === null) return refuse("There is nothing to put back.");
+    if (kept.length >= MAX_SHELF) return refuse("The shelf is full. Remove something first.");
+    if (undoTimer !== null) clearTimeout(undoTimer);
+    undoTimer = null;
+    removed = null;
+    kept = [...kept.slice(0, back.at), back.one, ...kept.slice(back.at)];
+    changed();
+    return { ok: true };
+  };
+
+  const open = async (id: string): Promise<AskResult> => {
+    const one = find(id);
+    if (one === undefined) return refuse("That is not on the shelf any more.");
+    try {
+      await port.open(one.path);
+      return { ok: true };
+    } catch (err) {
+      return refuse(typeof err === "string" && err !== "" ? err.slice(0, 200) : "Koro could not open this file.");
+    }
   };
 
   const hold = (id: string, to: Extract<Ask, { type: "shelf-send" }>["to"]): AskResult => {
@@ -187,6 +239,10 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
           return take();
         case "shelf-remove":
           return remove(ask.id);
+        case "shelf-undo-remove":
+          return undo();
+        case "shelf-open":
+          return open(ask.id);
         case "shelf-send":
           return hold(ask.id, ask.to);
         case "shelf-drag-out":
@@ -208,6 +264,8 @@ export function hostShelf(port: ShelfPort, now: () => number, tell: (shelf: Shel
       if (disposed) return;
       disposed = true;
       endWait(null);
+      // Koro is closing: nothing can be put back any more.
+      forget();
       dropped = null;
       const stop = stopDrops;
       stopDrops = null;

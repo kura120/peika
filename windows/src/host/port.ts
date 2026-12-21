@@ -198,6 +198,8 @@ export interface ShelfPort {
   take(path: string): Promise<DroppedCopy>;
   /** Deletes Peika's copy, only inside the inbox. */
   remove(path: string): Promise<void>;
+  /** Opens Koro's copy in the user's app, or shows a program in its folder; the app refuses anything outside the inbox. */
+  open(path: string): Promise<void>;
 }
 
 export interface HostPort {

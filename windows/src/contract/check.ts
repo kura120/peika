@@ -540,7 +540,11 @@ export const readShelf = (value: unknown): ShelfState => {
   const feed = box === null ? unavailable(NOTHING_YET) : readFeed(get(box, "feed"));
   if (feed.state !== "live") return { feed, items: [], room: 0 };
   const room = Math.floor(finite(get(box, "room"), 0));
-  return { feed, items: items(get(box, "items"), MAX_SHELF, readShelfItem), room: Math.min(MAX_SHELF, Math.max(0, room)) };
+  const shelf: ShelfState = { feed, items: items(get(box, "items"), MAX_SHELF, readShelfItem), room: Math.min(MAX_SHELF, Math.max(0, room)) };
+  const undo = rec(get(box, "undo"));
+  const name = readLabel(get(undo, "name"), MAX_NAME, true);
+  const until = get(undo, "until");
+  return name === null || typeof until !== "number" || !Number.isFinite(until) ? shelf : { ...shelf, undo: { name, until } };
 };
 
 // ---- the rest of the new island -----------------------------------------------
@@ -1061,6 +1065,7 @@ export const readAsk = (value: unknown): Ask | null => {
       case "clear-marks":
       case "stop-everything":
       case "shelf-take-drop":
+      case "shelf-undo-remove":
         return { type };
       case "resize": {
         const width = get(box, "width");
@@ -1080,6 +1085,7 @@ export const readAsk = (value: unknown): Ask | null => {
       case "open-session":
       case "stop-job":
       case "shelf-remove":
+      case "shelf-open":
       case "shelf-drag-out": {
         const id = idOf(box, "id");
         return id === null ? null : { type, id };

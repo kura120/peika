@@ -1,5 +1,6 @@
 // What the dog does while he is up, as poses over time: he listens, thinks,
-// speaks, tells an answer, is puzzled, asks for attention, yawns and sleeps.
+// speaks, tells an answer, is puzzled, asks for attention, yawns and sleeps;
+// a file held over the bar perks him up, and he is glad when it lands.
 // Pure: no clock, no DOM. dog.ts plays them.
 //
 // A mood that ends leaves him still. Only the ones that show something live
@@ -8,7 +9,7 @@
 import { seg } from "./loop";
 import { STILL, type DogAct } from "./dog-draw";
 
-export type Mood = "rest" | "listen" | "think" | "speak" | "tell" | "puzzled" | "attend" | "yawn" | "sleep";
+export type Mood = "rest" | "listen" | "think" | "speak" | "tell" | "puzzled" | "attend" | "yawn" | "sleep" | "perk" | "glad";
 
 export interface Play {
   /** How long it plays (ms); Infinity: while the mood lasts. */
@@ -57,6 +58,7 @@ const speaking = (t: number, mouth: number): DogAct => ({
 export const ATTEND_MS = 2600;
 export const YAWN_MS = 1000;
 const TELL_MS = 1900;
+export const GLAD_MS = 1000;
 
 export const PLAYS: Readonly<Record<Mood, Play>> = {
   rest: { ms: 0, at: () => STILL, still: STILL },
@@ -142,6 +144,35 @@ export const PLAYS: Readonly<Record<Mood, Play>> = {
     still: STILL,
   },
   sleep: { ms: 0, at: () => ({ ...STILL, eyes: 0 }), still: { ...STILL, eyes: 0 } },
+  // A file over the bar: up, ears high, eyes on it, a small sway while it stays.
+  perk: {
+    ms: Infinity,
+    at: (t) => ({
+      ...STILL,
+      lift: 34 * soft(t, 0, 240) + 2 * wave(t, 1400),
+      tilt: 3 * DEG * wave(t, 2800),
+      earL: (30 * soft(t, 60, 300) + 3 * wave(t, 1400)) * DEG,
+      earR: (30 * soft(t, 100, 340) + 3 * wave(t, 1400, 200)) * DEG,
+      lookY: 12 * soft(t, 0, 300),
+      eyes: blink(t % 3600, 2700),
+    }),
+    still: { ...STILL, lift: 34, earL: 30 * DEG, earR: 30 * DEG, lookY: 12 },
+  },
+  // It landed: a hop, a small squash, and a nod.
+  glad: {
+    ms: GLAD_MS,
+    at: (t) => ({
+      ...STILL,
+      lift: 30 + 22 * hump(t, 0, 380) - 6 * hump(t, 560, 760) - 30 * soft(t, 800, GLAD_MS),
+      squash: 0.06 * hump(t, 380, 540),
+      earL: (24 + 10 * hump(t, 0, 380)) * DEG * (1 - soft(t, 800, GLAD_MS)),
+      earR: (24 + 10 * hump(t, 40, 420)) * DEG * (1 - soft(t, 800, GLAD_MS)),
+      lookY: 10 * hump(t, 540, 800),
+      eyes: 1 - 0.6 * hump(t, 560, 800),
+      mouth: 0.3 * hump(t, 100, 700),
+    }),
+    still: STILL,
+  },
 };
 
 /** From one to the other, `k` from 0 to 1. */

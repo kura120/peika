@@ -307,6 +307,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "show-request",
     // A session's detail and Chats (contract-chats.test.mjs).
     "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat", "leave-chats", "list-models", "delete-chat", "open-pull",
+    // The shelf opens a copy and puts back the one just removed (host-shelf.test.mjs).
+    "shelf-open", "shelf-undo-remove",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);

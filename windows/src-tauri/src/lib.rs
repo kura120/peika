@@ -624,6 +624,12 @@ fn ingest_file(path: String) -> Result<DroppedFile, String> {
     files::ingest(&path)
 }
 
+/// Opens Koro's copy of a dropped file in the user's app, or shows a program in its folder.
+#[tauri::command]
+fn inbox_open(path: String) -> Result<(), String> {
+    files::open_copy(&path)
+}
+
 /// Deletes Peika's copy of a dropped file; anything outside the inbox is refused.
 #[tauri::command]
 fn inbox_remove(path: String) -> Result<(), String> {
@@ -1178,6 +1184,7 @@ pub fn run() {
             clipboard_text,
             ingest_file,
             inbox_remove,
+        inbox_open,
             secret_present,
             secret_set,
             secret_clear,

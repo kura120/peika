@@ -1,5 +1,5 @@
 // The shelf in the real host (src/host/shelf.ts): a drop the app reports, the
-// ask that takes it, a file held for the next words, and removing Peika's copy.
+// ask that takes it, a file held for the next words, and removing Koro's copy.
 // A fake port stands in for the app; no file is read or written.
 
 import { test, beforeEach, afterEach } from "node:test";
@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { MAX_SHELF, readIsland } from "../src/contract/index.ts";
 import { DEFAULT_SETTINGS } from "../src/core/state.ts";
 import { createHost } from "../src/host/host.ts";
-import { DROP_KEEP_MS, nameOf } from "../src/host/shelf.ts";
+import { DROP_KEEP_MS, UNDO_MS, nameOf } from "../src/host/shelf.ts";
 import { withChange } from "../src/host/real.ts";
 import { watchLeaks } from "./leaks.mjs";
 
@@ -70,6 +70,10 @@ async function open({ shelf = true, refuse = new Set(), clock = { at: 1_000_000 
               return { name, path: `${INBOX}\\${name}`, size: 2048 };
             },
             remove: async (path) => void did.push(["remove", path]),
+            open: async (path) => {
+              did.push(["open", path]);
+              if (path.endsWith("locked.txt")) throw "Windows could not open it.";
+            },
           },
         }
       : {}),
@@ -157,18 +161,61 @@ test("held for the next words: one at a time, it goes with the next question onc
   host.dispose();
 });
 
-test("remove takes it off and deletes Peika's copy; a model, a session and dragging out are not yet", async () => {
-  const { host, did, drop } = await open();
-  drop(["C:\\a\\one.txt"]);
+test("remove takes it off at once and deletes Koro's copy only when Undo has passed; a model, a session and dragging out are not yet", async (t) => {
+  const { host, did, drop, clock } = await open();
+  drop(["C:\\a\\one.txt", "C:\\a\\two.txt"]);
   await take(host);
-  const [item] = host.snapshot().shelf.items;
-  assert.equal((await host.ask({ type: "shelf-send", id: item.id, to: { kind: "model", id: "m" } })).ok, false);
-  assert.equal((await host.ask({ type: "shelf-send", id: item.id, to: { kind: "session", id: "s" } })).ok, false);
-  assert.equal((await host.ask({ type: "shelf-drag-out", id: item.id })).ok, false);
-  assert.deepEqual(await host.ask({ type: "shelf-remove", id: item.id }), { ok: true });
+  const [two, one] = host.snapshot().shelf.items;
+  assert.equal((await host.ask({ type: "shelf-send", id: one.id, to: { kind: "model", id: "m" } })).ok, false);
+  assert.equal((await host.ask({ type: "shelf-send", id: one.id, to: { kind: "session", id: "s" } })).ok, false);
+  assert.equal((await host.ask({ type: "shelf-drag-out", id: one.id })).ok, false);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  assert.deepEqual(await host.ask({ type: "shelf-remove", id: one.id }), { ok: true });
+  assert.deepEqual(host.snapshot().shelf.items.map((item) => item.id), [two.id]);
+  assert.deepEqual(host.snapshot().shelf.undo, { name: one.name, until: clock.at + UNDO_MS });
+  assert.deepEqual(did.filter(([what]) => what === "remove"), [], "nothing deleted while Undo can put it back");
+  t.mock.timers.tick(UNDO_MS);
+  await tick();
   assert.deepEqual(did.filter(([what]) => what === "remove"), [["remove", `${INBOX}\\one.txt`]], "only the inbox copy");
-  assert.equal(host.snapshot().shelf.items.length, 0);
-  assert.equal((await host.ask({ type: "shelf-remove", id: item.id })).ok, false);
+  assert.equal(host.snapshot().shelf.undo, undefined);
+  assert.equal((await host.ask({ type: "shelf-remove", id: one.id })).ok, false);
+  assert.equal((await host.ask({ type: "shelf-undo-remove" })).ok, false, "too late");
+  host.dispose();
+});
+
+test("Undo puts it back in its place and nothing is deleted; a second removal deletes the first one's copy at once", async (t) => {
+  const { host, did, drop } = await open();
+  drop(["C:\\a\\one.txt", "C:\\a\\two.txt", "C:\\a\\three.txt"]);
+  await take(host);
+  const ids = host.snapshot().shelf.items.map((item) => item.id);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await host.ask({ type: "shelf-send", id: ids[1], to: { kind: "next-words" } });
+  await host.ask({ type: "shelf-remove", id: ids[1] });
+  assert.deepEqual(await host.ask({ type: "shelf-undo-remove" }), { ok: true });
+  assert.deepEqual(host.snapshot().shelf.items.map((item) => item.id), ids, "back where it was");
+  assert.equal(host.snapshot().shelf.items[1].heldFor, null, "no longer held");
+  assert.equal(host.snapshot().shelf.undo, undefined);
+  t.mock.timers.tick(UNDO_MS * 2);
+  await tick();
+  assert.deepEqual(did.filter(([what]) => what === "remove"), []);
+  await host.ask({ type: "shelf-remove", id: ids[0] });
+  await host.ask({ type: "shelf-remove", id: ids[2] });
+  await tick();
+  assert.deepEqual(did.filter(([what]) => what === "remove").map(([, path]) => path), [`${INBOX}\\three.txt`]);
+  host.dispose();
+  await tick();
+  assert.deepEqual(did.filter(([what]) => what === "remove").map(([, path]) => path), [`${INBOX}\\three.txt`, `${INBOX}\\one.txt`], "closing deletes the one that waited");
+});
+
+test("open asks the app for Koro's copy, and says why when it cannot", async () => {
+  const { host, did, drop } = await open();
+  drop(["C:\\a\\cat.png", "C:\\a\\locked.txt"]);
+  await take(host);
+  const [locked, cat] = host.snapshot().shelf.items;
+  assert.deepEqual(await host.ask({ type: "shelf-open", id: cat.id }), { ok: true });
+  assert.deepEqual(await host.ask({ type: "shelf-open", id: locked.id }), { ok: false, reason: "Windows could not open it." });
+  assert.deepEqual(did.filter(([what]) => what === "open").map(([, path]) => path), [`${INBOX}\\cat.png`, `${INBOX}\\locked.txt`]);
+  assert.equal((await host.ask({ type: "shelf-open", id: "shelf-99" })).ok, false);
   host.dispose();
 });
 

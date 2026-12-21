@@ -184,4 +184,6 @@ export interface ShelfState {
   readonly items: readonly ShelfItem[];
   /** Places left. */
   readonly room: number;
+  /** An item just removed that `shelf-undo-remove` can still put back, until `until` (ms); Koro's copy is deleted then. */
+  readonly undo?: { readonly name: Label; readonly until: number };
 }

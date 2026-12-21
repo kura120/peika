@@ -4,6 +4,9 @@
 
 export const CONTRACT_VERSION = 1 as const;
 
+// The shelf adds, inside version 1, the asks `shelf-open` and `shelf-undo-remove`
+// and the optional `ShelfState.undo`; a theme that does not know them ignores them.
+
 // The first additions of the new island (the lights, jobs, questions, the
 // room a request takes, who is here, what happened and the shelf) are made
 // inside version 1: they are new Snapshot fields, new asks and new helpers,

@@ -116,17 +116,55 @@ pub fn ingest(source: &str) -> Result<DroppedFile, String> {
 /// (the inbox) is removed: anything else, the inbox itself, a folder, or a path
 /// that leaves it by `..` or a link, is refused.
 pub fn remove_copy_in(dir: &Path, path: &str) -> Result<(), String> {
-    let refused = || crate::i18n::t("Only Peika's own copies can be removed.");
-    let inbox = std::fs::canonicalize(dir).map_err(|_| refused())?;
-    let target = std::fs::canonicalize(path).map_err(|_| refused())?;
-    if target.parent() != Some(inbox.as_path()) {
-        return Err(refused());
-    }
-    let meta = std::fs::symlink_metadata(&target).map_err(|_| refused())?;
-    if !meta.is_file() {
-        return Err(refused());
-    }
+    let target = own_copy_in(dir, path).ok_or_else(|| crate::i18n::t("Only Koro's own copies can be removed."))?;
     std::fs::remove_file(&target).map_err(|e| e.to_string())
+}
+
+/// The file itself when `path` is a plain file directly inside `dir`, after
+/// links and `..` are resolved; None for anything else.
+fn own_copy_in(dir: &Path, path: &str) -> Option<PathBuf> {
+    let inbox = std::fs::canonicalize(dir).ok()?;
+    let target = std::fs::canonicalize(path).ok()?;
+    if target.parent() != Some(inbox.as_path()) {
+        return None;
+    }
+    std::fs::symlink_metadata(&target).ok()?.is_file().then_some(target)
+}
+
+/// Kinds of file that would run as a program if opened: these are shown in
+/// their folder, never opened.
+const RUNS: &[&str] = &[
+    "exe", "com", "bat", "cmd", "ps1", "psm1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "msi", "msp", "scr", "pif",
+    "lnk", "url", "hta", "cpl", "jar", "reg", "inf", "sh", "bash", "zsh", "run", "appimage", "desktop", "py", "pyw",
+    "pl", "rb", "application", "appref-ms", "msc", "scf", "gadget", "website", "settingcontent-ms", "library-ms",
+];
+
+/// Whether opening the file could run it.
+pub fn runs_as_program(path: &Path) -> bool {
+    let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    ext.map_or(true, |e| RUNS.contains(&e.as_str()))
+}
+
+/// What opening a copy does: open it in the user's own app, or show it in its folder.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Opening {
+    App(PathBuf),
+    Folder(PathBuf),
+}
+
+/// How Koro's copy in `dir` opens; refused for anything that is not one.
+pub fn opening_in(dir: &Path, path: &str) -> Result<Opening, String> {
+    let target = own_copy_in(dir, path).ok_or_else(|| crate::i18n::t("Only Koro's own copies can be opened."))?;
+    Ok(if runs_as_program(&target) { Opening::Folder(target) } else { Opening::App(target) })
+}
+
+/// Opens Koro's copy in the user's app for its kind, or shows a program in its folder.
+pub fn open_copy(path: &str) -> Result<(), String> {
+    match opening_in(&inbox_dir(), path)? {
+        Opening::App(target) => crate::platform::open_file(&target),
+        Opening::Folder(target) => crate::platform::show_in_folder(&target),
+    }
+    Ok(())
 }
 
 /// Deletes Peika's copy in the inbox; see `remove_copy_in`.
@@ -152,6 +190,28 @@ fn sweep(dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_opens_only_inside_the_inbox_and_a_program_only_shows_its_folder() {
+        let tmp = std::env::temp_dir().join(format!("koro-open-{}", std::process::id()));
+        let inbox = tmp.join("inbox");
+        std::fs::create_dir_all(&inbox).unwrap();
+        for name in ["cat.png", "setup.EXE", "run.ps1", "noext", "link.lnk"] {
+            std::fs::write(inbox.join(name), b"x").unwrap();
+        }
+        std::fs::write(tmp.join("outside.png"), b"x").unwrap();
+        let at = |name: &str| inbox.join(name).to_string_lossy().into_owned();
+        let real = |name: &str| std::fs::canonicalize(inbox.join(name)).unwrap();
+        assert_eq!(opening_in(&inbox, &at("cat.png")), Ok(Opening::App(real("cat.png"))));
+        for name in ["setup.EXE", "run.ps1", "noext", "link.lnk"] {
+            assert_eq!(opening_in(&inbox, &at(name)), Ok(Opening::Folder(real(name))), "{name}");
+        }
+        assert!(opening_in(&inbox, &tmp.join("outside.png").to_string_lossy()).is_err());
+        assert!(opening_in(&inbox, &inbox.join("..").join("outside.png").to_string_lossy()).is_err());
+        assert!(opening_in(&inbox, &inbox.to_string_lossy()).is_err());
+        assert!(opening_in(&inbox, &at("gone.png")).is_err());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 
     #[test]
     fn a_copy_is_removed_only_inside_the_inbox() {

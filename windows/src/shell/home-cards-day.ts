@@ -4,7 +4,7 @@
 // held only while one is on show. Nothing here answers a request: a review's
 // mark opens Peika's own window on it.
 
-import type { ShelfItem } from "../contract/index";
+import type { ShelfItem, ShelfState } from "../contract/index";
 import { h, keyedRender, labelNode, send } from "./bar-dom";
 import { formatClock, formatDuration, formatLeft, musicPosition } from "./bar-model";
 import { cardState, coverOf, LIST_MAX, planOf, resetWhen } from "./bar-home-model";
@@ -273,20 +273,33 @@ export function buildLinks(deps: CardDeps, kinds: readonly Which[]): Card {
     return { which, button, count, down, note, inner, fold };
   });
   /** A file on the shelf: its name, held or not, and its two buttons. A click is one ask; nothing is sent until the next words are. */
+  /** A file on the shelf: its kind, its name, and open, with my next words, remove. A click is one ask; nothing is sent until the next words are. */
   const shelfRow = (one: ShelfItem): HTMLElement => {
     const held = one.heldFor === "next-words";
-    const sendButton = h("button", "pk-hc-more pk-hc-goon", held ? words.shelf.held : words.shelf.withWords);
-    sendButton.type = "button";
-    sendButton.disabled = held || !one.send.ok;
-    if (!one.send.ok) sendButton.title = one.send.reason.text;
-    deps.own.listen(sendButton, "click", () => void deps.ask({ type: "shelf-send", id: one.id, to: { kind: "next-words" } }));
-    const remove = h("button", "pk-hc-more pk-hc-goon", words.remove);
-    remove.type = "button";
-    remove.title = words.shelf.removeTitle;
-    deps.own.listen(remove, "click", () => void deps.ask({ type: "shelf-remove", id: one.id }));
-    const row = h("div", "pk-hc-note-row pk-hc-shelf-row", labelNode(one.name, "pk-hc-note-text"), sendButton, remove);
+    const kind = h("span", "pk-hc-kind", svg(one.kind === "picture" ? "picture" : "file", 14));
+    kind.setAttribute("aria-hidden", "true");
+    const open = iconButton(deps, "open", fill(words.shelf.open, { name: one.name.text }), "pk-hc-shelf-open", () => void deps.ask({ type: "shelf-open", id: one.id }));
+    const clip = iconButton(deps, "clip", held ? words.shelf.held : one.send.ok ? words.shelf.withWords : one.send.reason.text, "pk-hc-shelf-clip", () => {
+      if (!held) void deps.ask({ type: "shelf-send", id: one.id, to: { kind: "next-words" } });
+    });
+    if (held || !one.send.ok) clip.setAttribute("aria-disabled", "true");
+    if (held) {
+      clip.dataset["on"] = "true";
+      const badge = h("span", "pk-hc-badge", svg("check", 9));
+      badge.setAttribute("aria-hidden", "true");
+      clip.append(badge);
+    }
+    const remove = iconButton(deps, "x", words.shelf.removeTitle, "pk-hc-shelf-remove", () => void deps.ask({ type: "shelf-remove", id: one.id }));
+    const row = h("div", "pk-hc-note-row pk-hc-shelf-row", kind, labelNode(one.name, "pk-hc-note-text"), open, clip, remove);
     if (held) row.dataset["held"] = "true";
     return row;
+  };
+  /** The item just removed: its name and Undo, until Koro's copy goes. */
+  const undoRow = (undo: NonNullable<ShelfState["undo"]>): HTMLElement => {
+    const back = h("button", "pk-hc-more pk-hc-goon", words.shelf.undo);
+    back.type = "button";
+    deps.own.listen(back, "click", () => void deps.ask({ type: "shelf-undo-remove" }));
+    return h("div", "pk-hc-note-row pk-hc-shelf-undo", h("span", "pk-hc-note-text", fill(words.shelf.removed, { name: undo.name.text })), back);
   };
   function sync(): void {
     const snap = deps.snapshot();
@@ -309,7 +322,11 @@ export function buildLinks(deps: CardDeps, kinds: readonly Which[]): Card {
       part.inner.replaceChildren(
         ...(part.which === "happened"
           ? snap.happened.items.slice(0, LIST_MAX).map((one) => h("div", "pk-hc-note-row", labelNode(one.text, "pk-hc-note-text"), h("span", "pk-hc-line", formatClock(one.at, deps.now(), deps.locale))))
-          : [...snap.shelf.items.slice(0, LIST_MAX).map(shelfRow), h("p", "pk-hc-line pk-hc-stays", words.shelf.stays)]),
+          : [
+              ...(snap.shelf.undo === undefined ? [] : [undoRow(snap.shelf.undo)]),
+              ...snap.shelf.items.slice(0, LIST_MAX).map(shelfRow),
+              h("p", "pk-hc-line pk-hc-stays", words.shelf.stays),
+            ]),
       );
     }
   }

@@ -870,6 +870,33 @@
 .pk-look .pk-hc-shelf-row .pk-hc-goon {
   font-size: .6875rem;
 }
+.pk-look .pk-hc-kind {
+  display: inline-flex;
+  flex: none;
+  color: var(--pk-ink2);
+}
+.pk-look .pk-hc-shelf-row {
+  gap: 4px;
+}
+.pk-look .pk-hc-shelf-row .pk-hc-note-text {
+  margin-inline-start: 4px;
+}
+.pk-look .pk-hc-shelf-clip {
+  position: relative;
+}
+.pk-look .pk-hc-shelf-clip[data-on="true"] {
+  color: var(--pk-accent);
+}
+.pk-look .pk-hc-badge {
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline-end: 1px;
+  display: flex;
+  border-radius: 50%;
+  background: var(--pk-accent);
+  color: var(--look-on-primary);
+  padding: 1px;
+}
 .pk-look .pk-hc-stays {
   margin: 4px 0 0;
 }
@@ -912,6 +939,41 @@
 .pk-look .pk-drop[data-state="done"] {
   display: flex;
 }
+.pk-look .pk-drop[data-state="waiting"],
+.pk-look .pk-drop[data-state="refused"] {
+  display: flex;
+}
+/* A file over the bar: the place it lands, drawn as a dashed line inside the pill. */
+.pk-look .pk-drop[data-state="over"] {
+  outline: 1.5px dashed rgb(139 168 206 / .55);
+  outline-offset: -7px;
+}
+.pk-look .pk-drop-mark {
+  display: inline-flex;
+  color: var(--pk-ink2);
+}
+.pk-look .pk-drop[data-state="done"] .pk-drop-mark {
+  color: var(--pk-accent);
+}
+.pk-look .pk-drop[data-state="refused"] .pk-drop-mark {
+  color: var(--pk-ink);
+}
+.pk-look .pk-drop-text {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  max-width: 420px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-drop-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pk-ink2);
+  font-weight: 500;
+}
 .pk-look[data-drop] .pk-rest-bar,
 .pk-look[data-drop] .pk-rest-chip {
   visibility: hidden;
@@ -928,6 +990,37 @@
   }
   100% {
     text-shadow: 0 0 6px rgb(139 168 206 / 0), 0 0 22px rgb(139 168 206 / 0), 0 0 40px rgb(139 168 206 / 0);
+  }
+}
+@keyframes pk-drop-lift {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes pk-drop-draw {
+  from {
+    stroke-dashoffset: 14;
+  }
+}
+@keyframes pk-drop-shake {
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes pk-hc-undo-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
   }
 }
 @keyframes pk-drop-out {
@@ -1000,6 +1093,25 @@
 .pk-look[data-motion="full"] .pk-drop[data-state="done"] {
   animation: pk-drop-out 200ms cubic-bezier(.22, 1, .36, 1) 3s forwards;
 }
+.pk-look[data-motion="full"] .pk-drop[data-state="over"] .pk-drop-mark {
+  animation: pk-drop-lift 240ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-drop[data-state="done"] .pk-drop-mark path {
+  stroke-dasharray: 14;
+  animation: pk-drop-draw 320ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-drop[data-state="refused"] {
+  animation: pk-drop-shake 360ms cubic-bezier(.22, 1, .36, 1), pk-drop-out 200ms cubic-bezier(.22, 1, .36, 1) 3s forwards;
+}
+.pk-look[data-motion="full"] .pk-hc-shelf-undo {
+  animation: pk-hc-undo-in 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-rest-clip {
+  transition: opacity 200ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-hc-shelf-clip .pk-hc-badge {
+  animation: pk-drop-lift 220ms cubic-bezier(.22, 1, .36, 1);
+}
 /* Reduced: nothing moves; the state shows by a fade of 160 ms or less. */
 .pk-look[data-motion="reduced"] .pk-home-dim,
 /* Reduced: nothing moves; the state shows by a fade of 160 ms or less. */
@@ -1013,6 +1125,9 @@
   transition: opacity 160ms linear;
 }
 .pk-look[data-motion="reduced"] .pk-drop[data-state="done"] {
+  animation: pk-drop-out 160ms linear 3s forwards;
+}
+.pk-look[data-motion="reduced"] .pk-drop[data-state="refused"] {
   animation: pk-drop-out 160ms linear 3s forwards;
 }
 

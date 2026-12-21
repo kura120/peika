@@ -84,6 +84,9 @@ export const BAR_TEXT = {
     captured: "Captured",
     held: "Held for your next words",
     withWords: "Send with my next words",
+    open: "Open {name}",
+    removed: "Removed {name}",
+    undo: "Undo",
     removeTitle: "Remove from the shelf",
     stays: "Your original stays where it is.",
     drop: "Drop here to keep it",
@@ -176,6 +179,7 @@ export const BAR_TEXT = {
     nothingPlaying: "Nothing is playing",
     dropIt: "Drop to put it on the shelf",
     dropped: "Put on the shelf.",
+    droppedOne: "{name} is on the shelf.",
     position: "Position in {title}",
   },
   // One ask, by voice or typed: Listening, Thinking and Done (bar-voice.ts, bar-thinking.ts, bar-done.ts).

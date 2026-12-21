@@ -222,7 +222,7 @@ const SAMPLES = {
   "set-quiet": { on: true }, "set-voice": { on: true }, "set-look": { id: "glass" }, "set-mode": { mode: "dark" }, "set-motion": { motion: "reduced" }, "set-bar-choice": { part: "music", mode: "never" },
   "set-pref": { pref: "shrinkAfter", value: 30 }, "set-hotkey": { id: "talk", combo: "Ctrl+Alt+T" }, "hide-for": { minutes: 60 }, "voice-send": {}, "stop-turn": {}, "show-request": { id: "r" },
   "open-chat": { id: "c" }, "new-chat": {}, "send-chat": { id: "c", text: "hi" }, "choose-chat-model": { id: "c", providerId: "p", modelId: "m" }, "choose-folder": { id: "c" }, "stop-chat": { id: "c" },
-  "leave-chats": {}, "list-models": { providerId: "p" }, "delete-chat": { id: "c" }, "open-pull": { id: "p" },
+  "leave-chats": {}, "list-models": { providerId: "p" }, "delete-chat": { id: "c" }, "open-pull": { id: "p" }, "shelf-open": { id: "x" }, "shelf-undo-remove": {},
 };
 
 test("every ask of the contract is answered with a reason in plain words, and none throws or hangs", async () => {

@@ -68,6 +68,10 @@ export type Ask =
       readonly to: { readonly kind: "next-words" } | { readonly kind: "model"; readonly id: string } | { readonly kind: "session"; readonly id: string };
     }
   | { readonly type: "shelf-drag-out"; readonly id: string }
+  // Opens Koro's copy in the user's own app for its kind; a file that could run as a program is only shown in its folder.
+  | { readonly type: "shelf-open"; readonly id: string }
+  // Puts back the item just removed, while `ShelfState.undo` says it can.
+  | { readonly type: "shelf-undo-remove" }
   // Music, timers and cards.
   | { readonly type: "music-control"; readonly action: "play-pause" | "next" | "previous" }
   // `minutes` is an integer, 1 to 1440; `name` at most 80.

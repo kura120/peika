@@ -124,6 +124,7 @@ export const realPort = (): HostPort => ({
       ),
     take: (path) => Bridge.ingestFile(path),
     remove: async (path) => void (await Bridge.inboxRemove(path)),
+    open: async (path) => void (await Bridge.inboxOpen(path)),
   },
   follow: async (event, handler) => {
     return stopper(await onEvent<unknown>(event, handler));
