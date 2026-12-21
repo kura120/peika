@@ -1,4 +1,4 @@
-// Peika's orb, drawn: one picture per call, on a 2D canvas, from numbers. It
+// Koro's orb, drawn: one picture per call, on a 2D canvas, from numbers. It
 // holds nothing and starts nothing; orb.ts decides when a picture is drawn.
 // Its slates live here and only here.
 
@@ -81,7 +81,7 @@ const LIGHT: Shadow = { rgb: [255, 255, 255], alpha: 0.65, x: -3, y: -4, blur: 6
 const DEEP: Shadow = { rgb: [18, 26, 40], alpha: 0.45, x: 4, y: 6, blur: 10 };
 const rot = (a: number, c: number): number => Math.atan2(c, a);
 
-/** The prototype's orb (dev/proto/orb.ts, from the Figma component set "Peika orb"). */
+/** The prototype's orb (dev/proto/orb.ts, from the Figma component set "Koro orb"). */
 function lookOf(state: OrbState): Look {
   switch (state) {
     case "needs":

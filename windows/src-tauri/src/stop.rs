@@ -117,7 +117,7 @@ fn say(note: &dyn Fn(&str), line: &str) {
 
 static STOP: Stop = Stop::new();
 
-/// For the whole, when Peika is quit.
+/// For the whole, when Koro is quit.
 const QUIT_LIMIT: Duration = Duration::from_millis(2000);
 /// For the whole, when the session ends: Windows gives little time, and the
 /// event loop's thread waits for it.
@@ -129,7 +129,7 @@ const STEPS: [Step<AppHandle>; 3] = [
     // Before the release, or a hook that comes after it would wait.
     Step { name: "stop_taking", budget: Duration::from_millis(200), run: |_, _| pipe::stop_taking() },
     Step { name: "release_waiting", budget: Duration::from_millis(500), run: pipe::release_waiting },
-    // Next, in this order: the services, then the programs Peika started, then
+    // Next, in this order: the services, then the programs Koro started, then
     // the files to write. After the hooks, so none of them can hold one up.
 ];
 

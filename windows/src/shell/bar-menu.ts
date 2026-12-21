@@ -1,10 +1,10 @@
 // The resting bar's "···" menu: a glass popover under the button. Quiet, one
 // Capabilities row ("Screen · Voice on, Control off") that opens a flyout
 // beside the menu with the capability switches, Open Home, Settings and, apart,
-// hiding Peika for an hour. A real menu for the keys: up and down (and Home,
+// hiding Koro for an hour. A real menu for the keys: up and down (and Home,
 // End) move, Enter or Space acts, Esc or Tab closes and gives the focus back to
 // the button; right or Enter opens the flyout, left or Esc comes back. Every
-// item asks Peika or opens the theme's own Home; none answers an agent.
+// item asks Koro or opens the theme's own Home; none answers an agent.
 
 import type { Snapshot, ThemeHost } from "../contract/index";
 import { h } from "./bar-dom";

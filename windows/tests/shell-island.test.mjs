@@ -147,7 +147,7 @@ test("a request shows one quiet row; its only button opens the island and the re
   assert.equal(status[0].textContent, "web · Codex wants to run a command");
   const buttons = root.find("button");
   assert.equal(buttons.length, 1);
-  assert.match(buttons[0].textContent, /^Open Peika/);
+  assert.match(buttons[0].textContent, /^Open Koro/);
   buttons[0].fire("click");
   assert.equal(withClass(root, "pk-open").length, 1);
   assert.ok(asks.every((a) => a.type === "show" || a.type === "resize"));
@@ -158,7 +158,7 @@ test("a request shows one quiet row; its only button opens the island and the re
   stop();
 });
 
-test("the request row is gone once Peika's own window resolves the request", () => {
+test("the request row is gone once Koro's own window resolves the request", () => {
   const { host, controls } = watched();
   const root = makeRoot();
   const stop = mountIsland(root, host);
@@ -199,7 +199,7 @@ test("open lists three sessions, the one that needs the user first, then what is
   stop();
 });
 
-test("typing a word and sending asks Peika once; an empty line asks nothing", async () => {
+test("typing a word and sending asks Koro once; an empty line asks nothing", async () => {
   const { host, asks } = watched();
   const root = makeRoot();
   const stop = mountIsland(root, host, { open: true });
@@ -255,7 +255,7 @@ test("Tell it points the line at the selected session", async () => {
   stop();
 });
 
-test("the chip's remove button goes back to Peika", () => {
+test("the chip's remove button goes back to Koro", () => {
   const { host, asks } = watched();
   const root = makeRoot();
   const stop = mountIsland(root, host, { open: true });

@@ -16,7 +16,7 @@ import type { Ask, VoiceResult } from "./result";
 export interface VoiceNow {
   /** The words so far. */
   text: string;
-  /** The question Peika asks, when one is up. */
+  /** The question Koro asks, when one is up. */
   question: string;
   thinking?: boolean;
   /** What is being done, in a line. */
@@ -81,7 +81,7 @@ export interface AskPorts
   stopChat(): boolean;
   newChat(): boolean;
   openChat(id: string): Promise<boolean>;
-  /** Peika on the desktop. */
+  /** Koro on the desktop. */
   desktop(): {
     supported: boolean;
     controller: { readonly phase: string; flyOutOrHome(): Promise<unknown>; flyHome(): Promise<unknown> };
@@ -95,7 +95,7 @@ export interface TellPorts {
   draw(): void;
   /** Another command may follow without the wake phrase, or no longer. */
   following(on: boolean): void;
-  /** Peika listens, or has stopped: his look. */
+  /** Koro listens, or has stopped: his look. */
   ears(on: boolean): void;
   /** Words have come, or none yet. */
   words(some: boolean): void;
@@ -105,7 +105,7 @@ export interface TellPorts {
   asked(up: boolean): void;
   /** An ability changed the settings: the page follows, as for a change in Settings. */
   settingsChanged(): void;
-  /** An ability paused Peika, or lifted the pause. */
+  /** An ability paused Koro, or lifted the pause. */
   paused(on: boolean): void;
   /** An outfit was picked: kept, as a click in the wardrobe does. */
   outfit(selection: OutfitSelection): void;

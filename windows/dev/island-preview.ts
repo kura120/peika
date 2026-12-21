@@ -28,7 +28,7 @@ function div(className?: string, ...children: (Node | string)[]): HTMLDivElement
   return node;
 }
 
-/** Stands for Peika's own request window. It is drawn here and never by the theme. */
+/** Stands for Koro's own request window. It is drawn here and never by the theme. */
 function standInCard(standIn: StandIn): HTMLElement | null {
   const request = standIn.snapshot().requests[0];
   if (!request) return null;

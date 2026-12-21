@@ -1,7 +1,7 @@
 // Who listens to the microphone.
 //
 // WASAPI lets several readers share the microphone, so this is not a lock on
-// the device. It is the one rule about listening: voice ("OK Peika") listens
+// the device. It is the one rule about listening: voice ("OK Koro") listens
 // for its wake phrase all the time; while someone dictates, or a note records,
 // it stands aside — it would take their words for commands — and it comes
 // back when they are done. Whoever needs the microphone for that claims a

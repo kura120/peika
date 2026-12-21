@@ -1,4 +1,4 @@
-// The desktop behind Peika (component 8:2, "Backdrop · desktop") and the
+// The desktop behind Koro (component 8:2, "Backdrop · desktop") and the
 // full-screen video of the Quiet screen (10:655), both drawn from the file's
 // numbers.
 

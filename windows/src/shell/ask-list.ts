@@ -117,14 +117,14 @@ export function pick(query: string, rows: readonly Row[]): Hit[] {
   const order: Group[] = ["actions", "sessions"];
   matched.sort((a, b) => order.indexOf(a.row.group) - order.indexOf(b.row.group) || b.score - a.score);
   const asks = rows.filter((r) => r.always);
-  // With no match, one row: Ask Peika. Otherwise the asks close the list.
+  // With no match, one row: Ask Koro. Otherwise the asks close the list.
   const tail = matched.length > 0 ? asks : asks.filter((r) => r.always === "peika");
   const room = Math.max(0, MAX - tail.length);
   const kept = new Set([...matched].sort((a, b) => b.score - a.score).slice(0, room));
   return [...matched.filter((m) => kept.has(m)), ...tail.map((row) => ({ row, score: 0, hits: [] }))];
 }
 
-/** What the rows can do. Each one asks Peika, or opens something of the theme's own; none answers an agent. */
+/** What the rows can do. Each one asks Koro, or opens something of the theme's own; none answers an agent. */
 export interface RowActions {
   readonly ask: ThemeHost["ask"];
   openHome(): void;
@@ -176,7 +176,7 @@ export function rowsFor(snap: Snapshot, query: string, words: Words["bar"]["rest
   if (snap.line.feed.state === "live" && snap.answer !== null) out.push({ group: "actions", label: w.newChat, icon: "chat", complete: w.newChat, run: run({ type: "new-chat" }) });
   const text = query.trim();
   // The agent at work most recently: words to it go to its session, as a reply would.
-  // Not one Peika cannot write to: with no detail of it at all, it cannot.
+  // Not one Koro cannot write to: with no detail of it at all, it cannot.
   const takes = (id: string): boolean => snap.details.feed.state === "live" && snap.details.items.find((one) => one.sessionId === id)?.send.ok !== false;
   const working = [...snap.sessions.filter((s) => s.state === "working"), ...snap.sessions.filter((s) => s.state === "needs-you")].find((s) => takes(s.id));
   if (working) {
@@ -221,7 +221,7 @@ export interface Suggest {
   selected(): number;
 }
 
-/** `peika`: what leads the Ask Peika row (the bar puts a small live orb there); a sparkle without it. */
+/** `peika`: what leads the Ask Koro row (the bar puts a small live orb there); a sparkle without it. */
 export function buildSuggest(own: Disposer, input: HTMLInputElement, words: Words["bar"]["rest"], id: string, before: () => void, peika?: () => Node): Suggest {
   const list = h("div", "pk-sugg-list");
   list.id = id;

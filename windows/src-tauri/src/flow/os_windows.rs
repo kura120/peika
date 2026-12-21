@@ -294,7 +294,7 @@ pub fn foreground() -> Option<isize> {
     (!window.0.is_null()).then_some(window.0 as isize)
 }
 
-/// The window in front, unless it is Peika's own: where the words go back to.
+/// The window in front, unless it is Koro's own: where the words go back to.
 pub fn front_window() -> Option<isize> {
     foreground().filter(|raw| process_of(hwnd(*raw)) != std::process::id())
 }
@@ -377,7 +377,7 @@ fn we_are_elevated() -> bool {
 }
 
 /// Whether Windows will drop the keystrokes sent to `raw` (UIPI): it belongs to
-/// an elevated program and Peika is not one. Said before sending, since
+/// an elevated program and Koro is not one. Said before sending, since
 /// SendInput does not always say so afterwards.
 pub fn refuses_input(raw: isize) -> bool {
     if we_are_elevated() {

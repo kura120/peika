@@ -1,4 +1,4 @@
-// Chats, in the Peika glass look: every conversation in one place, in Home's
+// Chats, in the Koro glass look: every conversation in one place, in Home's
 // glass. On the left the list, by folder, newest first, with a search, each
 // with its agent's or provider's mark; Claude Code's own conversations (from a
 // terminal, from its app) say so and go on in Claude Code. In the middle the
@@ -11,7 +11,7 @@
 // last steps and the files it touched; a window too small for three columns has
 // a button to the session's own page instead.
 //
-// A chat that Peika keeps can be deleted. It leaves the list at once and is
+// A chat that Koro keeps can be deleted. It leaves the list at once and is
 // forgotten a few seconds later, or when Chats closes, unless Undo is pressed.
 //
 // It is built from the snapshot. The box is there only for a conversation that
@@ -95,7 +95,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
   let leaving: { readonly id: string; readonly stop: () => void } | null = null;
   const gone = new Set<string>();
   const rows = (): readonly ChatRow[] => (snap().chats.feed.state === "live" ? snap().chats.items.filter((c) => !gone.has(c.id)) : []);
-  /** Its words may not be here yet: a new chat's title is Peika's own, a saved one's is not. */
+  /** Its words may not be here yet: a new chat's title is Koro's own, a saved one's is not. */
   const saved = (c: ChatRow): boolean => c.title.source === "outside";
   const chat = (): ChatRow | undefined => rows().find((c) => c.id === cur);
   const providers = (): readonly ChatProvider[] => snap().chats.providers;
@@ -148,7 +148,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
     b.setAttribute("aria-label", tag ? fill(w.keptLabel, { title: c.title.text, who: nameOf(c), tag: TAG[c.owner as "terminal" | "app"] }) : `${c.title.text}, ${nameOf(c)}`);
     own.listen(b, "click", () => select(c.id));
     rowOf.set(c.id, b);
-    // Peika's own can go; an agent's is the agent's to delete, and one that is being answered waits.
+    // Koro's own can go; an agent's is the agent's to delete, and one that is being answered waits.
     if (c.owner !== "peika" || c.sessionId !== null || c.busy || !saved(c)) return h("div", "pk-ch-roww", b);
     const del = pibutton(own, "trash", fill(w.deleteTip, { title: c.title.text }), "pk-pib-sq pk-pib-sm pk-ch-del", () => remove(c));
     return h("div", "pk-ch-roww deletable", b, del);
@@ -291,7 +291,7 @@ export function buildChats(deps: ChatsDeps): ChatsView {
         const s = snap();
         if (!c) return null;
         const tip = fill(words.chats.detail.stopTip, { name: c.title.text });
-        // What Peika asked it, or the job it runs; a session at work in its own window stops there.
+        // What Koro asked it, or the job it runs; a session at work in its own window stops there.
         if (c.busy && c.stop.ok) return { tip, pending: false, run: () => fire({ type: "stop-chat", id: c.id }) };
         const job = s.jobs.feed.state === "live" && c.sessionId !== null ? s.jobs.jobs.find((j) => j.sessionId === c.sessionId && j.stop.ok) : undefined;
         return job ? { tip, pending: false, run: () => fire({ type: "stop-job", id: job.id }) } : null;

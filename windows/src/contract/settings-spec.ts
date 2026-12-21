@@ -1,4 +1,4 @@
-// The settings Peika may keep for Settings beyond the named prefs: one table
+// The settings Koro may keep for Settings beyond the named prefs: one table
 // says what each is (a switch, a choice, a text id or a number in a range) and
 // its default, so the ask, the reader, the stand-in and the theme agree. A host
 // that cannot keep one leaves it out of `prefs.settings`.

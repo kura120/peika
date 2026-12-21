@@ -1,5 +1,5 @@
 // What a page shows while an ask that needs the user's click is out: pending,
-// waiting for the click in Peika's window, or refused. The page never changes
+// waiting for the click in Koro's window, or refused. The page never changes
 // a value itself; a note ends when the snapshot's value is no longer the one
 // it was asked from, or after 60 seconds (one timer, owned by the page).
 

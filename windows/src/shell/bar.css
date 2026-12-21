@@ -1,4 +1,4 @@
-/* The bar and its panels in the Peika glass look. Every selector starts with
+/* The bar and its panels in the Koro glass look. Every selector starts with
    .pk-look and uses only the --look-* tokens. Text and sizes are in rem and em
    so a larger text size scales the bar with it; borders, the press areas and
    the focus ring stay in px. Weights are 400, 500 and 600. Nothing moves at
@@ -74,7 +74,7 @@
 
 /* ------------------------------------------------------------------ orb */
 
-/* Peika's orb is the sphere's own size (30 px in the bar, 48 in Home). Its canvas is
+/* Koro's orb is the sphere's own size (30 px in the bar, 48 in Home). Its canvas is
    2.6 times that, centred on it, and overflows the box: glow, rings and arc reach
    outside the sphere without taking part in the layout or the press areas. */
 .pk-look .pk-orb {
@@ -897,7 +897,7 @@
 /* ---------------------------------------------------------------- motion */
 
 /* Motion follows one attribute, `data-motion`, written on the theme by
-   bar-motion.ts from the system's preference and Peika's own setting. Without
+   bar-motion.ts from the system's preference and Koro's own setting. Without
    it (a page that has no resolver) the system's media query decides, and the
    two never both apply. */
 

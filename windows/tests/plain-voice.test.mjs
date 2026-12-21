@@ -279,7 +279,7 @@ test("yes and no are two answers; words are confirmed as shown", async (t) => {
   assert.deepEqual(answered, { kind: "text", value: "milk and eggs" });
 });
 
-test("Talk asks Rust to listen only when the voice is on; else it opens Peika's window on Voice", async () => {
+test("Talk asks Rust to listen only when the voice is on; else it opens Koro's window on Voice", async () => {
   const { voice, opened, snap } = await page({ bar: false });
   voice.talk();
   assert.equal(sent("voice_talk").length, 1);
@@ -362,7 +362,7 @@ test("a question takes the box: its rows are pressed once, and the box goes on w
   assert.equal(box.dataset["face"], "done");
 });
 
-test("closing the answer, and Stop, hush Peika; keys are named only when they reach the box", async () => {
+test("closing the answer, and Stop, hush Koro; keys are named only when they reach the box", async () => {
   const { host, root, say, snap } = await page();
   answers((how) => {
     how.taken();

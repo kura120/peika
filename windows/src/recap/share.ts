@@ -1,6 +1,6 @@
 // The 1080 × 1920 image of the week, drawn once into an offscreen canvas —
 // port of RecapShareImageView in WeeklyRecapView.swift. Same colours, sizes
-// and order; Peika comes from the island's own engine.
+// and order; Koro comes from the island's own engine.
 
 import { BotEngine } from "../peika/engine";
 import { formatCount, formatDuration, weekRangeLabel, type WeeklySummary } from "./summary";
@@ -30,7 +30,7 @@ const T = {
   get longestSession() { return t("Longest session"); },
   get approved() { return t("Approved"); },
   get denied() { return t("Denied"); },
-  footer: "Peika · github.com/kura120/peika",
+  footer: "Koro · github.com/kura120/peika",
 };
 
 /**
@@ -131,7 +131,7 @@ function badge(x: Ctx, left: number, top: number, w: number, label: string, valu
   x.fillText(ellipsize(x, value, w - 64 - labelW - 16), left + w - 32, mid);
 }
 
-/** A still Peika, drawn by the same engine as the island's. */
+/** A still Koro, drawn by the same engine as the island's. */
 function drawPeika(x: Ctx, cx: number, top: number, size: number) {
   const engine = new BotEngine();
   engine.setState("idle", true);
@@ -171,11 +171,11 @@ export function renderShareImage(s: WeeklySummary, hideProjects: boolean): HTMLC
   const hasLines = s.linesAdded + s.linesRemoved > 0;
 
   // Heights of each block, so the whole stack can be centred like the VStack.
-  // Peika's body fills ~60 % of the square the engine draws into.
+  // Koro's body fills ~60 % of the square the engine draws into.
   const PEIKA = 220;
   const PEIKA_DRAW = 320;
   const blockH =
-    PEIKA + 20 + 62 + 6 + 36 + 14 + 29 + 80 + // Peika, Peika, title, range
+    PEIKA + 20 + 62 + 6 + 36 + 14 + 29 + 80 + // Koro, Koro, title, range
     110 + 6 + 26 + // time + caption
     56 + 94 + // stat row
     (hasLines ? 24 + 34 : 0) +
@@ -191,7 +191,7 @@ export function renderShareImage(s: WeeklySummary, hideProjects: boolean): HTMLC
   x.fillStyle = INK;
   x.textAlign = "center";
   font(x, 900, 52);
-  x.fillText("Peika", cx, y);
+  x.fillText("Koro", cx, y);
   y += 62 + 6;
 
   x.fillStyle = DIM;

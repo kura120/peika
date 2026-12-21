@@ -1,9 +1,9 @@
-// The words of the Peika window and its pages, in English. They are the keys of
+// The words of the Koro window and its pages, in English. They are the keys of
 // words.json, where the other languages are. Plain words only; each page adds
 // its own block.
 
 export const WINDOW_TEXT = {
-  name: "Peika",
+  name: "Koro",
   pages: "Pages",
   groups: {
     ai: "AI models",
@@ -28,8 +28,8 @@ export const WINDOW_TEXT = {
     },
     levels: { allow: "Allow", ask: "Ask", never: "Never" },
     firstTime: "Asks the first time.",
-    waiting: "Waiting for your click in Peika's window.",
-    failed: "Peika could not do that.",
+    waiting: "Waiting for your click in Koro's window.",
+    failed: "Koro could not do that.",
   },
   drivers: {
     label: "Drivers",
@@ -40,8 +40,8 @@ export const WINDOW_TEXT = {
     needs: "What it needs",
     adds: "What it adds",
     nothing: "Nothing.",
-    waiting: "Waiting for your click in Peika's window.",
-    failed: "Peika could not do that.",
+    waiting: "Waiting for your click in Koro's window.",
+    failed: "Koro could not do that.",
   },
   history: {
     label: "History",
@@ -50,7 +50,7 @@ export const WINDOW_TEXT = {
     who: { model: "A model", driver: "A driver", theme: "A theme" },
     undo: "Undo",
     forget: "Forget",
-    waiting: "Waiting for your click in Peika's window.",
-    failed: "Peika could not do that.",
+    waiting: "Waiting for your click in Koro's window.",
+    failed: "Koro could not do that.",
   },
 } as const;

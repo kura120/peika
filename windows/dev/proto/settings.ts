@@ -465,27 +465,27 @@ export function buildSettings(hooks: SettingsHooks): Settings {
   }
 
   // ── General ──
-  section("general", "General", "general", "General", "How Peika starts, where it sits, its language and its clock.", () => [
+  section("general", "General", "general", "General", "How Koro starts, where it sits, its language and its clock.", () => [
     card(
       "Start",
-      row("Open Peika when Windows starts", "It waits at the top of the screen, small and still", sw("Open Peika when Windows starts", bool("launch"))),
+      row("Open Koro when Windows starts", "It waits at the top of the screen, small and still", sw("Open Koro when Windows starts", bool("launch"))),
       keys(row("Screen", "Where the bar sits", dd("Screen", [["pointer", "The screen with the pointer"], ["main", "Main · DELL U2723QE"], ["laptop", "Built-in screen"]], str("screen"))), "monitor display"),
       row("Step aside for full screen", "Games and slides keep the whole screen", sw("Step aside for full screen", bool("fullscreen"))),
     ),
     card(
       "Language and time",
-      row("Language", "For the bar, Home and Peika’s voice", dd("Language", [["en", "English"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"]], str("lang"))),
+      row("Language", "For the bar, Home and Koro’s voice", dd("Language", [["en", "English"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"]], str("lang"))),
       keys(row("Clock", "Timers and “ends at”", seg("Clock", [["12", "7:42 PM"], ["24", "19:42"]], str("clock"))), "time 24 hour 12 hour"),
     ),
     card("When something is done", row("Fold the answer away after", "It stays while you look at it", slider("Fold the answer away after", 3, 15, 1, num("fold"), (v) => `${v} s`))),
   ]);
 
-  // ── Appearance (round 12): everything that changes how Peika looks ──
-  section("appearance", "Appearance", "look", "Appearance", "How Peika looks: its glass, its size, the status under the bar and its small form.", () => [
+  // ── Appearance (round 12): everything that changes how Koro looks ──
+  section("appearance", "Appearance", "look", "Appearance", "How Koro looks: its glass, its size, the status under the bar and its small form.", () => [
     card(
       "Look",
       keys(
-        row("Look", "Peika glass is sharp; Frosted is Windows’ own acrylic", seg("Look", [["glass", "Peika glass"], ["frosted", "Frosted"]], [() => (hooks.frosted() ? "frosted" : "glass"), (v) => hooks.setFrosted(v === "frosted")])),
+        row("Look", "Koro glass is sharp; Frosted is Windows’ own acrylic", seg("Look", [["glass", "Koro glass"], ["frosted", "Frosted"]], [() => (hooks.frosted() ? "frosted" : "glass"), (v) => hooks.setFrosted(v === "frosted")])),
         "appearance theme glass frosted acrylic blur transparency style",
       ),
     ),
@@ -498,7 +498,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
           })),
         "scale zoom bigger smaller appearance",
       ),
-      keys(row("Status under the bar", "What runs, in a small chip while Peika rests", seg("Status under the bar", [["always", "Always"], ["busy", "When busy"], ["never", "Never"]], str("chip"))), "chip pill appearance"),
+      keys(row("Status under the bar", "What runs, in a small chip while Koro rests", seg("Status under the bar", [["always", "Always"], ["busy", "When busy"], ["never", "Never"]], str("chip"))), "chip pill appearance"),
       keys(
         row("Auto-shrink after", "With nothing going on, the bar becomes a small dot until you come near", seg("Auto-shrink after", SHRINK_CHOICES, [
             () => String(st.shrink),
@@ -541,14 +541,14 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       "div",
       { class: "agent-rows" },
       row("Show its sessions", "In the status chip and in Home", sw(`Show ${a.name}’s sessions`, bool(`agent.${a.key}.show`))),
-      row("Bring its requests to Peika", "You answer in Peika’s window; Peika never presses Allow for you", sw(`Bring ${a.name}’s requests to Peika`, bool(`agent.${a.key}.ask`))),
+      row("Bring its requests to Koro", "You answer in Koro’s window; Koro never presses Allow for you", sw(`Bring ${a.name}’s requests to Koro`, bool(`agent.${a.key}.ask`))),
       row("Hook", `peika-hook in ${a.file}, backed up before every change`, check),
     );
     // Connecting: the change is shown first, written only on a click (CLAUDE.md).
     const flow = h(
       "div",
       { class: "flow" },
-      h("div", { class: "r12 c2", style: "line-height:18px" }, `Peika adds one hook to ${a.file}. It backs the file up first, merges, and writes only when you say so. The change:`),
+      h("div", { class: "r12 c2", style: "line-height:18px" }, `Koro adds one hook to ${a.file}. It backs the file up first, merges, and writes only when you say so. The change:`),
       h(
         "pre",
         { class: "diff mono12" },
@@ -576,7 +576,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       c.classList.add("flowing");
       (flow.querySelector(".pri") as HTMLElement | null)?.focus();
     });
-    const off = h("div", { class: "agent-off" }, h("span", { class: "r12 c2" }, "Connect it to see its sessions here and answer its requests in Peika’s window."), connect);
+    const off = h("div", { class: "agent-off" }, h("span", { class: "r12 c2" }, "Connect it to see its sessions here and answer its requests in Koro’s window."), connect);
     const c = card(null, head, rows, off, flow);
     c.classList.add("agent-card");
     syncs.push(() => {
@@ -591,7 +591,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     return c;
   }
   const look = btn("Look now", () => flash(look, "Looking…", 900, "Found 4 · nothing new"));
-  section("agents", "Agents", "agents", "Agents", "The coding agents Peika watches, and what it shows of them.", () => [
+  section("agents", "Agents", "agents", "Agents", "The coding agents Koro watches, and what it shows of them.", () => [
     ...AGENTS.map(agentCard),
     card(
       "Every agent",
@@ -602,7 +602,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
 
   // ── Voice ──
   const tryBtn = btn("Try it", () => {
-    flash(tryBtn, "Say “Hey Peika”…", 1800, "Hi, I heard you");
+    flash(tryBtn, "Say “Hey Koro”…", 1800, "Hi, I heard you");
   });
   const talkKeys = h("span", { class: "hk-ro" });
   syncs.push(() => {
@@ -610,12 +610,12 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     talkKeys.replaceChildren(...(c ? keycaps(c) : [h("span", { class: "m12 c2" }, "Not set")]));
   });
   const hearIt = btn("Hear it", () => flash(hearIt, "Playing…", 1400));
-  section("voice", "Voice", "voice", "Voice", "Greeting Peika with “Hey Peika”, the microphone, and how Peika answers out loud.", () => [
+  section("voice", "Voice", "voice", "Voice", "Greeting Koro with “Hey Koro”, the microphone, and how Koro answers out loud.", () => [
     card(
-      "Hey Peika",
-      keys(row("Greet Peika", "Say “Hey Peika” and Peika listens. Heard on this computer; nothing is recorded or sent", sw("Greet Peika", [() => hooks.caps().voice, (v) => hooks.setCap("voice", v)])), "hey wake word listen voice ok"),
+      "Hey Koro",
+      keys(row("Greet Koro", "Say “Hey Koro” and Koro listens. Heard on this computer; nothing is recorded or sent", sw("Greet Koro", [() => hooks.caps().voice, (v) => hooks.setCap("voice", v)])), "hey wake word listen voice ok"),
       row("Sensitivity", "Higher hears you from further, with more false starts", slider("Sensitivity", 1, 10, 1, num("sens"), (v) => (v <= 3 ? "Low" : v <= 7 ? "Balanced" : "High"))),
-      row("Try it", "Press, then say “Hey Peika”", tryBtn),
+      row("Try it", "Press, then say “Hey Koro”", tryBtn),
     ),
     card(
       "Microphone",
@@ -623,14 +623,14 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       row("Talk hotkey", "Press it once, then speak", talkKeys, btn("Change", () => show("hotkeys", true))),
     ),
     card(
-      "Peika’s voice",
+      "Koro’s voice",
       row("Speak answers aloud", "Short answers only; longer ones stay on screen", sw("Speak answers aloud", bool("speak"))),
       row("Voice", "", dd("Voice", [["ava", "Ava · warm"], ["leo", "Leo · calm"], ["iris", "Iris · bright"]], str("voiceName"), 180), hearIt),
       row("Speed", "", slider("Speed", 0.8, 1.5, 0.1, num("speed"), (v) => `${v.toFixed(1)}×`)),
     ),
   ]);
 
-  // ── What Peika may do ──
+  // ── What Koro may do ──
   const capSub = (n: CapName, on: string, off: string) => (): string => (hooks.caps()[n] ? on : off);
   const capToggle = (n: CapName): [() => boolean, (v: boolean) => void] => [() => hooks.caps()[n], (v) => hooks.setCap(n, v)];
   const tags = h("div", { class: "tags" });
@@ -649,7 +649,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     );
   };
   drawTags();
-  section("abilities", "Permissions", "shield", "What Peika may do", "Seeing, hearing and acting: the same switches as Home’s Capabilities card and the menu.", () => [
+  section("abilities", "Permissions", "shield", "What Koro may do", "Seeing, hearing and acting: the same switches as Home’s Capabilities card and the menu.", () => [
     card(
       null,
       wellRow("screen", "Screen", capSub("screen", "On · watching the Claude window", "Off · sees nothing"), capToggle("screen")),
@@ -658,15 +658,15 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     ),
     card(
       null,
-      wellRow("voice", "Voice", capSub("voice", "On · say “Hey Peika”", "Off · not listening"), capToggle("voice")),
-      keys(row("Hey Peika, microphone, voice", "", btn("Voice settings", () => show("voice", true))), "wake word greet listen"),
+      wellRow("voice", "Voice", capSub("voice", "On · say “Hey Koro”", "Off · not listening"), capToggle("voice")),
+      keys(row("Hey Koro, microphone, voice", "", btn("Voice settings", () => show("voice", true))), "wake word greet listen"),
     ),
     card(
       null,
       wellRow("control", "Control", capSub("control", "On · clicks and types for you", "Off · can’t click"), capToggle("control")),
       row("Ask before each click", "I show where I’ll click and wait for your word", sw("Ask before each click", bool("askClick"))),
-      row("Passwords and payments", "I never type them, even when asked", fixed("Never", "Fixed: Peika never types a password or pays")),
-      row("Permission requests", "Peika never presses Allow for you", fixed("Your click", "Fixed: only your click allows a request")),
+      row("Passwords and payments", "I never type them, even when asked", fixed("Never", "Fixed: Koro never types a password or pays")),
+      row("Permission requests", "Koro never presses Allow for you", fixed("Your click", "Fixed: only your click allows a request")),
     ),
   ]);
 
@@ -682,7 +682,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     flash(hearSound, none ? "No sound" : "Playing…", 900);
   });
   setTip(hearSound, "Play the sound an agent makes when it needs you");
-  section("notify", "Notifications", "bell", "Notifications and Quiet", "When Peika speaks up, and when it keeps to a dot.", () => [
+  section("notify", "Notifications", "bell", "Notifications and Quiet", "When Koro speaks up, and when it keeps to a dot.", () => [
     card(
       "Quiet",
       row("Quiet", "Only a small dot shows; nothing speaks or pops up", sw("Quiet", [() => hooks.quietOn(), (v) => hooks.setQuietOn(v)])),
@@ -698,8 +698,8 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     ),
     card(
       "Sounds",
-      keys(row("Interface sounds", "Soft sounds as Peika starts, opens, listens and finishes", sw("Interface sounds", snd("ui"))), "audio sfx mute"),
-      keys(row("Volume", "Every sound Peika makes", slider("Volume", 0, 100, 5, snd("volume"), (v) => `${v} %`, () => soundSample())), "loud quiet audio"),
+      keys(row("Interface sounds", "Soft sounds as Koro starts, opens, listens and finishes", sw("Interface sounds", snd("ui"))), "audio sfx mute"),
+      keys(row("Volume", "Every sound Koro makes", slider("Volume", 0, 100, 5, snd("volume"), (v) => `${v} %`, () => soundSample())), "loud quiet audio"),
     ),
     card(
       "When an agent needs you",
@@ -719,7 +719,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     ),
     card(
       "Windows",
-      row("Also in the notification centre", "For when Peika is hidden", sw("Also in the notification centre", bool("winNotify"))),
+      row("Also in the notification centre", "For when Koro is hidden", sw("Also in the notification centre", bool("winNotify"))),
       row("Badge on the taskbar icon", "How many wait for you", sw("Badge on the taskbar icon", bool("badge"))),
     ),
   ]);
@@ -746,7 +746,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       mailStep.replaceChildren(
         h("div", { class: "flow" },
           row("Your mail", "", seg("Your mail", [["outlook", "Outlook"], ["gmail", "Gmail"], ["imap", "Other"]], str("mailProvider"))),
-          h("div", { class: "r12 c2", style: "line-height:18px" }, "Your browser opens the provider’s own sign-in page. Peika never sees your password: the sign-in gives it a key that only reads mail, kept in Windows Credential Manager."),
+          h("div", { class: "r12 c2", style: "line-height:18px" }, "Your browser opens the provider’s own sign-in page. Koro never sees your password: the sign-in gives it a key that only reads mail, kept in Windows Credential Manager."),
           h("div", { class: "flow-acts" }, btn("Cancel", () => setMail("off")), btn("Continue in the browser", () => setMail("wait"), "pri ext")),
         ),
       );
@@ -762,7 +762,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     } else if (m === "on") {
       mailStep.replaceChildren(
         row("Tell me about new mail from", "", dd("Tell me about new mail from", [["all", "Everyone"], ["known", "People I know"], ["none", "Nobody"]], str("mailFrom"), 180)),
-        row("Sending", "Peika never sends a mail without your click", fixed("Your click", "Fixed: Peika never sends a mail on its own")),
+        row("Sending", "Koro never sends a mail without your click", fixed("Your click", "Fixed: Koro never sends a mail on its own")),
         row("Disconnect", "Deletes the key from Windows Credential Manager", btn("Disconnect", () => setMail("off"))),
       );
       syncAll();
@@ -782,7 +782,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     card(null, wellRow("music", "Music", () => (st.music ? "Controls what plays in Windows" : "Off"), bool("music")), row("Show the player in Home", "", sw("Show the player in Home", bool("musicHome")))),
     card(
       null,
-      wellRow("timer", "Timers", () => (st.timers ? "Built in · “Hey Peika, set a timer”" : "Off"), bool("timers")),
+      wellRow("timer", "Timers", () => (st.timers ? "Built in · “Hey Koro, set a timer”" : "Off"), bool("timers")),
       row("Sound when a timer ends", "", dd("Sound when a timer ends", [["bell", "Bell"], ["chime", "Soft chime"], ["knock", "Knock"]], str("timerSound"), 180)),
       row("Say it aloud", "“Your oven timer is done”", sw("Say it aloud", bool("timerSay"))),
     ),
@@ -996,10 +996,10 @@ export function buildSettings(hooks: SettingsHooks): Settings {
     if (focus) b.focus();
   };
   drawReset();
-  section("about", "About", "info", "About Peika", "The version, what Peika keeps, and what it sends.", () => {
+  section("about", "About", "info", "About Koro", "The version, what Koro keeps, and what it sends.", () => {
     const top = card(
       null,
-      h("div", { class: "about-hd" }, h("i", { class: "about-orb" }), h("div", { class: "s-txt" }, h("span", { class: "b16 c1" }, "Peika"), h("span", { class: "r12 c2" }, "Version 0.9.0 · prototype · a fork of Coucou")), upd),
+      h("div", { class: "about-hd" }, h("i", { class: "about-orb" }), h("div", { class: "s-txt" }, h("span", { class: "b16 c1" }, "Koro"), h("span", { class: "r12 c2" }, "Version 0.9.0 · prototype · a fork of Coucou")), upd),
     );
     cur.rows.push({ el: top.lastElementChild as HTMLElement, text: "peika version update" });
     const resetRow = row("Reset all settings", "Hotkeys, the look and every switch go back as they came", resetBox);
@@ -1008,11 +1008,11 @@ export function buildSettings(hooks: SettingsHooks): Settings {
       top,
       card(
         "Privacy",
-        row("Telemetry", "Peika sends nothing about you, anywhere", fixed("None", "Fixed: there is no telemetry")),
+        row("Telemetry", "Koro sends nothing about you, anywhere", fixed("None", "Fixed: there is no telemetry")),
         row("Network", "Only to services you set up: mail, if connected, and updates", fixed("Yours only", "Fixed: no other calls")),
         row("Secrets", "Keys live in Windows Credential Manager, never in a file", fixed("Kept safe", "Fixed: never on disk")),
       ),
-      card(null, row("Peika’s log", "For a bug report; it never holds what you say", logBtn), resetRow),
+      card(null, row("Koro’s log", "For a bug report; it never holds what you say", logBtn), resetRow),
     ];
   });
 
@@ -1038,7 +1038,7 @@ export function buildSettings(hooks: SettingsHooks): Settings {
   const closeBtn = iconButton("x", "Close settings", () => hooks.close(), "ib sq reveal s-close");
   const el = h(
     "div",
-    { id: "settings", role: "dialog", "aria-label": "Peika settings", inert: true },
+    { id: "settings", role: "dialog", "aria-label": "Koro settings", inert: true },
     h("div", { class: "s-head" }, title, h("i", { style: "flex:1" }), homeBtn, closeBtn),
     h("div", { class: "s-grid" }, h("div", { class: "col", style: "width:240px" }, side, note), scroll),
     pop,

@@ -1,4 +1,4 @@
-// Peika for Windows — app wiring and the commands the island calls.
+// Koro for Windows — app wiring and the commands the island calls.
 
 mod agent_hooks;
 mod agents;
@@ -121,7 +121,7 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
         theme_changed = current.plain_theme() != settings.plain_theme();
         autostart_changed = current.autostart != settings.autostart;
         shortcuts_changed = current.shortcuts != settings.shortcuts;
-        // Where Peika sits on the desktop is desktop.rs's to say, not a webview's.
+        // Where Koro sits on the desktop is desktop.rs's to say, not a webview's.
         let mut settings = settings;
         settings.desktop_peika = current.desktop_peika.clone();
         // The count of failed starts is theme.rs's; a theme chosen anew starts from zero.
@@ -176,7 +176,7 @@ fn set_system_languages(app: AppHandle, languages: Vec<String>) {
 fn language_changed(app: &AppHandle) {
     tray::retitle(app);
     if let Some(window) = app.get_webview_window("settings") {
-        let _ = window.set_title("Peika");
+        let _ = window.set_title("Koro");
     }
 }
 
@@ -409,7 +409,7 @@ fn set_paused(app: AppHandle, paused: bool) {
     tray_icon::follow_quiet(&app);
 }
 
-/// Whether Peika is paused: `integrations::PAUSED` is the one switch, and the
+/// Whether Koro is paused: `integrations::PAUSED` is the one switch, and the
 /// island reads it at start, so a reload does not unpause it.
 #[tauri::command]
 fn is_paused() -> bool {
@@ -423,7 +423,7 @@ fn hooks_status() -> HookStatus {
     hooks::status()
 }
 
-/// Pill ID → whether that agent's hooks reach Peika. Read-only.
+/// Pill ID → whether that agent's hooks reach Koro. Read-only.
 #[tauri::command]
 fn agent_hooks_status() -> std::collections::HashMap<String, bool> {
     agent_hooks::status()
@@ -563,7 +563,7 @@ async fn chat_models(shared: State<'_, Shared>, provider: String) -> Result<Vec<
     chat::models(&settings, &provider).await
 }
 
-/// Peika says this out loud, when speaking is on in Settings → Voice.
+/// Koro says this out loud, when speaking is on in Settings → Voice.
 #[tauri::command]
 fn voice_say(shared: State<Shared>, text: String) {
     let pref = shared.settings.locked().voice.clone();
@@ -632,7 +632,7 @@ fn inbox_open(path: String) -> Result<(), String> {
     files::open_copy(&path)
 }
 
-/// Deletes Peika's copy of a dropped file; anything outside the inbox is refused.
+/// Deletes Koro's copy of a dropped file; anything outside the inbox is refused.
 #[tauri::command]
 fn inbox_remove(path: String) -> Result<(), String> {
     files::remove_copy(&path)
@@ -738,7 +738,7 @@ fn settings_page_url(app: &AppHandle) -> WebviewUrl {
     WebviewUrl::App("settings.html".into())
 }
 
-/// The Peika window is made when it is first opened, and closed again once it
+/// The Koro window is made when it is first opened, and closed again once it
 /// has stayed hidden a while (`close_when_unused`): a renderer process and its
 /// memory are not kept for a window that is rarely open. It asks for the same
 /// browser arguments as the island, which is what a window made after launch
@@ -747,7 +747,7 @@ fn create_settings_window(app: &AppHandle) -> Option<WebviewWindow> {
     let url = settings_page_url(app);
     match WebviewWindowBuilder::new(app, "settings", url)
         .additional_browser_args(BROWSER_ARGS)
-        .title("Peika")
+        .title("Koro")
         // Frameless: the page draws its own title bar (src/settings/main.ts).
         .decorations(false)
         .inner_size(760.0, 560.0)
@@ -794,7 +794,7 @@ static SETTINGS_GENERATION: AtomicU64 = AtomicU64::new(0);
 /// How long the page gets for its closing motion (160 ms) before the window is
 /// hidden anyway: a stalled webview must not keep it on screen.
 const SETTINGS_CLOSE_FALLBACK: std::time::Duration = std::time::Duration::from_millis(400);
-/// How long the Peika window stays made, hidden, before it is closed for good:
+/// How long the Koro window stays made, hidden, before it is closed for good:
 /// opening it again soon is instant, and an unused one costs nothing.
 const SETTINGS_KEPT: std::time::Duration = std::time::Duration::from_secs(180);
 /// Set while the window is being made, so a second open meanwhile waits for it.
@@ -809,13 +809,13 @@ fn close_when_unused(win: WebviewWindow, generation: u64) {
     std::thread::spawn(move || {
         std::thread::sleep(SETTINGS_KEPT);
         if SETTINGS_GENERATION.load(Ordering::SeqCst) == generation && !win.is_visible().unwrap_or(true) {
-            log::line("Peika window closed after a while hidden");
+            log::line("Koro window closed after a while hidden");
             let _ = win.destroy();
         }
     });
 }
 
-/// Shows the Peika window — made first if it is not there — and, when `page`
+/// Shows the Koro window — made first if it is not there — and, when `page`
 /// is given, opens it on that page: the page listens for `peika-page` and
 /// falls back to General for an id it does not know.
 pub fn show_window(app: &AppHandle, page: Option<&str>) {
@@ -861,13 +861,13 @@ fn hide_settings_window(app: AppHandle) {
     }
 }
 
-/// A Peika window that was just made asks which page to open on.
+/// A Koro window that was just made asks which page to open on.
 #[tauri::command]
 fn settings_first_page() -> Option<String> {
     SETTINGS_FIRST_PAGE.locked().take()
 }
 
-/// The Peika window, optionally on a page (the id of a leaf of the tree).
+/// The Koro window, optionally on a page (the id of a leaf of the tree).
 #[tauri::command]
 fn open_settings_window(app: AppHandle, page: Option<String>) {
     show_window(&app, page.as_deref());
@@ -993,8 +993,8 @@ fn start_of(step: Step) -> fn(&Start) -> Result<(), String> {
             supervisor::start(&s.app, parts);
             Ok(())
         },
-        // The Peika window and the capture overlay are made when first
-        // needed (create_settings_window, capture::start). Desktop Peika
+        // The Koro window and the capture overlay are made when first
+        // needed (create_settings_window, capture::start). Desktop Koro
         // and the toasts must answer at once, so theirs are made now.
         Step::Desktop => |s| {
             desktop::setup(&s.app);
@@ -1011,7 +1011,7 @@ fn start_of(step: Step) -> fn(&Start) -> Result<(), String> {
         Step::RequestWindow => |s| kernel::request_window::setup(&s.app),
         Step::Island => start_island,
         Step::StartedLine => |_| {
-            log::line(format!("--- Peika {} started ---", env!("CARGO_PKG_VERSION")));
+            log::line(format!("--- Koro {} started ---", env!("CARGO_PKG_VERSION")));
             Ok(())
         },
         Step::HookExe => |s| {
@@ -1111,7 +1111,7 @@ pub fn run() {
             }
             match shortcuts::from_args(&argv) {
                 Some(action) => shortcuts::dispatch(app, action),
-                // Peika launched again: its own window opens.
+                // Koro launched again: its own window opens.
                 None => show_window(app, None),
             }
         }))
@@ -1308,7 +1308,7 @@ pub fn run() {
             let stopped = record.stopped.clone();
             *app.state::<StartRecord>().0.locked() = record;
             if let Some(why) = stopped {
-                return Err(format!("Peika could not start: {why}.").into());
+                return Err(format!("Koro could not start: {why}.").into());
             }
             Ok(())
         })

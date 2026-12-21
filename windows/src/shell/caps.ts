@@ -1,7 +1,7 @@
-// Capabilities: what Peika may do, as one list drawn from the snapshot's
+// Capabilities: what Koro may do, as one list drawn from the snapshot's
 // lights (see, hear, act). The "···" menu's row and its flyout read it, and a
 // later Home card can too, so a new capability is one more entry here. A
-// switch only asks: turning a light back on is confirmed in Peika's own
+// switch only asks: turning a light back on is confirmed in Koro's own
 // window, so the switch shows what the snapshot says, never what was pressed.
 
 import type { LightId, Snapshot, ThemeHost } from "../contract/index";

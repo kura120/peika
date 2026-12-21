@@ -49,7 +49,7 @@ export interface Ask {
   tool?: Tool;
   /** Files and folders it touches (beyond the tool's own). */
   paths?: readonly string[];
-  /** What it will do, in plain words (Peika's, not the agent's). */
+  /** What it will do, in plain words (Koro's, not the agent's). */
   plain: string;
   /** Why, in the agent's words. */
   why?: string;
@@ -105,8 +105,8 @@ export function buildRequest(hooks: RequestHooks): RequestWindow {
   const head = h(
     "div",
     { class: "head" },
-    t("sb13 c1", "Peika", 44, 14),
-    h("div", { class: "rq-trust" }, queue, h("span", { class: "rq-lock" }, I.lock(), h("span", { class: "m11 c2" }, "Only Peika draws this window")), later),
+    t("sb13 c1", "Koro", 44, 14),
+    h("div", { class: "rq-trust" }, queue, h("span", { class: "rq-lock" }, I.lock(), h("span", { class: "m11 c2" }, "Only Koro draws this window")), later),
   );
 
   // Who asks: the agent's mark, its name, where, and how much it may do.
@@ -156,7 +156,7 @@ export function buildRequest(hooks: RequestHooks): RequestWindow {
   const foot = h("div", { class: "foot" }, permFoot, askFoot);
 
   const el = h("div", { id: "req", class: "stroke", role: "dialog", tabindex: "-1" }, head, orb.el, body, foot);
-  const note = t("m12", "Peika never presses Allow for you. Voice and the bar can only bring this window up.", 0, 0);
+  const note = t("m12", "Koro never presses Allow for you. Voice and the bar can only bring this window up.", 0, 0);
   note.id = "reqNote";
 
   let cur: Ask | null = null;

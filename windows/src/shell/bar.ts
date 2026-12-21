@@ -1,10 +1,10 @@
-// The bar: the new island's two sizes in the Peika glass look. At rest it is a tiny
+// The bar: the new island's two sizes in the Koro glass look. At rest it is a tiny
 // tab holding the dot; opened, a plate with who is here, what is running, the
 // lights in use, the ask field, music, timers, plan used, today, what happened,
 // the shelf and "more", and one panel at a time under its item. Everything is
 // read from the snapshot and asked through `host.ask`; the bar never answers an
 // agent, never presses Allow and sends no ask by itself except the geometry it
-// owes Peika: its press areas and where its dot is.
+// owes Koro: its press areas and where its dot is.
 //
 // One Disposer owns every listener, observer and subscription. The only clock
 // is the one ticker (bar-ticker.ts), held only while a countdown or a playing
@@ -74,6 +74,8 @@ import { setTip } from "./tip";
 export interface BarOptions {
   /** A language tag; English without one. */
   locale?: string;
+  /** The app just started: the bar plays its start-up once (bar-startup.ts). */
+  startup?: boolean;
   /** Home was opened. A notification only: Home opens without waiting for it, and it may be left out. */
   onHome?: () => void;
   /** The Talk card and the "+" of an empty card call this and send no ask. Without it they are not there. */
@@ -82,7 +84,7 @@ export interface BarOptions {
   holdEsc?: (on: boolean) => Promise<boolean>;
   /** Home's Chats button calls this. Without it there is no button. */
   onChats?: () => void;
-  /** Review in Needs you: Peika's request window opens on that request. It answers nothing. Without it there is no Review button. */
+  /** Review in Needs you: Koro's request window opens on that request. It answers nothing. Without it there is no Review button. */
   onReview?: (id: string) => void;
   /** The clock, in ms since 1970, for countdowns and times; the real one without it. */
   now?: () => number;
@@ -176,7 +178,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   theme.lang = locale;
   theme.dir = dir;
 
-  // Peika's orb is the dot: one set draws every orb of this theme and owns the one loop they share.
+  // Koro's orb is the dot: one set draws every orb of this theme and owns the one loop they share.
   /** The window is put away (paused): no orb moves, the voice box's neither. */
   let away = false;
   const orbs = createOrbSet({ own, streams: host.streams, theme, hidden: () => away || document.visibilityState === "hidden" });
@@ -257,6 +259,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     own,
     host,
     words,
+    startup: options.startup === true,
     theme,
     dot: restDot,
     locale,
@@ -932,7 +935,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   // ------------------------------------------------------------- the voice
   /** A follow-up asked from Done: the field's placeholder once the box has gone. */
   let followAfter: string | null = null;
-  // One ask in the Peika glass look: the bar's frame opens downwards and holds it (bar-voice.ts).
+  // One ask in the Koro glass look: the bar's frame opens downwards and holds it (bar-voice.ts).
   const voice = createAsk({
     own,
     snapshot: snap,
@@ -1070,7 +1073,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     place();
   }
 
-  /** Puts the open panel under its item, clear of Peika's request window. */
+  /** Puts the open panel under its item, clear of Koro's request window. */
   function positionPanel(): void {
     if (!frame || !open) return;
     const s = snap();
@@ -1102,7 +1105,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
   }
 
   // ------------------------------------------------------------- layout
-  /** Tells Peika the geometry, only what changed. */
+  /** Tells Koro the geometry, only what changed. */
   function publish(): void {
     syncNeeds();
     labelDot();

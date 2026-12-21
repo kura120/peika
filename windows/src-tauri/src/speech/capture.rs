@@ -8,8 +8,8 @@
 // app can be driven by sentences that were recorded once: `PEIKA_VOICE_WAV`
 // names a WAV file or a folder of them (16-bit PCM, any rate, taken in the
 // order of their names, round and round). Each time a command is listened
-// for — after the wake phrase, the "Talk to Peika" shortcut, or a question
-// Peika asked — the next one is "said"; the rest of the time the room is
+// for — after the wake phrase, the "Talk to Koro" shortcut, or a question
+// Koro asked — the next one is "said"; the rest of the time the room is
 // quiet. No release build reads that variable or has this code.
 
 use std::time::Duration;

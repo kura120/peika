@@ -1,4 +1,4 @@
-// The real port: Peika's own commands and events, through the page's bridge.
+// The real port: Koro's own commands and events, through the page's bridge.
 // Both commands refuse a window that is not a shell, and say so by giving null.
 
 import { Bridge, onDragDrop, onEvent, type BootInfo, type ChatEdit, type ShownConversation } from "../core/bridge";
@@ -11,7 +11,25 @@ type Settings = BootInfo["settings"];
 const readSettings = async (): Promise<Settings | null> => (await Bridge.boot())?.settings ?? null;
 
 /** The settings with a change in them, nothing else touched. */
-export const withChange = (settings: Settings, change: SettingsChange): Settings => ({
+export const withChange = (settings: Settings, change: SettingsChange): Settings => withPaths(withNamed(settings, change), change.set ?? []);
+
+/** Sets each path to its value, copying the objects on the way. */
+const withPaths = (settings: Settings, set: readonly { readonly path: string; readonly value: unknown }[]): Settings => {
+  let out: object = settings;
+  for (const { path, value } of set) {
+    const keys = path.split(".");
+    const put = (box: object, i: number): object => {
+      const key = keys[i] as string;
+      if (i === keys.length - 1) return { ...box, [key]: value };
+      const inner: unknown = (box as Readonly<Record<string, unknown>>)[key];
+      return { ...box, [key]: put(inner !== null && typeof inner === "object" && !Array.isArray(inner) ? inner : {}, i + 1) };
+    };
+    out = put(out, 0);
+  }
+  return out as Settings;
+};
+
+const withNamed = (settings: Settings, change: SettingsChange): Settings => ({
   ...settings,
   ...(change.plain ? { plain: { ...settings.plain, ...change.plain, bar: { ...settings.plain.bar, ...change.plain.bar } } } : {}),
   ...(change.voiceOff ? { voice: { ...settings.voice, enabled: false } } : {}),
@@ -19,6 +37,11 @@ export const withChange = (settings: Settings, change: SettingsChange): Settings
   ...(change.claude?.dir === undefined ? {} : { claudeCodeDir: change.claude.dir }),
   ...(change.claude?.effort === undefined ? {} : { claudeCodeEffort: change.claude.effort }),
   ...(change.claude?.mode === undefined ? {} : { claudeCodeMode: change.claude.mode }),
+  ...(change.app ?? {}),
+  ...(change.speak === undefined ? {} : { voice: { ...settings.voice, ...(change.voiceOff ? { enabled: false } : {}), speak: change.speak } }),
+  ...(change.spotify === undefined
+    ? {}
+    : { activeIntegrations: change.spotify ? [...new Set([...settings.activeIntegrations, "integration_spotify"])] : settings.activeIntegrations.filter((one) => one !== "integration_spotify") }),
 });
 
 /** Who answers: the model is kept where the settings keep that provider's; only Claude Code works in a folder. */
@@ -80,14 +103,14 @@ export const realPort = (): HostPort => ({
   requests: () => Bridge.kernelRequests(),
   settings: {
     read: readSettings,
-    // Read again just before: Peika's window may have changed another setting since.
+    // Read again just before: Koro's window may have changed another setting since.
     save: async (change) => {
       const now = await readSettings();
       if (now !== null) await Bridge.saveSettings(withChange(now, change));
     },
   },
   chat: {
-    // Words, and a file of Peika's inbox when the shelf holds one for them; never a window.
+    // Words, and a file of Koro's inbox when the shelf holds one for them; never a window.
     send: (text, file) => Bridge.chatSend(text, file ? { kind: "file", name: file.name, path: file.path } : null),
     stop: async () => void (await Bridge.chatStop()),
     reset: async () => void (await Bridge.chatReset()),
@@ -114,6 +137,7 @@ export const realPort = (): HostPort => ({
     open: (id) => Bridge.conversationOpen(id),
     confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
   },
+  monitors: () => Bridge.listMonitors(),
   music: {
     follow: async (handler) => stopper(await onEvent<unknown>("spotify", handler)),
     artwork: async (handler) => stopper(await onEvent<unknown>("spotify-artwork", handler)),

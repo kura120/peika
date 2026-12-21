@@ -1,5 +1,5 @@
 // The Flow pill of the Classic theme (pill/main.ts picks it): the window of pill.html, src-tauri/src/flow/pill.rs, a small
-// card at the bottom centre of the screen with Peika, the dots that show the
+// card at the bottom centre of the screen with Koro, the dots that show the
 // voice, and a line for whatever needs saying. Rust says what to show with one
 // event, `flow-pill` ("listening", "locked", "working", "cleaning", "message", "hidden");
 // the level of the voice comes from the speech service's own `dictation`
@@ -23,7 +23,7 @@ import { h, svg } from "../views/dom";
 import { ICONS } from "../views/icons";
 import { DOTS, REST, atRest, glide, messageText, pushLevel, targets } from "./dots";
 
-/** Peika's square, logical pixels; he is drawn at 0.8 of it, as on the desktop. */
+/** Koro's square, logical pixels; he is drawn at 0.8 of it, as on the desktop. */
 const SIZE = 64;
 const DRAW_W = SIZE * 0.8;
 const SIDE = (SIZE - DRAW_W) / 2;

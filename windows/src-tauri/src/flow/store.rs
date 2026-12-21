@@ -1,8 +1,8 @@
 // What Flow remembers about the dictations: a history of the words (text only,
 // never audio, the last 500, off with `keepHistory`) and, apart from it, the
 // numbers of each day, which survive emptying the history. Two small JSON files
-// in Peika's local folder (…\Peika\flow\, private on Linux), on this computer
-// only. Port of upstream's flow/store.rs (FlowStore.swift) with the pieces Peika
+// in Koro's local folder (…\Koro\flow\, private on Linux), on this computer
+// only. Port of upstream's flow/store.rs (FlowStore.swift) with the pieces Koro
 // has: the history and the numbers, not the dictionary or the styles.
 
 use std::collections::{BTreeMap, HashSet};

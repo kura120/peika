@@ -1,4 +1,4 @@
-// The Peika glass look (src/shell/glass-*): the tokens as text, the contrast
+// The Koro glass look (src/shell/glass-*): the tokens as text, the contrast
 
 // of the text on the glass fill at its lowest opacity, the scope of the CSS,
 

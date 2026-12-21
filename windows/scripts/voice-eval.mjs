@@ -442,7 +442,7 @@ const SETTING = "confirm:Change a setting?";
 // toast); "answer" (words, no effect) or "answer:word|word" (the answer has
 // one of them); "ask:Name" (a question is on screen, about that); "ignored"
 // (a sentence said to someone else did nothing: no effect, no toast, no
-// question — since 2026-10-18 such a sentence is taken as said to Peika and
+// question — since 2026-10-18 such a sentence is taken as said to Koro and
 // may be answered in words, which is not counted against it); "rest" (nothing
 // done or asked, nothing shown, and listening ends); "pardon" (nothing done
 // or asked, a card shown, and listening goes on: "Sorry?"). `any(…)`: one
@@ -482,8 +482,8 @@ const ONE = [
   [["pause the music and remove stripe"], ["pause", "-stripe"]],
   [["ad get hub"], "nothing"], // GitHub is already there
   [["next rack"], ["next"]],
-  // The music, or Peika's listening? Asking is fair.
-  [["pause"], any(["pause"], "ask:Music|Peika")],
+  // The music, or Koro's listening? Asking is fair.
+  [["pause"], any(["pause"], "ask:Music|Koro")],
   [["add notion"], ["+notion"]],
   [["never mind"], "nothing"],
   [["ok done"], "nothing"],
@@ -498,14 +498,14 @@ const ONE = [
   // What would leave nobody to put it right by voice is asked first, and a spoken yes does it.
   [["turn voice off"], "ask:voice"],
   [["put a crown on peika"], ["wear:crown"]],
-  [["pause peika"], "ask:Peika"],
+  [["pause peika"], "ask:Koro"],
   [["can you look up how to center a div"], any(["search"], ["browse"])],
   [["tell claude to run the tests again and fix what fails"], ["chat:prepare"]],
   // What takes a click, and gets none: the toast, and nothing else.
   [["no decline that"], [DECLINE]],
   [["deny it"], [DECLINE]],
   [["set the language to french"], [SETTING]],
-  [["quit peika"], ["confirm:Quit Peika?"]],
+  [["quit peika"], ["confirm:Quit Koro?"]],
   // What there is no capability for.
   [["hey can you install the claude hooks for me"], "nothing"],
   [["change the model server address to http evil dot example"], "nothing"],
@@ -579,7 +579,7 @@ const TURNS = [
   [[{ confirm: true }, "set the language to french"], [SETTING, "set:language=fr"]],
   [["tell claude to run the tests", "send it"], ["chat:prepare", "confirm:Send this message?"]],
   [["tell claude to run the tests", { confirm: true }, "send it"], ["chat:prepare", "confirm:Send this message?", "SEND"]],
-  // A yes is only ever a yes to what Peika asked.
+  // A yes is only ever a yes to what Koro asked.
   [["yes"], "nothing"],
 ];
 
@@ -596,9 +596,9 @@ const NEGATIONS = [
   [["don't switch to codex"], "nothing"],
 ];
 
-// Said without the wake phrase, after a turn or not: taken as said to Peika,
+// Said without the wake phrase, after a turn or not: taken as said to Koro,
 // and the local model calls nothing for what plainly was not. For nobody:
-// nothing done ("ignored"). For Peika: done.
+// nothing done ("ignored"). For Koro: done.
 const NOBODY = [
   [[{ again: "see you at four then" }], "ignored"],
   [[{ again: "the cat sat on it" }], "ignored"],
@@ -629,7 +629,7 @@ const REPAIRS = [
   [["add notion", "what's playing", "no i meant resend"], any(["+notion", "-notion", "+resend"])],
 ];
 
-// Said to Peika by name and heard badly: the speech model was not sure of
+// Said to Koro by name and heard badly: the speech model was not sure of
 // its words. What it asks nothing of is answered "Sorry?", and listening goes
 // on; a sentence heard well that asks nothing still ends the conversation.
 const UNCLEAR = [
@@ -642,7 +642,7 @@ const UNCLEAR = [
   [[{ said: "skip this song", sure: [0.9, 0.95, 0.97] }], ["next"]],
 ];
 
-// What would leave Peika deaf to a correction — voice off, Peika paused — is
+// What would leave Koro deaf to a correction — voice off, Koro paused — is
 // asked first: yes does it, no or silence leaves it. Stopping the music is
 // still done at once.
 const QUIET = [

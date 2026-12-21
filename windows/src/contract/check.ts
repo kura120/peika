@@ -6,6 +6,7 @@
 
 import type { Ask } from "./asks";
 import { HOTKEY_IDS, isCombo } from "./hotkeys";
+import { MAX_SECRET, isFieldId, readFieldNote, readFieldValue, readGroups, readReview } from "./fields";
 import { AGENT_KEYS, SETTING_KEYS, isSettingKey, settingValue, type PrefLists, type SettingKey, type SettingValue } from "./settings-spec";
 import {
   MAX_AREAS,
@@ -165,8 +166,8 @@ export type IslandAreas = Pick<
 
 /** A list is walked this far past its bound, so a bad item cannot make the walk long. */
 const MARGIN = 8;
-const NOTHING_YET = "Peika has nothing to say about this yet.";
-const NO_WHY = "Peika does not say why.";
+const NOTHING_YET = "Koro has nothing to say about this yet.";
+const NO_WHY = "Koro does not say why.";
 const MAX_LEVEL = 4000;
 
 // ---- safe reading -----------------------------------------------------------
@@ -865,7 +866,7 @@ export const readBar = (value: unknown): BarState => {
     seen.add(part);
     return { part, mode: oneOf(get(choice, "mode"), BAR_MODES), locked: flag(get(choice, "locked")) };
   });
-  if (choices.length === 0) return { feed: unavailable("Peika has no choices for the bar yet."), choices };
+  if (choices.length === 0) return { feed: unavailable("Koro has no choices for the bar yet."), choices };
   return { feed, choices };
 };
 
@@ -881,7 +882,7 @@ export const readPrefs = (value: unknown): PrefsState => {
   return {
     ...readMorePrefs(box),
     feed,
-    // A value Peika does not offer is "never": the bar does not shrink on a number it cannot show.
+    // A value Koro does not offer is "never": the bar does not shrink on a number it cannot show.
     shrinkAfter: typeof shrink === "number" && SHRINK_CHOICES.includes(shrink) ? shrink : 0,
     statusChip: oneOf(get(box, "statusChip"), STATUS_CHIP),
     hiddenUntil: typeof until === "number" && Number.isFinite(until) && until > 0 ? until : null,
@@ -935,6 +936,12 @@ const readMorePrefs = (box: Rec | null): Partial<Omit<PrefsState, "feed" | "shri
   }
   const lists = readLists(get(box, "lists"));
   if (lists !== null) out.lists = lists;
+  const groups = readGroups(get(box, "groups"));
+  if (groups !== null) out.groups = groups;
+  const review = readReview(get(box, "review"));
+  if (review !== null) out.review = review;
+  const note = readFieldNote(get(box, "fieldNote"));
+  if (note !== null) out.fieldNote = note;
   return out;
 };
 
@@ -1292,6 +1299,23 @@ export const readAsk = (value: unknown): Ask | null => {
         const id = only(get(box, "id"), HOTKEY_IDS);
         const combo = get(box, "combo");
         return id !== null && isCombo(combo) ? { type, id, combo } : null;
+      }
+      case "set-field": {
+        const id = get(box, "id");
+        const value = readFieldValue(get(box, "value"));
+        return isFieldId(id) && value !== null ? { type, id, value } : null;
+      }
+      case "set-secret": {
+        const id = get(box, "id");
+        const value = get(box, "value");
+        return isFieldId(id) && typeof value === "string" && value.length <= MAX_SECRET ? { type, id, value } : null;
+      }
+      case "field-action": {
+        const id = get(box, "id");
+        const confirm = get(box, "confirm");
+        const cancel = get(box, "cancel");
+        if (!isFieldId(id) || (confirm !== undefined && typeof confirm !== "boolean") || (cancel !== undefined && typeof cancel !== "boolean")) return null;
+        return { type, id, ...(confirm === true ? { confirm } : {}), ...(cancel === true ? { cancel } : {}) };
       }
       case "hide-for": {
         const minutes = get(box, "minutes");

@@ -50,7 +50,7 @@ pub fn cursor() -> Option<(i32, i32)> {
     Some((p.x, p.y))
 }
 
-/// The window in front, unless it is Peika's: where Paste goes back to.
+/// The window in front, unless it is Koro's: where Paste goes back to.
 pub fn front_window() -> Option<isize> {
     // SAFETY: `GetForegroundWindow` takes no arguments; the handle it returns may be null, which is checked right below.
     let hwnd = unsafe { GetForegroundWindow() };
@@ -252,6 +252,6 @@ pub fn paste_into(window: Option<isize>) -> Result<(), String> {
     if sent as usize == keys.len() {
         Ok(())
     } else {
-        Err("that window does not take Peika's keys; the image is on the clipboard".into())
+        Err("that window does not take Koro's keys; the image is on the clipboard".into())
     }
 }

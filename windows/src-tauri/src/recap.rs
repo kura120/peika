@@ -6,7 +6,7 @@
 // component. Never a command, a file path, file contents or a prompt.
 //
 // The history lives in recap.json under platform::local_dir()
-// (%LOCALAPPDATA%\Peika on Windows, ~/.local/share/peika on Linux), keeps a
+// (%LOCALAPPDATA%\Koro on Windows, ~/.local/share/peika on Linux), keeps a
 // 12-week rolling window and a hard cap on its length, and is written whole to
 // a temporary file then renamed over the old one, so a crash never leaves half
 // a file. Nothing in it ever leaves the machine.
@@ -663,9 +663,9 @@ fn save_png(dirs: &[PathBuf], data: &str, week: &str) -> Result<PathBuf, String>
         .find(|d| d.is_dir())
         .ok_or_else(|| crate::i18n::t("No Pictures or Downloads folder to save into."))?;
     let stem = if is_week_key(week) {
-        format!("Peika weekly recap {week}")
+        format!("Koro weekly recap {week}")
     } else {
-        "Peika weekly recap".to_string()
+        "Koro weekly recap".to_string()
     };
     write_unique(dir, &stem, &bytes)
         .map_err(|err| crate::i18n::tf("Could not save the image: {error}", &[("error", &err.to_string())]))
@@ -1038,11 +1038,11 @@ mod tests {
         let png = "data:image/png;base64,iVBORw0KGgo=";
         let first = save_png(&[missing.clone(), dir.clone()], png, "2026-10-05").unwrap();
         let second = save_png(std::slice::from_ref(&dir), png, "2026-10-05").unwrap();
-        assert_eq!(first, dir.join("Peika weekly recap 2026-10-05.png"));
-        assert_eq!(second, dir.join("Peika weekly recap 2026-10-05 (2).png"));
+        assert_eq!(first, dir.join("Koro weekly recap 2026-10-05.png"));
+        assert_eq!(second, dir.join("Koro weekly recap 2026-10-05 (2).png"));
         // The week is a date or nothing: no path tricks through it.
         let third = save_png(std::slice::from_ref(&dir), png, "../../x").unwrap();
-        assert_eq!(third, dir.join("Peika weekly recap.png"));
+        assert_eq!(third, dir.join("Koro weekly recap.png"));
         // Not a PNG: refused.
         assert!(save_png(std::slice::from_ref(&dir), "data:image/png;base64,aGVsbG8=", "").is_err());
         assert!(save_png(&[missing], png, "").is_err());

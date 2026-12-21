@@ -1,4 +1,4 @@
-// Peika on the desktop: his own small window, wherever the user dropped him.
+// Koro on the desktop: his own small window, wherever the user dropped him.
 // Window side of DesktopMochi.swift, plus the geometry half of
 // DesktopMochiLogic.swift (`logic` below, with its tests).
 //
@@ -83,7 +83,7 @@ pub mod logic {
     /// Radius of the clickable body, as a fraction of the window side.
     pub const BODY_RADIUS_FRACTION: f64 = 0.24;
 
-    /// Island panel, logical pixels: dropping Peika on it brings him home.
+    /// Island panel, logical pixels: dropping Koro on it brings him home.
     pub const HOME_ZONE_W: f64 = 720.0;
     /// The height the island's usual views fit in, not the taller window the
     /// chat's model picker needs.
@@ -167,7 +167,7 @@ pub mod logic {
         }
     }
 
-    /// Top-left corner of the window when Peika sits in the island: centred
+    /// Top-left corner of the window when Koro sits in the island: centred
     /// under the top edge, where the flights start and end.
     pub fn island_spot(island_center_x: f64, island_top: f64, size: f64, scale: f64) -> (f64, f64) {
         (island_center_x - size * scale / 2.0, island_top)
@@ -277,7 +277,7 @@ fn body_disc() -> MouseShape {
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
 
-/// Created hidden at launch, then only shown and hidden: Peika flies out the
+/// Created hidden at launch, then only shown and hidden: Koro flies out the
 /// moment he is asked to, with no window to make first. Nothing is created
 /// where the feature is off.
 pub fn setup(app: &AppHandle) {
@@ -292,7 +292,7 @@ pub fn setup(app: &AppHandle) {
             None => mode = DesktopMode::Off,
         }
     }
-    crate::log::line(format!("desktop Peika: {}", mode.as_str()));
+    crate::log::line(format!("desktop Koro: {}", mode.as_str()));
     let desktop = Arc::new(Desktop::new(mode));
     app.manage(desktop.clone());
     // Nothing takes the mouse until he is out.
@@ -315,7 +315,7 @@ fn page_url(app: &AppHandle) -> WebviewUrl {
 fn create_window(app: &AppHandle, _mode: DesktopMode) -> Option<WebviewWindow> {
     let mut builder = WebviewWindowBuilder::new(app, LABEL, page_url(app))
         .additional_browser_args(crate::BROWSER_ARGS)
-        .title("Peika")
+        .title("Koro")
         .inner_size(SIZE, SIZE)
         // GTK won't size a non-resizable window below its natural size (see
         // island::apply_geometry). Windows would grow resize borders instead.
@@ -340,7 +340,7 @@ fn create_window(app: &AppHandle, _mode: DesktopMode) -> Option<WebviewWindow> {
     match built {
         Ok(win) => Some(win),
         Err(err) => {
-            crate::log::line(format!("desktop Peika window failed: {err}"));
+            crate::log::line(format!("desktop Koro window failed: {err}"));
             None
         }
     }
@@ -755,7 +755,7 @@ pub fn desktop_peika_info(app: AppHandle, desktop: State<Arc<Desktop>>) -> Deskt
     DesktopInfo { mode: desktop.mode.as_str(), on_desktop: on_desktop && desktop.mode != DesktopMode::Off }
 }
 
-/// Dragging Peika out of the island: the window appears under the pointer
+/// Dragging Koro out of the island: the window appears under the pointer
 /// (`x`, `y`: island-window client coordinates) and follows it — the cursor
 /// poll carries it on Windows, `desktop_peika_carry` elsewhere.
 #[tauri::command]
@@ -777,7 +777,7 @@ pub async fn desktop_peika_pick_up(app: AppHandle, x: f64, y: f64) -> bool {
     true
 }
 
-/// Linux: the pointer moved while Peika is being dragged out of the island.
+/// Linux: the pointer moved while Koro is being dragged out of the island.
 #[tauri::command]
 pub async fn desktop_peika_carry(app: AppHandle, x: f64, y: f64) {
     let d = app.state::<Arc<Desktop>>().inner().clone();
@@ -790,7 +790,7 @@ pub async fn desktop_peika_carry(app: AppHandle, x: f64, y: f64) {
     }
 }
 
-/// Linux: the button went up while Peika was being dragged out of the island.
+/// Linux: the button went up while Koro was being dragged out of the island.
 #[tauri::command]
 pub async fn desktop_peika_carry_end(app: AppHandle, x: f64, y: f64) {
     let d = app.state::<Arc<Desktop>>().inner().clone();
@@ -804,7 +804,7 @@ pub async fn desktop_peika_carry_end(app: AppHandle, x: f64, y: f64) {
     finish_drop(&app, &d, pos, Source::Island, true).await;
 }
 
-/// The page saw a drag start on Peika. Returns his top-left corner in the
+/// The page saw a drag start on Koro. Returns his top-left corner in the
 /// mode's space, which the page needs to draw him in the overlay (layer mode).
 #[tauri::command]
 pub async fn desktop_peika_drag_begin(app: AppHandle) -> Option<(f64, f64)> {
@@ -885,7 +885,7 @@ pub async fn desktop_peika_fly_out(app: AppHandle, anywhere: Option<bool>) -> bo
     }
     refresh_layer_display(&app, &d);
     let Some(target) = target_spot(&app, &d, anywhere.unwrap_or(false)) else {
-        crate::log::line("desktop Peika: his spot is on a display that is gone — he stays home");
+        crate::log::line("desktop Koro: his spot is on a display that is gone — he stays home");
         remember(&app, |p| p.on_desktop = false);
         return false;
     };

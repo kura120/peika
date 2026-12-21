@@ -1,6 +1,6 @@
-// Peika glass — the interactive prototype. A 1440 × 900 stage over the
+// Koro glass — the interactive prototype. A 1440 × 900 stage over the
 // desktop backdrop of the Figma file; the bar moves between the states of
-// the page "Peika glass — states" with fake data. Nothing runs at rest: the
+// the page "Koro glass — states" with fake data. Nothing runs at rest: the
 // one animation loop (loop.ts) stops when nothing moves.
 
 import "./proto.css";
@@ -70,7 +70,7 @@ const ORB: Record<State, readonly [number, number, number, OrbState]> = {
 /**
  * The bar's small form (round 9): as small as Quiet's dot (10:667, #qpill),
  * the orb dimmed and the number of what runs beside it (just the orb when
- * nothing runs). Hiding Peika for an hour, or nothing happening on the bar for
+ * nothing runs). Hiding Koro for an hour, or nothing happening on the bar for
  * a while (Appearance → Auto-shrink after), folds the bar into it.
  */
 const MINI = { box: [50, 30, 15] as const, dot: [30, 30, 15] as const, orb: [16, 15, 18, "quiet"] as const };
@@ -154,10 +154,10 @@ panes.rest.querySelector(".kbd")?.classList.add("ck");
 const askInput = h("input", {
   class: "ask m14",
   type: "text",
-  placeholder: "Ask Peika anything",
+  placeholder: "Ask Koro anything",
   spellcheck: "false",
   autocomplete: "off",
-  "aria-label": "Ask Peika anything",
+  "aria-label": "Ask Koro anything",
 });
 bar.append(askInput);
 // The orb is a button: a click listens, as V does; in Listening it stops.
@@ -486,13 +486,13 @@ stage.append(req, reqNote);
 const qOrb = new Orb({ max: 18, margin: 30 });
 qOrb.el.style.cssText += ";position:absolute;left:0;top:0;pointer-events:none";
 const qCount = t("b12", "2", 31, 7.5, "color:rgba(244,245,250,0.75)");
-const qpill = glass(h("div", { id: "qpill", class: "glass", tabindex: "0", role: "button", "aria-label": "Peika, 2 waiting" }, qOrb.el, qCount), ["fill"]);
+const qpill = glass(h("div", { id: "qpill", class: "glass", tabindex: "0", role: "button", "aria-label": "Koro, 2 waiting" }, qOrb.el, qCount), ["fill"]);
 /** Quiet's dot (10:667): how many wait for you, beside the dimmed orb. */
 function syncQuietDot(): void {
   const n = waiting.length;
   qCount.textContent = String(n || "");
   qpill.classList.toggle("waits", n > 0);
-  qpill.setAttribute("aria-label", n ? `Peika, ${n} waiting` : "Peika");
+  qpill.setAttribute("aria-label", n ? `Koro, ${n} waiting` : "Koro");
 }
 stage.append(qpill);
 
@@ -627,7 +627,7 @@ let chipHeld = false;
 // Quiet mutes every sound but the needs-you cue (if "Even in Quiet" is on).
 sfx.soundsQuiet(() => quiet || home.quietOn());
 
-/** Plays the start-up: from the resting bar, as Peika launches. `hellos`: a few languages first. */
+/** Plays the start-up: from the resting bar, as Koro launches. `hellos`: a few languages first. */
 function startUp(hellos = false): void {
   boot?.finish();
   if (state !== "rest" || quiet || hidden) {
@@ -769,7 +769,7 @@ function go(next: State, opts: { still?: boolean } = {}): void {
   const ox = next === "listening" ? 32 : 20;
   orbBtn.style.cssText = `left:${cx - ox}px;top:${cy - ox}px;width:${2 * ox}px;height:${2 * ox}px`;
   orbBtn.hidden = mini || !(next === "rest" || overlay(next) || next === "listening");
-  setTip(orbBtn, next === "listening" ? "Stop listening (Esc)" : "Talk to Peika (V)");
+  setTip(orbBtn, next === "listening" ? "Stop listening (Esc)" : "Talk to Koro (V)");
   askInput.tabIndex = !mini && (next === "rest" || overlay(next)) ? 0 : -1;
   if (next === "needs") showWait(false);
   if (next === "request") showReq();
@@ -1281,7 +1281,7 @@ function listen(still: boolean): void {
   if (silent) later(3600, () => missed());
   else {
     later(end + 420, () => firm(WORDS.length));
-    // The pause in speech: Peika is about to send, and says so.
+    // The pause in speech: Koro is about to send, and says so.
     later(end + 650, () => sending());
   }
   // The voice level: a word is a run of syllable bursts at its loudness, with
@@ -1383,7 +1383,7 @@ function think(still: boolean): void {
   saidLabel.textContent = job.kind === "timer" && job.voice ? "You said" : job.kind === "ask" && job.follow ? "Your follow-up" : "You typed";
   quoteEl.textContent = job.kind === "timer" ? job.quote : `“${job.text}”`;
   job.steps.forEach((label, i) => (steps[i].text.textContent = label));
-  const agent = job.kind === "ask" && job.agent !== "Peika" ? job.agent : "";
+  const agent = job.kind === "ask" && job.agent !== "Koro" ? job.agent : "";
   whereText.textContent = agent ? `Sending to ${agent}` : "Thinking on this computer";
   whereEl.classList.toggle("to-agent", Boolean(agent));
   if (agent) {
@@ -1417,7 +1417,7 @@ function think(still: boolean): void {
 }
 function stopThinking(): void {
   if (state !== "thinking") return;
-  const agent = job.kind === "ask" && job.agent !== "Peika" ? job.agent : "";
+  const agent = job.kind === "ask" && job.agent !== "Koro" ? job.agent : "";
   toast(job.kind === "timer" ? "Stopped. No timer is set." : agent ? `Stopped. Nothing went to ${agent}.` : "Stopped. Nothing was asked.");
 }
 
@@ -1454,7 +1454,7 @@ function done(still: boolean): void {
       home.addTimer(job.name, job.secs);
     }
   } else {
-    const peika = job.agent === "Peika";
+    const peika = job.agent === "Koro";
     doneHead.textContent = peika ? "Here’s what I found." : `Sent to ${job.agent}.`;
     answerTitle.textContent = `“${job.text}”`;
     answerSub.textContent = peika ? "My answer is in Chats · just now" : `${job.agent} has it in summer-site · I’ll tell you when it answers`;
@@ -1555,7 +1555,7 @@ function copyAnswer(): void {
 /** Continue in Chats (round 11): the ask, as a new chat with whom it went to, its answer streaming there. */
 function continueInChats(): void {
   if (job.kind !== "ask") return;
-  openChats({ fresh: { who: job.agent === "Peika" ? "Peika" : "Claude Code", ask: job.text } });
+  openChats({ fresh: { who: job.agent === "Koro" ? "Koro" : "Claude Code", ask: job.text } });
 }
 /** Ask a follow-up: back to the bar, the caret in the box, the question kept as context. */
 let follow: string | null = null;
@@ -1571,7 +1571,7 @@ function followUp(): void {
 }
 function dropFollow(): void {
   follow = null;
-  askInput.placeholder = "Ask Peika anything";
+  askInput.placeholder = "Ask Koro anything";
 }
 
 type ToastMark = "ok" | "no" | "note";
@@ -1734,7 +1734,7 @@ function rows(q: string): Row[] {
   for (const t of tasks) out.push({ group: "Sessions", label: t.name, hint: `${t.agent} · ${t.what}`, mark: t.agent, complete: t.name, run: () => openSession(t.name) });
   const text = q.trim();
   out.push({ group: "Ask", label: `Ask Claude Code: ${text}`, icon: "chat", mark: "Claude Code", always: true, complete: text, run: () => askAgent("Claude Code", text) });
-  out.push({ group: "Ask", label: `Ask Peika: ${text}`, icon: "sparkle", mark: "Peika", always: true, complete: text, run: () => askAgent("Peika", text) });
+  out.push({ group: "Ask", label: `Ask Koro: ${text}`, icon: "sparkle", mark: "Koro", always: true, complete: text, run: () => askAgent("Koro", text) });
   return out;
 }
 function openHomeAt(name: string): void {
@@ -1756,9 +1756,9 @@ function typedTimer(n: number): void {
 }
 function askAgent(agent: string, text: string): void {
   const before = follow ?? undefined;
-  const read = before ? "Read it, with what came before" : agent === "Peika" ? "Read your question" : "Read it";
+  const read = before ? "Read it, with what came before" : agent === "Koro" ? "Read your question" : "Read it";
   job =
-    agent === "Peika"
+    agent === "Koro"
       ? { kind: "ask", agent, text, follow: before, steps: [read, "Looking at what’s on screen", "Writing the answer", "Keeping it in Conversations"] }
       : { kind: "ask", agent, text, follow: before, steps: [read, `Opening ${agent} in summer-site`, `Sending it to ${agent}…`, "Watching for its answer"] };
   dropFollow();
@@ -1838,7 +1838,7 @@ const menu = buildMenu(
     { kind: "act", icon: "home", label: "Open Home", hint: () => say(settings.hotkeys.get("home")), run: () => go("home") },
     { kind: "act", icon: "settings", label: "Settings", hint: () => say(settings.hotkeys.get("settings")), run: () => openSettings() },
     { kind: "sep" },
-    { kind: "act", icon: "hide", label: "Hide Peika for 1 hour", run: () => hideForHour() },
+    { kind: "act", icon: "hide", label: "Hide Koro for 1 hour", run: () => hideForHour() },
   ],
   () => {
     tip.hide();
@@ -1980,7 +1980,7 @@ window.addEventListener(
 window.addEventListener("keydown", (e) => {
   const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "k") {
-    // Ctrl K: the caret in the bar, wherever Peika was (not over a request).
+    // Ctrl K: the caret in the bar, wherever Koro was (not over a request).
     e.preventDefault();
     if (state === "request") return;
     if (hidden) unhide();
@@ -2073,7 +2073,7 @@ let side = false;
 let region: readonly [number, number, number, number] | null = null;
 /**
  * The scale before Size. In a browser tab the stage is a picture of a screen,
- * fitted to the window. In the desktop shell it is Peika on the owner's own
+ * fitted to the window. In the desktop shell it is Koro on the owner's own
  * screen, where the full fit made everything too big (×1.55 at 2560 × 1392):
  * it grows half as much as the fit would, and never below 1 unless the fit
  * itself is (then it still fits).
@@ -2139,7 +2139,7 @@ const bootBtns = [
 ];
 const soundBtns = sfx.CUES.map(([label, fn]) => h("button", { onclick: fn }, label));
 const playBtns = [
-  h("button", { onclick: () => go("listening") }, "Hey Peika (V)"),
+  h("button", { onclick: () => go("listening") }, "Hey Koro (V)"),
   h("button", { onclick: () => (enqueue(), go("needs")) }, "Agent asks (R)"),
   h("button", { onclick: () => setQuiet(!quiet) }, "Video (Q)"),
   h("button", { onclick: () => go(state === "home" ? "rest" : "home") }, "Home"),
@@ -2199,7 +2199,7 @@ const barBtns: Array<[string, () => void]> = [
   ["Listening (orb)", () => (fresh(), orbBtn.click())],
   ["Heard nothing", () => (fresh(), (script = "silence"), go("listening"))],
   ["Typed timer", () => (fresh(), typedTimer(15))],
-  ["Ask Peika", () => (fresh(), askAgent("Peika", "why is the build slow"))],
+  ["Ask Koro", () => (fresh(), askAgent("Koro", "why is the build slow"))],
   ["Ask Claude Code", () => (fresh(), askAgent("Claude Code", "add a test for the timetable page"))],
   ["Needs you ×4", () => (fresh(), enqueue(), go("needs"))],
   ["Needs you, one", () => (fresh(), enqueue([ASKS[0]]), go("needs"))],
@@ -2227,7 +2227,7 @@ const cmpOp = h("input", { type: "range", min: "0", max: "100", value: "50" });
 const dev = h(
   "div",
   { id: "dev" },
-  h("h4", { class: "dev-hd" }, h("span", {}, "Peika glass · prototype"), h("span", { class: "dev-key", title: "` or Ctrl+` opens and closes this panel (click the bar first in the desktop shell)" }, h("kbd", {}, "`"), " or ", h("kbd", {}, "Ctrl"), h("kbd", {}, "`"))),
+  h("h4", { class: "dev-hd" }, h("span", {}, "Koro glass · prototype"), h("span", { class: "dev-key", title: "` or Ctrl+` opens and closes this panel (click the bar first in the desktop shell)" }, h("kbd", {}, "`"), " or ", h("kbd", {}, "Ctrl"), h("kbd", {}, "`"))),
   h("div", { class: "grp" }, ...stateBtns),
   h("div", { class: "grp" }, ...playBtns),
   h("h4", {}, "Start-up and sounds"),
@@ -2437,7 +2437,7 @@ void document.fonts.ready.then(() => {
   if (q.has("chats")) openChats({ picker: q.get("chats") === "picker" });
   syncStatus();
   syncDev();
-  // The start-up plays as Peika launches: ?nostartup skips it, a still screen
+  // The start-up plays as Koro launches: ?nostartup skips it, a still screen
   // (?s) or Settings (?settings) too unless ?startup asks (?startup=hellos:
   // a few languages first).
   const still = (s0 >= 1 && s0 <= 8) || q.has("settings") || q.has("session") || q.has("chats");
@@ -2463,7 +2463,7 @@ function syncNoteDot(): void {
   const w = qpill.classList.contains("on") ? 50 : boxNow[0];
   noteDot.style.left = `${720 + w / 2 - 11}px`;
   noteDot.style.top = "4px";
-  qpill.setAttribute("aria-label", `Peika${waiting.length ? `, ${waiting.length} waiting` : ""}${n ? `, ${n} new in Home` : ""}`);
+  qpill.setAttribute("aria-label", `Koro${waiting.length ? `, ${waiting.length} waiting` : ""}${n ? `, ${n} new in Home` : ""}`);
 }
 const clock = (at: number): string => {
   const m = Math.round((Date.now() - at) / 60000);
@@ -2573,14 +2573,14 @@ const NOTES: Record<NoteKind, (v?: number) => Note> = {
   }),
   peika: () => ({
     kind: "peika",
-    source: "Peika",
+    source: "Koro",
     icon: "update",
-    from: "Peika",
-    title: "Peika 1.4 is ready",
+    from: "Koro",
+    title: "Koro 1.4 is ready",
     body: "Restart when it suits you; it takes a second and keeps everything.",
-    short: "Peika 1.4 is ready",
+    short: "Koro 1.4 is ready",
     actions: [
-      { label: "Restart now", primary: true, run: () => toast("Restarting Peika… (here, nothing restarts)") },
+      { label: "Restart now", primary: true, run: () => toast("Restarting Koro… (here, nothing restarts)") },
       { label: "Later", run: () => {} },
     ],
     open: () => openSettings({ section: "about" }),
@@ -2607,7 +2607,7 @@ function fireNote(): void {
 /** A burst: six notes in a second, two from Claude Code (they group), more than three cards (+N more). */
 function burst(): void {
   const plan: Array<[NoteKind, number]> = [["finished", 0], ["failed", 0], ["timer", 0], ["finished", 1], ["mail", 0], ["shelf", 0]];
-  // (Mail counts as connected here, so the burst shows every kind but Peika.)
+  // (Mail counts as connected here, so the burst shows every kind but Koro.)
   plan.forEach(([k, v], i) => window.setTimeout(() => notify(k === "finished" && i === 3 ? { ...NOTES.finished(0), title: "Finished “Timetable”", body: "The timetable page is in; it links from the menu.", short: "Claude Code finished Timetable", open: () => openSession("Timetable") } : NOTES[k](v), true), i * 170));
 }
 // What happened before the prototype opened (Home's "What happened", 10:674: 3).

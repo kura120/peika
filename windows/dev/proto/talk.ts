@@ -278,7 +278,7 @@ export const CHATS: Convo[] = [
     id: "c-slow",
     title: "Why is the build slow",
     folder: null,
-    who: "Peika",
+    who: "Koro",
     model: "Llama 3.2 3B",
     owner: "peika",
     at: minsAgo(40),

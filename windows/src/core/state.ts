@@ -204,7 +204,7 @@ export interface Settings {
   model: string;
   /** Show the Claude plan pill (5 h and weekly limits) in the island's header. */
   showPlanInNotch: boolean;
-  /** Peika's status line relay is installed in Claude Code's settings. */
+  /** Koro's status line relay is installed in Claude Code's settings. */
   planRelayInstalled: boolean;
   /** Show the Codex plan pill in the island's header. */
   showCodexPlanInNotch: boolean;
@@ -226,24 +226,24 @@ export interface Settings {
   /** Global shortcuts the user changed, by action id (see core/shortcuts.ts). */
   shortcuts: Bindings;
   /**
-   * Peika's outfit: "auto" (dresses for the season), "none" or an outfit id.
+   * Koro's outfit: "auto" (dresses for the season), "none" or an outfit id.
    * Same raw values as the Mac's "peikaOutfit"; read it through parseOutfit.
    */
   peikaOutfit: string;
   /**
-   * A colour of the user's own for a pill's Peika, by pill ID ("#RRGGBB").
+   * A colour of the user's own for a pill's Koro, by pill ID ("#RRGGBB").
    * Empty means the catalog's colours; read it through core/pill-colors.ts.
    * Same key and values as the Mac's "pillColors".
    */
   pillColors: Record<string, string>;
   /**
-   * Interface language: "" follows the system (when Peika has its language,
+   * Interface language: "" follows the system (when Koro has its language,
    * else English), or one of src/i18n's ten codes ("fr", "pt-BR", "zh-Hans"…).
    */
   language: string;
-  /** Peika on the desktop. Rust owns it: whatever the page sends back is ignored. */
+  /** Koro on the desktop. Rust owns it: whatever the page sends back is ignored. */
   /**
-   * "OK Peika": off by default. `wake` listens for the wake phrase all the
+   * "OK Koro": off by default. `wake` listens for the wake phrase all the
    * time; without it the microphone opens only for the shortcut.
    */
   voice: {
@@ -258,7 +258,7 @@ export interface Settings {
     /** Which model the bundled engine hears with (Rust's `HEARING_MODELS`). */
     hearingModel: string;
     followUp: number;
-    /** Peika says what a command did, out loud. */
+    /** Koro says what a command did, out loud. */
     speak: boolean;
     /** "female" or "male". */
     speaker: string;
@@ -288,7 +288,7 @@ export interface Settings {
   /** Flow dictation: hold a key anywhere, speak, the words are pasted (core/flow.ts, flow/mod.rs). Off by default. */
   flow: FlowPref;
   /**
-   * The island's theme: "classic" (the island and the cloud) or "plain" (Peika
+   * The island's theme: "classic" (the island and the cloud) or "plain" (Koro
    * glass, src/boot-plain.ts). Anything but "plain" is Classic. Changing it
    * loads the island's page again (src-tauri/src/theme.rs).
    */
@@ -298,7 +298,7 @@ export interface Settings {
   /** What the Plain theme keeps: its quick controls, the bar's choices and how the bar rests (host/settings.ts reads it). */
   plain: {
     quiet: boolean;
-    /** "follow" or "dark": Peika glass has no light version yet. */
+    /** "follow" or "dark": Koro glass has no light version yet. */
     mode: string;
     motion: string;
     look: string;
@@ -399,13 +399,13 @@ class AppState {
   capture: { path: string; width: number; height: number; thumb: string } | null = null;
   noteMessage: string | null = null;
   /**
-   * What the listening view shows: the words so far, and the question Peika
+   * What the listening view shows: the words so far, and the question Koro
    * asked when he is listening for its answer.
    */
   /** `working`: what is being done while the answer is waited for ("Opening Spotify…"), when known. */
   /** `ask`: a question on screen with its choices, buttons or field; `draft`: what that field holds. */
   voice: { text: string; question: string; thinking?: boolean; working?: string; ask?: Ask | null; draft?: string } = { text: "", question: "" };
-  /** Another command may be said without the wake phrase: Peika still listens. */
+  /** Another command may be said without the wake phrase: Koro still listens. */
   voiceFollowing = false;
   /** What the last voice command did, for its card. */
   voiceResult: VoiceResult | null = null;
@@ -500,12 +500,12 @@ class AppState {
   /** Rows in the list on screen, 0 when there is none (AppState.cardItemCount). */
   cardItemCount = 0;
   /**
-   * Peika is out of the island — on the desktop, flying, or being dragged
-   * there — so the island's own Peika is hidden (AppState.peikaOnDesktop).
+   * Koro is out of the island — on the desktop, flying, or being dragged
+   * there — so the island's own Koro is hidden (AppState.peikaOnDesktop).
    */
   peikaOnDesktop = false;
 
-  /** Outfit shown on Peika while the pointer rests on a wardrobe button. */
+  /** Outfit shown on Koro while the pointer rests on a wardrobe button. */
   wardrobePreview: Outfit | null = null;
 
   lastActivity = performance.now();
@@ -535,7 +535,7 @@ class AppState {
     return this.stateOverride ?? this.focusTask?.state ?? "idle";
   }
 
-  /** Spotify plays on a declared pill: Peika dances. */
+  /** Spotify plays on a declared pill: Koro dances. */
   get spotifyPlaying(): boolean {
     return musicPlaying(Spotify.state, sanitizeDeclared(this.settings, this.os).activeIntegrations);
   }

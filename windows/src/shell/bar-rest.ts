@@ -1,5 +1,5 @@
-// The bar at rest, in the Peika glass look: the 500 x 52 pill you type in,
-// with the dog looking over its top edge (dog.ts), "Ask Peika anything", Ctrl K and, on hover,
+// The bar at rest, in the Koro glass look: the 500 x 52 pill you type in,
+// with the dog looking over its top edge (dog.ts), "Ask Koro anything", Ctrl K and, on hover,
 // "···". Under it the status chip; typing opens the suggestions; "···" opens
 // the menu and its Capabilities flyout. With nothing happening for a while
 // (or hidden for an hour) it folds into its small form and colours up again
@@ -23,6 +23,8 @@ import { createDog, miniDog, type Dog } from "./dog";
 import { YAWN_MS } from "./dog-moods";
 import { fill } from "./locale";
 import { createLoop, linear, type Loop } from "./loop";
+import { playStartup, type Startup } from "./bar-startup";
+import { dayPart } from "./bar-home-model";
 import { restIcon } from "./rest-icons";
 import { RIM_REACH, createRim, rimPoint, type Rim } from "./rim";
 import { createTips, setTip, type Tips } from "./tip";
@@ -58,6 +60,8 @@ export interface RestDeps {
   changed(): void;
   /** Tests: a clock for the frame loop. */
   readonly clock?: () => number;
+  /** The app just started: the bar plays its start-up once (bar-startup.ts). */
+  readonly startup?: boolean;
   /** Where the mouse is (page px), from the page or Koro's cursor feed; null when it went away. Other glass lights its rim by it. */
   readonly pointer?: (p: { readonly x: number; readonly y: number } | null) => void;
 }
@@ -80,7 +84,7 @@ export interface RestView {
   areas(): HTMLElement[];
   /** The snapshot changed. */
   refresh(): void;
-  /** Ctrl K: the caret in the bar, wherever Peika was (unhidden, woken, peeked at). */
+  /** Ctrl K: the caret in the bar, wherever Koro was (unhidden, woken, peeked at). */
   focusAsk(): void;
   /** Ask a follow-up: the caret in the field, which says what it follows (`placeholder`) until it is left empty. */
   followUp(placeholder: string): void;
@@ -94,7 +98,7 @@ export interface RestView {
   readonly dev: { frames(): number; pending(): boolean; shrinkNow(): void; wakeAt(ms: number): void };
 }
 
-/** Auto-shrink when Peika's preference is not fed: the prototype's default. */
+/** Auto-shrink when Koro's preference is not fed: the prototype's default. */
 const DEFAULT_SHRINK_S = 60;
 const PEEK_FOLD_MS = 500;
 /** The frame's own spring (bar-rest.css) has ended. */
@@ -126,6 +130,9 @@ export function buildRest(deps: RestDeps): RestView {
 
   /** The bar's form. */
   let formNow: RestForm = "full";
+  /** Koro waits down while the start-up has not let him rise; the start-up while it plays. */
+  let bootDown = false;
+  let startup: Startup | null = null;
 
   // The small form: his head alone, asleep.
   const asleep = miniDog(20, false);
@@ -174,7 +181,7 @@ export function buildRest(deps: RestDeps): RestView {
   quietDot.setAttribute("role", "button");
 
   let menuOpen = false;
-  // The Ask Peika row leads with his head: one picture, moved into the row each time the list is drawn.
+  // The Ask Koro row leads with his head: one picture, moved into the row each time the list is drawn.
   const askDog = miniDog(18, true).node;
   const suggest = buildSuggest(
     own,
@@ -513,7 +520,7 @@ export function buildRest(deps: RestDeps): RestView {
   /** He looks over the full bar, whatever it holds; he is down under Home, while you type, and in the small form and Quiet. */
   function syncDog(): void {
     const leaving = tab.dataset["holds"] === "ask" && tab.dataset["face"] === "rest" && tab.dataset["back"] === "small";
-    const up = formNow === "full" && (morphing !== "wake" || risen) && folding === null && !leaving && !deps.inHome() && !focused();
+    const up = formNow === "full" && !bootDown && (morphing !== "wake" || risen) && folding === null && !leaving && !deps.inHome() && !focused();
     const { mood, key } = deps.mood();
     // He goes to sleep as the bar folds, and only ducks for anything else.
     const folds = formNow !== "full" || leaving || folding !== null;
@@ -653,7 +660,7 @@ export function buildRest(deps: RestDeps): RestView {
     if (peek && !hovered) foldPeekLater();
   };
   own.listen(input, "blur", letGo);
-  // A click outside Peika takes the window's focus but leaves the caret in the box: let go of it, so the bar stops looking typed in.
+  // A click outside Koro takes the window's focus but leaves the caret in the box: let go of it, so the bar stops looking typed in.
   // The page sends no second blur for it (the box had its blur as the window lost the keyboard), so it lets go here too.
   own.listen(window, "blur", () => {
     if (document.activeElement !== input) return;
@@ -810,7 +817,7 @@ export function buildRest(deps: RestDeps): RestView {
     deps.pointer?.(null);
     rim.release();
   });
-  // Away from what the theme draws the window lets clicks through, so the page sees no pointer: Peika sends it.
+  // Away from what the theme draws the window lets clicks through, so the page sees no pointer: Koro sends it.
   let cursorOff: (() => void) | null = null;
   function syncCursor(): void {
     // A host from before the cursor stream has none: the rim then follows the page's own pointer only.
@@ -838,7 +845,28 @@ export function buildRest(deps: RestDeps): RestView {
     }
   }
 
+  // The start-up, once, when the app starts on the full bar. Koro stays down until it lets him rise.
+  // Nothing of the bar's is asked here: the theme around it is still being built (the first draw syncs Koro).
+  if (deps.startup === true && formNow === "full") {
+    bootDown = true;
+    startup = playStartup({
+      loop,
+      tab,
+      words: deps.words.home[dayPart(new Date(deps.now()).getHours())],
+      rise: () => {
+        bootDown = false;
+        syncDog();
+      },
+      end: () => {
+        startup = null;
+        syncDog();
+      },
+      listen: (target, type, handler, options) => own.listen(target, type, handler, options),
+    });
+  }
+
   own.add(() => {
+    startup?.finish();
     morphStop?.();
     node.remove();
   });

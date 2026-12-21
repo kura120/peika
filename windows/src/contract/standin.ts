@@ -1,7 +1,7 @@
-// A stand-in for Peika that serves sample data, so a page can run in a plain
+// A stand-in for Koro that serves sample data, so a page can run in a plain
 // browser while the real thing is built in Rust. It follows the same rules as
 // the real one: snapshots cannot be written to, an ask always resolves, and a
-// request is answered only by a click in Peika's own window (here, `controls`).
+// request is answered only by a click in Koro's own window (here, `controls`).
 
 import type { Ask, AskResult, PrefChange } from "./asks";
 import { LEVEL_BANDS, MAX_CURSOR_PER_SECOND, MAX_FIND_PER_SECOND, MAX_FOUND, MAX_HAPPENED, MAX_LEVEL_PER_SECOND, MAX_QUERY, MAX_TIMERS } from "./bounds";
@@ -73,7 +73,7 @@ export type IslandArea =
 
 /** Only for development pages: it stands for what the user does outside the theme. */
 export interface StandInControls {
-  /** Stands for Peika's own window being clicked. It is not on `ThemeHost`. */
+  /** Stands for Koro's own window being clicked. It is not on `ThemeHost`. */
   resolveRequest(id: string): void;
   addSession(row: SessionRow): void;
   setSessionState(id: string, state: SessionRow["state"]): void;
@@ -82,7 +82,7 @@ export interface StandInControls {
   setLight(id: LightId, state: Light["state"], uses: readonly LightUse[]): void;
   addJob(job: Job): void;
   addQuestion(question: AgentQuestion): void;
-  /** Stands for the user clicking, or not, on a proposed answer in Peika's own window. */
+  /** Stands for the user clicking, or not, on a proposed answer in Koro's own window. */
   resolveQuestion(id: string, clicked: boolean): void;
   setRequestRoom(room: RequestRoom): void;
   /** Sets what the voice is doing, and the words so far. Opening it starts the level stream if someone listens. */
@@ -92,12 +92,12 @@ export interface StandInControls {
   /**
    * Plays one of the prototype's sample turns, on the stand-in's own clock: the
    * oven sentence said aloud (words, the pause, the steps, the timer), nothing
-   * heard, a typed timer, a question for Peika or one for an agent. A
+   * heard, a typed timer, a question for Koro or one for an agent. A
    * `voice-stop`, `stop-turn` or another sample ends it.
    */
   playTurn(sample: SampleTurn, text?: string): void;
   setMusic(partial: Partial<Omit<MusicState, "feed">>): void;
-  /** Stands for the user's click in Peika's own window on a change of answerer that was waiting. */
+  /** Stands for the user's click in Koro's own window on a change of answerer that was waiting. */
   resolveAnswerer(clicked: boolean): void;
   /** The last press areas set for a size (a copy), or an empty list. */
   pressAreas(size: IslandSize): Rect[];
@@ -112,7 +112,7 @@ export interface StandInControls {
 export interface StandInOptions {
   /** The clock, in ms since 1970. Without it, the real one. */
   now?: () => number;
-  /** Words sent to Peika play a sample turn (Thinking, then Done), for the preview pages. */
+  /** Words sent to Koro play a sample turn (Thinking, then Done), for the preview pages. */
   turns?: boolean;
 }
 
@@ -222,7 +222,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
   /** What the last `find` returned: only ids and whether they need a click. Never the query. */
   let lastFound = new Map<string, boolean>();
   const findTimes: number[] = [];
-  /** A change of answerer that waits for the user's click in Peika's own window. */
+  /** A change of answerer that waits for the user's click in Koro's own window. */
   let pendingAnswerer: string | null = null;
   const areasBySize = new Map<IslandSize, Rect[]>();
   let dots: { rest: Point; bar: Point; home: Point } | null = null;
@@ -238,7 +238,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
   let drops = 0;
   /** The shelf item removed last, and where it was, until it is put back or another goes. */
   let shelfGone: { readonly item: ShelfItem; readonly at: number } | null = null;
-  /** Answers proposed and waiting for the user's click in Peika's own window. */
+  /** Answers proposed and waiting for the user's click in Koro's own window. */
   const proposed = new Set<string>();
 
   /** Replaces the parts that changed with new frozen values, then tells every listener what changed. */
@@ -388,7 +388,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
   /** A timer from a turn: in the timers and in what happened, undoable. */
   const startSampleTimer = (name: string, minutes: number, line: string): TurnState["answer"] => {
     const timer: TimerItem = { id: `ti-t${turns}`, name: outside(name), endsAt: now() + minutes * 60_000, total: minutes * 60, state: "running" };
-    const entry: Happened = { id: `ha-t${turns}`, at: now(), who: { kind: "peika", id: null, name: ours("Peika") }, text: ours(`Started the ${name.toLowerCase()} timer.`), undo: { state: "undoable" } };
+    const entry: Happened = { id: `ha-t${turns}`, at: now(), who: { kind: "peika", id: null, name: ours("Koro") }, text: ours(`Started the ${name.toLowerCase()} timer.`), undo: { state: "undoable" } };
     change({ timers: { ...state.timers, items: [...state.timers.items, timer].slice(-MAX_TIMERS) }, happened: { ...state.happened, items: [entry, ...state.happened.items].slice(0, MAX_HAPPENED) } });
     return { line: ours(line), text: ours(line), undo: entry.id, timerId: timer.id };
   };
@@ -547,16 +547,16 @@ export function createStandIn(options?: StandInOptions): StandIn {
 
   const ask = async (raw: Ask): Promise<AskResult> => {
     const request = readAsk(raw);
-    if (request === null) return refuse("Peika does not know that ask.");
+    if (request === null) return refuse("Koro does not know that ask.");
     switch (request.type) {
       case "open-chat":
-        return state.chats.items.some((one) => one.id === request.id) ? { ok: true } : refuse("Peika has no such chat.");
+        return state.chats.items.some((one) => one.id === request.id) ? { ok: true } : refuse("Koro has no such chat.");
       case "new-chat": {
         const away = gone(state.chats.feed);
         if (away !== null) return refuse(away);
         if (!state.chats.newChat.ok) return refuse(why(state.chats.newChat));
         const provider = state.chats.providers.find((one) => one.id === (request.providerId ?? "claude-code")) ?? state.chats.providers[0];
-        if (provider === undefined) return refuse("Peika has no provider to talk to.");
+        if (provider === undefined) return refuse("Koro has no provider to talk to.");
         const code = provider.place === "agent";
         const folderId = code ? (request.folderId ?? state.chats.folders[0]?.id ?? null) : null;
         const first = provider.models[0];
@@ -582,7 +582,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "send-chat": {
         const row = state.chats.items.find((one) => one.id === request.id);
-        if (row === undefined) return refuse("Peika has no such chat.");
+        if (row === undefined) return refuse("Koro has no such chat.");
         if (!row.send.ok) return refuse(why(row.send));
         if (row.busy) return refuse("It is still answering.");
         const words = request.text.trim();
@@ -602,19 +602,19 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "leave-chats":
         return { ok: true };
       case "list-models":
-        return state.chats.providers.some((one) => one.id === request.providerId) ? { ok: true } : refuse("Peika has no such provider.");
+        return state.chats.providers.some((one) => one.id === request.providerId) ? { ok: true } : refuse("Koro has no such provider.");
       case "open-pull":
         return state.chats.pulls.some((one) => one.id === request.id && one.n !== null) ? { ok: true } : refuse("This branch has no pull request yet.");
       case "delete-chat": {
         const row = state.chats.items.find((one) => one.id === request.id);
-        if (row === undefined) return refuse("Peika has no such chat.");
+        if (row === undefined) return refuse("Koro has no such chat.");
         if (row.owner !== "peika" || row.sessionId !== null || row.busy) return refuse("Claude Code keeps this one.");
         change({ chats: { ...state.chats, items: state.chats.items.filter((one) => one.id !== row.id) } });
         return { ok: true };
       }
       case "stop-chat": {
         const row = state.chats.items.find((one) => one.id === request.id);
-        if (row === undefined) return refuse("Peika has no such chat.");
+        if (row === undefined) return refuse("Koro has no such chat.");
         if (!row.stop.ok) return refuse(why(row.stop));
         settle(row.id, true);
         return { ok: true };
@@ -623,7 +623,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
         const row = state.chats.items.find((one) => one.id === request.id);
         const provider = state.chats.providers.find((one) => one.id === request.providerId);
         const model = provider?.models.find((one) => one.id === request.modelId);
-        if (row === undefined || provider === undefined || model === undefined) return refuse("Peika has no such model.");
+        if (row === undefined || provider === undefined || model === undefined) return refuse("Koro has no such model.");
         if (!row.send.ok || row.sessionId !== null) return refuse(row.sessionId !== null ? "A running session keeps its own model." : why(row.send));
         const code = provider.place === "agent";
         // Moving to a model online is the user's own choice in the picker; nothing is sent by it.
@@ -635,7 +635,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "choose-folder": {
         const row = state.chats.items.find((one) => one.id === request.id);
-        if (row === undefined) return refuse("Peika has no such chat.");
+        if (row === undefined) return refuse("Koro has no such chat.");
         if (row.claude === null) return refuse("Only Claude Code works in a folder.");
         if (request.folderId === undefined && !state.chats.chooseFolder.ok) return refuse(why(state.chats.chooseFolder));
         if (request.folderId === "none") {
@@ -646,14 +646,14 @@ export function createStandIn(options?: StandInOptions): StandIn {
         const picked = request.folderId === undefined ? "f-picked" : request.folderId;
         let folders = state.chats.folders;
         if (request.folderId === undefined && !folders.some((one) => one.id === picked)) folders = [{ id: picked, name: outside("harbour-site"), where: outside("C:\\dev\\harbour-site"), usedAt: now() }, ...folders];
-        else if (!folders.some((one) => one.id === picked)) return refuse("Peika has no such folder.");
+        else if (!folders.some((one) => one.id === picked)) return refuse("Koro has no such folder.");
         else folders = folders.map((one) => (one.id === picked ? { ...one, usedAt: now() } : one)).sort((a, b) => b.usedAt - a.usedAt);
         change({ chats: { ...state.chats, folders } });
         putChat(row.id, (one) => ({ ...one, folderId: picked, claude: one.claude === null ? null : { ...one.claude, folderId: picked } }));
         return { ok: true };
       }
       case "send-words": {
-        if (request.to.kind === "session" && !hasSession(request.to.id)) return refuse("Peika has no such session.");
+        if (request.to.kind === "session" && !hasSession(request.to.id)) return refuse("Koro has no such session.");
         const question = request.text;
         if (options?.turns === true && request.to.kind === "peika") playTurn(/^timer\b/i.test(question.trim()) ? "timer" : "peika", question);
         pendingReplies += 1;
@@ -664,13 +664,13 @@ export function createStandIn(options?: StandInOptions): StandIn {
         return { ok: true };
       }
       case "open-session":
-        return hasSession(request.id) ? { ok: true } : refuse("Peika has no such session.");
+        return hasSession(request.id) ? { ok: true } : refuse("Koro has no such session.");
       case "show-request":
-        // The window is Peika's own: nothing here is answered, only shown.
+        // The window is Koro's own: nothing here is answered, only shown.
         return state.requests.some((one) => one.id === request.id) || state.questions.questions.some((one) => one.id === request.id) ? { ok: true } : refuse("Nothing waits under that id.");
       case "set-permission":
       case "set-driver":
-        // Either needs the user's own click in Peika's window, so nothing changes here.
+        // Either needs the user's own click in Koro's window, so nothing changes here.
         return { ok: true, waitingForClick: true };
       case "show":
       case "hide":
@@ -711,7 +711,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "stop-use": {
         const light = state.lights.lights.find((one) => one.id === request.light);
         const use = light?.uses.find((one) => one.id === request.useId);
-        if (light === undefined || use === undefined) return refuse("Peika has no such use.");
+        if (light === undefined || use === undefined) return refuse("Koro has no such use.");
         if (!use.stop.ok) return refuse(why(use.stop));
         change({
           lights: withLights((one) => {
@@ -725,8 +725,8 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "set-light": {
         const light = state.lights.lights.find((one) => one.id === request.light);
-        if (light === undefined || light.feed.state !== "live") return refuse("Peika cannot say what this light does yet.");
-        // Turning one back on gives access again, so it is asked in Peika's own window.
+        if (light === undefined || light.feed.state !== "live") return refuse("Koro cannot say what this light does yet.");
+        // Turning one back on gives access again, so it is asked in Koro's own window.
         if (request.on) return { ok: true, waitingForClick: true };
         if (!light.turnOff.ok) return refuse(why(light.turnOff));
         change({ lights: withLights((one) => (one.id === request.light ? { ...one, state: "off-by-you", uses: [] } : one)) });
@@ -734,7 +734,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "stop-job": {
         const job = state.jobs.jobs.find((one) => one.id === request.id);
-        if (job === undefined) return refuse("Peika has no such job.");
+        if (job === undefined) return refuse("Koro has no such job.");
         if (!job.stop.ok) return refuse(why(job.stop));
         change({
           jobs: { ...state.jobs, jobs: state.jobs.jobs.filter((one) => one.id !== request.id) },
@@ -745,7 +745,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "pause-job": {
         const job = state.jobs.jobs.find((one) => one.id === request.id);
-        if (job === undefined) return refuse("Peika has no such job.");
+        if (job === undefined) return refuse("Koro has no such job.");
         if (!job.pause.ok) return refuse(why(job.pause));
         const next = request.paused ? "paused" : "running";
         change({ jobs: { ...state.jobs, jobs: state.jobs.jobs.map((one) => (one.id === request.id ? { ...one, state: next } : one)) } });
@@ -765,7 +765,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       case "answer-question": {
         // Only ever a proposal: nothing changes, and nobody is told, until the user's click.
         const question = state.questions.questions.find((one) => one.id === request.id);
-        if (question === undefined) return refuse("Peika has no such question.");
+        if (question === undefined) return refuse("Koro has no such question.");
         if (!question.answerHere.ok) return refuse(why(question.answerHere));
         const known = new Set(question.choices.map((choice) => choice.id));
         if (!request.choiceIds.every((id) => known.has(id))) return refuse("That is not one of the choices.");
@@ -794,22 +794,22 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "shelf-remove": {
         const gone = state.shelf.items.find((one) => one.id === request.id);
-        if (gone === undefined) return refuse("Peika has no such item.");
+        if (gone === undefined) return refuse("Koro has no such item.");
         shelfGone = { item: { ...gone, heldFor: null }, at: state.shelf.items.indexOf(gone) };
         change({
           // The stand-in keeps no timer: it can be put back until the next removal.
           shelf: { ...state.shelf, items: state.shelf.items.filter((one) => one.id !== request.id), room: state.shelf.room + 1, undo: { name: gone.name, until: now() + 5000 } },
-          happened: { ...state.happened, items: happened("You removed an item from the shelf.", "Only Peika's copy was removed.") },
+          happened: { ...state.happened, items: happened("You removed an item from the shelf.", "Only Koro's copy was removed.") },
         });
         return { ok: true };
       }
       case "shelf-send": {
         const item = state.shelf.items.find((one) => one.id === request.id);
-        if (item === undefined) return refuse("Peika has no such item.");
+        if (item === undefined) return refuse("Koro has no such item.");
         if (!item.send.ok) return refuse(why(item.send));
         const to = request.to;
-        if (to.kind === "model" && !state.models.some((one) => one.id === to.id)) return refuse("Peika has no such model.");
-        if (to.kind === "session" && !hasSession(to.id)) return refuse("Peika has no such session.");
+        if (to.kind === "model" && !state.models.some((one) => one.id === to.id)) return refuse("Koro has no such model.");
+        if (to.kind === "session" && !hasSession(to.id)) return refuse("Koro has no such session.");
         if (to.kind === "next-words") {
           change({ shelf: { ...state.shelf, items: state.shelf.items.map((one) => (one.id === request.id ? { ...one, heldFor: "next-words" } : one)) } });
         }
@@ -826,11 +826,11 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "shelf-open": {
         // Nothing is opened here: the real app opens Koro's copy.
-        return state.shelf.items.some((one) => one.id === request.id) ? { ok: true } : refuse("Peika has no such item.");
+        return state.shelf.items.some((one) => one.id === request.id) ? { ok: true } : refuse("Koro has no such item.");
       }
       case "shelf-drag-out": {
         const item = state.shelf.items.find((one) => one.id === request.id);
-        if (item === undefined) return refuse("Peika has no such item.");
+        if (item === undefined) return refuse("Koro has no such item.");
         return item.dragOut.ok ? { ok: true } : refuse(why(item.dragOut));
       }
       case "music-control": {
@@ -878,26 +878,26 @@ export function createStandIn(options?: StandInOptions): StandIn {
         return { ok: true };
       }
       case "stop-timer": {
-        if (!state.timers.items.some((one) => one.id === request.id)) return refuse("Peika has no such timer.");
+        if (!state.timers.items.some((one) => one.id === request.id)) return refuse("Koro has no such timer.");
         change({ timers: { ...state.timers, items: state.timers.items.filter((one) => one.id !== request.id) } });
         return { ok: true };
       }
       case "card-action": {
         const card = state.today.cards.find((one) => one.id === request.id);
-        if (card === undefined) return refuse("Peika has no such card.");
+        if (card === undefined) return refuse("Koro has no such card.");
         if (card.action === null) return refuse("This card has nothing to do.");
         return card.action.support.ok ? { ok: true } : refuse(why(card.action.support));
       }
       case "go-on": {
         const row = state.conversations.items.find((one) => one.id === request.id);
-        if (row === undefined) return refuse("Peika has no such conversation.");
+        if (row === undefined) return refuse("Koro has no such conversation.");
         if (!row.goOn.ok) return refuse(why(row.goOn));
         const person = row.with.id === null ? undefined : state.people.people.find((one) => one.modelId === row.with.id);
         return person === undefined ? { ok: true } : moveTo(person);
       }
       case "choose-answerer": {
         const person = state.people.people.find((one) => one.modelId === request.modelId);
-        return person === undefined ? refuse("Peika has no such model.") : moveTo(person);
+        return person === undefined ? refuse("Koro has no such model.") : moveTo(person);
       }
       case "keep-here": {
         const away = gone(state.line.feed);
@@ -938,7 +938,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
         const away = gone(voice.feed);
         if (away !== null) return refuse(away);
         if (!voice.mute.ok) return refuse(why(voice.mute));
-        // Giving the microphone back is asked in Peika's own window.
+        // Giving the microphone back is asked in Koro's own window.
         if (!request.muted) return { ok: true, waitingForClick: true };
         change({ voice: { ...voice, state: "muted", open: false, words: null, reason: null } });
         return { ok: true };
@@ -962,7 +962,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
         const away = gone(quick.feed);
         if (away !== null) return refuse(away);
         if (!quick.voice.ok) return refuse(why(quick.voice));
-        // Turning it on gives the microphone, so it is asked in Peika's own window.
+        // Turning it on gives the microphone, so it is asked in Koro's own window.
         if (request.on) return { ok: true, waitingForClick: true };
         change(
           state.voice.open
@@ -973,7 +973,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "set-look": {
         const look = state.quick.looks.find((one) => one.id === request.id);
-        if (look === undefined) return refuse("Peika has no such look.");
+        if (look === undefined) return refuse("Koro has no such look.");
         if (!look.ready) return refuse("That look is not ready yet.");
         change({ quick: { ...state.quick, look: look.id } });
         return { ok: true };
@@ -992,7 +992,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       case "set-bar-choice": {
         const choice = state.bar.choices.find((one) => one.part === request.part);
-        if (choice === undefined) return refuse("Peika has no such part.");
+        if (choice === undefined) return refuse("Koro has no such part.");
         if (choice.locked && request.mode === "never") return refuse("This part stays on the bar.");
         change({ bar: { ...state.bar, choices: state.bar.choices.map((one) => (one.part === request.part ? { ...one, mode: request.mode } : one)) } });
         return { ok: true };
@@ -1023,7 +1023,7 @@ export function createStandIn(options?: StandInOptions): StandIn {
       }
       default:
         // A theme written in plain JavaScript may send what is not in the list.
-        return refuse("Peika does not know that ask.");
+        return refuse("Koro does not know that ask.");
     }
   };
 

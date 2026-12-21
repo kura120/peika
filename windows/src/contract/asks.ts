@@ -1,25 +1,26 @@
-// What a theme may ask of Peika. The list is closed on purpose, and every
+// What a theme may ask of Koro. The list is closed on purpose, and every
 // name here is a promise: an ability is never renamed within a version.
 //
 // There is no ask that answers a request, presses Allow, moves or closes the
 // request window, reads a secret, or changes who the caller is. Those belong
-// to Peika's own window and to the user's own click; do not add one. The asks
+// to Koro's own window and to the user's own click; do not add one. The asks
 // of the second part hold the same: none gives the microphone back, sends
 // words off the computer or runs what needs a click by itself; each may be
 // `waitingForClick`, and none claims a click.
 //
 // `answer-question` only ever proposes an answer. A theme cannot prove a
-// click, so the agent is told nothing until the user's click in Peika's own
+// click, so the agent is told nothing until the user's click in Koro's own
 // window. It has no default, no timer and no "answer all" form.
 
 import type { SettingKey, SettingValue } from "./settings-spec";
+import type { FieldListValue } from "./fields";
 import type { LightId } from "./island";
 import type { HotkeyId } from "./hotkeys";
 import type { ClaudeEffort, ClaudeMode } from "./island-chats";
 import type { BarMode, BarPart, IslandSize, NeedsSound, NoteSource, Point, QuietHours, Rect } from "./island-more";
 import type { PermissionGroup, PermissionLevel } from "./types";
 
-/** One of Peika's preferences a theme draws by, and its new value. `shrinkAfter` is one of `SHRINK_CHOICES`. */
+/** One of Koro's preferences a theme draws by, and its new value. `shrinkAfter` is one of `SHRINK_CHOICES`. */
 export type PrefChange =
   | { readonly pref: "shrinkAfter"; readonly value: number }
   | { readonly pref: "statusChip"; readonly value: "always" | "busy" | "never" }
@@ -44,7 +45,7 @@ export type Ask =
   // Also how a reply to an agent is sent.
   | { readonly type: "send-words"; readonly text: string; readonly to: { readonly kind: "peika" } | { readonly kind: "session"; readonly id: string } }
   | { readonly type: "open-session"; readonly id: string }
-  // Brings Peika's own request window forward on the request or question with this id. It answers nothing, and the user's click in that window is the only answer.
+  // Brings Koro's own request window forward on the request or question with this id. It answers nothing, and the user's click in that window is the only answer.
   | { readonly type: "show-request"; readonly id: string }
   | { readonly type: "open-settings" }
   | { readonly type: "set-permission"; readonly modelId: string; readonly group: PermissionGroup; readonly level: PermissionLevel }
@@ -58,9 +59,9 @@ export type Ask =
   | { readonly type: "pause-job"; readonly id: string; readonly paused: boolean }
   | { readonly type: "stop-everything" }
   | { readonly type: "answer-question"; readonly id: string; readonly choiceIds: readonly string[]; readonly text?: string }
-  // The user dropped something on the theme: take what the system handed Peika.
+  // The user dropped something on the theme: take what the system handed Koro.
   | { readonly type: "shelf-take-drop" }
-  // Removes Peika's copy, never the original.
+  // Removes Koro's copy, never the original.
   | { readonly type: "shelf-remove"; readonly id: string }
   | {
       readonly type: "shelf-send";
@@ -106,7 +107,7 @@ export type Ask =
   | { readonly type: "leave-chats" }
   // Asks a provider for its models, when the user picks it; they come in `providers`.
   | { readonly type: "list-models"; readonly providerId: string }
-  // Forgets one Peika keeps. An agent's own is the agent's to delete.
+  // Forgets one Koro keeps. An agent's own is the agent's to delete.
   | { readonly type: "delete-chat"; readonly id: string }
   // Opens a pull request of `pulls` in the browser.
   | { readonly type: "open-pull"; readonly id: string }
@@ -127,17 +128,23 @@ export type Ask =
   | { readonly type: "set-mode"; readonly mode: "follow" | "light" | "dark" }
   | { readonly type: "set-motion"; readonly motion: "follow" | "full" | "reduced" }
   | { readonly type: "set-bar-choice"; readonly part: BarPart; readonly mode: BarMode }
-  // Peika's preferences that a theme draws by (prefs).
+  // Koro's preferences that a theme draws by (prefs).
   | ({ readonly type: "set-pref" } & PrefChange)
   // A hotkey's combination ("" for none). The host refuses one Windows keeps, a bare key that answers the screen, Ctrl K, and one another hotkey has; the reason is in the result.
   | { readonly type: "set-hotkey"; readonly id: HotkeyId; readonly combo: string }
-  // Hides Peika for `minutes` (1 to 1440); 0 shows it again. The host hides and keeps the time in `prefs.hiddenUntil`.
-  | { readonly type: "hide-for"; readonly minutes: number };
+  // Hides Koro for `minutes` (1 to 1440); 0 shows it again. The host hides and keeps the time in `prefs.hiddenUntil`.
+  | { readonly type: "hide-for"; readonly minutes: number }
+  // A row of the host's own (prefs.groups): its new value.
+  | { readonly type: "set-field"; readonly id: string; readonly value: boolean | number | string | FieldListValue }
+  // A key typed into a secret row, kept by the host in the system's credential store; "" removes it.
+  | { readonly type: "set-secret"; readonly id: string; readonly value: string }
+  // A button of the host's own rows. One that writes a file outside Koro puts a review in prefs first; `confirm` is the user's click on it, `cancel` drops it.
+  | { readonly type: "field-action"; readonly id: string; readonly confirm?: boolean; readonly cancel?: boolean };
 
 /**
  * The outcome of an ask. It is always a value: an ask never throws and never
  * hangs. `waitingForClick` is true when the change needs the user's own click
- * in Peika's window (a permission, or a driver turned on).
+ * in Koro's window (a permission, or a driver turned on).
  */
 export type AskResult =
   | { readonly ok: true; readonly waitingForClick?: boolean }

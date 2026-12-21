@@ -1,4 +1,4 @@
-// The bar at rest in the Peika glass look (src/shell/bar-rest.ts and its
+// The bar at rest in the Koro glass look (src/shell/bar-rest.ts and its
 // helpers, UI-23 part c): the pill you type in, its suggestions, its menu and
 // Capabilities flyout, the small form, Quiet's dot, the rim light and the one
 // frame loop. Pure tables first, then the bar mounted on a fake DOM with a spy
@@ -45,9 +45,9 @@ test("fuzzy: word starts first, then letters in order, never across the hint; no
   assert.equal(fuzzy("HO", "open home")?.hits.length, 2, "case is ignored");
 });
 
-test("pick: at most six rows; with no match only Ask Peika stays", () => {
+test("pick: at most six rows; with no match only Ask Koro stays", () => {
   const row = (label, extra = {}) => ({ group: "actions", label, complete: label, run() {}, ...extra });
-  const rows = [...Array.from({ length: 9 }, (_, i) => row(`Home ${i}`)), row("Ask Peika: zz", { group: "ask", always: "peika" }), row("Ask Codex: zz", { group: "ask", always: "agent" })];
+  const rows = [...Array.from({ length: 9 }, (_, i) => row(`Home ${i}`)), row("Ask Koro: zz", { group: "ask", always: "peika" }), row("Ask Codex: zz", { group: "ask", always: "agent" })];
   assert.ok(pick("ho", rows).length <= MAX);
   assert.equal(MAX, 6);
   assert.deepEqual(pick("zzqq", rows).map((h) => h.row.always), ["peika"]);
@@ -91,7 +91,7 @@ test("the idle time counts from the last use: the pointer near the bar (where th
   assert.equal(rimPoint(box, { x: 250, y: 52 + RIM_REACH + 1 }, RIM_REACH).a, 0, "past the reach: away");
   const src = read("bar-rest.ts");
   assert.match(src, /nearBar\(\{ x: e\.clientX, y: e\.clientY \}\)/, "the page's pointer counts");
-  assert.match(src, /nearBar\(\{ x: r\.left \+ p\.x, y: r\.top \+ p\.y \}\)/, "Peika's cursor feed counts (the window lets clicks through)");
+  assert.match(src, /nearBar\(\{ x: r\.left \+ p\.x, y: r\.top \+ p\.y \}\)/, "Koro's cursor feed counts (the window lets clicks through)");
   assert.match(src, /if \(pointerNear\) lastUsed = deps\.now\(\)/, "a pointer resting near the bar keeps it");
 });
 
@@ -210,9 +210,9 @@ function setup({ locale = "en", patch } = {}) {
   return { standIn, calls, bar, theme, input, type, key, tell };
 }
 
-test("at rest: the pill you type in, Ask Peika anything, Ctrl K; mounting asks nothing", () => {
+test("at rest: the pill you type in, Ask Koro anything, Ctrl K; mounting asks nothing", () => {
   const s = setup();
-  assert.equal(s.input.placeholder, "Ask Peika anything");
+  assert.equal(s.input.placeholder, "Ask Koro anything");
   assert.equal(s.input.getAttribute("role"), "combobox");
   assert.equal(byClass(s.theme, "pk-rest-ck")[0].textContent, "Ctrl K");
   assert.equal(byClass(s.theme, "pk-rest-bar")[0].dataset.form, "full");
@@ -239,7 +239,7 @@ test("suggestions: typing opens the listbox, the keys move the row, Enter on not
   assert.deepEqual(real(s.calls), [], "Enter on nothing sends nothing");
   s.type("why is the build slow");
   const rows = byRole(byRole(s.theme, "listbox")[0], "option");
-  assert.equal(rows.length, 1, "no match: only Ask Peika");
+  assert.equal(rows.length, 1, "no match: only Ask Koro");
   s.key("Enter");
   assert.deepEqual(real(s.calls), [{ type: "send-words", text: "why is the build slow", to: { kind: "peika" } }]);
   assert.equal(s.input.value, "", "the field is empty again");
@@ -381,7 +381,7 @@ test("an agent's question at rest: the chip says who waits; the bar has no warm 
 
 test("in French the bar is French", () => {
   const s = setup({ locale: "fr" });
-  assert.notEqual(s.input.placeholder, "Ask Peika anything");
+  assert.notEqual(s.input.placeholder, "Ask Koro anything");
   s.bar.dispose();
 });
 
@@ -420,7 +420,7 @@ test("the new files: no timer, frame, markup or storage by name; style only thro
   }
 });
 
-test("the rows: an agent is offered words only when Peika can write to it; New chat only after an answer, and each is one ask", async () => {
+test("the rows: an agent is offered words only when Koro can write to it; New chat only after an answer, and each is one ask", async () => {
   const { rowsFor } = await import("../src/shell/ask-list.ts");
   const { BAR_TEXT } = await import("../src/shell/bar-text.ts");
   const snap = createStandIn().snapshot();
@@ -437,7 +437,7 @@ test("the rows: an agent is offered words only when Peika can write to it; New c
   assert.deepEqual(asked, [{ type: "new-chat" }]);
 });
 
-test("a click outside Peika lets go of the box: the bar no longer looks typed in", () => {
+test("a click outside Koro lets go of the box: the bar no longer looks typed in", () => {
   const blurs = [];
   const before = globalThis.addEventListener;
   globalThis.addEventListener = (type, fn) => {

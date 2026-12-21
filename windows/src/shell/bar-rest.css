@@ -1,4 +1,4 @@
-/* The bar at rest (bar-rest.ts) in the Peika glass look, as the prototype
+/* The bar at rest (bar-rest.ts) in the Koro glass look, as the prototype
    draws it (dev/proto/proto.css: the bar, the small form, Quiet, the status
    chip, the suggestions, the quick menu, the tooltip and the rim light). Every
    number is the prototype's, but for the dog's room: the pill is 500 x 52 at
@@ -11,7 +11,7 @@
 
 /* Inter, as the prototype sets it (glass-tokens.css names it first). */
 @font-face {
-  font-family: "Peika Inter";
+  font-family: "Koro Inter";
   src: url("../assets/fonts/InterVariable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
@@ -1109,4 +1109,37 @@
   .pk-look [data-on="true"] > .pk-switch {
     background: Highlight;
   }
+}
+
+/* The start-up (bar-startup.ts): the glass is clipped to a bubble round Koro's place and drawn out
+   (--pk-bl from each side), fades in (--pk-ba); the box's own words come last (--pk-bp). Koro is never clipped. */
+.pk-look .pk-rest-bar[data-boot="true"] > :not(.pk-dog):not(.pk-rest-greet),
+.pk-look .pk-rest-bar[data-boot="true"]::before {
+  clip-path: inset(0 var(--pk-bl, 0px) round 26px);
+}
+.pk-look .pk-rest-bar[data-boot="true"] > .pk-glass-fill,
+.pk-look .pk-rest-bar[data-boot="true"] > .pk-rest-sh,
+.pk-look .pk-rest-bar[data-boot="true"] > .pk-rest-gl,
+.pk-look .pk-rest-bar[data-boot="true"] > .pk-rest-ring,
+.pk-look .pk-rest-bar[data-boot="true"]::before {
+  opacity: var(--pk-ba, 1);
+}
+.pk-look .pk-rest-bar[data-boot="true"] > :not(.pk-dog):not(.pk-rest-greet):not(.pk-glass-fill):not(.pk-rest-sh):not(.pk-rest-gl):not(.pk-rest-ring) {
+  opacity: var(--pk-bp, 1);
+}
+.pk-look .pk-rest-greet {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 26px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--look-text);
+  font: 500 .9375rem/normal var(--look-font-ui);
+  white-space: nowrap;
+  opacity: var(--pk-go, 0);
+  transform: translateY(var(--pk-gy, 0px));
+  filter: blur(var(--pk-gb, 0px));
 }

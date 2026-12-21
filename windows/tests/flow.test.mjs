@@ -160,10 +160,10 @@ test("a replacement needs text on both sides, and is kept as typed but trimmed",
 });
 
 test("saying the same thing twice replaces the first replacement, whatever the case", () => {
-  const list = [["cloud code", "Claude Code"], ["pay ka", "Peika"]];
+  const list = [["cloud code", "Claude Code"], ["pay ka", "Koro"]];
   assert.deepEqual(addReplacement(list, "Cloud Code", "Claude Code CLI"), [
     ["Cloud Code", "Claude Code CLI"],
-    ["pay ka", "Peika"],
+    ["pay ka", "Koro"],
   ]);
   assert.deepEqual(list[0], ["cloud code", "Claude Code"], "the list given is not changed");
 });
@@ -333,7 +333,7 @@ test("the pill's ✕ and ✓ and its state are Bridge commands", async () => {
 
 // ── The window is wired in ────────────────────────────────────────────────────
 
-test("the pill page is built, may call Peika's commands, and is a window the capability names", () => {
+test("the pill page is built, may call Koro's commands, and is a window the capability names", () => {
   assert.match(read("vite.config.ts"), /pill: resolve\(__dirname, "pill\.html"\)/);
   assert.match(read("pill.html"), /src\/pill\/main\.ts/);
   const capability = JSON.parse(read("src-tauri/capabilities/default.json"));

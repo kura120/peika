@@ -1,4 +1,4 @@
-// The island's theme: Classic (the island and the cloud) or Plain (Peika
+// The island's theme: Classic (the island and the cloud) or Plain (Koro
 // glass, src/boot-plain.ts), and the check that Plain did start.
 //
 // The page chooses at start from `BootInfo::theme`, this run's theme: the

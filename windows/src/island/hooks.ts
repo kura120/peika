@@ -716,7 +716,7 @@ function handleHook(island: Island, payload: HookPayload) {
     }
 
     default:
-      // An event Peika does not know changes nothing on the card.
+      // An event Koro does not know changes nothing on the card.
       known = false;
       break;
   }

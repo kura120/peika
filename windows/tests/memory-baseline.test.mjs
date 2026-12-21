@@ -27,7 +27,7 @@ const LIST = [
   proc(301, 100, "msedgewebview2.exe", "msedgewebview2.exe --type=renderer", 999, 999),
 ];
 
-test("the tree holds Peika and everything below it, and nothing else", () => {
+test("the tree holds Koro and everything below it, and nothing else", () => {
   const rows = buildTree(LIST);
   assert.deepEqual(rows.map((r) => r.pid), [200, 201, 202, 203, 204, 205]);
   assert.deepEqual(rows.map((r) => r.depth), [0, 1, 2, 2, 2, 3]);
@@ -48,7 +48,7 @@ test("roles come from the command line", () => {
   assert.equal(roleOf("WebKitGPUProcess", ""), "gpu");
 });
 
-test("no Peika means no rows", () => {
+test("no Koro means no rows", () => {
   assert.deepEqual(buildTree(LIST.filter((p) => p.pid !== 200)), []);
 });
 
@@ -57,7 +57,7 @@ test("a loop of parent ids ends", () => {
   assert.equal(buildTree(loop).length, 2);
 });
 
-test("totals: Peika itself, the pages, everything", () => {
+test("totals: Koro itself, the pages, everything", () => {
   const t = totalsOf(buildTree(LIST));
   assert.equal(t.peika.privateBytes, 40 * M);
   assert.equal(t.pages.privateBytes, 180 * M);
@@ -99,7 +99,7 @@ test("the table names the rows and warns about a debug build", () => {
   const text = formatTable({ label: "island hidden", build: "debug", executable: EXE, samples: 1, rows, totals });
   assert.match(text, /State: island hidden/);
   assert.match(text, /not a baseline/);
-  assert.match(text, /Peika itself\s+peika\s+200\s+40\.0\s+60\.0/);
+  assert.match(text, /Koro itself\s+peika\s+200\s+40\.0\s+60\.0/);
   assert.match(text, /Total: everything\s+220\.0\s+450\.0/);
 });
 

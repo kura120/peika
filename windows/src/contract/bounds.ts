@@ -99,7 +99,7 @@ export const QUIET_HOURS = ["off", "22", "23", "weekends"] as const;
 export const NEEDS_SOUNDS = ["chime", "knock", "two", "none"] as const;
 /** The interface sounds' volume, in percent, in steps of 5. */
 export const VOLUME_MAX = 100;
-/** The longest Peika may be hidden for, in minutes. */
+/** The longest Koro may be hidden for, in minutes. */
 export const MAX_HIDE_MINUTES = 1440;
 
 // ---- one ask: Listening, Thinking, Done ----

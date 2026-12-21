@@ -1,4 +1,4 @@
-/* Home in the Peika glass look, as the prototype draws it (dev/proto/proto.css:
+/* Home in the Koro glass look, as the prototype draws it (dev/proto/proto.css:
    Home, round 12): the greeting and three icon buttons on one line, then three
    columns of glass cards, 290, 500 and 290 wide, 20 apart, the cards 22 round
    and 14 apart. The prototype puts them at pixels on a 1440 x 900 stage; here
@@ -151,7 +151,7 @@
   width: var(--pk-centre, 500px);
 }
 
-/* The narrow form: one column, section by section: Peika (Talk, Capabilities, What
+/* The narrow form: one column, section by section: Koro (Talk, Capabilities, What
    happened), then your work (Running, Questions, Plan, Shelf), then your day. */
 .pk-look .pk-home-stage[data-mode="narrow"] .pk-home-grid {
   flex-direction: column;

@@ -1,4 +1,4 @@
-// The caller's identity (src-tauri/src/kernel/caller.rs) is made by Peika and
+// The caller's identity (src-tauri/src/kernel/caller.rs) is made by Koro and
 // by nothing else: no text from outside can become a `Caller`, only its own
 // constructors make one, and the page sends none. Read as text.
 

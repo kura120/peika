@@ -1,4 +1,4 @@
-// Settings, in the Peika glass look: a title with Home and close at its end,
+// Settings, in the Koro glass look: a title with Home and close at its end,
 // a sidebar of sections with a search at its top, and on the right the
 // section's cards, in a column that scrolls and fades at its soft edges. It
 // opens as Home does (the scrim dims, the cards surface from the top left, and
@@ -40,7 +40,7 @@ export interface SettingsDeps {
   readonly onHome: () => void;
   /** The close button. */
   readonly onClose: () => void;
-  /** Peika's own settings window. */
+  /** Koro's own settings window. */
   readonly onWindow: () => void;
   /** Tests: a clock for the rim light's loop. */
   readonly clock?: () => number;
@@ -137,7 +137,7 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
   const labels = Object.fromEntries(sections.map((s) => [s.id, s.label])) as Record<SectionId, string>;
   function apply(): void {
     const s = snap();
-    // A row this Peika cannot keep still shows, as the prototype draws it, but off and saying so.
+    // A row this Koro cannot keep yet is not shown: nothing is behind it.
     for (const r of built.rows) {
       const off = r.avail !== undefined && !r.avail(s);
       if (off === r.gone) continue;
@@ -147,13 +147,17 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
       if (off) ctl?.setAttribute("inert", "");
       else ctl?.removeAttribute("inert");
     }
-    const result = searchRows(search.value, labels, built.rows);
-    built.rows.forEach((r, i) => {
+    const live = built.rows.filter((r) => !r.gone);
+    const result = searchRows(search.value, labels, live);
+    for (const r of built.rows) r.el.hidden = true;
+    live.forEach((r, i) => {
       r.el.hidden = result.shown[i] !== true;
     });
     let any = false;
     for (const sec of sections) {
       for (const card of sec.cards) card.el.hidden = !card.rows.some((r) => !r.el.hidden);
+      // A section with nothing it can keep leaves the list.
+      sec.nav.hidden = !live.some((r) => r.section === sec.id);
       const n = result.counts[sec.id];
       sec.count.textContent = result.on && n > 0 ? String(n) : "";
       sec.nav.dataset["faint"] = String(result.on && n === 0);

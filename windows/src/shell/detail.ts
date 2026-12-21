@@ -1,4 +1,4 @@
-// A session's detail, in the Peika glass look: what one task is, does and has
+// A session's detail, in the Koro glass look: what one task is, does and has
 // done, opened from its row in Home, its notification card or its suggestion
 // in the bar. Home's scrim and Home's opening; Esc goes back.
 //
@@ -8,7 +8,7 @@
 // happen, and the files it touched (Review changes when the host lists them).
 // Right: its conversation, the same one Chats shows, a box to write to it when
 // the session can take a message, and at the top a request it waits on with
-// one button that opens Peika's request window: nothing is ever allowed here.
+// one button that opens Koro's request window: nothing is ever allowed here.
 //
 // It is built from the snapshot and drawn again for what changed. The things
 // the real app cannot feed are not drawn: no Stop without a job that says it
@@ -32,7 +32,7 @@ export interface DetailHooks {
   close(): void;
   /** Shows this conversation in Chats. */
   chats(chatId: string): void;
-  /** Opens Peika's own request window on this id. It answers nothing. */
+  /** Opens Koro's own request window on this id. It answers nothing. */
   review(id: string): void;
   hideTip(): void;
 }

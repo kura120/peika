@@ -1,4 +1,4 @@
-// The desktop Peika's own window (peika.html): draws him, and turns clicks and
+// The desktop Koro's own window (peika.html): draws him, and turns clicks and
 // drags on him into pokes, flights home, the wardrobe and a new spot. Port of
 // DesktopBotView + the mouse half of DesktopPeikaController (DesktopMochi.swift).
 //
@@ -20,7 +20,7 @@ import {
 const ISLAND = "island";
 
 /**
- * Width Peika is drawn at. The engine's body radius is 0.3 × width, so this
+ * Width Koro is drawn at. The engine's body radius is 0.3 × width, so this
  * gives the 28.8 px body the hit test uses, and leaves room around him for
  * hats, hands and hearts inside the 120 px window.
  */

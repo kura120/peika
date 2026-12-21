@@ -1,27 +1,27 @@
 {
- "_about": "The words of the Peika theme in the other nine languages, keyed by their English text like src/i18n/extra.json. English is the key and has no entry. Read by words.ts; tests/shell-words.test.mjs checks it.",
+ "_about": "The words of the Koro theme in the other nine languages, keyed by their English text like src/i18n/extra.json. English is the key and has no entry. Read by words.ts; tests/shell-words.test.mjs checks it.",
  "strings": {
-  "Open Peika": {
-   "zh-Hans": "打开 Peika",
-   "hi": "Peika खोलें",
-   "es": "Abrir Peika",
-   "ar": "فتح Peika",
-   "fr": "Ouvrir Peika",
-   "bn": "Peika খুলুন",
-   "pt-BR": "Abrir Peika",
-   "ru": "Открыть Peika",
-   "id": "Buka Peika"
+  "Open Koro": {
+   "zh-Hans": "打开 Koro",
+   "hi": "Koro खोलें",
+   "es": "Abrir Koro",
+   "ar": "فتح Koro",
+   "fr": "Ouvrir Koro",
+   "bn": "Koro খুলুন",
+   "pt-BR": "Abrir Koro",
+   "ru": "Открыть Koro",
+   "id": "Buka Koro"
   },
-  "Close Peika": {
-   "zh-Hans": "关闭 Peika",
-   "hi": "Peika बंद करें",
-   "es": "Cerrar Peika",
-   "ar": "إغلاق Peika",
-   "fr": "Fermer Peika",
-   "bn": "Peika বন্ধ করুন",
-   "pt-BR": "Fechar Peika",
-   "ru": "Закрыть Peika",
-   "id": "Tutup Peika"
+  "Close Koro": {
+   "zh-Hans": "关闭 Koro",
+   "hi": "Koro बंद करें",
+   "es": "Cerrar Koro",
+   "ar": "إغلاق Koro",
+   "fr": "Fermer Koro",
+   "bn": "Koro বন্ধ করুন",
+   "pt-BR": "Fechar Koro",
+   "ru": "Закрыть Koro",
+   "id": "Tutup Koro"
   },
   "While you were out:": {
    "zh-Hans": "你不在时：",
@@ -155,16 +155,16 @@
    "ru": "Нет запущенных агентов.",
    "id": "Tidak ada agen yang berjalan."
   },
-  "Peika could not do that. Try again.": {
-   "zh-Hans": "Peika 没能完成。请再试一次。",
-   "hi": "Peika यह नहीं कर सका। कृपया फिर से कोशिश करें।",
-   "es": "Peika no pudo hacerlo. Inténtalo de nuevo.",
-   "ar": "تعذّر على Peika تنفيذ ذلك. حاول مرة أخرى.",
-   "fr": "Peika n'a pas pu le faire. Réessaie.",
-   "bn": "Peika এটি করতে পারেনি। আবার চেষ্টা করুন।",
-   "pt-BR": "O Peika não conseguiu fazer isso. Tente de novo.",
-   "ru": "Peika не смог это сделать. Попробуйте ещё раз.",
-   "id": "Peika tidak dapat melakukannya. Coba lagi."
+  "Koro could not do that. Try again.": {
+   "zh-Hans": "Koro 没能完成。请再试一次。",
+   "hi": "Koro यह नहीं कर सका। कृपया फिर से कोशिश करें।",
+   "es": "Koro no pudo hacerlo. Inténtalo de nuevo.",
+   "ar": "تعذّر على Koro تنفيذ ذلك. حاول مرة أخرى.",
+   "fr": "Koro n'a pas pu le faire. Réessaie.",
+   "bn": "Koro এটি করতে পারেনি। আবার চেষ্টা করুন।",
+   "pt-BR": "O Koro não conseguiu fazer isso. Tente de novo.",
+   "ru": "Koro не смог это сделать. Попробуйте ещё раз.",
+   "id": "Koro tidak dapat melakukannya. Coba lagi."
   },
   "Open": {
    "zh-Hans": "打开",
@@ -199,27 +199,27 @@
    "ru": "Сказать ему…",
    "id": "Beri tahu…"
   },
-  "Ask Peika": {
-   "zh-Hans": "询问 Peika",
-   "hi": "Peika से पूछें",
-   "es": "Preguntar a Peika",
-   "ar": "اسأل Peika",
-   "fr": "Demander à Peika",
-   "bn": "Peika-কে জিজ্ঞেস করুন",
-   "pt-BR": "Perguntar ao Peika",
-   "ru": "Спросить Peika",
-   "id": "Tanya Peika"
+  "Ask Koro": {
+   "zh-Hans": "询问 Koro",
+   "hi": "Koro से पूछें",
+   "es": "Preguntar a Koro",
+   "ar": "اسأل Koro",
+   "fr": "Demander à Koro",
+   "bn": "Koro-কে জিজ্ঞেস করুন",
+   "pt-BR": "Perguntar ao Koro",
+   "ru": "Спросить Koro",
+   "id": "Tanya Koro"
   },
-  "Ask, or tell Peika what to do": {
-   "zh-Hans": "提问，或告诉 Peika 该做什么",
-   "hi": "पूछें, या Peika को बताएँ कि क्या करना है",
-   "es": "Pregunta o dile a Peika qué hacer",
-   "ar": "اسأل أو أخبر Peika بما يجب فعله",
-   "fr": "Pose une question ou dis à Peika quoi faire",
-   "bn": "জিজ্ঞেস করুন, বা Peika-কে বলুন কী করতে হবে",
-   "pt-BR": "Pergunte ou diga ao Peika o que fazer",
-   "ru": "Спросите или скажите Peika, что делать",
-   "id": "Tanya, atau beri tahu Peika apa yang harus dilakukan"
+  "Ask, or tell Koro what to do": {
+   "zh-Hans": "提问，或告诉 Koro 该做什么",
+   "hi": "पूछें, या Koro को बताएँ कि क्या करना है",
+   "es": "Pregunta o dile a Koro qué hacer",
+   "ar": "اسأل أو أخبر Koro بما يجب فعله",
+   "fr": "Pose une question ou dis à Koro quoi faire",
+   "bn": "জিজ্ঞেস করুন, বা Koro-কে বলুন কী করতে হবে",
+   "pt-BR": "Pergunte ou diga ao Koro o que fazer",
+   "ru": "Спросите или скажите Koro, что делать",
+   "id": "Tanya, atau beri tahu Koro apa yang harus dilakukan"
   },
   "Send": {
    "zh-Hans": "发送",
@@ -243,16 +243,16 @@
    "ru": "Говорить",
    "id": "Bicara"
   },
-  "Send to Peika instead": {
-   "zh-Hans": "改为发送给 Peika",
-   "hi": "इसके बजाय Peika को भेजें",
-   "es": "Enviar a Peika en su lugar",
-   "ar": "أرسل إلى Peika بدلًا من ذلك",
-   "fr": "Envoyer plutôt à Peika",
-   "bn": "এর বদলে Peika-কে পাঠান",
-   "pt-BR": "Enviar ao Peika em vez disso",
-   "ru": "Отправить Peika вместо этого",
-   "id": "Kirim ke Peika saja"
+  "Send to Koro instead": {
+   "zh-Hans": "改为发送给 Koro",
+   "hi": "इसके बजाय Koro को भेजें",
+   "es": "Enviar a Koro en su lugar",
+   "ar": "أرسل إلى Koro بدلًا من ذلك",
+   "fr": "Envoyer plutôt à Koro",
+   "bn": "এর বদলে Koro-কে পাঠান",
+   "pt-BR": "Enviar ao Koro em vez disso",
+   "ru": "Отправить Koro вместо этого",
+   "id": "Kirim ke Koro saja"
   },
   "Show me": {
    "zh-Hans": "给我看",
@@ -287,16 +287,16 @@
    "ru": "Поручить исправить",
    "id": "Minta diperbaiki"
   },
-  "Peika's answer": {
-   "zh-Hans": "Peika 的回答",
-   "hi": "Peika का जवाब",
-   "es": "Respuesta de Peika",
-   "ar": "إجابة Peika",
-   "fr": "Réponse de Peika",
-   "bn": "Peika-এর উত্তর",
-   "pt-BR": "Resposta do Peika",
-   "ru": "Ответ Peika",
-   "id": "Jawaban Peika"
+  "Koro's answer": {
+   "zh-Hans": "Koro 的回答",
+   "hi": "Koro का जवाब",
+   "es": "Respuesta de Koro",
+   "ar": "إجابة Koro",
+   "fr": "Réponse de Koro",
+   "bn": "Koro-এর উত্তর",
+   "pt-BR": "Resposta do Koro",
+   "ru": "Ответ Koro",
+   "id": "Jawaban Koro"
   },
   "To {title} · {agent}": {
    "zh-Hans": "发给 {title} · {agent}",
@@ -507,27 +507,27 @@
    "ru": "Спросит в первый раз.",
    "id": "Bertanya pada pertama kali."
   },
-  "Waiting for your click in Peika's window.": {
-   "zh-Hans": "正在等待你在 Peika 窗口中点击。",
-   "hi": "Peika की विंडो में आपके क्लिक की प्रतीक्षा है।",
-   "es": "Esperando tu clic en la ventana de Peika.",
-   "ar": "بانتظار نقرتك في نافذة Peika.",
-   "fr": "En attente de ton clic dans la fenêtre de Peika.",
-   "bn": "Peika-এর উইন্ডোতে আপনার ক্লিকের অপেক্ষায়।",
-   "pt-BR": "Aguardando seu clique na janela do Peika.",
-   "ru": "Ждём вашего нажатия в окне Peika.",
-   "id": "Menunggu klik Anda di jendela Peika."
+  "Waiting for your click in Koro's window.": {
+   "zh-Hans": "正在等待你在 Koro 窗口中点击。",
+   "hi": "Koro की विंडो में आपके क्लिक की प्रतीक्षा है।",
+   "es": "Esperando tu clic en la ventana de Koro.",
+   "ar": "بانتظار نقرتك في نافذة Koro.",
+   "fr": "En attente de ton clic dans la fenêtre de Koro.",
+   "bn": "Koro-এর উইন্ডোতে আপনার ক্লিকের অপেক্ষায়।",
+   "pt-BR": "Aguardando seu clique na janela do Koro.",
+   "ru": "Ждём вашего нажатия в окне Koro.",
+   "id": "Menunggu klik Anda di jendela Koro."
   },
-  "Peika could not do that.": {
-   "zh-Hans": "Peika 没能完成。",
-   "hi": "Peika यह नहीं कर सका।",
-   "es": "Peika no pudo hacerlo.",
-   "ar": "تعذّر على Peika تنفيذ ذلك.",
-   "fr": "Peika n'a pas pu le faire.",
-   "bn": "Peika এটি করতে পারেনি।",
-   "pt-BR": "O Peika não conseguiu fazer isso.",
-   "ru": "Peika не смог это сделать.",
-   "id": "Peika tidak dapat melakukannya."
+  "Koro could not do that.": {
+   "zh-Hans": "Koro 没能完成。",
+   "hi": "Koro यह नहीं कर सका।",
+   "es": "Koro no pudo hacerlo.",
+   "ar": "تعذّر على Koro تنفيذ ذلك.",
+   "fr": "Koro n'a pas pu le faire.",
+   "bn": "Koro এটি করতে পারেনি।",
+   "pt-BR": "O Koro não conseguiu fazer isso.",
+   "ru": "Koro не смог это сделать.",
+   "id": "Koro tidak dapat melakukannya."
   },
   "Drivers": {
    "zh-Hans": "驱动程序",
@@ -1222,16 +1222,16 @@
    "ru": "{name} спрашивает",
    "id": "{name} bertanya"
   },
-  "Confirm in Peika's window": {
-   "zh-Hans": "请在 Peika 的窗口中确认",
-   "hi": "Peika की विंडो में पुष्टि करें",
-   "es": "Confirma en la ventana de Peika",
-   "ar": "أكّد في نافذة Peika",
-   "fr": "Confirme dans la fenêtre de Peika",
-   "bn": "Peika-র উইন্ডোতে নিশ্চিত করুন",
-   "pt-BR": "Confirme na janela do Peika",
-   "ru": "Подтвердите в окне Peika",
-   "id": "Konfirmasi di jendela Peika"
+  "Confirm in Koro's window": {
+   "zh-Hans": "请在 Koro 的窗口中确认",
+   "hi": "Koro की विंडो में पुष्टि करें",
+   "es": "Confirma en la ventana de Koro",
+   "ar": "أكّد في نافذة Koro",
+   "fr": "Confirme dans la fenêtre de Koro",
+   "bn": "Koro-র উইন্ডোতে নিশ্চিত করুন",
+   "pt-BR": "Confirme na janela do Koro",
+   "ru": "Подтвердите в окне Koro",
+   "id": "Konfirmasi di jendela Koro"
   },
   "Suggest": {
    "zh-Hans": "建议",
@@ -1684,16 +1684,16 @@
    "ru": "Ничего не найдено.",
    "id": "Tidak ditemukan apa pun."
   },
-  "Asks for your click in Peika's window": {
-   "zh-Hans": "需要你在 Peika 的窗口中点击",
-   "hi": "Peika की विंडो में आपके क्लिक की ज़रूरत है",
-   "es": "Pide tu clic en la ventana de Peika",
-   "ar": "يطلب نقرتك في نافذة Peika",
-   "fr": "Demande ton clic dans la fenêtre de Peika",
-   "bn": "Peika-র উইন্ডোতে আপনার ক্লিক চায়",
-   "pt-BR": "Pede o seu clique na janela do Peika",
-   "ru": "Нужен ваш клик в окне Peika",
-   "id": "Meminta klik Anda di jendela Peika"
+  "Asks for your click in Koro's window": {
+   "zh-Hans": "需要你在 Koro 的窗口中点击",
+   "hi": "Koro की विंडो में आपके क्लिक की ज़रूरत है",
+   "es": "Pide tu clic en la ventana de Koro",
+   "ar": "يطلب نقرتك في نافذة Koro",
+   "fr": "Demande ton clic dans la fenêtre de Koro",
+   "bn": "Koro-র উইন্ডোতে আপনার ক্লিক চায়",
+   "pt-BR": "Pede o seu clique na janela do Koro",
+   "ru": "Нужен ваш клик в окне Koro",
+   "id": "Meminta klik Anda di jendela Koro"
   },
   "Answer": {
    "zh-Hans": "回答",
@@ -2421,16 +2421,16 @@
    "ru": "Показать панель",
    "id": "Tampilkan bilah"
   },
-  "Peika, {n} waiting": {
-   "zh-Hans": "Peika，{n} 项等待中",
-   "hi": "Peika, {n} प्रतीक्षा में",
-   "es": "Peika, {n} esperando",
-   "ar": "Peika، {n} في الانتظار",
-   "fr": "Peika, {n} en attente",
-   "bn": "Peika, {n}টি অপেক্ষায়",
-   "pt-BR": "Peika, {n} aguardando",
-   "ru": "Peika, ожидает: {n}",
-   "id": "Peika, {n} menunggu"
+  "Koro, {n} waiting": {
+   "zh-Hans": "Koro，{n} 项等待中",
+   "hi": "Koro, {n} प्रतीक्षा में",
+   "es": "Koro, {n} esperando",
+   "ar": "Koro، {n} في الانتظار",
+   "fr": "Koro, {n} en attente",
+   "bn": "Koro, {n}টি অপেক্ষায়",
+   "pt-BR": "Koro, {n} aguardando",
+   "ru": "Koro, ожидает: {n}",
+   "id": "Koro, {n} menunggu"
   },
   "Nothing running": {
    "zh-Hans": "没有运行中的任务",
@@ -2553,16 +2553,16 @@
    "ru": "Пауза: {title}",
    "id": "Jeda {title}"
   },
-  "Ask Peika: {text}": {
-   "zh-Hans": "问 Peika：{text}",
-   "hi": "Peika से पूछें: {text}",
-   "es": "Preguntar a Peika: {text}",
-   "ar": "اسأل Peika: {text}",
-   "fr": "Demander à Peika : {text}",
-   "bn": "Peika-কে জিজ্ঞাসা করুন: {text}",
-   "pt-BR": "Perguntar à Peika: {text}",
-   "ru": "Спросить Peika: {text}",
-   "id": "Tanya Peika: {text}"
+  "Ask Koro: {text}": {
+   "zh-Hans": "问 Koro：{text}",
+   "hi": "Koro से पूछें: {text}",
+   "es": "Preguntar a Koro: {text}",
+   "ar": "اسأل Koro: {text}",
+   "fr": "Demander à Koro : {text}",
+   "bn": "Koro-কে জিজ্ঞাসা করুন: {text}",
+   "pt-BR": "Perguntar à Koro: {text}",
+   "ru": "Спросить Koro: {text}",
+   "id": "Tanya Koro: {text}"
   },
   "Ask {agent}: {text}": {
    "zh-Hans": "问 {agent}：{text}",
@@ -2586,16 +2586,16 @@
    "ru": "Возможности",
    "id": "Kemampuan"
   },
-  "Hide Peika for 1 hour": {
-   "zh-Hans": "隐藏 Peika 1 小时",
-   "hi": "Peika को 1 घंटे के लिए छिपाएँ",
-   "es": "Ocultar Peika 1 hora",
-   "ar": "إخفاء Peika لمدة ساعة",
-   "fr": "Masquer Peika pendant 1 heure",
-   "bn": "Peika ১ ঘণ্টার জন্য লুকান",
-   "pt-BR": "Ocultar a Peika por 1 hora",
-   "ru": "Скрыть Peika на 1 час",
-   "id": "Sembunyikan Peika 1 jam"
+  "Hide Koro for 1 hour": {
+   "zh-Hans": "隐藏 Koro 1 小时",
+   "hi": "Koro को 1 घंटे के लिए छिपाएँ",
+   "es": "Ocultar Koro 1 hora",
+   "ar": "إخفاء Koro لمدة ساعة",
+   "fr": "Masquer Koro pendant 1 heure",
+   "bn": "Koro ১ ঘণ্টার জন্য লুকান",
+   "pt-BR": "Ocultar a Koro por 1 hora",
+   "ru": "Скрыть Koro на 1 час",
+   "id": "Sembunyikan Koro 1 jam"
   },
   "All on": {
    "zh-Hans": "全部开启",
@@ -2663,16 +2663,16 @@
    "ru": "Выкл. · ничего не видит",
    "id": "Nonaktif · tidak melihat apa pun"
   },
-  "Listening for “OK Peika”": {
-   "zh-Hans": "正在聆听“OK Peika”",
-   "hi": "“OK Peika” के लिए सुन रहा है",
-   "es": "Escuchando «OK Peika»",
-   "ar": "يستمع إلى «OK Peika»",
-   "fr": "À l'écoute de « OK Peika »",
-   "bn": "“OK Peika” শুনছে",
-   "pt-BR": "Ouvindo “OK Peika”",
-   "ru": "Ждёт «OK Peika»",
-   "id": "Mendengarkan “OK Peika”"
+  "Listening for “OK Koro”": {
+   "zh-Hans": "正在聆听“OK Koro”",
+   "hi": "“OK Koro” के लिए सुन रहा है",
+   "es": "Escuchando «OK Koro»",
+   "ar": "يستمع إلى «OK Koro»",
+   "fr": "À l'écoute de « OK Koro »",
+   "bn": "“OK Koro” শুনছে",
+   "pt-BR": "Ouvindo “OK Koro”",
+   "ru": "Ждёт «OK Koro»",
+   "id": "Mendengarkan “OK Koro”"
   },
   "Off · not listening": {
    "zh-Hans": "关 · 不在聆听",
@@ -2740,27 +2740,27 @@
    "ru": "Разрешить видеть экран",
    "id": "Izinkan saya melihat layar"
   },
-  "Stop listening for “OK Peika”": {
-   "zh-Hans": "停止聆听“OK Peika”",
-   "hi": "“OK Peika” सुनना बंद करें",
-   "es": "Dejar de escuchar «OK Peika»",
-   "ar": "التوقف عن الاستماع إلى «OK Peika»",
-   "fr": "Ne plus écouter « OK Peika »",
-   "bn": "“OK Peika” শোনা বন্ধ করুন",
-   "pt-BR": "Parar de ouvir “OK Peika”",
-   "ru": "Не ждать «OK Peika»",
-   "id": "Berhenti mendengarkan “OK Peika”"
+  "Stop listening for “OK Koro”": {
+   "zh-Hans": "停止聆听“OK Koro”",
+   "hi": "“OK Koro” सुनना बंद करें",
+   "es": "Dejar de escuchar «OK Koro»",
+   "ar": "التوقف عن الاستماع إلى «OK Koro»",
+   "fr": "Ne plus écouter « OK Koro »",
+   "bn": "“OK Koro” শোনা বন্ধ করুন",
+   "pt-BR": "Parar de ouvir “OK Koro”",
+   "ru": "Не ждать «OK Koro»",
+   "id": "Berhenti mendengarkan “OK Koro”"
   },
-  "Listen for “OK Peika” again": {
-   "zh-Hans": "重新聆听“OK Peika”",
-   "hi": "“OK Peika” फिर से सुनें",
-   "es": "Volver a escuchar «OK Peika»",
-   "ar": "الاستماع إلى «OK Peika» مجددًا",
-   "fr": "Écouter à nouveau « OK Peika »",
-   "bn": "আবার “OK Peika” শুনুন",
-   "pt-BR": "Voltar a ouvir “OK Peika”",
-   "ru": "Снова ждать «OK Peika»",
-   "id": "Dengarkan “OK Peika” lagi"
+  "Listen for “OK Koro” again": {
+   "zh-Hans": "重新聆听“OK Koro”",
+   "hi": "“OK Koro” फिर से सुनें",
+   "es": "Volver a escuchar «OK Koro»",
+   "ar": "الاستماع إلى «OK Koro» مجددًا",
+   "fr": "Écouter à nouveau « OK Koro »",
+   "bn": "আবার “OK Koro” শুনুন",
+   "pt-BR": "Voltar a ouvir “OK Koro”",
+   "ru": "Снова ждать «OK Koro»",
+   "id": "Dengarkan “OK Koro” lagi"
   },
   "Stop me from clicking and typing": {
    "zh-Hans": "不让我点击和输入",
@@ -2795,16 +2795,16 @@
    "ru": "Скрыто до {time} · Ctrl K вернёт меня",
    "id": "Tersembunyi hingga {time} · Ctrl K memunculkan saya"
   },
-  "Ask Peika anything": {
-   "zh-Hans": "向 Peika 提问任何事",
-   "hi": "Peika से कुछ भी पूछें",
-   "es": "Pregúntale lo que quieras a Peika",
-   "ar": "اسأل Peika أي شيء",
-   "fr": "Demande ce que tu veux à Peika",
-   "bn": "Peika-কে যেকোনো কিছু জিজ্ঞেস করুন",
-   "pt-BR": "Pergunte qualquer coisa ao Peika",
-   "ru": "Спроси Peika о чём угодно",
-   "id": "Tanyakan apa saja ke Peika"
+  "Ask Koro anything": {
+   "zh-Hans": "向 Koro 提问任何事",
+   "hi": "Koro से कुछ भी पूछें",
+   "es": "Pregúntale lo que quieras a Koro",
+   "ar": "اسأل Koro أي شيء",
+   "fr": "Demande ce que tu veux à Koro",
+   "bn": "Koro-কে যেকোনো কিছু জিজ্ঞেস করুন",
+   "pt-BR": "Pergunte qualquer coisa ao Koro",
+   "ru": "Спроси Koro о чём угодно",
+   "id": "Tanyakan apa saja ke Koro"
   },
   "Say “stop” or press": {
    "zh-Hans": "说“停止”或按",
@@ -2872,16 +2872,16 @@
    "ru": "или нажмите",
    "id": "atau tekan"
   },
-  "Talk to Peika": {
-   "zh-Hans": "与 Peika 对话",
-   "hi": "Peika से बात करें",
-   "es": "Hablar con Peika",
-   "ar": "التحدث إلى Peika",
-   "fr": "Parler à Peika",
-   "bn": "Peika-এর সাথে কথা বলুন",
-   "pt-BR": "Falar com Peika",
-   "ru": "Говорить с Peika",
-   "id": "Bicara ke Peika"
+  "Talk to Koro": {
+   "zh-Hans": "与 Koro 对话",
+   "hi": "Koro से बात करें",
+   "es": "Hablar con Koro",
+   "ar": "التحدث إلى Koro",
+   "fr": "Parler à Koro",
+   "bn": "Koro-এর সাথে কথা বলুন",
+   "pt-BR": "Falar com Koro",
+   "ru": "Говорить с Koro",
+   "id": "Bicara ke Koro"
   },
   "Stop listening": {
    "zh-Hans": "停止聆听",
@@ -3125,16 +3125,16 @@
    "ru": "Открыть чаты",
    "id": "Buka obrolan"
   },
-  "Start a task: say “Hey Peika” and ask for it": {
-   "zh-Hans": "开始任务：说“Hey Peika”并提出要求",
-   "hi": "काम शुरू करें: “Hey Peika” कहें और बताएँ",
-   "es": "Empieza una tarea: di «Hey Peika» y pídelo",
-   "ar": "ابدأ مهمة: قل «Hey Peika» واطلبها",
-   "fr": "Lance une tâche : dis « Hey Peika » et demande-la",
-   "bn": "কাজ শুরু করুন: “Hey Peika” বলে চান",
-   "pt-BR": "Inicie uma tarefa: diga “Hey Peika” e peça",
-   "ru": "Начните задачу: скажите «Hey Peika» и попросите",
-   "id": "Mulai tugas: ucapkan “Hey Peika” dan mintalah"
+  "Start a task: say “Hey Koro” and ask for it": {
+   "zh-Hans": "开始任务：说“Hey Koro”并提出要求",
+   "hi": "काम शुरू करें: “Hey Koro” कहें और बताएँ",
+   "es": "Empieza una tarea: di «Hey Koro» y pídelo",
+   "ar": "ابدأ مهمة: قل «Hey Koro» واطلبها",
+   "fr": "Lance une tâche : dis « Hey Koro » et demande-la",
+   "bn": "কাজ শুরু করুন: “Hey Koro” বলে চান",
+   "pt-BR": "Inicie uma tarefa: diga “Hey Koro” e peça",
+   "ru": "Начните задачу: скажите «Hey Koro» и попросите",
+   "id": "Mulai tugas: ucapkan “Hey Koro” dan mintalah"
   },
   "Waiting for your word": {
    "zh-Hans": "等你发话",
@@ -3158,16 +3158,16 @@
    "ru": "Проверить: {name} ждёт вас",
    "id": "Tinjau: {name} membutuhkanmu"
   },
-  "Answer this one in Peika's own window.": {
-   "zh-Hans": "请在 Peika 自己的窗口中回答这个问题。",
-   "hi": "इसका जवाब Peika की अपनी विंडो में दें।",
-   "es": "Responde esta en la propia ventana de Peika.",
-   "ar": "أجب عن هذا في نافذة Peika نفسها.",
-   "fr": "Réponds à celle-ci dans la fenêtre de Peika.",
-   "bn": "এটির উত্তর Peika-র নিজের উইন্ডোতে দিন।",
-   "pt-BR": "Responda esta na janela do próprio Peika.",
-   "ru": "Ответьте на этот вопрос в собственном окне Peika.",
-   "id": "Jawab yang ini di jendela Peika sendiri."
+  "Answer this one in Koro's own window.": {
+   "zh-Hans": "请在 Koro 自己的窗口中回答这个问题。",
+   "hi": "इसका जवाब Koro की अपनी विंडो में दें।",
+   "es": "Responde esta en la propia ventana de Koro.",
+   "ar": "أجب عن هذا في نافذة Koro نفسها.",
+   "fr": "Réponds à celle-ci dans la fenêtre de Koro.",
+   "bn": "এটির উত্তর Koro-র নিজের উইন্ডোতে দিন।",
+   "pt-BR": "Responda esta na janela do próprio Koro.",
+   "ru": "Ответьте на этот вопрос в собственном окне Koro.",
+   "id": "Jawab yang ini di jendela Koro sendiri."
   },
   "Answer {name}: {text}": {
    "zh-Hans": "回答 {name}：{text}",
@@ -3202,16 +3202,16 @@
    "ru": "Все разрешения, в настройках",
    "id": "Semua izin, di Pengaturan"
   },
-  "Say “Hey Peika”": {
-   "zh-Hans": "说“Hey Peika”",
-   "hi": "“Hey Peika” कहें",
-   "es": "Di «Hey Peika»",
-   "ar": "قل «Hey Peika»",
-   "fr": "Dis « Hey Peika »",
-   "bn": "“Hey Peika” বলুন",
-   "pt-BR": "Diga “Hey Peika”",
-   "ru": "Скажите «Hey Peika»",
-   "id": "Ucapkan “Hey Peika”"
+  "Say “Hey Koro”": {
+   "zh-Hans": "说“Hey Koro”",
+   "hi": "“Hey Koro” कहें",
+   "es": "Di «Hey Koro»",
+   "ar": "قل «Hey Koro»",
+   "fr": "Dis « Hey Koro »",
+   "bn": "“Hey Koro” বলুন",
+   "pt-BR": "Diga “Hey Koro”",
+   "ru": "Скажите «Hey Koro»",
+   "id": "Ucapkan “Hey Koro”"
   },
   "I'm all ears. Or press Ctrl K and type.": {
    "zh-Hans": "我在听。或者按 Ctrl K 打字。",
@@ -3235,16 +3235,16 @@
    "ru": "Больше ничего на сегодня",
    "id": "Tidak ada lagi hari ini"
   },
-  "Add a reminder: say “Hey Peika, remind me…”": {
-   "zh-Hans": "添加提醒：说“Hey Peika，提醒我……”",
-   "hi": "रिमाइंडर जोड़ें: “Hey Peika, मुझे याद दिलाओ…” कहें",
-   "es": "Añade un recordatorio: di «Hey Peika, recuérdame…»",
-   "ar": "أضف تذكيرًا: قل «Hey Peika، ذكّرني…»",
-   "fr": "Ajoute un rappel : dis « Hey Peika, rappelle-moi… »",
-   "bn": "অনুস্মারক যোগ করুন: “Hey Peika, আমাকে মনে করিয়ে দাও…” বলুন",
-   "pt-BR": "Adicione um lembrete: diga “Hey Peika, me lembre…”",
-   "ru": "Добавьте напоминание: скажите «Hey Peika, напомни мне…»",
-   "id": "Tambah pengingat: ucapkan “Hey Peika, ingatkan aku…”"
+  "Add a reminder: say “Hey Koro, remind me…”": {
+   "zh-Hans": "添加提醒：说“Hey Koro，提醒我……”",
+   "hi": "रिमाइंडर जोड़ें: “Hey Koro, मुझे याद दिलाओ…” कहें",
+   "es": "Añade un recordatorio: di «Hey Koro, recuérdame…»",
+   "ar": "أضف تذكيرًا: قل «Hey Koro، ذكّرني…»",
+   "fr": "Ajoute un rappel : dis « Hey Koro, rappelle-moi… »",
+   "bn": "অনুস্মারক যোগ করুন: “Hey Koro, আমাকে মনে করিয়ে দাও…” বলুন",
+   "pt-BR": "Adicione um lembrete: diga “Hey Koro, me lembre…”",
+   "ru": "Добавьте напоминание: скажите «Hey Koro, напомни мне…»",
+   "id": "Tambah pengingat: ucapkan “Hey Koro, ingatkan aku…”"
   },
   "Resets {when}": {
    "zh-Hans": "{when}重置",
@@ -3279,16 +3279,16 @@
    "ru": "Нет запущенных таймеров",
    "id": "Tidak ada pengatur waktu yang berjalan"
   },
-  "Set a timer: say “Hey Peika, set a timer”": {
-   "zh-Hans": "设置计时器：说“Hey Peika，设一个计时器”",
-   "hi": "टाइमर लगाएँ: “Hey Peika, टाइमर लगाओ” कहें",
-   "es": "Pon un temporizador: di «Hey Peika, pon un temporizador»",
-   "ar": "اضبط مؤقتًا: قل «Hey Peika، اضبط مؤقتًا»",
-   "fr": "Lance un minuteur : dis « Hey Peika, lance un minuteur »",
-   "bn": "টাইমার সেট করুন: “Hey Peika, একটি টাইমার সেট করো” বলুন",
-   "pt-BR": "Defina um temporizador: diga “Hey Peika, defina um temporizador”",
-   "ru": "Поставьте таймер: скажите «Hey Peika, поставь таймер»",
-   "id": "Atur pengatur waktu: ucapkan “Hey Peika, atur pengatur waktu”"
+  "Set a timer: say “Hey Koro, set a timer”": {
+   "zh-Hans": "设置计时器：说“Hey Koro，设一个计时器”",
+   "hi": "टाइमर लगाएँ: “Hey Koro, टाइमर लगाओ” कहें",
+   "es": "Pon un temporizador: di «Hey Koro, pon un temporizador»",
+   "ar": "اضبط مؤقتًا: قل «Hey Koro، اضبط مؤقتًا»",
+   "fr": "Lance un minuteur : dis « Hey Koro, lance un minuteur »",
+   "bn": "টাইমার সেট করুন: “Hey Koro, একটি টাইমার সেট করো” বলুন",
+   "pt-BR": "Defina um temporizador: diga “Hey Koro, defina um temporizador”",
+   "ru": "Поставьте таймер: скажите «Hey Koro, поставь таймер»",
+   "id": "Atur pengatur waktu: ucapkan “Hey Koro, atur pengatur waktu”"
   },
   "Nothing is playing": {
    "zh-Hans": "没有在播放",
@@ -3587,16 +3587,16 @@
    "ru": "Открыть настройки",
    "id": "Buka Pengaturan"
   },
-  "Peika settings": {
-   "zh-Hans": "Peika 设置",
-   "hi": "Peika सेटिंग्स",
-   "es": "Ajustes de Peika",
-   "ar": "إعدادات Peika",
-   "fr": "Réglages de Peika",
-   "bn": "Peika সেটিংস",
-   "pt-BR": "Configurações do Peika",
-   "ru": "Настройки Peika",
-   "id": "Pengaturan Peika"
+  "Koro settings": {
+   "zh-Hans": "Koro 设置",
+   "hi": "Koro सेटिंग्स",
+   "es": "Ajustes de Koro",
+   "ar": "إعدادات Koro",
+   "fr": "Réglages de Koro",
+   "bn": "Koro সেটিংস",
+   "pt-BR": "Configurações do Koro",
+   "ru": "Настройки Koro",
+   "id": "Pengaturan Koro"
   },
   "Close settings": {
    "zh-Hans": "关闭设置",
@@ -3675,71 +3675,71 @@
    "ru": "Горячие клавиши",
    "id": "Pintasan keyboard"
   },
-  "How Peika starts, where it sits, its language and its clock.": {
-   "zh-Hans": "Peika 如何启动、位于何处、它的语言和时钟。",
-   "hi": "Peika कैसे शुरू होता है, कहाँ रहता है, उसकी भाषा और घड़ी।",
-   "es": "Cómo arranca Peika, dónde se coloca, su idioma y su reloj.",
-   "ar": "كيف يبدأ Peika، وأين يستقر، ولغته وساعته.",
-   "fr": "Comment Peika démarre, où il se place, sa langue et son horloge.",
-   "bn": "Peika কীভাবে চালু হয়, কোথায় থাকে, তার ভাষা ও ঘড়ি।",
-   "pt-BR": "Como o Peika inicia, onde fica, seu idioma e seu relógio.",
-   "ru": "Как запускается Peika, где он находится, его язык и часы.",
-   "id": "Cara Peika dimulai, tempatnya, bahasanya, dan jamnya."
+  "How Koro starts, where it sits, its language and its clock.": {
+   "zh-Hans": "Koro 如何启动、位于何处、它的语言和时钟。",
+   "hi": "Koro कैसे शुरू होता है, कहाँ रहता है, उसकी भाषा और घड़ी।",
+   "es": "Cómo arranca Koro, dónde se coloca, su idioma y su reloj.",
+   "ar": "كيف يبدأ Koro، وأين يستقر، ولغته وساعته.",
+   "fr": "Comment Koro démarre, où il se place, sa langue et son horloge.",
+   "bn": "Koro কীভাবে চালু হয়, কোথায় থাকে, তার ভাষা ও ঘড়ি।",
+   "pt-BR": "Como o Koro inicia, onde fica, seu idioma e seu relógio.",
+   "ru": "Как запускается Koro, где он находится, его язык и часы.",
+   "id": "Cara Koro dimulai, tempatnya, bahasanya, dan jamnya."
   },
-  "How Peika looks: its glass, its size, the status under the bar and its small form.": {
-   "zh-Hans": "Peika 的外观：玻璃效果、大小、栏下的状态和小形态。",
-   "hi": "Peika कैसा दिखता है: उसका काँच, आकार, बार के नीचे की स्थिति और छोटा रूप।",
-   "es": "Cómo se ve Peika: su cristal, su tamaño, el estado bajo la barra y su forma pequeña.",
-   "ar": "مظهر Peika: زجاجه وحجمه والحالة تحت الشريط وشكله الصغير.",
-   "fr": "L'apparence de Peika : son verre, sa taille, l'état sous la barre et sa petite forme.",
-   "bn": "Peika দেখতে কেমন: তার কাঁচ, আকার, বারের নিচের অবস্থা ও ছোট রূপ।",
-   "pt-BR": "Como o Peika aparece: o vidro, o tamanho, o estado sob a barra e a forma pequena.",
-   "ru": "Как выглядит Peika: стекло, размер, состояние под панелью и малая форма.",
-   "id": "Tampilan Peika: kacanya, ukurannya, status di bawah bilah, dan bentuk kecilnya."
+  "How Koro looks: its glass, its size, the status under the bar and its small form.": {
+   "zh-Hans": "Koro 的外观：玻璃效果、大小、栏下的状态和小形态。",
+   "hi": "Koro कैसा दिखता है: उसका काँच, आकार, बार के नीचे की स्थिति और छोटा रूप।",
+   "es": "Cómo se ve Koro: su cristal, su tamaño, el estado bajo la barra y su forma pequeña.",
+   "ar": "مظهر Koro: زجاجه وحجمه والحالة تحت الشريط وشكله الصغير.",
+   "fr": "L'apparence de Koro : son verre, sa taille, l'état sous la barre et sa petite forme.",
+   "bn": "Koro দেখতে কেমন: তার কাঁচ, আকার, বারের নিচের অবস্থা ও ছোট রূপ।",
+   "pt-BR": "Como o Koro aparece: o vidro, o tamanho, o estado sob a barra e a forma pequena.",
+   "ru": "Как выглядит Koro: стекло, размер, состояние под панелью и малая форма.",
+   "id": "Tampilan Koro: kacanya, ukurannya, status di bawah bilah, dan bentuk kecilnya."
   },
-  "The coding agents Peika watches, and what it shows of them.": {
-   "zh-Hans": "Peika 关注的编程智能体，以及它显示的内容。",
-   "hi": "Peika जिन कोडिंग एजेंटों पर नज़र रखता है और उनके बारे में क्या दिखाता है।",
-   "es": "Los agentes de código que vigila Peika y lo que muestra de ellos.",
-   "ar": "وكلاء البرمجة الذين يراقبهم Peika وما يعرضه عنهم.",
-   "fr": "Les agents de code que Peika surveille et ce qu'il en montre.",
-   "bn": "Peika যে কোডিং এজেন্টদের দেখে এবং তাদের সম্পর্কে কী দেখায়।",
-   "pt-BR": "Os agentes de código que o Peika acompanha e o que mostra deles.",
-   "ru": "Агенты программирования, за которыми следит Peika, и что он о них показывает.",
-   "id": "Agen pengodean yang dipantau Peika dan apa yang ditampilkannya."
+  "The coding agents Koro watches, and what it shows of them.": {
+   "zh-Hans": "Koro 关注的编程智能体，以及它显示的内容。",
+   "hi": "Koro जिन कोडिंग एजेंटों पर नज़र रखता है और उनके बारे में क्या दिखाता है।",
+   "es": "Los agentes de código que vigila Koro y lo que muestra de ellos.",
+   "ar": "وكلاء البرمجة الذين يراقبهم Koro وما يعرضه عنهم.",
+   "fr": "Les agents de code que Koro surveille et ce qu'il en montre.",
+   "bn": "Koro যে কোডিং এজেন্টদের দেখে এবং তাদের সম্পর্কে কী দেখায়।",
+   "pt-BR": "Os agentes de código que o Koro acompanha e o que mostra deles.",
+   "ru": "Агенты программирования, за которыми следит Koro, и что он о них показывает.",
+   "id": "Agen pengodean yang dipantau Koro dan apa yang ditampilkannya."
   },
-  "Greeting Peika, the microphone, and how Peika answers out loud.": {
-   "zh-Hans": "呼唤 Peika、麦克风，以及 Peika 如何出声回答。",
-   "hi": "Peika को पुकारना, माइक्रोफ़ोन, और Peika ज़ोर से कैसे जवाब देता है।",
-   "es": "Saludar a Peika, el micrófono y cómo responde Peika en voz alta.",
-   "ar": "مناداة Peika والميكروفون وكيف يرد Peika بصوت مسموع.",
-   "fr": "Appeler Peika, le micro et la façon dont Peika répond à voix haute.",
-   "bn": "Peika কে ডাকা, মাইক্রোফোন, এবং Peika কীভাবে জোরে উত্তর দেয়।",
-   "pt-BR": "Chamar o Peika, o microfone e como o Peika responde em voz alta.",
-   "ru": "Обращение к Peika, микрофон и как Peika отвечает вслух.",
-   "id": "Menyapa Peika, mikrofon, dan cara Peika menjawab dengan suara."
+  "Greeting Koro, the microphone, and how Koro answers out loud.": {
+   "zh-Hans": "呼唤 Koro、麦克风，以及 Koro 如何出声回答。",
+   "hi": "Koro को पुकारना, माइक्रोफ़ोन, और Koro ज़ोर से कैसे जवाब देता है।",
+   "es": "Saludar a Koro, el micrófono y cómo responde Koro en voz alta.",
+   "ar": "مناداة Koro والميكروفون وكيف يرد Koro بصوت مسموع.",
+   "fr": "Appeler Koro, le micro et la façon dont Koro répond à voix haute.",
+   "bn": "Koro কে ডাকা, মাইক্রোফোন, এবং Koro কীভাবে জোরে উত্তর দেয়।",
+   "pt-BR": "Chamar o Koro, o microfone e como o Koro responde em voz alta.",
+   "ru": "Обращение к Koro, микрофон и как Koro отвечает вслух.",
+   "id": "Menyapa Koro, mikrofon, dan cara Koro menjawab dengan suara."
   },
-  "What Peika may see, hear and do, and what each model may do.": {
-   "zh-Hans": "Peika 可以看、听和做什么，以及每个模型可以做什么。",
-   "hi": "Peika क्या देख, सुन और कर सकता है, और हर मॉडल क्या कर सकता है।",
-   "es": "Lo que Peika puede ver, oír y hacer, y lo que puede hacer cada modelo.",
-   "ar": "ما يمكن لـ Peika رؤيته وسماعه وفعله، وما يمكن لكل نموذج فعله.",
-   "fr": "Ce que Peika peut voir, entendre et faire, et ce que peut faire chaque modèle.",
-   "bn": "Peika কী দেখতে, শুনতে ও করতে পারে, এবং প্রতিটি মডেল কী করতে পারে।",
-   "pt-BR": "O que o Peika pode ver, ouvir e fazer, e o que cada modelo pode fazer.",
-   "ru": "Что Peika может видеть, слышать и делать, и что может каждая модель.",
-   "id": "Apa yang boleh dilihat, didengar, dan dilakukan Peika, serta apa yang boleh dilakukan tiap model."
+  "What Koro may see, hear and do, and what each model may do.": {
+   "zh-Hans": "Koro 可以看、听和做什么，以及每个模型可以做什么。",
+   "hi": "Koro क्या देख, सुन और कर सकता है, और हर मॉडल क्या कर सकता है।",
+   "es": "Lo que Koro puede ver, oír y hacer, y lo que puede hacer cada modelo.",
+   "ar": "ما يمكن لـ Koro رؤيته وسماعه وفعله، وما يمكن لكل نموذج فعله.",
+   "fr": "Ce que Koro peut voir, entendre et faire, et ce que peut faire chaque modèle.",
+   "bn": "Koro কী দেখতে, শুনতে ও করতে পারে, এবং প্রতিটি মডেল কী করতে পারে।",
+   "pt-BR": "O que o Koro pode ver, ouvir e fazer, e o que cada modelo pode fazer.",
+   "ru": "Что Koro может видеть, слышать и делать, и что может каждая модель.",
+   "id": "Apa yang boleh dilihat, didengar, dan dilakukan Koro, serta apa yang boleh dilakukan tiap model."
   },
-  "When Peika speaks up, and when it keeps to a dot.": {
-   "zh-Hans": "Peika 何时出声，何时只显示一个点。",
-   "hi": "Peika कब बोलता है और कब सिर्फ़ एक बिंदु रहता है।",
-   "es": "Cuándo habla Peika y cuándo se queda en un punto.",
-   "ar": "متى يتكلم Peika ومتى يكتفي بنقطة.",
-   "fr": "Quand Peika se manifeste et quand il reste un point.",
-   "bn": "Peika কখন কথা বলে আর কখন শুধু একটি বিন্দু থাকে।",
-   "pt-BR": "Quando o Peika fala e quando fica só em um ponto.",
-   "ru": "Когда Peika подаёт голос, а когда остаётся точкой.",
-   "id": "Kapan Peika bersuara dan kapan hanya berupa titik."
+  "When Koro speaks up, and when it keeps to a dot.": {
+   "zh-Hans": "Koro 何时出声，何时只显示一个点。",
+   "hi": "Koro कब बोलता है और कब सिर्फ़ एक बिंदु रहता है।",
+   "es": "Cuándo habla Koro y cuándo se queda en un punto.",
+   "ar": "متى يتكلم Koro ومتى يكتفي بنقطة.",
+   "fr": "Quand Koro se manifeste et quand il reste un point.",
+   "bn": "Koro কখন কথা বলে আর কখন শুধু একটি বিন্দু থাকে।",
+   "pt-BR": "Quando o Koro fala e quando fica só em um ponto.",
+   "ru": "Когда Koro подаёт голос, а когда остаётся точкой.",
+   "id": "Kapan Koro bersuara dan kapan hanya berupa titik."
   },
   "Music, timers, the shelf and mail.": {
    "zh-Hans": "音乐、计时器、暂存架和邮件。",
@@ -3763,16 +3763,16 @@
    "ru": "Нажмите на сочетание и введите новые клавиши.",
    "id": "Klik sebuah pintasan lalu tekan tombol barunya."
   },
-  "What Peika keeps, and what it sends.": {
-   "zh-Hans": "Peika 保留什么，又发送什么。",
-   "hi": "Peika क्या रखता है और क्या भेजता है।",
-   "es": "Lo que guarda Peika y lo que envía.",
-   "ar": "ما يحتفظ به Peika وما يرسله.",
-   "fr": "Ce que Peika garde et ce qu'il envoie.",
-   "bn": "Peika কী রাখে এবং কী পাঠায়।",
-   "pt-BR": "O que o Peika guarda e o que envia.",
-   "ru": "Что Peika хранит и что отправляет.",
-   "id": "Apa yang disimpan Peika dan apa yang dikirimnya."
+  "What Koro keeps, and what it sends.": {
+   "zh-Hans": "Koro 保留什么，又发送什么。",
+   "hi": "Koro क्या रखता है और क्या भेजता है।",
+   "es": "Lo que guarda Koro y lo que envía.",
+   "ar": "ما يحتفظ به Koro وما يرسله.",
+   "fr": "Ce que Koro garde et ce qu'il envoie.",
+   "bn": "Koro কী রাখে এবং কী পাঠায়।",
+   "pt-BR": "O que o Koro guarda e o que envia.",
+   "ru": "Что Koro хранит и что отправляет.",
+   "id": "Apa yang disimpan Koro dan apa yang dikirimnya."
   },
   "When something is done": {
    "zh-Hans": "有事完成时",
@@ -3807,16 +3807,16 @@
    "ru": "Остаётся, пока вы на неё смотрите",
    "id": "Tetap tampil selama Anda melihatnya"
   },
-  "Peika glass is the only look for now": {
-   "zh-Hans": "目前只有 Peika 玻璃这一种外观",
-   "hi": "फ़िलहाल Peika ग्लास ही एकमात्र रूप है",
-   "es": "Por ahora, el cristal de Peika es el único aspecto",
-   "ar": "زجاج Peika هو المظهر الوحيد حاليًا",
-   "fr": "Pour l'instant, le verre de Peika est le seul aspect",
-   "bn": "এখন শুধু Peika গ্লাস রূপটিই আছে",
-   "pt-BR": "Por enquanto, o vidro do Peika é o único visual",
-   "ru": "Пока доступен только стеклянный вид Peika",
-   "id": "Untuk saat ini, kaca Peika satu-satunya tampilan"
+  "Koro glass is the only look for now": {
+   "zh-Hans": "目前只有 Koro 玻璃这一种外观",
+   "hi": "फ़िलहाल Koro ग्लास ही एकमात्र रूप है",
+   "es": "Por ahora, el cristal de Koro es el único aspecto",
+   "ar": "زجاج Koro هو المظهر الوحيد حاليًا",
+   "fr": "Pour l'instant, le verre de Koro est le seul aspect",
+   "bn": "এখন শুধু Koro গ্লাস রূপটিই আছে",
+   "pt-BR": "Por enquanto, o vidro do Koro é o único visual",
+   "ru": "Пока доступен только стеклянный вид Koro",
+   "id": "Untuk saat ini, kaca Koro satu-satunya tampilan"
   },
   "Follows the system unless you choose": {
    "zh-Hans": "除非你选择，否则跟随系统",
@@ -3884,16 +3884,16 @@
    "ru": "Состояние под панелью",
    "id": "Status di bawah bilah"
   },
-  "What runs, in a small chip while Peika rests": {
-   "zh-Hans": "Peika 静止时，用小标签显示正在运行的内容",
-   "hi": "Peika के आराम में रहते समय, छोटे चिप में क्या चल रहा है",
-   "es": "Lo que se ejecuta, en una pastilla mientras Peika descansa",
-   "ar": "ما يعمل، في شريحة صغيرة أثناء راحة Peika",
-   "fr": "Ce qui tourne, dans une petite pastille quand Peika est au repos",
-   "bn": "Peika বিশ্রামে থাকলে ছোট চিপে কী চলছে",
-   "pt-BR": "O que está rodando, em uma pílula enquanto o Peika descansa",
-   "ru": "Что работает, в небольшой плашке, пока Peika в покое",
-   "id": "Yang berjalan, dalam chip kecil saat Peika diam"
+  "What runs, in a small chip while Koro rests": {
+   "zh-Hans": "Koro 静止时，用小标签显示正在运行的内容",
+   "hi": "Koro के आराम में रहते समय, छोटे चिप में क्या चल रहा है",
+   "es": "Lo que se ejecuta, en una pastilla mientras Koro descansa",
+   "ar": "ما يعمل، في شريحة صغيرة أثناء راحة Koro",
+   "fr": "Ce qui tourne, dans une petite pastille quand Koro est au repos",
+   "bn": "Koro বিশ্রামে থাকলে ছোট চিপে কী চলছে",
+   "pt-BR": "O que está rodando, em uma pílula enquanto o Koro descansa",
+   "ru": "Что работает, в небольшой плашке, пока Koro в покое",
+   "id": "Yang berjalan, dalam chip kecil saat Koro diam"
   },
   "When busy": {
    "zh-Hans": "忙碌时",
@@ -3950,16 +3950,16 @@
    "ru": "Я никогда их не ввожу, даже по просьбе",
    "id": "Saya tidak pernah mengetiknya, bahkan jika diminta"
   },
-  "Fixed: Peika never types a password or pays": {
-   "zh-Hans": "固定：Peika 从不输入密码，也不付款",
-   "hi": "तय: Peika कभी पासवर्ड नहीं लिखता और भुगतान नहीं करता",
-   "es": "Fijo: Peika nunca escribe una contraseña ni paga",
-   "ar": "ثابت: لا يكتب Peika كلمة مرور ولا يدفع أبدًا",
-   "fr": "Fixe : Peika ne saisit jamais de mot de passe et ne paie jamais",
-   "bn": "স্থির: Peika কখনও পাসওয়ার্ড লেখে না বা পেমেন্ট করে না",
-   "pt-BR": "Fixo: o Peika nunca digita uma senha nem paga",
-   "ru": "Неизменно: Peika никогда не вводит пароль и не платит",
-   "id": "Tetap: Peika tidak pernah mengetik kata sandi atau membayar"
+  "Fixed: Koro never types a password or pays": {
+   "zh-Hans": "固定：Koro 从不输入密码，也不付款",
+   "hi": "तय: Koro कभी पासवर्ड नहीं लिखता और भुगतान नहीं करता",
+   "es": "Fijo: Koro nunca escribe una contraseña ni paga",
+   "ar": "ثابت: لا يكتب Koro كلمة مرور ولا يدفع أبدًا",
+   "fr": "Fixe : Koro ne saisit jamais de mot de passe et ne paie jamais",
+   "bn": "স্থির: Koro কখনও পাসওয়ার্ড লেখে না বা পেমেন্ট করে না",
+   "pt-BR": "Fixo: o Koro nunca digita uma senha nem paga",
+   "ru": "Неизменно: Koro никогда не вводит пароль и не платит",
+   "id": "Tetap: Koro tidak pernah mengetik kata sandi atau membayar"
   },
   "Permission requests": {
    "zh-Hans": "权限请求",
@@ -3972,16 +3972,16 @@
    "ru": "Запросы разрешений",
    "id": "Permintaan izin"
   },
-  "Peika never presses Allow for you": {
-   "zh-Hans": "Peika 从不替你点“允许”",
-   "hi": "Peika आपके लिए कभी अनुमति नहीं दबाता",
-   "es": "Peika nunca pulsa Permitir por ti",
-   "ar": "لا يضغط Peika على السماح نيابةً عنك أبدًا",
-   "fr": "Peika n'appuie jamais sur Autoriser à ta place",
-   "bn": "Peika কখনও আপনার হয়ে অনুমতি দেয় না",
-   "pt-BR": "O Peika nunca clica em Permitir por você",
-   "ru": "Peika никогда не нажимает «Разрешить» за вас",
-   "id": "Peika tidak pernah menekan Izinkan untuk Anda"
+  "Koro never presses Allow for you": {
+   "zh-Hans": "Koro 从不替你点“允许”",
+   "hi": "Koro आपके लिए कभी अनुमति नहीं दबाता",
+   "es": "Koro nunca pulsa Permitir por ti",
+   "ar": "لا يضغط Koro على السماح نيابةً عنك أبدًا",
+   "fr": "Koro n'appuie jamais sur Autoriser à ta place",
+   "bn": "Koro কখনও আপনার হয়ে অনুমতি দেয় না",
+   "pt-BR": "O Koro nunca clica em Permitir por você",
+   "ru": "Koro никогда не нажимает «Разрешить» за вас",
+   "id": "Koro tidak pernah menekan Izinkan untuk Anda"
   },
   "Your click": {
    "zh-Hans": "你的点击",
@@ -4192,27 +4192,27 @@
    "ru": "Когда брошенный вами файл готов",
    "id": "Saat berkas yang Anda jatuhkan siap"
   },
-  "Peika itself": {
-   "zh-Hans": "Peika 本身",
-   "hi": "Peika खुद",
-   "es": "El propio Peika",
-   "ar": "Peika نفسه",
-   "fr": "Peika lui-même",
-   "bn": "Peika নিজে",
-   "pt-BR": "O próprio Peika",
-   "ru": "Сам Peika",
-   "id": "Peika sendiri"
+  "Koro itself": {
+   "zh-Hans": "Koro 本身",
+   "hi": "Koro खुद",
+   "es": "El propio Koro",
+   "ar": "Koro نفسه",
+   "fr": "Koro lui-même",
+   "bn": "Koro নিজে",
+   "pt-BR": "O próprio Koro",
+   "ru": "Сам Koro",
+   "id": "Koro sendiri"
   },
-  "An update is ready, and other news from Peika": {
-   "zh-Hans": "更新已就绪，以及 Peika 的其他消息",
-   "hi": "अपडेट तैयार है, और Peika की अन्य खबरें",
-   "es": "Hay una actualización y otras novedades de Peika",
-   "ar": "تحديث جاهز وأخبار أخرى من Peika",
-   "fr": "Une mise à jour est prête, et d'autres nouvelles de Peika",
-   "bn": "আপডেট তৈরি, এবং Peika-র অন্যান্য খবর",
-   "pt-BR": "Uma atualização está pronta e outras novidades do Peika",
-   "ru": "Готово обновление и другие новости Peika",
-   "id": "Pembaruan siap, dan kabar lain dari Peika"
+  "An update is ready, and other news from Koro": {
+   "zh-Hans": "更新已就绪，以及 Koro 的其他消息",
+   "hi": "अपडेट तैयार है, और Koro की अन्य खबरें",
+   "es": "Hay una actualización y otras novedades de Koro",
+   "ar": "تحديث جاهز وأخبار أخرى من Koro",
+   "fr": "Une mise à jour est prête, et d'autres nouvelles de Koro",
+   "bn": "আপডেট তৈরি, এবং Koro-র অন্যান্য খবর",
+   "pt-BR": "Uma atualização está pronta e outras novidades do Koro",
+   "ru": "Готово обновление и другие новости Koro",
+   "id": "Pembaruan siap, dan kabar lain dari Koro"
   },
   "Requests": {
    "zh-Hans": "请求",
@@ -4280,27 +4280,27 @@
    "ru": "Звуки интерфейса",
    "id": "Suara antarmuka"
   },
-  "Soft sounds as Peika starts, opens, listens and finishes": {
-   "zh-Hans": "Peika 启动、打开、聆听和完成时的轻柔声音",
-   "hi": "Peika के शुरू होने, खुलने, सुनने और खत्म होने पर हल्की ध्वनियाँ",
-   "es": "Sonidos suaves cuando Peika arranca, se abre, escucha y termina",
-   "ar": "أصوات هادئة عند بدء Peika وفتحه واستماعه وانتهائه",
-   "fr": "Des sons doux quand Peika démarre, s'ouvre, écoute et termine",
-   "bn": "Peika শুরু, খোলা, শোনা ও শেষ হলে নরম শব্দ",
-   "pt-BR": "Sons suaves quando o Peika inicia, abre, escuta e termina",
+  "Soft sounds as Koro starts, opens, listens and finishes": {
+   "zh-Hans": "Koro 启动、打开、聆听和完成时的轻柔声音",
+   "hi": "Koro के शुरू होने, खुलने, सुनने और खत्म होने पर हल्की ध्वनियाँ",
+   "es": "Sonidos suaves cuando Koro arranca, se abre, escucha y termina",
+   "ar": "أصوات هادئة عند بدء Koro وفتحه واستماعه وانتهائه",
+   "fr": "Des sons doux quand Koro démarre, s'ouvre, écoute et termine",
+   "bn": "Koro শুরু, খোলা, শোনা ও শেষ হলে নরম শব্দ",
+   "pt-BR": "Sons suaves quando o Koro inicia, abre, escuta e termina",
    "ru": "Тихие звуки при запуске, открытии, прослушивании и завершении",
-   "id": "Suara lembut saat Peika mulai, terbuka, mendengarkan, dan selesai"
+   "id": "Suara lembut saat Koro mulai, terbuka, mendengarkan, dan selesai"
   },
-  "Every sound Peika makes": {
-   "zh-Hans": "Peika 发出的所有声音",
-   "hi": "Peika की हर ध्वनि",
-   "es": "Cada sonido que hace Peika",
-   "ar": "كل صوت يصدره Peika",
-   "fr": "Tous les sons que fait Peika",
-   "bn": "Peika-র প্রতিটি শব্দ",
-   "pt-BR": "Cada som que o Peika faz",
-   "ru": "Все звуки Peika",
-   "id": "Setiap suara yang dibuat Peika"
+  "Every sound Koro makes": {
+   "zh-Hans": "Koro 发出的所有声音",
+   "hi": "Koro की हर ध्वनि",
+   "es": "Cada sonido que hace Koro",
+   "ar": "كل صوت يصدره Koro",
+   "fr": "Tous les sons que fait Koro",
+   "bn": "Koro-র প্রতিটি শব্দ",
+   "pt-BR": "Cada som que o Koro faz",
+   "ru": "Все звуки Koro",
+   "id": "Setiap suara yang dibuat Koro"
   },
   "When an agent needs you": {
    "zh-Hans": "当智能体需要你时",
@@ -4863,16 +4863,16 @@
    "ru": "Телеметрия",
    "id": "Telemetri"
   },
-  "Peika sends nothing about you, anywhere": {
-   "zh-Hans": "Peika 不会向任何地方发送关于你的任何信息",
-   "hi": "Peika आपके बारे में कुछ भी कहीं नहीं भेजता",
-   "es": "Peika no envía nada sobre ti, a ningún sitio",
-   "ar": "لا يرسل Peika أي شيء عنك إلى أي مكان",
-   "fr": "Peika n'envoie rien sur toi, nulle part",
-   "bn": "Peika আপনার সম্পর্কে কোথাও কিছু পাঠায় না",
-   "pt-BR": "O Peika não envia nada sobre você, para lugar nenhum",
-   "ru": "Peika ничего о вас никуда не отправляет",
-   "id": "Peika tidak mengirim apa pun tentang Anda, ke mana pun"
+  "Koro sends nothing about you, anywhere": {
+   "zh-Hans": "Koro 不会向任何地方发送关于你的任何信息",
+   "hi": "Koro आपके बारे में कुछ भी कहीं नहीं भेजता",
+   "es": "Koro no envía nada sobre ti, a ningún sitio",
+   "ar": "لا يرسل Koro أي شيء عنك إلى أي مكان",
+   "fr": "Koro n'envoie rien sur toi, nulle part",
+   "bn": "Koro আপনার সম্পর্কে কোথাও কিছু পাঠায় না",
+   "pt-BR": "O Koro não envia nada sobre você, para lugar nenhum",
+   "ru": "Koro ничего о вас никуда не отправляет",
+   "id": "Koro tidak mengirim apa pun tentang Anda, ke mana pun"
   },
   "Fixed: there is no telemetry": {
    "zh-Hans": "固定：没有遥测",
@@ -4973,16 +4973,16 @@
    "ru": "Неизменно: никогда не на диске",
    "id": "Tetap: tidak pernah di disk"
   },
-  "Peika’s own settings window": {
-   "zh-Hans": "Peika 自己的设置窗口",
-   "hi": "Peika की अपनी सेटिंग्स विंडो",
-   "es": "La ventana de ajustes propia de Peika",
-   "ar": "نافذة إعدادات Peika نفسها",
-   "fr": "La fenêtre de réglages propre à Peika",
-   "bn": "Peika-র নিজস্ব সেটিংস উইন্ডো",
-   "pt-BR": "A janela de configurações do próprio Peika",
-   "ru": "Собственное окно настроек Peika",
-   "id": "Jendela pengaturan Peika sendiri"
+  "Koro’s own settings window": {
+   "zh-Hans": "Koro 自己的设置窗口",
+   "hi": "Koro की अपनी सेटिंग्स विंडो",
+   "es": "La ventana de ajustes propia de Koro",
+   "ar": "نافذة إعدادات Koro نفسها",
+   "fr": "La fenêtre de réglages propre à Koro",
+   "bn": "Koro-র নিজস্ব সেটিংস উইন্ডো",
+   "pt-BR": "A janela de configurações do próprio Koro",
+   "ru": "Собственное окно настроек Koro",
+   "id": "Jendela pengaturan Koro sendiri"
   },
   "The version, updates and the log are there": {
    "zh-Hans": "版本、更新和日志都在那里",
@@ -5083,16 +5083,16 @@
    "ru": "Пока недоступно",
    "id": "Belum tersedia"
   },
-  "Open Peika when Windows starts": {
-   "zh-Hans": "Windows 启动时打开 Peika",
-   "hi": "Windows शुरू होने पर Peika खोलें",
-   "es": "Abrir Peika al iniciar Windows",
-   "ar": "فتح Peika عند بدء Windows",
-   "fr": "Ouvrir Peika au démarrage de Windows",
-   "bn": "Windows চালু হলে Peika খুলুন",
-   "pt-BR": "Abrir o Peika ao iniciar o Windows",
-   "ru": "Открывать Peika при запуске Windows",
-   "id": "Buka Peika saat Windows mulai"
+  "Open Koro when Windows starts": {
+   "zh-Hans": "Windows 启动时打开 Koro",
+   "hi": "Windows शुरू होने पर Koro खोलें",
+   "es": "Abrir Koro al iniciar Windows",
+   "ar": "فتح Koro عند بدء Windows",
+   "fr": "Ouvrir Koro au démarrage de Windows",
+   "bn": "Windows চালু হলে Koro খুলুন",
+   "pt-BR": "Abrir o Koro ao iniciar o Windows",
+   "ru": "Открывать Koro при запуске Windows",
+   "id": "Buka Koro saat Windows mulai"
   },
   "It waits at the top of the screen, small and still": {
    "zh-Hans": "它在屏幕顶部静静等待，小小的",
@@ -5149,16 +5149,16 @@
    "ru": "Язык и время",
    "id": "Bahasa dan waktu"
   },
-  "For the bar, Home and Peika’s voice": {
-   "zh-Hans": "用于栏、主页和 Peika 的声音",
-   "hi": "बार, होम और Peika की आवाज़ के लिए",
-   "es": "Para la barra, Inicio y la voz de Peika",
-   "ar": "للشريط والرئيسية وصوت Peika",
-   "fr": "Pour la barre, l'accueil et la voix de Peika",
-   "bn": "বার, হোম ও Peika-র কণ্ঠের জন্য",
-   "pt-BR": "Para a barra, o início e a voz do Peika",
-   "ru": "Для панели, главной и голоса Peika",
-   "id": "Untuk bilah, Beranda, dan suara Peika"
+  "For the bar, Home and Koro’s voice": {
+   "zh-Hans": "用于栏、主页和 Koro 的声音",
+   "hi": "बार, होम और Koro की आवाज़ के लिए",
+   "es": "Para la barra, Inicio y la voz de Koro",
+   "ar": "للشريط والرئيسية وصوت Koro",
+   "fr": "Pour la barre, l'accueil et la voix de Koro",
+   "bn": "বার, হোম ও Koro-র কণ্ঠের জন্য",
+   "pt-BR": "Para a barra, o início e a voz do Koro",
+   "ru": "Для панели, главной и голоса Koro",
+   "id": "Untuk bilah, Beranda, dan suara Koro"
   },
   "Clock": {
    "zh-Hans": "时钟",
@@ -5204,27 +5204,27 @@
    "ru": "В плашке состояния и на главной",
    "id": "Di chip status dan di Beranda"
   },
-  "Bring its requests to Peika": {
-   "zh-Hans": "把它的请求交给 Peika",
-   "hi": "इसके अनुरोध Peika में लाएँ",
-   "es": "Traer sus solicitudes a Peika",
-   "ar": "جلب طلباته إلى Peika",
-   "fr": "Amener ses demandes dans Peika",
-   "bn": "এর অনুরোধ Peika-তে আনুন",
-   "pt-BR": "Trazer os pedidos dele ao Peika",
-   "ru": "Показывать его запросы в Peika",
-   "id": "Bawa permintaannya ke Peika"
+  "Bring its requests to Koro": {
+   "zh-Hans": "把它的请求交给 Koro",
+   "hi": "इसके अनुरोध Koro में लाएँ",
+   "es": "Traer sus solicitudes a Koro",
+   "ar": "جلب طلباته إلى Koro",
+   "fr": "Amener ses demandes dans Koro",
+   "bn": "এর অনুরোধ Koro-তে আনুন",
+   "pt-BR": "Trazer os pedidos dele ao Koro",
+   "ru": "Показывать его запросы в Koro",
+   "id": "Bawa permintaannya ke Koro"
   },
-  "You answer in Peika’s window; Peika never presses Allow for you": {
-   "zh-Hans": "你在 Peika 的窗口里回答；Peika 从不替你点“允许”",
-   "hi": "आप Peika की विंडो में जवाब देते हैं; Peika आपके लिए कभी अनुमति नहीं दबाता",
-   "es": "Respondes en la ventana de Peika; Peika nunca pulsa Permitir por ti",
-   "ar": "تجيب في نافذة Peika؛ ولا يضغط Peika على السماح نيابةً عنك",
-   "fr": "Tu réponds dans la fenêtre de Peika ; Peika n'appuie jamais sur Autoriser à ta place",
-   "bn": "আপনি Peika-র উইন্ডোতে উত্তর দেন; Peika কখনও আপনার হয়ে অনুমতি দেয় না",
-   "pt-BR": "Você responde na janela do Peika; o Peika nunca clica em Permitir por você",
-   "ru": "Вы отвечаете в окне Peika; Peika никогда не нажимает «Разрешить» за вас",
-   "id": "Anda menjawab di jendela Peika; Peika tidak pernah menekan Izinkan untuk Anda"
+  "You answer in Koro’s window; Koro never presses Allow for you": {
+   "zh-Hans": "你在 Koro 的窗口里回答；Koro 从不替你点“允许”",
+   "hi": "आप Koro की विंडो में जवाब देते हैं; Koro आपके लिए कभी अनुमति नहीं दबाता",
+   "es": "Respondes en la ventana de Koro; Koro nunca pulsa Permitir por ti",
+   "ar": "تجيب في نافذة Koro؛ ولا يضغط Koro على السماح نيابةً عنك",
+   "fr": "Tu réponds dans la fenêtre de Koro ; Koro n'appuie jamais sur Autoriser à ta place",
+   "bn": "আপনি Koro-র উইন্ডোতে উত্তর দেন; Koro কখনও আপনার হয়ে অনুমতি দেয় না",
+   "pt-BR": "Você responde na janela do Koro; o Koro nunca clica em Permitir por você",
+   "ru": "Вы отвечаете в окне Koro; Koro никогда не нажимает «Разрешить» за вас",
+   "id": "Anda menjawab di jendela Koro; Koro tidak pernah menekan Izinkan untuk Anda"
   },
   "Check": {
    "zh-Hans": "检查",
@@ -5237,16 +5237,16 @@
    "ru": "Проверить",
    "id": "Periksa"
   },
-  "Connect it to see its sessions here and answer its requests in Peika’s window.": {
-   "zh-Hans": "连接后可在此查看它的会话，并在 Peika 的窗口里回答它的请求。",
-   "hi": "इसे जोड़ें ताकि इसके सत्र यहाँ दिखें और इसके अनुरोधों का जवाब Peika की विंडो में दें।",
-   "es": "Conéctalo para ver aquí sus sesiones y responder a sus solicitudes en la ventana de Peika.",
-   "ar": "اربطه لترى جلساته هنا وتجيب عن طلباته في نافذة Peika.",
-   "fr": "Connecte-le pour voir ici ses sessions et répondre à ses demandes dans la fenêtre de Peika.",
-   "bn": "এটি যুক্ত করুন, যাতে এর সেশন এখানে দেখা যায় এবং এর অনুরোধের উত্তর Peika-র উইন্ডোতে দেওয়া যায়।",
-   "pt-BR": "Conecte-o para ver aqui as sessões dele e responder aos pedidos na janela do Peika.",
-   "ru": "Подключите его, чтобы видеть здесь его сессии и отвечать на запросы в окне Peika.",
-   "id": "Hubungkan untuk melihat sesinya di sini dan menjawab permintaannya di jendela Peika."
+  "Connect it to see its sessions here and answer its requests in Koro’s window.": {
+   "zh-Hans": "连接后可在此查看它的会话，并在 Koro 的窗口里回答它的请求。",
+   "hi": "इसे जोड़ें ताकि इसके सत्र यहाँ दिखें और इसके अनुरोधों का जवाब Koro की विंडो में दें।",
+   "es": "Conéctalo para ver aquí sus sesiones y responder a sus solicitudes en la ventana de Koro.",
+   "ar": "اربطه لترى جلساته هنا وتجيب عن طلباته في نافذة Koro.",
+   "fr": "Connecte-le pour voir ici ses sessions et répondre à ses demandes dans la fenêtre de Koro.",
+   "bn": "এটি যুক্ত করুন, যাতে এর সেশন এখানে দেখা যায় এবং এর অনুরোধের উত্তর Koro-র উইন্ডোতে দেওয়া যায়।",
+   "pt-BR": "Conecte-o para ver aqui as sessões dele e responder aos pedidos na janela do Koro.",
+   "ru": "Подключите его, чтобы видеть здесь его сессии и отвечать на запросы в окне Koro.",
+   "id": "Hubungkan untuk melihat sesinya di sini dan menjawab permintaannya di jendela Koro."
   },
   "Connect…": {
    "zh-Hans": "连接…",
@@ -5325,38 +5325,38 @@
    "ru": "Искать сейчас",
    "id": "Cari sekarang"
   },
-  "Hey Peika": {
-   "zh-Hans": "Hey Peika",
-   "hi": "Hey Peika",
-   "es": "Hey Peika",
-   "ar": "Hey Peika",
-   "fr": "Hey Peika",
-   "bn": "Hey Peika",
-   "pt-BR": "Hey Peika",
-   "ru": "Hey Peika",
-   "id": "Hey Peika"
+  "Hey Koro": {
+   "zh-Hans": "Hey Koro",
+   "hi": "Hey Koro",
+   "es": "Hey Koro",
+   "ar": "Hey Koro",
+   "fr": "Hey Koro",
+   "bn": "Hey Koro",
+   "pt-BR": "Hey Koro",
+   "ru": "Hey Koro",
+   "id": "Hey Koro"
   },
-  "Greet Peika": {
-   "zh-Hans": "呼唤 Peika",
-   "hi": "Peika को पुकारें",
-   "es": "Saludar a Peika",
-   "ar": "مناداة Peika",
-   "fr": "Appeler Peika",
-   "bn": "Peika কে ডাকুন",
-   "pt-BR": "Chamar o Peika",
-   "ru": "Обращаться к Peika",
-   "id": "Sapa Peika"
+  "Greet Koro": {
+   "zh-Hans": "呼唤 Koro",
+   "hi": "Koro को पुकारें",
+   "es": "Saludar a Koro",
+   "ar": "مناداة Koro",
+   "fr": "Appeler Koro",
+   "bn": "Koro কে ডাকুন",
+   "pt-BR": "Chamar o Koro",
+   "ru": "Обращаться к Koro",
+   "id": "Sapa Koro"
   },
-  "Say “Hey Peika” and Peika listens. Heard on this computer; nothing is recorded or sent": {
-   "zh-Hans": "说“Hey Peika”，Peika 就会聆听。只在这台电脑上识别；不录音也不发送",
-   "hi": "“Hey Peika” कहें और Peika सुनता है। इसी कंप्यूटर पर सुना जाता है; कुछ रिकॉर्ड या भेजा नहीं जाता",
-   "es": "Di «Hey Peika» y Peika escucha. Se oye en este equipo; no se graba ni se envía nada",
-   "ar": "قل «Hey Peika» فيستمع Peika. يُسمع على هذا الكمبيوتر؛ لا يُسجَّل شيء ولا يُرسل",
-   "fr": "Dis « Hey Peika » et Peika écoute. Entendu sur cet ordinateur ; rien n'est enregistré ni envoyé",
-   "bn": "“Hey Peika” বললে Peika শোনে। এই কম্পিউটারেই শোনা হয়; কিছু রেকর্ড বা পাঠানো হয় না",
-   "pt-BR": "Diga “Hey Peika” e o Peika escuta. Ouvido neste computador; nada é gravado nem enviado",
-   "ru": "Скажите «Hey Peika», и Peika слушает. Слышно на этом компьютере; ничего не записывается и не отправляется",
-   "id": "Ucapkan “Hey Peika” dan Peika mendengarkan. Didengar di komputer ini; tidak ada yang direkam atau dikirim"
+  "Say “Hey Koro” and Koro listens. Heard on this computer; nothing is recorded or sent": {
+   "zh-Hans": "说“Hey Koro”，Koro 就会聆听。只在这台电脑上识别；不录音也不发送",
+   "hi": "“Hey Koro” कहें और Koro सुनता है। इसी कंप्यूटर पर सुना जाता है; कुछ रिकॉर्ड या भेजा नहीं जाता",
+   "es": "Di «Hey Koro» y Koro escucha. Se oye en este equipo; no se graba ni se envía nada",
+   "ar": "قل «Hey Koro» فيستمع Koro. يُسمع على هذا الكمبيوتر؛ لا يُسجَّل شيء ولا يُرسل",
+   "fr": "Dis « Hey Koro » et Koro écoute. Entendu sur cet ordinateur ; rien n'est enregistré ni envoyé",
+   "bn": "“Hey Koro” বললে Koro শোনে। এই কম্পিউটারেই শোনা হয়; কিছু রেকর্ড বা পাঠানো হয় না",
+   "pt-BR": "Diga “Hey Koro” e o Koro escuta. Ouvido neste computador; nada é gravado nem enviado",
+   "ru": "Скажите «Hey Koro», и Koro слушает. Слышно на этом компьютере; ничего не записывается и не отправляется",
+   "id": "Ucapkan “Hey Koro” dan Koro mendengarkan. Didengar di komputer ini; tidak ada yang direkam atau dikirim"
   },
   "Sensitivity": {
    "zh-Hans": "灵敏度",
@@ -5402,16 +5402,16 @@
    "ru": "Попробовать",
    "id": "Coba"
   },
-  "Press, then say “Hey Peika”": {
-   "zh-Hans": "按下，然后说“Hey Peika”",
-   "hi": "दबाएँ, फिर “Hey Peika” कहें",
-   "es": "Pulsa y di «Hey Peika»",
-   "ar": "اضغط ثم قل «Hey Peika»",
-   "fr": "Appuie, puis dis « Hey Peika »",
-   "bn": "চাপুন, তারপর “Hey Peika” বলুন",
-   "pt-BR": "Pressione e diga “Hey Peika”",
-   "ru": "Нажмите и скажите «Hey Peika»",
-   "id": "Tekan, lalu ucapkan “Hey Peika”"
+  "Press, then say “Hey Koro”": {
+   "zh-Hans": "按下，然后说“Hey Koro”",
+   "hi": "दबाएँ, फिर “Hey Koro” कहें",
+   "es": "Pulsa y di «Hey Koro»",
+   "ar": "اضغط ثم قل «Hey Koro»",
+   "fr": "Appuie, puis dis « Hey Koro »",
+   "bn": "চাপুন, তারপর “Hey Koro” বলুন",
+   "pt-BR": "Pressione e diga “Hey Koro”",
+   "ru": "Нажмите и скажите «Hey Koro»",
+   "id": "Tekan, lalu ucapkan “Hey Koro”"
   },
   "Microphone": {
    "zh-Hans": "麦克风",
@@ -5446,16 +5446,16 @@
    "ru": "Нажмите один раз и говорите",
    "id": "Tekan sekali, lalu bicara"
   },
-  "Peika’s voice": {
-   "zh-Hans": "Peika 的声音",
-   "hi": "Peika की आवाज़",
-   "es": "La voz de Peika",
-   "ar": "صوت Peika",
-   "fr": "La voix de Peika",
-   "bn": "Peika-র কণ্ঠ",
-   "pt-BR": "A voz do Peika",
-   "ru": "Голос Peika",
-   "id": "Suara Peika"
+  "Koro’s voice": {
+   "zh-Hans": "Koro 的声音",
+   "hi": "Koro की आवाज़",
+   "es": "La voz de Koro",
+   "ar": "صوت Koro",
+   "fr": "La voix de Koro",
+   "bn": "Koro-র কণ্ঠ",
+   "pt-BR": "A voz do Koro",
+   "ru": "Голос Koro",
+   "id": "Suara Koro"
   },
   "Speak answers aloud": {
    "zh-Hans": "朗读回答",
@@ -5611,16 +5611,16 @@
    "ru": "Также в центре уведомлений",
    "id": "Juga di pusat notifikasi"
   },
-  "For when Peika is hidden": {
-   "zh-Hans": "用于 Peika 隐藏时",
-   "hi": "जब Peika छिपा हो तब के लिए",
-   "es": "Para cuando Peika está oculto",
-   "ar": "لحين يكون Peika مخفيًا",
-   "fr": "Pour quand Peika est masqué",
-   "bn": "যখন Peika লুকানো থাকে",
-   "pt-BR": "Para quando o Peika está oculto",
-   "ru": "На случай, когда Peika скрыт",
-   "id": "Untuk saat Peika disembunyikan"
+  "For when Koro is hidden": {
+   "zh-Hans": "用于 Koro 隐藏时",
+   "hi": "जब Koro छिपा हो तब के लिए",
+   "es": "Para cuando Koro está oculto",
+   "ar": "لحين يكون Koro مخفيًا",
+   "fr": "Pour quand Koro est masqué",
+   "bn": "যখন Koro লুকানো থাকে",
+   "pt-BR": "Para quando o Koro está oculto",
+   "ru": "На случай, когда Koro скрыт",
+   "id": "Untuk saat Koro disembunyikan"
   },
   "Badge on the taskbar icon": {
    "zh-Hans": "任务栏图标上的角标",
@@ -5666,16 +5666,16 @@
    "ru": "Показывать плеер на главной",
    "id": "Tampilkan pemutar di Beranda"
   },
-  "Built in · “Hey Peika, set a timer”": {
-   "zh-Hans": "内置 · “Hey Peika，设个计时器”",
-   "hi": "अंतर्निहित · “Hey Peika, टाइमर लगाओ”",
-   "es": "Integrado · «Hey Peika, pon un temporizador»",
-   "ar": "مدمج · «Hey Peika، اضبط مؤقتًا»",
-   "fr": "Intégré · « Hey Peika, lance un minuteur »",
-   "bn": "অন্তর্নির্মিত · “Hey Peika, একটা টাইমার দাও”",
-   "pt-BR": "Embutido · “Hey Peika, crie um temporizador”",
-   "ru": "Встроено · «Hey Peika, поставь таймер»",
-   "id": "Bawaan · “Hey Peika, setel pengatur waktu”"
+  "Built in · “Hey Koro, set a timer”": {
+   "zh-Hans": "内置 · “Hey Koro，设个计时器”",
+   "hi": "अंतर्निहित · “Hey Koro, टाइमर लगाओ”",
+   "es": "Integrado · «Hey Koro, pon un temporizador»",
+   "ar": "مدمج · «Hey Koro، اضبط مؤقتًا»",
+   "fr": "Intégré · « Hey Koro, lance un minuteur »",
+   "bn": "অন্তর্নির্মিত · “Hey Koro, একটা টাইমার দাও”",
+   "pt-BR": "Embutido · “Hey Koro, crie um temporizador”",
+   "ru": "Встроено · «Hey Koro, поставь таймер»",
+   "id": "Bawaan · “Hey Koro, setel pengatur waktu”"
   },
   "Sound when a timer ends": {
    "zh-Hans": "计时器结束时的声音",
@@ -5820,16 +5820,16 @@
    "ru": "Подключение",
    "id": "Koneksi"
   },
-  "Peika’s link in {file}, backed up before every change": {
-   "zh-Hans": "{file} 中的 Peika 链接，每次更改前都会备份",
-   "hi": "{file} में Peika का लिंक, हर बदलाव से पहले बैकअप",
-   "es": "Enlace de Peika en {file}, con copia antes de cada cambio",
-   "ar": "رابط Peika في {file}، مع نسخة احتياطية قبل كل تغيير",
-   "fr": "Lien de Peika dans {file}, sauvegardé avant chaque changement",
-   "bn": "{file} এ Peika-র লিঙ্ক, প্রতিটি বদলের আগে ব্যাকআপ",
-   "pt-BR": "Link do Peika em {file}, com backup antes de cada mudança",
-   "ru": "Ссылка Peika в {file}, резервная копия перед каждым изменением",
-   "id": "Tautan Peika di {file}, dicadangkan sebelum setiap perubahan"
+  "Koro’s link in {file}, backed up before every change": {
+   "zh-Hans": "{file} 中的 Koro 链接，每次更改前都会备份",
+   "hi": "{file} में Koro का लिंक, हर बदलाव से पहले बैकअप",
+   "es": "Enlace de Koro en {file}, con copia antes de cada cambio",
+   "ar": "رابط Koro في {file}، مع نسخة احتياطية قبل كل تغيير",
+   "fr": "Lien de Koro dans {file}, sauvegardé avant chaque changement",
+   "bn": "{file} এ Koro-র লিঙ্ক, প্রতিটি বদলের আগে ব্যাকআপ",
+   "pt-BR": "Link do Koro em {file}, com backup antes de cada mudança",
+   "ru": "Ссылка Koro в {file}, резервная копия перед каждым изменением",
+   "id": "Tautan Koro di {file}, dicadangkan sebelum setiap perubahan"
   },
   "Linked": {
    "zh-Hans": "已链接",
@@ -6161,27 +6161,27 @@
    "ru": "Открыть окно запроса, чтобы разрешить или отклонить",
    "id": "Buka jendela permintaan untuk mengizinkan atau menolak"
   },
-  "Open Peika's window to answer": {
-   "zh-Hans": "打开 Peika 的窗口来回答",
-   "hi": "जवाब देने के लिए Peika की विंडो खोलें",
-   "es": "Abre la ventana de Peika para responder",
-   "ar": "افتح نافذة Peika للإجابة",
-   "fr": "Ouvre la fenêtre de Peika pour répondre",
-   "bn": "উত্তর দিতে Peika-র উইন্ডো খুলুন",
-   "pt-BR": "Abre a janela do Peika para responder",
-   "ru": "Открыть окно Peika, чтобы ответить",
-   "id": "Buka jendela Peika untuk menjawab"
+  "Open Koro's window to answer": {
+   "zh-Hans": "打开 Koro 的窗口来回答",
+   "hi": "जवाब देने के लिए Koro की विंडो खोलें",
+   "es": "Abre la ventana de Koro para responder",
+   "ar": "افتح نافذة Koro للإجابة",
+   "fr": "Ouvre la fenêtre de Koro pour répondre",
+   "bn": "উত্তর দিতে Koro-র উইন্ডো খুলুন",
+   "pt-BR": "Abre a janela do Koro para responder",
+   "ru": "Открыть окно Koro, чтобы ответить",
+   "id": "Buka jendela Koro untuk menjawab"
   },
-  "Answer it in Peika's window": {
-   "zh-Hans": "在 Peika 的窗口中回答",
-   "hi": "Peika की विंडो में जवाब दें",
-   "es": "Respóndela en la ventana de Peika",
-   "ar": "أجب عنه في نافذة Peika",
-   "fr": "Réponds dans la fenêtre de Peika",
-   "bn": "Peika-র উইন্ডোতে উত্তর দিন",
-   "pt-BR": "Responda na janela do Peika",
-   "ru": "Ответьте в окне Peika",
-   "id": "Jawab di jendela Peika"
+  "Answer it in Koro's window": {
+   "zh-Hans": "在 Koro 的窗口中回答",
+   "hi": "Koro की विंडो में जवाब दें",
+   "es": "Respóndela en la ventana de Koro",
+   "ar": "أجب عنه في نافذة Koro",
+   "fr": "Réponds dans la fenêtre de Koro",
+   "bn": "Koro-র উইন্ডোতে উত্তর দিন",
+   "pt-BR": "Responda na janela do Koro",
+   "ru": "Ответьте в окне Koro",
+   "id": "Jawab di jendela Koro"
   },
   "Send a message to {agent}": {
    "zh-Hans": "给 {agent} 发消息",
@@ -6194,16 +6194,16 @@
    "ru": "Написать {agent}",
    "id": "Kirim pesan ke {agent}"
   },
-  "Peika has nothing to show about this session yet.": {
-   "zh-Hans": "Peika 还没有关于此会话的内容可显示。",
-   "hi": "Peika के पास इस सत्र के बारे में अभी दिखाने को कुछ नहीं है।",
-   "es": "Peika aún no tiene nada que mostrar de esta sesión.",
-   "ar": "ليس لدى Peika ما يعرضه عن هذه الجلسة بعد.",
-   "fr": "Peika n'a encore rien à montrer sur cette session.",
-   "bn": "এই সেশন সম্পর্কে Peika-র এখনও দেখানোর কিছু নেই।",
-   "pt-BR": "O Peika ainda não tem nada para mostrar desta sessão.",
-   "ru": "Peika пока нечего показать об этой сессии.",
-   "id": "Peika belum punya apa pun untuk ditampilkan tentang sesi ini."
+  "Koro has nothing to show about this session yet.": {
+   "zh-Hans": "Koro 还没有关于此会话的内容可显示。",
+   "hi": "Koro के पास इस सत्र के बारे में अभी दिखाने को कुछ नहीं है।",
+   "es": "Koro aún no tiene nada que mostrar de esta sesión.",
+   "ar": "ليس لدى Koro ما يعرضه عن هذه الجلسة بعد.",
+   "fr": "Koro n'a encore rien à montrer sur cette session.",
+   "bn": "এই সেশন সম্পর্কে Koro-র এখনও দেখানোর কিছু নেই।",
+   "pt-BR": "O Koro ainda não tem nada para mostrar desta sessão.",
+   "ru": "Koro пока нечего показать об этой сессии.",
+   "id": "Koro belum punya apa pun untuk ditampilkan tentang sesi ini."
   },
   "Chats": {
    "zh-Hans": "聊天",
@@ -6601,16 +6601,16 @@
    "ru": "Этот разговор хранит Claude Code: он продолжается в Claude Code, с его моделями.",
    "id": "Percakapan ini disimpan Claude Code: berlanjut di Claude Code, dengan modelnya."
   },
-  "Claude Code can read, edit and run commands in this folder. What it must ask for shows in Peika's request window.": {
-   "zh-Hans": "Claude Code 可以在此文件夹中读取、编辑文件并运行命令。需要询问的操作会显示在 Peika 的请求窗口中。",
-   "hi": "Claude Code इस फ़ोल्डर में पढ़ सकता है, बदल सकता है और कमांड चला सकता है। जिसके लिए उसे पूछना पड़ता है, वह Peika की अनुरोध विंडो में दिखता है।",
-   "es": "Claude Code puede leer, editar y ejecutar comandos en esta carpeta. Lo que deba pedir aparece en la ventana de solicitudes de Peika.",
-   "ar": "يستطيع Claude Code القراءة والتعديل وتشغيل الأوامر في هذا المجلد. ما يحتاج إلى إذنك يظهر في نافذة الطلبات في Peika.",
-   "fr": "Claude Code peut lire, modifier et lancer des commandes dans ce dossier. Ce qu'il doit demander apparaît dans la fenêtre des demandes de Peika.",
-   "bn": "Claude Code এই ফোল্ডারে পড়তে, বদলাতে ও কমান্ড চালাতে পারে। যার জন্য অনুমতি লাগে তা Peika-র অনুরোধ উইন্ডোতে দেখা যায়।",
-   "pt-BR": "O Claude Code pode ler, editar e executar comandos nesta pasta. O que ele precisa pedir aparece na janela de pedidos do Peika.",
-   "ru": "Claude Code может читать, изменять и запускать команды в этой папке. То, что требует разрешения, появится в окне запросов Peika.",
-   "id": "Claude Code dapat membaca, mengedit, dan menjalankan perintah di folder ini. Yang perlu izin muncul di jendela permintaan Peika."
+  "Claude Code can read, edit and run commands in this folder. What it must ask for shows in Koro's request window.": {
+   "zh-Hans": "Claude Code 可以在此文件夹中读取、编辑文件并运行命令。需要询问的操作会显示在 Koro 的请求窗口中。",
+   "hi": "Claude Code इस फ़ोल्डर में पढ़ सकता है, बदल सकता है और कमांड चला सकता है। जिसके लिए उसे पूछना पड़ता है, वह Koro की अनुरोध विंडो में दिखता है।",
+   "es": "Claude Code puede leer, editar y ejecutar comandos en esta carpeta. Lo que deba pedir aparece en la ventana de solicitudes de Koro.",
+   "ar": "يستطيع Claude Code القراءة والتعديل وتشغيل الأوامر في هذا المجلد. ما يحتاج إلى إذنك يظهر في نافذة الطلبات في Koro.",
+   "fr": "Claude Code peut lire, modifier et lancer des commandes dans ce dossier. Ce qu'il doit demander apparaît dans la fenêtre des demandes de Koro.",
+   "bn": "Claude Code এই ফোল্ডারে পড়তে, বদলাতে ও কমান্ড চালাতে পারে। যার জন্য অনুমতি লাগে তা Koro-র অনুরোধ উইন্ডোতে দেখা যায়।",
+   "pt-BR": "O Claude Code pode ler, editar e executar comandos nesta pasta. O que ele precisa pedir aparece na janela de pedidos do Koro.",
+   "ru": "Claude Code может читать, изменять и запускать команды в этой папке. То, что требует разрешения, появится в окне запросов Koro.",
+   "id": "Claude Code dapat membaca, mengedit, dan menjalankan perintah di folder ini. Yang perlu izin muncul di jendela permintaan Koro."
   },
   "Without a folder, Claude Code only chats and searches the web.": {
    "zh-Hans": "未选择文件夹时，Claude Code 只能聊天和搜索网页。",
@@ -6854,17 +6854,6 @@
    "ru": "{n} дн. назад",
    "id": "{n} hari lalu"
   },
-  "Open {name}": {
-   "zh-Hans": "打开 {name}",
-   "hi": "{name} खोलें",
-   "es": "Abrir {name}",
-   "ar": "فتح {name}",
-   "fr": "Ouvrir {name}",
-   "bn": "{name} খুলুন",
-   "pt-BR": "Abrir {name}",
-   "ru": "Открыть {name}",
-   "id": "Buka {name}"
-  },
   "Bring this session's window forward": {
    "zh-Hans": "将此会话的窗口置于最前",
    "hi": "इस सत्र की विंडो सामने लाएँ",
@@ -6952,6 +6941,105 @@
    "pt-BR": "Diga “pare” ou toque na esfera",
    "ru": "Скажите «стоп» или нажмите на шар",
    "id": "Ucapkan “berhenti” atau tekan bolanya"
+  },
+  "Save": {
+   "zh-Hans": "保存",
+   "hi": "सहेजें",
+   "es": "Guardar",
+   "ar": "حفظ",
+   "fr": "Enregistrer",
+   "bn": "সংরক্ষণ",
+   "pt-BR": "Salvar",
+   "ru": "Сохранить",
+   "id": "Simpan"
+  },
+  "(stored)": {
+   "zh-Hans": "（已保存）",
+   "hi": "(सहेजी गई)",
+   "es": "(guardada)",
+   "ar": "(محفوظ)",
+   "fr": "(enregistrée)",
+   "bn": "(সংরক্ষিত)",
+   "pt-BR": "(salva)",
+   "ru": "(сохранён)",
+   "id": "(tersimpan)"
+  },
+  "Add": {
+   "zh-Hans": "添加",
+   "hi": "जोड़ें",
+   "es": "Añadir",
+   "ar": "إضافة",
+   "fr": "Ajouter",
+   "bn": "যোগ করুন",
+   "pt-BR": "Adicionar",
+   "ru": "Добавить",
+   "id": "Tambah"
+  },
+  "Chat": {
+   "zh-Hans": "聊天",
+   "hi": "चैट",
+   "es": "Chat",
+   "ar": "الدردشة",
+   "fr": "Chat",
+   "bn": "চ্যাট",
+   "pt-BR": "Chat",
+   "ru": "Чат",
+   "id": "Obrolan"
+  },
+  "Backup → {path}": {
+   "zh-Hans": "备份 → {path}",
+   "hi": "बैकअप → {path}",
+   "es": "Copia de seguridad → {path}",
+   "ar": "النسخة الاحتياطية ← {path}",
+   "fr": "Sauvegarde → {path}",
+   "bn": "ব্যাকআপ → {path}",
+   "pt-BR": "Backup → {path}",
+   "ru": "Резервная копия → {path}",
+   "id": "Cadangan → {path}"
+  },
+  "Dictation": {
+   "zh-Hans": "听写",
+   "hi": "डिक्टेशन",
+   "es": "Dictado",
+   "ar": "الإملاء",
+   "fr": "Dictée",
+   "bn": "ডিক্টেশন",
+   "pt-BR": "Ditado",
+   "ru": "Диктовка",
+   "id": "Dikte"
+  },
+  "No file yet, nothing to back up.": {
+   "zh-Hans": "还没有文件，无需备份。",
+   "hi": "अभी कोई फ़ाइल नहीं, बैकअप के लिए कुछ नहीं।",
+   "es": "Aún no hay archivo, nada que respaldar.",
+   "ar": "لا يوجد ملف بعد، لا شيء لنسخه احتياطيًا.",
+   "fr": "Pas encore de fichier, rien à sauvegarder.",
+   "bn": "এখনও কোনো ফাইল নেই, ব্যাকআপের কিছু নেই।",
+   "pt-BR": "Ainda não há arquivo, nada para fazer backup.",
+   "ru": "Файла пока нет, нечего копировать.",
+   "id": "Belum ada berkas, tidak ada yang dicadangkan."
+  },
+  "Who answers the chat: the keys, the models and the servers.": {
+   "zh-Hans": "谁来回答聊天：密钥、模型和服务器。",
+   "hi": "चैट का जवाब कौन देता है: कुंजियाँ, मॉडल और सर्वर।",
+   "es": "Quién responde en el chat: las claves, los modelos y los servidores.",
+   "ar": "من يجيب في الدردشة: المفاتيح والنماذج والخوادم.",
+   "fr": "Qui répond dans le chat : les clés, les modèles et les serveurs.",
+   "bn": "চ্যাটে কে উত্তর দেয়: কী, মডেল আর সার্ভার।",
+   "pt-BR": "Quem responde no chat: as chaves, os modelos e os servidores.",
+   "ru": "Кто отвечает в чате: ключи, модели и серверы.",
+   "id": "Siapa yang menjawab obrolan: kunci, model, dan server."
+  },
+  "Flow: speak where you type, and the words it should know.": {
+   "zh-Hans": "Flow：在输入的地方说话，以及它应当认识的词。",
+   "hi": "Flow: जहाँ आप टाइप करते हैं वहाँ बोलें, और वे शब्द जो इसे पता होने चाहिए।",
+   "es": "Flow: habla donde escribes, y las palabras que debe conocer.",
+   "ar": "Flow: تحدّث حيث تكتب، والكلمات التي يجب أن يعرفها.",
+   "fr": "Flow : parle là où tu écris, et les mots qu'il doit connaître.",
+   "bn": "Flow: যেখানে টাইপ করেন সেখানে বলুন, আর যে শব্দগুলো তার জানা উচিত।",
+   "pt-BR": "Flow: fale onde você digita, e as palavras que ele deve conhecer.",
+   "ru": "Flow: говорите там, где печатаете, и слова, которые ему нужно знать.",
+   "id": "Flow: bicara di tempat Anda mengetik, dan kata-kata yang perlu ia kenal."
   }
  }
 }

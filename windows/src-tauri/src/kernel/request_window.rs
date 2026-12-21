@@ -1,4 +1,4 @@
-// The request window: Peika's own, fixed, and the only one that may answer.
+// The request window: Koro's own, fixed, and the only one that may answer.
 //
 // It is made at start-up and kept parked, so that nothing has to be made when a
 // request comes. Its page (src/request/) is no theme. The five commands below
@@ -481,7 +481,7 @@ fn create_window(app: &AppHandle) -> Option<WebviewWindow> {
     let server: Option<Url> = None;
     let mut builder = WebviewWindowBuilder::new(app, LABEL, page_url(app))
         .additional_browser_args(crate::BROWSER_ARGS)
-        .title("Peika")
+        .title("Koro")
         .inner_size(WIDTH, MIN_HEIGHT)
         // GTK won't size a non-resizable window below its natural size (see
         // island::apply_geometry). Windows would grow resize borders instead.

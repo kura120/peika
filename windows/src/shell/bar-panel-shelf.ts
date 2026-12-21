@@ -1,8 +1,8 @@
-// The shelf: what Peika holds for the user, each with its name, where it came
+// The shelf: what Koro holds for the user, each with its name, where it came
 // from, when, how big, whether it is held for the next words, "Send" and
 // "Remove". The whole panel is a drop target: a drop sends one
-// `shelf-take-drop` and never reads what was dropped (Peika takes what the
-// system handed it). Removing takes away Peika's copy only, and a line says so.
+// `shelf-take-drop` and never reads what was dropped (Koro takes what the
+// system handed it). Removing takes away Koro's copy only, and a line says so.
 
 import type { ShelfItem, ShelfState } from "../contract/index";
 import { MAX_SHELF } from "../contract/index";

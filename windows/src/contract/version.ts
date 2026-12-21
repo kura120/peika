@@ -1,6 +1,6 @@
 // The version of what a theme is told and may ask. Within a version only
 // additions are made, never a removed or renamed field or ability name: a
-// theme written for this version keeps working as long as Peika serves it.
+// theme written for this version keeps working as long as Koro serves it.
 
 export const CONTRACT_VERSION = 1 as const;
 
@@ -27,7 +27,7 @@ export const CONTRACT_VERSION = 1 as const;
 
 // The fourth addition is inside version 1 too: a `cursor` stream beside the
 // voice's level (where the pointer is near the theme's window, or none), the
-// `prefs` area (auto-shrink, the status chip, and until when Peika is hidden),
+// `prefs` area (auto-shrink, the status chip, and until when Koro is hidden),
 // and the asks `set-pref` and `hide-for`.
 
 // Settings adds optional fields to `prefs` (the size, which cards show, quiet

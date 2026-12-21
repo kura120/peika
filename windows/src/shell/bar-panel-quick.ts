@@ -1,8 +1,8 @@
 // Quick controls: Quiet, Voice, Look, Light or dark, and Settings. Every row
 // follows the snapshot: a switch changes only when the host says so and is
 // busy between the press and the answer. Turning the voice on gives the
-// microphone back, which is the user's click in Peika's own window, so the
-// panel only says "Confirm in Peika's window". The page that shows this does
+// microphone back, which is the user's click in Koro's own window, so the
+// panel only says "Confirm in Koro's window". The page that shows this does
 // not apply a look or a mode itself: the host does, and the row shows it.
 
 import { actionWith, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";

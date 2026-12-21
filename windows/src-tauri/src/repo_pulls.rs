@@ -2,9 +2,9 @@
 // the chat's conversations: the open ones on GitHub, and the local branches
 // whose work is not in a pull request yet.
 //
-// Peika asks the tools the user already has, as for Codex and Claude Code:
+// Koro asks the tools the user already has, as for Codex and Claude Code:
 // `git` for the branches, and the GitHub CLI (`gh`, with its own sign-in) for
-// the pull requests. No token of Peika's is involved and nothing is written.
+// the pull requests. No token of Koro's is involved and nothing is written.
 // It runs only when the list is opened.
 
 use std::path::{Path, PathBuf};

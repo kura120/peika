@@ -1,6 +1,6 @@
-// Notification cards (round 10): what Peika tells you that is not a request —
+// Notification cards (round 10): what Koro tells you that is not a request —
 // an agent finished or failed, a timer ended, mail came, a file on the shelf
-// is ready, Peika itself has news. Glass cards drop in under the bar, the
+// is ready, Koro itself has news. Glass cards drop in under the bar, the
 // newest on top; at most MAX show, the rest fold into "+N more". Cards from
 // one source group into one card ("3 from Claude Code"). Each leaves on its
 // own after a few seconds — paused while the pointer is over the stack — or
@@ -31,7 +31,7 @@ export const NOTE_KINDS: ReadonlyArray<readonly [NoteKind, string, string]> = [
   ["timer", "A timer ended", "With Stop and 5 more minutes"],
   ["mail", "New mail", "From people you know, when mail is connected"],
   ["shelf", "The shelf", "When a file you dropped is ready"],
-  ["peika", "Peika itself", "An update is ready, and other news from Peika"],
+  ["peika", "Koro itself", "An update is ready, and other news from Koro"],
 ];
 const KEY = "peika-proto.notify";
 const prefs: Record<NoteKind, boolean> = (() => {
@@ -60,7 +60,7 @@ export interface NoteAction {
 
 export interface Note {
   kind: NoteKind;
-  /** Cards group by source: an agent's name, "Timers", "Mail", "Shelf", "Peika". */
+  /** Cards group by source: an agent's name, "Timers", "Mail", "Shelf", "Koro". */
   source: string;
   /** The line over the title (who, and where). */
   from: string;

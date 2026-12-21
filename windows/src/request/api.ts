@@ -97,7 +97,7 @@ export interface Api {
   onNudge(run: () => void): Promise<void>;
 }
 
-/** Whether the page runs in Peika's window. */
+/** Whether the page runs in Koro's window. */
 export const inPeika = (): boolean => "__TAURI_INTERNALS__" in globalThis;
 
 export const api: Api = {

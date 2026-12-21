@@ -4,7 +4,7 @@
 // this cuts them per language when they are imported:
 //
 //   virtual:peika-locale/i18n/fr   → { "Allow": "Autoriser", … }
-//   virtual:peika-locale/words/fr  → { "Open Peika": "Ouvrir Peika", … }
+//   virtual:peika-locale/words/fr  → { "Open Koro": "Ouvrir Koro", … }
 //
 // Vite serves and bundles them through the plugin in vite.config.ts (one
 // chunk per language), and the tests through the hook in tests/setup.mjs.

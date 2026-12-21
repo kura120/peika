@@ -256,7 +256,7 @@ test("dispose stops following drops and leaves nothing waiting", async () => {
 });
 
 const THUMB = "data:image/png;base64,iVBORw0KGgo=";
-const shotAt = (n) => ({ path: `C:\\Temp\\Peika\\captures\\capture-${n}.png`, width: 640, height: 400, thumb: THUMB });
+const shotAt = (n) => ({ path: `C:\\Temp\\Koro\\captures\\capture-${n}.png`, width: 640, height: 400, thumb: THUMB });
 const what = (did, kind) => did.filter(([one]) => one === kind).map(([, path]) => path);
 
 test("a screenshot waits on the card as its preview only; a new one replaces it and the old file goes", async () => {

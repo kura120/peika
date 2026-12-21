@@ -1,4 +1,4 @@
-// No text of the app uses a word that belongs to the inside of Peika.
+// No text of the app uses a word that belongs to the inside of Koro.
 //
 // A person who has never opened a terminal does not know what a "hook" is, so
 // no text shown to a user says it: not in English, not in the nine other
@@ -90,7 +90,7 @@ function allHits() {
 
 const excepted = (hit) => EXCEPTIONS.some((e) => e.key === hit.key && e.word.toLowerCase() === hit.word.toLowerCase());
 
-test("no text of the app uses a word of the inside of Peika, in any of the ten languages", () => {
+test("no text of the app uses a word of the inside of Koro, in any of the ten languages", () => {
   const bad = allHits().filter((hit) => !excepted(hit));
   assert.deepEqual(
     bad.map((h) => `${h.file} [${h.lang}] "${h.word}" in: ${h.key.slice(0, 80)}`),
@@ -118,7 +118,7 @@ test("every allowed token has a reason", () => {
 test("the scan finds the word, in every case and plural", () => {
   assert.deepEqual(insideWords("Your hooks", "en"), ["hooks"]);
   assert.deepEqual(insideWords("Hooks installed", "en"), ["Hooks"]);
-  assert.deepEqual(insideWords("Peika is hooked into it", "en"), ["hooked"]);
+  assert.deepEqual(insideWords("Koro is hooked into it", "en"), ["hooked"]);
   assert.deepEqual(insideWords("The kernel and its capabilities and manifest", "en"), ["kernel", "capabilities", "manifest"]);
   assert.deepEqual(insideWords("Установите хуки", "ru"), ["хук"]);
   assert.deepEqual(insideWords("Instala los hooks", "es"), ["hooks"]);

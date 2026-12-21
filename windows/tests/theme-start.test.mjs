@@ -224,7 +224,7 @@ test("areas with a bad number or no size are left out", () => {
   );
 });
 
-test("with a window drive the host does show, hide, Peika's window and the geometry; every other ask is unchanged", async () => {
+test("with a window drive the host does show, hide, Koro's window and the geometry; every other ask is unchanged", async () => {
   const done = [];
   const drive = {
     show: async () => (done.push("show"), true),

@@ -52,9 +52,9 @@ export function messageText(code: string, detail: string): string {
     case "busy":
       return t("Still writing down the last words.");
     case "elevated":
-      return t("That window runs as administrator, so Peika cannot type into it. The words are copied: press Ctrl+V.");
+      return t("That window runs as administrator, so Koro cannot type into it. The words are copied: press Ctrl+V.");
     case "away":
-      return t("Peika could not go back to the window you were in. The words are copied: press Ctrl+V.");
+      return t("Koro could not go back to the window you were in. The words are copied: press Ctrl+V.");
     case "copied":
       return t("Windows refused the keystroke. The words are copied: press Ctrl+V.");
     case "asheard":

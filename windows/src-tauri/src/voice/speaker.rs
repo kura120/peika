@@ -1,5 +1,5 @@
 // A voice's fingerprint: the sherpa-onnx speaker-embedding extractor over the
-// 3D-Speaker CAM++ model (the one upstream Peika's diarizer uses), so that a
+// 3D-Speaker CAM++ model (the one upstream Koro's diarizer uses), so that a
 // sentence can be told to be the user's voice or another's. Nothing here
 // decides anything yet: this is the extractor and its measurement
 // (doc/voice-speaker.md).

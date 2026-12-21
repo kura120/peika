@@ -157,7 +157,7 @@ test("progress, count and place are checked", () => {
 test("a Support that is not ok and has no readable reason gets one", () => {
   const read = readJobs(jobsOf([job("a", { stop: { ok: false }, pause: "yes" })])).jobs[0];
   assert.equal(read.stop.ok, false);
-  assert.equal(read.stop.reason.text, "Peika does not say why.");
+  assert.equal(read.stop.reason.text, "Koro does not say why.");
   assert.equal(read.pause.ok, false);
 });
 
@@ -168,7 +168,7 @@ test("a missing or invalid area is unavailable, with words", () => {
     assert.ok(read.feed.words.text.length > 0);
     assert.deepEqual(read.jobs, []);
   }
-  assert.equal(readJobs(undefined).feed.words.text, "Peika has nothing to say about this yet.");
+  assert.equal(readJobs(undefined).feed.words.text, "Koro has nothing to say about this yet.");
   assert.equal(readShelf({ feed: { state: "unavailable", words: "Not yet." }, items: [item("a")], room: 3 }).items.length, 0);
 });
 
@@ -270,7 +270,7 @@ const EXAMPLES = {
 test("the accepted ask names are exactly the old eleven and the new ten", () => {
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   // The second part's eighteen asks are checked in contract-island-more.test.mjs.
-  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice", "set-pref", "hide-for", "set-hotkey", "voice-send", "stop-turn", "show-request", "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat", "leave-chats", "list-models", "delete-chat", "open-pull", "shelf-open", "shelf-undo-remove", "capture-paste", "capture-copy", "capture-ask", "capture-draw", "capture-close"];
+  const SECOND = ["music-control", "start-timer", "stop-timer", "card-action", "go-on", "choose-answerer", "keep-here", "run-result", "voice-interrupt", "voice-stop", "voice-mute", "set-press-areas", "set-dot-places", "set-quiet", "set-voice", "set-look", "set-mode", "set-motion", "set-bar-choice", "set-pref", "hide-for", "set-hotkey", "voice-send", "stop-turn", "show-request", "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat", "leave-chats", "list-models", "delete-chat", "open-pull", "shelf-open", "shelf-undo-remove", "capture-paste", "capture-copy", "capture-ask", "capture-draw", "capture-close", "set-field", "set-secret", "field-action"];
   const named = [...new Set([...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]))].filter((name) => !SECOND.includes(name)).sort();
   assert.deepEqual(named, [...OLD, ...NEW].sort());
   assert.equal(NEW.length, 10);
@@ -328,7 +328,7 @@ test("stop-use removes one use and records it with nothing to undo, and a use th
   const before = fresh.snapshot();
   const refused = await fresh.ask({ type: "stop-use", light: "hear", useId: "u-hear-1" });
   assert.equal(refused.ok, false);
-  assert.equal(refused.reason, "Peika stops listening when you stop talking.");
+  assert.equal(refused.reason, "Koro stops listening when you stop talking.");
   assert.equal((await fresh.ask({ type: "stop-use", light: "see", useId: "nope" })).ok, false);
   assert.equal(fresh.snapshot(), before);
 });
@@ -401,7 +401,7 @@ test("answer-question only proposes: bad answers are refused and nothing changes
     assert.equal(result.ok, false, JSON.stringify(ask));
     assert.ok(result.reason.length > 0);
   }
-  assert.equal((await host.ask(refusals[3])).reason, "Answer this one in Peika's own window.");
+  assert.equal((await host.ask(refusals[3])).reason, "Answer this one in Koro's own window.");
   assert.equal(host.snapshot(), before);
   assert.equal(notices.length, 0);
 });
@@ -459,7 +459,7 @@ test("shelf-remove, shelf-send and shelf-drag-out refuse what they cannot do, ea
   assert.equal(host.snapshot().shelf.items[0].heldFor, "next-words");
   assert.deepEqual(await host.ask({ type: "shelf-remove", id: "sh-2" }), { ok: true });
   assert.equal(host.snapshot().shelf.room, 23);
-  assert.equal(host.snapshot().happened.items[0].undo.reason.text, "Only Peika's copy was removed.");
+  assert.equal(host.snapshot().happened.items[0].undo.reason.text, "Only Koro's copy was removed.");
 });
 
 test("nothing throws on bad input, and every refusal has a reason", async () => {
@@ -502,7 +502,8 @@ test("the room a request takes carries nothing that answers, and only the place 
   assert.ok(createStandIn().snapshot().requests.some((request) => request.id === room.notes[0].id));
   const source = readFileSync(fileURLToPath(new URL("../src/contract/asks.ts", import.meta.url)), "utf8");
   const types = [...source.matchAll(/type: "([a-z-]+)"/g)].map((match) => match[1]);
-  assert.ok(!types.some((type) => /request|allow|approve|deny|press|secret|caller/.test(type) && type !== "set-permission" && type !== "set-press-areas" && type !== "show-request"));
+  // A theme may hand over a key the user typed in Settings (`set-secret`); nothing ever gives one back.
+  assert.ok(!types.some((type) => /request|allow|approve|deny|press|secret|caller/.test(type) && type !== "set-permission" && type !== "set-press-areas" && type !== "show-request" && type !== "set-secret"));
   assert.ok(!types.some((type) => /^answer/.test(type) && type !== "answer-question"));
 });
 

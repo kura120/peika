@@ -1,4 +1,4 @@
-// Peika's orb (src/shell/orb.ts, orb-draw.ts): which state the snapshot gives,
+// Koro's orb (src/shell/orb.ts, orb-draw.ts): which state the snapshot gives,
 // what each state draws on a fake 2D context, and that nothing runs while it
 // rests: no timer and no frame at rest or quiet, a frame only while Listening
 // or Thinking on show, none when the page is hidden, motion is reduced, or
@@ -36,7 +36,7 @@ test("the state comes from the snapshot: voice, then a request that waits, then 
   assert.deepEqual(ORB_STATES, ["resting", "listening", "thinking", "needs", "quiet"]);
   assert.equal(orbStateOf(snap()), "resting");
   assert.equal(orbStateOf(snap({ voice: "listening" })), "listening");
-  assert.equal(orbStateOf(snap({ voice: "speaking" })), "listening", "Peika speaking moves its rings with the loudness too");
+  assert.equal(orbStateOf(snap({ voice: "speaking" })), "listening", "Koro speaking moves its rings with the loudness too");
   assert.equal(orbStateOf(snap({ voice: "thinking" })), "thinking");
   for (const voice of ["stopped", "muted", "error", "unknown", "ready"]) assert.equal(orbStateOf(snap({ voice })), "resting", voice);
   assert.equal(orbStateOf(snap({ held: 1 })), "needs");

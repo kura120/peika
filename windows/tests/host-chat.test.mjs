@@ -252,7 +252,7 @@ test("a question typed in Chats goes on in that conversation, shows there and no
   await host.ask({ type: "send-chat", id: "a1", text: "Five?" });
   waits[1].fail("No API key.");
   await settle();
-  assert.deepEqual([row().parts.at(-1).who.text, row().parts.at(-1).text.text], ["Peika", "No API key."], "a failure is Peika's line");
+  assert.deepEqual([row().parts.at(-1).who.text, row().parts.at(-1).text.text], ["Koro", "No API key."], "a failure is Koro's line");
   await host.ask({ type: "send-chat", id: "a1", text: "Six?" });
   assert.deepEqual(await host.ask({ type: "stop-chat", id: "a1" }), { ok: true });
   assert.ok(did.some(([what]) => what === "stop"));
@@ -377,7 +377,7 @@ test("the conversation on show has its session: branch, model, steps and files, 
   send("kernel-sessions", { version: 1, revision: 2, sessions: [row("done")] });
   await settle();
   assert.equal(reads(), before + 1, "nothing is read once Chats is closed");
-  assert.equal(host.snapshot().chats.items[0].sessionId, null, "Peika's own chat is free again");
+  assert.equal(host.snapshot().chats.items[0].sessionId, null, "Koro's own chat is free again");
   host.dispose();
 });
 
@@ -437,7 +437,7 @@ test("a new chat moves from this computer to an online one only with the click",
   }
 });
 
-test("Peika's own chat can be deleted; Claude Code's cannot", async () => {
+test("Koro's own chat can be deleted; Claude Code's cannot", async () => {
   const { host, did } = await open();
   assert.equal((await host.ask({ type: "delete-chat", id: "claude:b2" })).ok, false);
   assert.ok(!did.some(([what]) => what === "remove"));

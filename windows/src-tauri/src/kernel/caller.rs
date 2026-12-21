@@ -1,6 +1,6 @@
 // Who is asking: a model, a driver or a shell (a theme).
 //
-// Peika makes the identity, from facts it knows: the label of the window a
+// Koro makes the identity, from facts it knows: the label of the window a
 // command came from, the way a call came in, or that a voice turn it began is
 // live (voice_turns.rs). It is never read from what a
 // page, a relay or a model sends, so nothing here can be made from text that
@@ -27,7 +27,7 @@ const VOICE_CLOUD: &str = "voice-cloud";
 /// The windows that are a shell: their labels, which are their ids too.
 const SHELLS: [&str; 5] = ["island", "settings", "peika", "pill", "capture"];
 
-/// The toasts' window and the request window. They are Peika's own and not
+/// The toasts' window and the request window. They are Koro's own and not
 /// themes, and a click in one is the user, who is not a caller.
 const REQUEST_WINDOW: [&str; 2] = ["toast", "request"];
 
@@ -43,7 +43,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::BadId => "this is not a caller's id",
-            Self::UnknownWindow => "this window is not one Peika knows",
+            Self::UnknownWindow => "this window is not one Koro knows",
             Self::NotAShell => "this window is not a shell",
         })
     }
@@ -59,7 +59,7 @@ pub enum Kind {
     Shell,
 }
 
-/// A short name Peika gave: never a path, a name the user typed, or content.
+/// A short name Koro gave: never a path, a name the user typed, or content.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
 pub struct Id(String);
 
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn an_error_says_why_in_plain_words() {
         assert_eq!(Error::BadId.to_string(), "this is not a caller's id");
-        assert_eq!(Error::UnknownWindow.to_string(), "this window is not one Peika knows");
+        assert_eq!(Error::UnknownWindow.to_string(), "this window is not one Koro knows");
         assert_eq!(Error::NotAShell.to_string(), "this window is not a shell");
     }
 }

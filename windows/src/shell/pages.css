@@ -1,4 +1,4 @@
-/* A session's detail and Chats in the Peika glass look, as the prototype draws
+/* A session's detail and Chats in the Koro glass look, as the prototype draws
    them (dev/proto/proto.css, round 11 and 12): Home's glass and Home's opening,
    a title row and a grid of cards. Every selector starts with .pk-look and uses
    the --look-* tokens; text in rem, boxes in px, weights 400, 500 and 600. No
@@ -1473,7 +1473,7 @@
   }
 }
 
-/* Peika's request window over a page: the page stays where it is and dims behind the window. */
+/* Koro's request window over a page: the page stays where it is and dims behind the window. */
 .pk-look .pk-pg[data-behind="on"] .pk-pg-body {
   opacity: .28;
 }

@@ -6,6 +6,8 @@
 // carried, and no cover art: an address would let a page reach the network.
 
 import type { PrefLists, SettingKey, SettingValue } from "./settings-spec";
+import type { FieldGroup, FieldListValue, FieldNote, FieldReview } from "./fields";
+export type { FieldListValue };
 import type { NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS } from "./bounds";
 import type { HotkeyId } from "./hotkeys";
 import type { Feed, Label, Support } from "./label";
@@ -152,7 +154,7 @@ export interface TurnStep {
   readonly label: Label;
   readonly state: StepState;
 }
-/** Where the ask goes: Peika on this computer, or an agent or a model. */
+/** Where the ask goes: Koro on this computer, or an agent or a model. */
 export type GoesTo = { readonly kind: "here" } | { readonly kind: "agent" | "model"; readonly id: string; readonly name: Label };
 export interface TurnAnswer {
   /** One line: what was done. */
@@ -193,7 +195,7 @@ export interface QuickState {
   readonly voiceOn: boolean;
   readonly voice: Support;
   readonly mode: "follow" | "light" | "dark" | "unknown";
-  /** Peika's own motion setting; `unknown` behaves as `follow`. */
+  /** Koro's own motion setting; `unknown` behaves as `follow`. */
   readonly motion: "follow" | "full" | "reduced" | "unknown";
   /** The id of the look in use. */
   readonly look: string;
@@ -214,14 +216,14 @@ export interface BarState {
   readonly choices: readonly BarChoice[];
 }
 
-// (r) Peika's own preferences that a theme draws by
+// (r) Koro's own preferences that a theme draws by
 export interface PrefsState {
   readonly feed: Feed;
   /** Auto-shrink after, in seconds; 0 is never. One of `SHRINK_CHOICES`. */
   readonly shrinkAfter: number;
   /** When the status shows under the resting bar. */
   readonly statusChip: "always" | "busy" | "never" | "unknown";
-  /** Milliseconds since 1970 until which Peika is hidden ("Hide Peika for 1 hour"), or null. */
+  /** Milliseconds since 1970 until which Koro is hidden ("Hide Koro for 1 hour"), or null. */
   readonly hiddenUntil: number | null;
   /** Seconds before Done folds away, `FOLD_MIN` to `FOLD_MAX`; `FOLD_DEFAULT` when not fed. */
   readonly foldAfter: number;
@@ -240,6 +242,12 @@ export interface PrefsState {
   readonly settings?: Readonly<Partial<Record<SettingKey, SettingValue>>>;
   /** What this computer offers for the lists: the agents found, the screens, the microphones, the voices. */
   readonly lists?: PrefLists;
+  /** The host's own rows (fields.ts), in cards under the sections of Settings. */
+  readonly groups?: readonly FieldGroup[];
+  /** A change to a file outside Koro, waiting for the user's click. */
+  readonly review?: FieldReview;
+  /** What the last change of a row said. */
+  readonly fieldNote?: FieldNote;
 }
 export type NoteSource = (typeof NOTE_SOURCES)[number];
 export type QuietHours = (typeof QUIET_HOURS)[number];
@@ -252,7 +260,7 @@ export interface Found {
   readonly name: Label;
   /** A place's name such as "Documents", never a path. */
   readonly place: Label | null;
-  /** Running it is asked in Peika's own window. */
+  /** Running it is asked in Koro's own window. */
   readonly needsClick: boolean;
 }
 export type FindResult =

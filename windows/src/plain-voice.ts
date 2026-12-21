@@ -4,7 +4,7 @@
 // bar's own: Home, Chats, the user's windows.
 //
 // The microphone is Rust's. Talk is the user's click or key, and asks Rust to
-// listen only when the voice is on and works; else it opens Peika's window on
+// listen only when the voice is on and works; else it opens Koro's window on
 // Voice. A request is answered in its own window: voice reads it out from here,
 // and neither allows nor declines it. Nothing is timed but the few seconds a
 // "nothing heard" stays.
@@ -30,7 +30,7 @@ export interface PlainVoiceDeps {
   readonly bar: () => BarHandle | null;
   readonly paused: { on: boolean };
   readonly setPaused: (on: boolean) => Promise<void>;
-  /** Peika's own window, on Voice. */
+  /** Koro's own window, on Voice. */
   readonly openSettings: () => void;
 }
 
@@ -72,9 +72,9 @@ class PlainRuntime extends VoiceRuntime {
 
 const WHY: Readonly<Partial<Record<VoiceStatus, string>>> = {
   off: "The voice is off.",
-  paused: "The microphone is closed while Peika is paused, the screen is locked or the battery saver is on.",
+  paused: "The microphone is closed while Koro is paused, the screen is locked or the battery saver is on.",
   noRecogniser: "Windows has no English speech recogniser here.",
-  microphone: "There is no microphone, or Windows does not let Peika use it.",
+  microphone: "There is no microphone, or Windows does not let Koro use it.",
   noEngine: "The speech engine is not installed.",
   unsupported: "The voice does not work on this system yet.",
   error: "The voice did not work.",

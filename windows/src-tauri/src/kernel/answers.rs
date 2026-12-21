@@ -68,7 +68,7 @@ pub enum Surface {
     /// Made in `requests_host::feed` only, behind the window's own check.
     RequestWindow,
     Island,
-    /// Settings, the Peika window, the pill, the capture window.
+    /// Settings, the Koro window, the pill, the capture window.
     OtherShell,
     /// Voice, local or cloud: the island while a turn is live.
     Voice,

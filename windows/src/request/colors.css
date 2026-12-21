@@ -1,4 +1,4 @@
-/* The request window's own colours, from the Peika glass look (the theme's
+/* The request window's own colours, from the Koro glass look (the theme's
    glass-tokens.css), copied once: a theme may change its file, and this window
    must look the same. The glass look is dark only, so the page ignores the
    system's scheme; data-theme is for the preview only and changes nothing. A

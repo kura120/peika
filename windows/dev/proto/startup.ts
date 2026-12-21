@@ -1,4 +1,4 @@
-// The start-up: what Peika does when it launches. About 2.3 s, never in the
+// The start-up: what Koro does when it launches. About 2.3 s, never in the
 // way: a click or a key jumps to the end (the click still does what it does).
 //
 //   0 ms      the orb wakes at the top centre: a point of warm light
@@ -9,7 +9,7 @@
 //             its left end to its place, a light runs along the rim ahead of
 //             the growing right end, then fades
 //   1100 ms   a greeting rises into the bar where you type
-//   1900 ms   it goes; "Ask Peika anything" and Ctrl K come, and the status
+//   1900 ms   it goes; "Ask Koro anything" and Ctrl K come, and the status
 //             chip drops in under the bar (2000 ms)
 //   2300 ms   the resting bar
 //

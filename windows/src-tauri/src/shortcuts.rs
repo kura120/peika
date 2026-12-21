@@ -17,11 +17,11 @@
 // on E, Q, M, W, C and on every digit and most punctuation keys:
 //
 //   Ctrl+Alt+Space   open the chat           Ctrl+Alt+→ / ←  next / previous pill
-//   Ctrl+Alt+A       waiting permission      Ctrl+Alt+S      mute Peika
+//   Ctrl+Alt+A       waiting permission      Ctrl+Alt+S      mute Koro
 //   Ctrl+Alt+T       open the terminal       Ctrl+Alt+G      wardrobe
-//   Ctrl+Alt+D       Peika to the desktop, or home again (the Mac's ⌃⌥D)
+//   Ctrl+Alt+D       Koro to the desktop, or home again (the Mac's ⌃⌥D)
 //   Ctrl+Alt+N       open / close the island (off by default, as on the Mac)
-//   Ctrl+Alt+V       talk to Peika without the wake phrase (off by default, the Mac's ⌃⌥V)
+//   Ctrl+Alt+V       talk to Koro without the wake phrase (off by default, the Mac's ⌃⌥V)
 //
 // ⌃⌥[ and ⌃⌥] became the arrows (brackets are AltGr characters almost
 // everywhere) and ⌃⌥M became S (AltGr+M is µ in German). Layouts outside that
@@ -102,12 +102,12 @@ pub fn description(id: &str) -> &'static str {
         "attachFrontWindow" => n_("Attach the front window to the chat"),
         "nextPill" => n_("Next pill"),
         "prevPill" => n_("Previous pill"),
-        "muteToggle" => n_("Mute or unmute Peika"),
-        "desktopToggle" => n_("Send Peika to the desktop"),
+        "muteToggle" => n_("Mute or unmute Koro"),
+        "desktopToggle" => n_("Send Koro to the desktop"),
         "wardrobeToggle" => n_("Open the wardrobe"),
-        "talkToPeika" => n_("Talk to Peika"),
+        "talkToPeika" => n_("Talk to Koro"),
         "captureScreen" => n_("Capture part of the screen"),
-        _ => "Peika",
+        _ => "Koro",
     }
 }
 
@@ -148,7 +148,7 @@ pub enum Status {
     Off,
     /// Another app already holds this combination.
     InUse,
-    /// Another Peika shortcut has the same combination.
+    /// Another Koro shortcut has the same combination.
     Duplicate,
     /// Not a combination the OS can register.
     Invalid,
@@ -188,7 +188,7 @@ pub struct ActionStatus {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub typed: Option<String>,
     /// Wayland: the keys the desktop says run it, in its own words. It may
-    /// let the user pick other keys than the ones Peika asked for.
+    /// let the user pick other keys than the ones Koro asked for.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trigger: Option<String>,
 }
@@ -329,7 +329,7 @@ pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
             if crate::toast::on_shortcut(app, shortcut) {
                 return;
             }
-            // The answer to a question Peika has on screen (voice/ask_keys.rs).
+            // The answer to a question Koro has on screen (voice/ask_keys.rs).
             if crate::voice::ask_keys::on_shortcut(app, shortcut) {
                 return;
             }
@@ -355,7 +355,7 @@ pub fn dispatch<R: Runtime>(app: &AppHandle<R>, action: &str) {
         // Straight to the listener: the island hears about it when it wakes.
         crate::voice::talk();
     } else if action == "captureScreen" {
-        // The screen is copied now, before anything of Peika's moves over it.
+        // The screen is copied now, before anything of Koro's moves over it.
         crate::capture::start(app);
     } else if action == "goToAlert" && crate::kernel::request_window::take_keyboard(app) {
         // The request window had something to answer, and has the keyboard.
@@ -364,7 +364,7 @@ pub fn dispatch<R: Runtime>(app: &AppHandle<R>, action: &str) {
     }
 }
 
-/// Unregisters everything Peika holds.
+/// Unregisters everything Koro holds.
 fn release<R: Runtime>(app: &AppHandle<R>) {
     if let Some(gs) = app.try_state::<GlobalShortcut<R>>() {
         if let Err(err) = gs.unregister_all() {
@@ -433,7 +433,7 @@ pub fn apply<R: Runtime>(app: &AppHandle<R>, stored: &Bindings) {
 }
 
 /// Lets go of every shortcut while a new one is being recorded in Settings,
-/// so pressing a combination Peika already holds records it instead of
+/// so pressing a combination Koro already holds records it instead of
 /// running it.
 pub fn suspend<R: Runtime>(app: &AppHandle<R>) {
     release(app);
@@ -716,7 +716,7 @@ mod wayland {
         #[test]
         fn every_action_has_a_description() {
             for def in ACTIONS {
-                assert_ne!(description(def.id), "Peika", "{}", def.id);
+                assert_ne!(description(def.id), "Koro", "{}", def.id);
             }
         }
     }

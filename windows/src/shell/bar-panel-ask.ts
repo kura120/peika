@@ -6,8 +6,8 @@
 //    they moved to with the arrows (`run-result`, once). Enter with no active
 //    row, or typing, or time, never runs one;
 //  - a result that needs a click, or an answer that says so, shows only
-//    "Confirm in Peika's window";
-//  - Enter with no active row sends the words to Peika (`send-words`, once);
+//    "Confirm in Koro's window";
+//  - Enter with no active row sends the words to Koro (`send-words`, once);
 //    the field is cleared only when the host says ok, and keeps the text on a
 //    refusal. The reply comes back in the snapshot and is shown as text.
 

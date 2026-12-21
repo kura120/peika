@@ -15,6 +15,6 @@ if (root !== null && inPeika()) {
     await view.refresh();
     await api.ready();
   })().catch(() => {
-    // It never says it is ready, and Peika sees that by itself.
+    // It never says it is ready, and Koro sees that by itself.
   });
 }

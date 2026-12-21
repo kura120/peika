@@ -22,22 +22,22 @@ const PACKAGES = {
     {
       dir: "nsis",
       suffix: "-setup.exe",
-      names: [`Peika-Windows-${version}-setup.exe`, "Peika-Windows-setup.exe"],
+      names: [`Koro-Windows-${version}-setup.exe`, "Koro-Windows-setup.exe"],
     },
     {
       dir: "msi",
       suffix: ".msi",
-      names: [`Peika-Windows-${version}.msi`, "Peika-Windows.msi"],
+      names: [`Koro-Windows-${version}.msi`, "Koro-Windows.msi"],
     },
   ],
   linux: [
     {
       dir: "appimage",
       suffix: ".AppImage",
-      names: [`Peika-Linux-${version}-${arch}.AppImage`, `Peika-Linux-${arch}.AppImage`],
+      names: [`Koro-Linux-${version}-${arch}.AppImage`, `Koro-Linux-${arch}.AppImage`],
     },
-    { dir: "deb", suffix: ".deb", names: [`Peika-Linux-${version}-${debArch}.deb`] },
-    { dir: "rpm", suffix: ".rpm", names: [`Peika-Linux-${version}-${arch}.rpm`] },
+    { dir: "deb", suffix: ".deb", names: [`Koro-Linux-${version}-${debArch}.deb`] },
+    { dir: "rpm", suffix: ".rpm", names: [`Koro-Linux-${version}-${arch}.rpm`] },
   ],
 };
 

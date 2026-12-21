@@ -1,7 +1,7 @@
-// The Plain theme in the island's window: Peika glass (src/shell/) over the
-// real host (src/host/), which reads Peika's tables of sessions and requests.
+// The Plain theme in the island's window: Koro glass (src/shell/) over the
+// real host (src/host/), which reads Koro's tables of sessions and requests.
 // Loaded by main.ts when this run's theme is Plain. Requests are answered in
-// Peika's own request window, never here: this page never says island_ready,
+// Koro's own request window, never here: this page never says island_ready,
 // so a request that window cannot hold goes to the agent's own prompt.
 //
 // What it does for the window: the theme's press areas become where the
@@ -29,6 +29,7 @@ import { Bridge, onEvent, type BootInfo } from "./core/bridge";
 import { Sound } from "./core/sound";
 import type { Settings } from "./core/state";
 import { createHost, realPort } from "./host/index";
+import { createPlainSettings } from "./plain-settings";
 import { plainSounds, soundPlayer } from "./plain-sounds";
 import { plainVoice } from "./plain-voice";
 import { plainWindow } from "./plain-window";
@@ -71,8 +72,10 @@ export async function start(boot: BootInfo): Promise<void> {
     await Bridge.setCollapsed(on);
   };
   const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: () => void drive.openSettings("voice") });
-  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive });
+  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive, locale, fields: createPlainSettings() });
   const stops: (() => unknown)[] = [];
+  /** The settings as last saved, for the shortcut that mutes. */
+  let last: Settings | null = null;
   const dispose = (): void => {
     for (const stop of stops.splice(0)) void Promise.resolve(stop()).catch(() => undefined);
     voice.dispose();
@@ -82,7 +85,7 @@ export async function start(boot: BootInfo): Promise<void> {
     drive.dispose();
   };
   try {
-    handle = mountBar(root, host, { locale, onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
+    handle = mountBar(root, host, { locale, startup: true, onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
     handle.setAway(paused.on);
 
     stops.push(
@@ -91,13 +94,25 @@ export async function start(boot: BootInfo): Promise<void> {
         else if (what === "pause") void setPaused(!paused.on);
         // Weekly recap and Wardrobe are not in the tray while Plain is on; Settings is Rust's.
       }),
+      // The global shortcuts Rust hands to the page (shortcuts.rs `dispatch`); the others do nothing here.
+      await onEvent<string>("shortcut", (action) => {
+        if (action === "muteToggle") {
+          if (last !== null) void Bridge.saveSettings({ ...last, soundEnabled: !last.soundEnabled });
+          return;
+        }
+        if (action !== "toggleIsland" && action !== "openChat" && action !== "goToAlert") return;
+        void setPaused(false).then(() => {
+          if (action === "openChat") handle?.openChats();
+          else if (handle?.at() === "rest" || action === "goToAlert") handle?.openHome();
+        });
+      }),
       // Esc, pressed in another program while an answer is on screen.
       await onEvent<null>("voice-answer-esc", () => handle?.closeAnswer()),
       await onEvent<null>("screen-changed", () => void Bridge.reposition()),
     );
 
     await host.ready();
-    // Light or dark as the quick controls say, on the page's root; Peika glass is dark whatever it says.
+    // Light or dark as the quick controls say, on the page's root; Koro glass is dark whatever it says.
     const mode = (): void => {
       const now = host.snapshot().quick.mode;
       if (now === "dark" || now === "light") document.documentElement.dataset["theme"] = now;
@@ -106,10 +121,13 @@ export async function start(boot: BootInfo): Promise<void> {
     mode();
     let quietWhenBusy = true;
     const heed = (settings: Settings): void => {
+      last = settings;
       voice.settingsChanged(settings);
       Sound.setEnabled(settings.soundEnabled);
       Sound.setVolume(settings.soundVolume);
       quietWhenBusy = settings.quietWhenBusy;
+      // Another language: the page is drawn again in it (its words are read at start).
+      if (resolveLanguage(settings.language, systemLanguages()) !== locale) location.reload();
     };
     heed(boot.settings);
     const player = soundPlayer();

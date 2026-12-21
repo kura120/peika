@@ -1,4 +1,4 @@
-// Peika's hotkeys, as the contract knows them: the seven that can change, their
+// Koro's hotkeys, as the contract knows them: the seven that can change, their
 // defaults, the one that cannot (Ctrl K) and why a combination is refused. A
 // combination is a string such as "Ctrl+Shift+Space", built the same way when
 // a key is recorded and when one is pressed, so the two always compare. The

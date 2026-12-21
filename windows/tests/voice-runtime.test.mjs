@@ -169,7 +169,7 @@ test("the real tiers run over it: with no model server chosen, the card says so"
   assert.deepEqual(page.result, { outcome: "failure", message: "Voice needs a model server. Choose one in Settings." });
 });
 
-test("a paused Peika does not come up", () => {
+test("a paused Koro does not come up", () => {
   const { runtime, at, page } = theme();
   page.paused = true;
   runtime.voiceWoke();
@@ -268,7 +268,7 @@ test("a question nobody answers is dropped, and so is one whose view was left", 
   }
 });
 
-test("a sentence without the wake phrase shows nothing unless it was for Peika", async () => {
+test("a sentence without the wake phrase shows nothing unless it was for Koro", async () => {
   const { runtime, log, page } = theme();
   runtime.voiceFollowing(true);
   assert.equal(page.ears, true);

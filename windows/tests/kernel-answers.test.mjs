@@ -180,7 +180,7 @@ test("the three commands are the guard's, and each is told who calls", () => {
   assert.deepEqual(commands.map(({ name }) => name), COMMANDS);
   assert.equal(read(GUARD).split("#[tauri::command").length - 1, COMMANDS.length);
   const lib = code(read(LIB));
-  // A page's answer is told by Peika whether a voice turn is live; the
+  // A page's answer is told by Koro whether a voice turn is live; the
   // terminal's button is a click, and no voice reaches it.
   const BODY = {
     approval_decision: /^\{\s*let surface = Surface::of\(&voice_host::who\(caller\)\);\s*told\(send_asked\(&Real\(app\.clone\(\)\), &Toasted\(&app\), surface, &request_id, /,
@@ -232,7 +232,7 @@ test("the replies of pipe.rs and the recap's count are reached from two places",
   assert.equal(code(read(HOST)).match(/\bReal\(/g)?.length, 1);
 });
 
-test("a surface is made by Peika, in two places", () => {
+test("a surface is made by Koro, in two places", () => {
   const made = RUST_FILES.filter(({ file, text }) => file !== RULES && /\bSurface::RequestWindow\b/.test(text)).map(({ file }) => file);
   assert.deepEqual(made, [GUARD, HOST].toSorted());
   // The guard only matches it, in the request's own check: it makes none.

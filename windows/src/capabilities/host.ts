@@ -1,5 +1,5 @@
 // What the capabilities need of the running app, as plain methods. They touch
-// Peika only through this, so the tests run them against a fake; the island
+// Koro only through this, so the tests run them against a fake; the island
 // has the real one. Each method does what a click in the app would do.
 //
 // What is not here cannot be reached by the assistant: nothing approves a
@@ -20,7 +20,7 @@ export interface Option {
 // ── Music ─────────────────────────────────────────────────────────────────────
 
 export interface MusicNow {
-  /** Spotify is switched on in Settings: Peika follows it and may drive it. */
+  /** Spotify is switched on in Settings: Koro follows it and may drive it. */
   enabled: boolean;
   running: boolean;
   playing: boolean;
@@ -119,7 +119,7 @@ export interface RecapOptions {
 export type RecapOption = "enabled" | "hideProjects";
 
 export interface PeikaNow {
-  /** False where the desktop Peika's window cannot be placed. */
+  /** False where the desktop Koro's window cannot be placed. */
   supported: boolean;
   onDesktop: boolean;
   asleep: boolean;
@@ -245,7 +245,7 @@ export interface AppHost {
   /** Sets one switch and saves; true when it was saved. */
   setRecapOption(option: RecapOption, on: boolean): Promise<boolean>;
 
-  // ── Peika on the desktop ──
+  // ── Koro on the desktop ──
   peika(): PeikaNow;
   /** From the island to his spot on the desktop. False when he has none. */
   peikaFlyOut(): Promise<boolean>;
@@ -267,13 +267,13 @@ export interface AppHost {
   /** Opens the browser on a search, with the engine the user chose. */
   openWebSearch(query: string): Awaitable<boolean>;
 
-  // ── Peika itself ──
+  // ── Koro itself ──
   /** Voice is on: the microphone may open. */
   listening(): boolean;
   /** Turns voice off (the microphone closes) and shows the way back on. */
   stopListening(): void;
   paused(): boolean;
-  /** Pauses Peika or lifts the pause, as the tray does. */
+  /** Pauses Koro or lifts the pause, as the tray does. */
   setPaused(paused: boolean): void;
   quit(): void;
   /** A short note on screen. */

@@ -1,5 +1,5 @@
-// "OK Peika" — hands-free voice control. Say the wake phrase (or press the
-// "Talk to Peika" shortcut), the island opens on its listening view, the
+// "OK Koro" — hands-free voice control. Say the wake phrase (or press the
+// "Talk to Koro" shortcut), the island opens on its listening view, the
 // command is heard, and the island understands it and acts (src/voice/). This
 // side only listens: it owns the microphone and the recogniser.
 //
@@ -42,7 +42,7 @@
 // The model that writes the sentence down is one of the bundled ones, or the
 // model server's own (hear.rs) with a bundled one behind it for the sentences
 // the server does not answer for in time.
-// And the two may be one breath, "OK Peika, next track": Windows' recogniser
+// And the two may be one breath, "OK Koro, next track": Windows' recogniser
 // says when in the sentence the wake phrase ended, and what the microphone
 // gave after that moment is written down.
 //
@@ -164,7 +164,7 @@ pub enum Status {
     Listening,
     /// Microphone closed until the shortcut is pressed.
     Shortcut,
-    /// Peika is paused, the screen is locked, or battery saver is on.
+    /// Koro is paused, the screen is locked, or battery saver is on.
     Paused,
     NoRecogniser,
     Microphone,
@@ -185,7 +185,7 @@ enum Control {
     /// The user is done talking: nothing more is listened for until the wake phrase.
     Rest,
     Paused(bool),
-    /// Peika is speaking until then: nothing heard meanwhile is a command.
+    /// Koro is speaking until then: nothing heard meanwhile is a command.
     Hush(Instant),
     Stop,
 }
@@ -353,12 +353,12 @@ pub fn set_paused(paused: bool) {
     send(&s, Control::Paused(paused));
 }
 
-/// Peika speaks for this long: the listener does not take him for the user.
+/// Koro speaks for this long: the listener does not take him for the user.
 fn hush(length: Duration) {
     send(&shared(), Control::Hush(Instant::now() + length));
 }
 
-/// The island has something for Peika to say. Said only when speaking is on
+/// The island has something for Koro to say. Said only when speaking is on
 /// in Settings and the voice is installed.
 pub fn say(pref: &VoicePref, text: &str) {
     if pref.enabled && pref.speak {
@@ -366,7 +366,7 @@ pub fn say(pref: &VoicePref, text: &str) {
     }
 }
 
-/// The "Talk to Peika" shortcut. Does nothing while voice is off.
+/// The "Talk to Koro" shortcut. Does nothing while voice is off.
 pub fn talk() {
     send(&shared(), Control::Talk);
 }
@@ -439,7 +439,7 @@ mod front {
 
     /// The program of the window in front (its full path, empty when Windows
     /// does not say) and its title; none when there is no window or it is
-    /// Peika's own.
+    /// Koro's own.
     fn in_front() -> Option<(String, String)> {
         // SAFETY: plain Win32 calls on the window handle just returned; the
         // buffers are local and their lengths are the ones passed along.
@@ -539,7 +539,7 @@ fn titled(title: &str, name: &str) -> bool {
     !name.trim().is_empty() && (title.contains(name.trim()) || (first.len() >= 4 && title.split(|c: char| !c.is_alphanumeric()).any(|w| w == first)))
 }
 
-/// The installed apps nearest to a name that is none of them, for Peika to
+/// The installed apps nearest to a name that is none of them, for Koro to
 /// ask about ("Open Spotify?"): nothing is opened.
 #[derive(Serialize)]
 pub struct NearApps {
@@ -1163,7 +1163,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
     // Who else listens (speech/mic.rs): a change is looked at at once.
     let mut mic_seen = crate::speech::mic::generation();
     let mut hush_until: Option<Instant> = None;
-    // The command is the rest of the sentence that woke Peika: not to be forgotten.
+    // The command is the rest of the sentence that woke Koro: not to be forgotten.
     let mut same_breath = false;
     // A voice was heard in the follow-up time: told once, until that sentence ends.
     let mut follow_heard = false;
@@ -1187,7 +1187,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
             }
         }
         let now = Instant::now();
-        // While Peika speaks, what is waited for waits on, and nothing heard counts.
+        // While Koro speaks, what is waited for waits on, and nothing heard counts.
         let hushed = hush_until.is_some_and(|until| now < until);
         if hushed {
             session.speaking(now);
@@ -1245,7 +1245,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
                 return give_up(app, generation, why);
             }
             // Another command may follow without the wake phrase: the island
-            // shows Peika still listening, and that he has stopped.
+            // shows Koro still listening, and that he has stopped.
             if want == Listen::FollowUp {
                 note(app, "following");
             } else if ear == Listen::FollowUp && want != Listen::Command {
@@ -1312,7 +1312,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
                 if !free.speaking() {
                     follow_heard = false;
                 }
-                // The glow under the island moves with the voice, not with Peika's.
+                // The glow under the island moves with the voice, not with Koro's.
                 if freely && level_told.elapsed() >= LEVEL_EVERY {
                     level_told = Instant::now();
                     let loudest = free.loudest();
@@ -1330,7 +1330,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
             if let Some(heard) = heard {
                 tell(app, heard);
             }
-            // "OK Peika, next track": the sentence the wake phrase was in may
+            // "OK Koro, next track": the sentence the wake phrase was in may
             // go on, and what follows it is the command.
             if woke {
                 same_breath = true;
@@ -1340,7 +1340,7 @@ fn listen(app: &AppHandle, generation: u64, plan: Plan, rx: &Receiver<Control>) 
                     }
                 }
                 // The model did not load, for a command said in one breath with
-                // the wake phrase: the island was told Peika woke, and is told it is over.
+                // the wake phrase: the island was told Koro woke, and is told it is over.
                 if free.cannot_hear() {
                     tell(app, Heard::Cancelled);
                     return give_up(app, generation, Unavailable::NoEngine);

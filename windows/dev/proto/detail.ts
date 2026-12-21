@@ -257,10 +257,10 @@ export function buildDetail(hooks: DetailHooks): Detail {
     reqLine.dataset.ask = a?.id ?? "";
     if (a) {
       reqTitle.textContent = a.kind === "question" ? `${a.agent} asks: ${a.title}` : a.bar;
-      reqWhat.textContent = a.kind === "question" ? "Answer it in Peika's window" : a.tool?.type === "bash" ? a.tool.cmd : a.tool?.type === "edit" ? a.tool.file : a.tool?.type === "fetch" ? a.tool.url : a.barWhere;
+      reqWhat.textContent = a.kind === "question" ? "Answer it in Koro's window" : a.tool?.type === "bash" ? a.tool.cmd : a.tool?.type === "edit" ? a.tool.file : a.tool?.type === "fetch" ? a.tool.url : a.barWhere;
       reqWhat.className = `${a.kind === "question" ? "r12" : "mono12"} c2 d-req-w`;
       reqBtn.textContent = a.kind === "question" ? "Answer" : "Review";
-      setTip(reqBtn, a.kind === "question" ? "Open Peika's window to answer" : "Open the request window to allow or deny");
+      setTip(reqBtn, a.kind === "question" ? "Open Koro's window to answer" : "Open the request window to allow or deny");
     }
   };
   const draw = (): void => {

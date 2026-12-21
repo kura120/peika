@@ -303,7 +303,7 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "set-hotkey",
     // Listening, Thinking and Done (contract-turn.test.mjs).
     "voice-send", "stop-turn",
-    // Home: brings Peika's own request window forward (contract-home.test.mjs).
+    // Home: brings Koro's own request window forward (contract-home.test.mjs).
     "show-request",
     // A session's detail and Chats (contract-chats.test.mjs).
     "open-chat", "new-chat", "send-chat", "choose-chat-model", "choose-folder", "stop-chat", "leave-chats", "list-models", "delete-chat", "open-pull",
@@ -311,6 +311,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "shelf-open", "shelf-undo-remove",
     // The capture card (host-shelf.test.mjs).
     "capture-paste", "capture-copy", "capture-ask", "capture-draw", "capture-close",
+    // The host's own rows of Settings (contract-fields.test.mjs).
+    "set-field", "set-secret", "field-action",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);
@@ -550,7 +552,7 @@ test("quick controls and the bar: quiet, mode, look, and a locked part may not b
   assert.deepEqual(await host.ask({ type: "set-mode", mode: "dark" }), { ok: true });
   assert.equal(host.snapshot().quick.mode, "dark");
   const unknown = await host.ask({ type: "set-look", id: "engraved" });
-  assert.deepEqual(unknown, { ok: false, reason: "Peika has no such look." });
+  assert.deepEqual(unknown, { ok: false, reason: "Koro has no such look." });
   assert.equal(host.snapshot().quick.look, "glass");
   assert.equal((await host.ask({ type: "set-look", id: "nope" })).ok, false);
   assert.deepEqual(await host.ask({ type: "set-look", id: "glass" }), { ok: true });
@@ -876,7 +878,7 @@ test("a source or test file of the contract holds no raw bidirectional or contro
   }
 });
 
-test("ours marks Peika's own words for the new areas", () => {
+test("ours marks Koro's own words for the new areas", () => {
   assert.deepEqual(ours("a"), { text: "a", source: "peika" });
   assert.equal(sample().quick.looks[0].name.source, "peika");
   assert.equal(sample().music.track.title.source, "outside");

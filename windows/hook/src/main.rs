@@ -3,11 +3,11 @@
 //!
 //! Reads the hook JSON on stdin, maps the agent's event and field names onto
 //! Claude Code's (normalize.rs), adds a little terminal context, and hands it to
-//! Peika over the named pipe `\\.\pipe\peika-<sid>` (Windows) or the Unix
+//! Koro over the named pipe `\\.\pipe\peika-<sid>` (Windows) or the Unix
 //! socket `$XDG_RUNTIME_DIR/peika.sock` (Linux).
 //!
 //! Hard rule (docs/CLAUDE.md): **never block the agent.**
-//! * If the pipe does not exist — Peika is closed — we exit 0 immediately, with
+//! * If the pipe does not exist — Koro is closed — we exit 0 immediately, with
 //!   only the "no opinion" reply the agent expects (reply.rs), and the session
 //!   carries on untouched.
 //! * Every step runs under a deadline enforced by the main thread, so a pipe that
@@ -15,14 +15,14 @@
 //!   either: we abandon the worker and exit.
 //! * Only `PermissionRequest` waits for an answer, because approving from the
 //!   island is the whole point. No answer means no decision, and the agent asks
-//!   in its terminal exactly as if Peika were not installed.
+//!   in its terminal exactly as if Koro were not installed.
 //!
 //! Usage: `peika-hook [--agent <name>] [<EventName>]` (the event name is also
 //! read from the JSON; `--agent` is absent for Claude Code), or
 //! `peika-hook --statusline` as Claude Code's status line command (plan usage,
 //! see statusline.rs): it passes the plan limits on and runs the status line the
 //! user had before, so that keeps working. And `peika-hook --mcp`, started by
-//! the Claude Code that Peika itself runs for a voice turn: a stdio MCP server
+//! the Claude Code that Koro itself runs for a voice turn: a stdio MCP server
 //! that carries each message to the app over the same pipe (mcp.rs).
 
 use std::io::{Read, Write};
@@ -224,7 +224,7 @@ fn prepare(raw: &[u8], args: &Args, env: &dyn Fn(&str) -> Option<String>, cwd: &
     Some(Event { line, name, question, suggestions })
 }
 
-/// Which terminal the session runs in. Unlike macOS, Peika here accepts events
+/// Which terminal the session runs in. Unlike macOS, Koro here accepts events
 /// from every terminal, so this is context only — never a filter.
 fn add_terminal_context(map: &mut Map<String, Value>, env: &dyn Fn(&str) -> Option<String>) {
     for (key, var) in [

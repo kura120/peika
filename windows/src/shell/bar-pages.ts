@@ -35,7 +35,7 @@ export interface PagesDeps {
   readonly locale: string;
   /** The window words (the settings page's own). */
   readonly win: Words["window"];
-  /** Peika's own settings window. */
+  /** Koro's own settings window. */
   readonly openWindow: () => void;
   readonly clock?: () => number;
   /** Home is on show. */
@@ -52,7 +52,7 @@ export interface PagesDeps {
   readonly insert: (node: HTMLElement) => void;
   /** The geometry changed. */
   readonly changed: () => void;
-  /** Peika's request window opens on this id. */
+  /** Koro's request window opens on this id. */
   readonly review: (id: string) => void;
 }
 

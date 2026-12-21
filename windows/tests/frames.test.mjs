@@ -119,7 +119,7 @@ function settle(engine, ms = 3000) {
   }
 }
 
-test("a sleeping Peika is busy, but only with slow loops", () => {
+test("a sleeping Koro is busy, but only with slow loops", () => {
   const e = new BotEngine();
   e.setState("sleeping");
   settle(e);
@@ -133,7 +133,7 @@ test("a sleeping Peika is busy, but only with slow loops", () => {
   assert.ok(e.busy);
 });
 
-test("a rate-limited Peika's sweat is a slow loop too", () => {
+test("a rate-limited Koro's sweat is a slow loop too", () => {
   const e = new BotEngine();
   e.setState("ratelimit");
   settle(e);
@@ -183,7 +183,7 @@ test("a mini wandering about is a slow loop: busy, but not fast", () => {
   assert.equal(mini.busy, true);
 });
 
-test("an idle Peika is not busy at all, so the loop stops", () => {
+test("an idle Koro is not busy at all, so the loop stops", () => {
   const e = new BotEngine();
   settle(e);
   assert.equal(e.busy, false);

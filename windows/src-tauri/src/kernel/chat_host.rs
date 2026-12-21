@@ -1,6 +1,6 @@
 // The one way to the chat: every message goes through `send`, and "Stop", "New
 // chat", opening and deleting a saved conversation through `stop`, `reset`,
-// `open` and `delete`. Each is told where it comes from by Peika (the window the
+// `open` and `delete`. Each is told where it comes from by Koro (the window the
 // command was called from and whether a voice turn is live, never what the page
 // says), looks it up in the table (chat_rules.rs), and only then reaches the
 // chat (chat.rs) or the saved conversations (conversations.rs). Where the table

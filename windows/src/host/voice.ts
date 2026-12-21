@@ -1,7 +1,7 @@
 // What voice does, as a theme draws it: the areas `voice` and `questions`, its
 // turn, and the microphone's level, from the page's voice (port.ts
 // `VoicePort`); and the asks about them. Nothing here opens the microphone:
-// the asks only stop what runs, hush Peika, or answer voice's own question.
+// the asks only stop what runs, hush Koro, or answer voice's own question.
 // Nothing is timed.
 
 import {
@@ -65,7 +65,7 @@ function turnOf(turn: NonNullable<VoiceReport["turn"]>): TurnState {
     steps: turn.steps.slice(-MAX_STEPS).map((step) => ({ id: step.id, label: ours(start(step.label, MAX_LINE)), state: step.state })),
     goesTo: { kind: "here" },
     // A short answer is the line itself; a longer one stands under it.
-    answer: text === null ? null : { line: ours(long ? "Peika" : start(text, MAX_LINE)), text: outside(start(text, MAX_ANSWER)), undo: null, timerId: null },
+    answer: text === null ? null : { line: ours(long ? "Koro" : start(text, MAX_LINE)), text: outside(start(text, MAX_ANSWER)), undo: null, timerId: null },
     stop: text === null ? yes : no("It is done."),
   };
 }
@@ -96,7 +96,7 @@ export function voiceAreas(now: VoiceReport): VoiceAreas {
             questions: [
               {
                 id: question.id,
-                from: { kind: "peika", id: null, name: ours("Peika") },
+                from: { kind: "peika", id: null, name: ours("Koro") },
                 sessionId: null,
                 jobId: null,
                 text: outside(start(question.text, MAX_LINE)),

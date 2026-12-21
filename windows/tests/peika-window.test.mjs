@@ -1,4 +1,4 @@
-// The Peika window's band of mini Peikas (src/settings/band.ts): the walk of
+// The Koro window's band of mini Peikas (src/settings/band.ts): the walk of
 // each cloud, which is the only part that is pure. Its loop is a
 // requestAnimationFrame one that runs only while the window is seen; that is
 // tried in the running app, not here.

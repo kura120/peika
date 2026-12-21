@@ -17,8 +17,8 @@
 
 use std::time::{Duration, Instant};
 
-/// What wakes Peika. Never "peika" alone.
-pub const WAKE_PHRASES: &[&str] = &["ok peika", "okay peika", "hey peika"];
+/// What wakes Koro. Never the name alone. "Peika", his old name, still wakes him.
+pub const WAKE_PHRASES: &[&str] = &["ok koro", "okay koro", "hey koro", "ok peika", "okay peika", "hey peika"];
 
 /// Under this, a wake phrase is something else that sounded like it.
 pub const WAKE_FLOOR: f32 = 0.85;
@@ -73,12 +73,12 @@ pub enum Heard {
     /// Nothing was said, or listening had to stop.
     Cancelled,
     /// A sentence said without the wake phrase after a command: another
-    /// command, or nothing meant for Peika.
+    /// command, or nothing meant for Koro.
     Again(String),
 }
 
 /// A sentence as the free-speech engine wrote it, without the wake phrase if
-/// it was said again: "Okay, Peika, next track." is "next track.". The engine
+/// it was said again: "Okay, Koro, next track." is "next track.". The engine
 /// writes "peika" a different way each time, so it is recognised by its
 /// place — the word after "ok" or "hey", set off by a comma — not its spelling.
 pub fn without_wake(text: &str) -> String {
@@ -114,12 +114,23 @@ pub fn is_wake_alone(text: &str) -> bool {
         return false;
     }
     match name {
-        [one] => sounds_like_peika(one),
-        // "pee ka", "pea car": the two halves said apart.
-        [a, b] => matches!(a.as_str(), "pee" | "pea" | "pi" | "pe" | "pie" | "pay" | "peek")
-            && matches!(b.as_str(), "ka" | "ca" | "kah" | "cah" | "kuh" | "ker" | "ko"),
+        [one] => sounds_like_koro(one) || sounds_like_peika(one),
+        // "ko ro", "core oh", "pee ka", "pea car": the two halves said apart.
+        [a, b] => {
+            (matches!(a.as_str(), "ko" | "co" | "core" | "cor" | "kor") && matches!(b.as_str(), "ro" | "row" | "roe" | "oh" | "o"))
+                || (matches!(a.as_str(), "pee" | "pea" | "pi" | "pe" | "pie" | "pay" | "peek")
+                    && matches!(b.as_str(), "ka" | "ca" | "kah" | "cah" | "kuh" | "ker" | "ko"))
+        }
         _ => false,
     }
+}
+
+/// One word that sounds like "koro": coro, corro, korro, kolo, koroh, corrow.
+fn sounds_like_koro(word: &str) -> bool {
+    let Some(rest) = word.strip_prefix('k').or_else(|| word.strip_prefix('c')) else { return false };
+    let Some(rest) = ["oo", "o"].iter().find_map(|v| rest.strip_prefix(v)) else { return false };
+    let Some(rest) = ["rr", "r", "ll", "l"].iter().find_map(|h| rest.strip_prefix(h)) else { return false };
+    matches!(rest, "o" | "oh" | "ow" | "oe")
 }
 
 /// One word that sounds like "peika": pika, peeka, pica, pikka, peaker, pico.
@@ -164,7 +175,7 @@ impl Session {
         }
     }
 
-    /// The "Talk to Peika" shortcut, or the island waiting for the answer to
+    /// The "Talk to Koro" shortcut, or the island waiting for the answer to
     /// a question it asked: the command, without the wake phrase.
     pub fn talk(&mut self, now: Instant) -> Option<Heard> {
         if self.held || self.command_until.is_some() {
@@ -319,7 +330,7 @@ mod tests {
 
     #[test]
     fn the_wake_phrase_said_during_the_follow_up_wakes() {
-        for said in ["Okay, Pika.", "Hey Peeka", "OK Pica!", "okay peaker", "Okay, pee ka.", "Hey, peika."] {
+        for said in ["Hey Koro.", "Okay, Coro.", "OK corro!", "hey kolo", "Okay, ko ro.", "Okay, Pika.", "Hey Peeka", "OK Pica!", "okay peaker", "Okay, pee ka.", "Hey, peika."] {
             assert!(is_wake_alone(said), "{said}");
             let now = Instant::now();
             let mut s = Session::new(true, Duration::from_secs(8));
@@ -332,7 +343,7 @@ mod tests {
             assert_eq!(s.heard(command("open spotify", 1.0), now + Duration::from_secs(5)), Some(Heard::Final("open spotify".into())));
         }
         // Not the wake phrase: handed over like any other sentence, or nothing at all.
-        for said in ["Okay, cool.", "okay", "hey you", "Okay, next track.", "pika", "okay pick", "okay pick up", "okay pickle", "hey can", "ok kombucha kick"] {
+        for said in ["Okay, cool.", "okay", "hey you", "Okay, next track.", "pika", "okay pick", "okay pick up", "okay pickle", "hey can", "ok kombucha kick", "koro", "hey carol", "okay corn", "hey cool", "okay color", "hey core"] {
             assert!(!is_wake_alone(said), "{said}");
         }
         // Where only the shortcut wakes, it does not wake here either.
@@ -388,7 +399,7 @@ mod tests {
         assert_eq!(s.heard(command("...", 1.0), now), None);
         assert_eq!(s.heard(command("next track", COMMAND_FLOOR - 0.01), now), None);
         assert_eq!(s.heard(Raw::Rejected, now), None);
-        // After the wake phrase a word is an answer: "okay" to a question Peika asked.
+        // After the wake phrase a word is an answer: "okay" to a question Koro asked.
         s.talk(now);
         assert_eq!(s.heard(command("Okay.", 1.0), now), Some(Heard::Final("Okay.".into())));
     }
@@ -574,7 +585,7 @@ mod tests {
     }
 
     #[test]
-    fn peika_alone_is_not_a_wake_phrase() {
-        assert!(WAKE_PHRASES.iter().all(|p| p.split(' ').count() == 2 && p.ends_with(" peika")));
+    fn the_name_alone_is_not_a_wake_phrase() {
+        assert!(WAKE_PHRASES.iter().all(|p| p.split(' ').count() == 2 && (p.ends_with(" koro") || p.ends_with(" peika"))));
     }
 }

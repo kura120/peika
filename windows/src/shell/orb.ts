@@ -1,4 +1,4 @@
-// Peika's orb: the state it shows, and when it is drawn. The picture is in
+// Koro's orb: the state it shows, and when it is drawn. The picture is in
 // orb-draw.ts. One OrbSet per mounted theme owns everything that moves:
 //   - an orb draws once when its state changes (and when its size, the pixel
 //     ratio or the motion setting changes);
@@ -26,7 +26,7 @@ export { ORB_STATES } from "./orb-draw";
 
 /**
  * Which of the five states the theme shows, from what the snapshot says.
- * The voice, while it hears, speaks or thinks, comes first (Peika speaks with
+ * The voice, while it hears, speaks or thinks, comes first (Koro speaks with
  * the rings it listens with); then a request or a question that waits for the
  * user; then quiet mode; else resting. A feed that is not live says nothing.
  */
@@ -57,7 +57,7 @@ const GAP_MS = 12;
 /** At rest its colours drift slowly: 24 pictures a second, on a timer. */
 const IDLE_MS = 42;
 const MAX_DT = 0.1;
-/** With no loudness for this long while the rings are out, Peika speaks (or listens with none told): the rings move by themselves. */
+/** With no loudness for this long while the rings are out, Koro speaks (or listens with none told): the rings move by themselves. */
 const SILENT_MS = 400;
 /** The life of the bar's orb: one turn of its colours, and one breath, in seconds. */
 const DRIFT_S = 18;

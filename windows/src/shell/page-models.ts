@@ -1,5 +1,5 @@
 // The Models page: one row per model, drawn from the snapshot. A model is
-// added in Peika's own window; the contract has no ask for it, so there is
+// added in Koro's own window; the contract has no ask for it, so there is
 // no button here.
 
 import type { ModelRow, Snapshot, ThemeHost } from "../contract/index";

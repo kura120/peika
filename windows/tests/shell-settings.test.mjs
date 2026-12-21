@@ -36,8 +36,8 @@ afterEach(() => {
 const LABELS = Object.fromEntries(M.SECTIONS.map((id) => [id, id]));
 const wait = (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms));
 
-test("nine sections, in the prototype's order", () => {
-  assert.deepEqual([...M.SECTIONS], ["general", "appearance", "agents", "voice", "permissions", "notifications", "integrations", "hotkeys", "about"]);
+test("eleven sections: the prototype's nine, with Chat and Dictation for the app's own settings", () => {
+  assert.deepEqual([...M.SECTIONS], ["general", "appearance", "agents", "chat", "voice", "dictation", "permissions", "notifications", "integrations", "hotkeys", "about"]);
   assert.ok(M.isSection("about") && !M.isSection("chats"));
 });
 
@@ -141,7 +141,7 @@ test("Agents, Voice and Integrations show the prototype's rows, and a setting th
   assert.ok(classes(sectionOf("integrations"), "pk-set-row").length >= 8);
   assert.equal(classes(s.theme, "pk-set-none").length, 0, "no section is replaced by one line");
   s.bar.dispose();
-  // A host that keeps none of them: the rows stay, off, each with its note.
+  // A host that keeps none of them: those rows are not shown, nothing being behind them.
   const standIn = createStandIn();
   const lacking = { ...standIn, snapshot: () => ({ ...standIn.snapshot(), prefs: { ...standIn.snapshot().prefs, settings: undefined, lists: undefined } }) };
   const root = dom.root();
@@ -150,7 +150,7 @@ test("Agents, Voice and Integrations show the prototype's rows, and a setting th
   const theme = root.children[0];
   const off = classes(theme, "pk-set-row").filter((e) => e.dataset.off === "true");
   assert.ok(off.length >= 5, String(off.length));
-  for (const row of off) assert.ok(classes(row, "pk-set-na").length === 1);
+  for (const row of off) assert.equal(row.hidden, true);
   bar.dispose();
 });
 

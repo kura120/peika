@@ -521,7 +521,7 @@ export interface IntegrationCardHooks {
   detailOpen: boolean;
   openDetail(): void;
   closeDetail(): void;
-  /** Opens the Peika window on a page: a leaf id of the tree (settingsPageFor). */
+  /** Opens the Koro window on a page: a leaf id of the tree (settingsPageFor). */
   openSettings(page: string): void;
 }
 

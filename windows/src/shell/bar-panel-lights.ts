@@ -1,7 +1,7 @@
 // What they can touch: the three lights (Seeing, Hearing, Acting), who uses
 // each and what for, a Stop for one use, and one button to turn a light off or
 // back on. The state follows the snapshot, never the press; turning a light on
-// gives access again, so it is only proposed and waits for Peika's window.
+// gives access again, so it is only proposed and waits for Koro's window.
 
 import type { Light, LightUse } from "../contract/index";
 import { actionWith, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";

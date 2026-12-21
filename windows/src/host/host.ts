@@ -25,8 +25,8 @@ import { answerAsk } from "./asks";
 import { hostChat, type ChatAreas, type HostChat } from "./chat";
 import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
-import { holds, settingsAreas, settingsChange, type SettingsAreas } from "./settings";
-import type { HostPort, SettingsChange } from "./port";
+import { holds, settingsAreas, settingsChange, type SettingsAreas, type SettingsExtras } from "./settings";
+import type { FieldsSource, HostPort, SettingsChange } from "./port";
 import { hostMusic } from "./music";
 import { hostShelf } from "./shelf";
 import { hostTimers } from "./timers";
@@ -37,8 +37,12 @@ import { nextWaiting } from "./waiting";
 export interface HostOptions {
   /** The clock, in ms since 1970, for the rate limit; the real one without it. */
   readonly now?: () => number;
-  /** What drives the theme's own window (show, hide, Peika's window, the geometry); without it those asks are refused. */
+  /** What drives the theme's own window (show, hide, Koro's window, the geometry); without it those asks are refused. */
   readonly window?: WindowDrive;
+  /** The language on show, for a file that says "the system's". */
+  readonly locale?: string;
+  /** The app's own rows of Settings. */
+  readonly fields?: FieldsSource;
 }
 
 export interface PeikaHost extends ThemeHost {
@@ -84,10 +88,12 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
-  /** The settings as last read, and until when Peika is hidden (kept here only: a restart shows it). */
+  /** The settings as last read, and until when Koro is hidden (kept here only: a restart shows it). */
   let settings: unknown = null;
   let settingsKey = "";
   let hiddenUntil: number | null = null;
+  /** What Settings needs beside the file: the language on show and the screens (read once). */
+  let extras: SettingsExtras = options.locale === undefined ? {} : { locale: options.locale };
   let unhide: ReturnType<typeof setTimeout> | null = null;
 
   const listeners = new Set<Listener>();
@@ -161,7 +167,9 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
 
   /** The three areas again, told only where they changed. */
   const refeed = (): void => {
-    const next = deepFreeze(settingsAreas(settings, hiddenUntil));
+    const areas = settingsAreas(settings, hiddenUntil, extras);
+    const own = options.fields !== undefined && settings !== null ? options.fields.areas(settings) : null;
+    const next = deepFreeze(own === null ? areas : { ...areas, prefs: { ...areas.prefs, ...own } });
     const key = JSON.stringify(next);
     if (key === settingsKey) return;
     settingsKey = key;
@@ -183,13 +191,13 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
 
   /** One change of the settings at a time: each is saved over what the one before left. */
   let saving: Promise<unknown> = Promise.resolve();
-  const FAILED: AskResult = { ok: false, reason: "Peika could not save this just now." };
+  const FAILED: AskResult = { ok: false, reason: "Koro could not save this just now." };
 
   const hideFor = (minutes: number): AskResult => {
     if (unhide !== null) clearTimeout(unhide);
     unhide = null;
     hiddenUntil = minutes === 0 ? null : now() + minutes * 60_000;
-    // The one timer of a hidden Peika: it ends the hour.
+    // The one timer of a hidden Koro: it ends the hour.
     if (hiddenUntil !== null) {
       unhide = setTimeout(() => {
         unhide = null;
@@ -208,13 +216,17 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     const ask = readAsk(value);
     if (ask === null) return null;
     if (ask.type === "hide-for") return hideFor(ask.minutes);
+    if (ask.type === "set-field" || ask.type === "set-secret" || ask.type === "field-action") {
+      const done = options.fields?.ask(ask, settings, save) ?? null;
+      return done ?? { ok: false, reason: "Koro cannot change this here." };
+    }
     let change = settingsChange(ask);
     if (ask.type === "set-voice") {
       if (ask.on) {
         if (kept.quick.voiceOn) return { ok: true };
-        // The microphone is given back by the user's own click, in Peika's window.
+        // The microphone is given back by the user's own click, in Koro's window.
         const opened = options.window ? await options.window.openSettings("voice") : false;
-        return opened ? { ok: true, waitingForClick: true } : { ok: false, reason: "Turn the voice on in Peika's own window." };
+        return opened ? { ok: true, waitingForClick: true } : { ok: false, reason: "Turn the voice on in Koro's own window." };
       }
       change = { voiceOff: true };
     }
@@ -426,6 +438,27 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   };
 
   // Listen first, then read, so nothing between the two is missed; the revision sorts out the order.
+  // The app's own rows change with what is beside the file too (a key kept, a hook written).
+  const stopFields = options.fields?.follow(() => {
+    if (!disposed && settings !== null) refeed();
+  }) ?? (() => undefined);
+
+  // The screens, once: Settings lists them by name.
+  if (port.monitors !== undefined) {
+    void port.monitors().then(
+      (list) => {
+        if (disposed || !Array.isArray(list)) return;
+        const screens = list.flatMap((one: unknown) => {
+          const m = one !== null && typeof one === "object" ? (one as { key?: unknown; label?: unknown }) : {};
+          return typeof m.key === "string" && typeof m.label === "string" && m.key !== "" ? [{ id: m.key, name: m.label }] : [];
+        });
+        extras = { ...extras, screens };
+        if (settings !== null) refeed();
+      },
+      () => undefined,
+    );
+  }
+
   const started = Promise.all([follow("kernel-sessions"), follow("kernel-requests"), ...(port.settings ? [follow("settings-changed")] : [])]).then(read).then(
     () => {},
     () => {},
@@ -445,7 +478,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       const drive = options.window;
       const driven = drive && !disposed ? await driveAsk(drive, ask) : null;
       if (driven !== null) return driven;
-      return voiceAsk(ask) ?? (await shelfAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
+      return voiceAsk(ask) ?? (await shelfAsk(ask).catch((): AskResult => ({ ok: false, reason: "Koro could not do this just now." }))) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Koro could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
     },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
     streams: { voiceLevel: (listener) => (voice === null || disposed || typeof listener !== "function" ? NOOP : voice.level(listener)), cursor: followCursor },
@@ -460,6 +493,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       timer = null;
       if (unhide !== null) clearTimeout(unhide);
       unhide = null;
+      stopFields();
       chat?.dispose();
       voice?.dispose();
       shelf?.dispose();

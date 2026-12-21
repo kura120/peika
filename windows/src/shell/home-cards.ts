@@ -3,7 +3,7 @@
 // card shares: its glass, its header, and the fold into one line when it has
 // nothing to show or its area is not fed. A card is rebuilt from the snapshot
 // when it changes; a press is one ask, and none of them answers a request or
-// a question: they open Peika's own window on it.
+// a question: they open Koro's own window on it.
 
 import type { Snapshot, ThemeHost } from "../contract/index";
 import { h, keyedRender, labelNode, send, type BarWords, type Memory } from "./bar-dom";
@@ -27,9 +27,9 @@ export interface CardDeps {
   /** Holds the bar's one ticker until the release is called. */
   readonly retain: (update: (now: number) => void) => () => void;
   readonly orbs: OrbSet;
-  /** The user's click on a card's "+": Peika listens. Without it there is no "+". */
+  /** The user's click on a card's "+": Koro listens. Without it there is no "+". */
   readonly onTalk?: (() => void) | undefined;
-  /** Settings opens in the theme (at a section); without it the ask goes to Peika. */
+  /** Settings opens in the theme (at a section); without it the ask goes to Koro. */
   readonly onSettings?: ((section?: "permissions") => void) | undefined;
   readonly openDetail?: ((id: string) => void) | undefined;
   /** Whether Home is on show: the orb draws only then. */
@@ -109,7 +109,7 @@ const failedLine = (deps: CardDeps, prefix: string): HTMLElement | null => {
 
 const pressKey = (deps: CardDeps, key: string, request: Parameters<ThemeHost["ask"]>[0], render: () => void): void =>
   send({ memory: deps.memory, ask: (r) => deps.ask(r), own: deps.own }, key, request, render);
-/** Settings, at its Permissions: in the theme when it can, else Peika's own window. */
+/** Settings, at its Permissions: in the theme when it can, else Koro's own window. */
 const toSettings = (deps: CardDeps): void => (deps.onSettings ? deps.onSettings("permissions") : pressKey(deps, "home:settings", { type: "open-settings" }, () => undefined));
 
 // ---------------------------------------------------------------- Running
@@ -299,7 +299,7 @@ function smallWave(): SVGSVGElement {
   return el;
 }
 
-/** "Say Hey Peika": the dog's head and the small wave. A click listens (only when the app gives a way to). */
+/** "Say Hey Koro": the dog's head and the small wave. A click listens (only when the app gives a way to). */
 export function buildTalk(deps: CardDeps): Card {
   const { words } = deps;
   const talk = deps.onTalk;

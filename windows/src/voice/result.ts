@@ -1,4 +1,4 @@
-// What a capability gives back, and how Peika asks. Every capability returns
+// What a capability gives back, and how Koro asks. Every capability returns
 // a ToolResult: what really happened, in a line for the card and in words a
 // model can reason on. Nothing here does anything; the executor runs the
 // capabilities (core/capabilities/registry.ts) and the page shows the
@@ -13,7 +13,7 @@ export interface VoiceResult {
   message: string;
 }
 
-/** The first sentence of a text: what Peika says of a longer answer. */
+/** The first sentence of a text: what Koro says of a longer answer. */
 export function firstSentence(text: string): string {
   const end = text.search(/[.!?](\s|$)/);
   return (end < 0 ? text : text.slice(0, end + 1)).trim();
@@ -107,7 +107,7 @@ export function forModel(result: ToolResult): Record<string, unknown> {
 /** An answer is a few sentences at most; it is shown whole, and said whole. */
 export const MAX_SPOKEN = 600;
 
-/** What Peika says: the model's words when it has some, else the tool's line. */
+/** What Koro says: the model's words when it has some, else the tool's line. */
 export function spoken(words: string | null | undefined, fallback: string): string {
   const said = (words ?? "").replace(/\s+/g, " ").trim();
   if (!said) return fallback;

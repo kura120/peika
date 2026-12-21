@@ -53,7 +53,7 @@ export interface With {
 export interface Listed {
   readonly id: string;
   readonly title: string;
-  /** Null when Peika does not know them. */
+  /** Null when Koro does not know them. */
   readonly with: With | null;
   readonly dir: string;
   /** Milliseconds since 1970. */
@@ -74,7 +74,7 @@ export interface OpenChat {
   readonly facts: SessionFacts | null;
 }
 
-/** A new chat, until Peika keeps it: what it will be with is what the settings say. */
+/** A new chat, until Koro keeps it: what it will be with is what the settings say. */
 export interface Draft {
   readonly id: string;
   /** The first question; empty until there is one. */
@@ -102,7 +102,7 @@ export interface ChatsFrom {
   /** The model the settings keep for a provider. */
   readonly kept: (provider: string) => string;
   readonly sessions: readonly SessionRow[];
-  /** A folder's id, the same one for as long as Peika runs. */
+  /** A folder's id, the same one for as long as Koro runs. */
   readonly folderId: (dir: string) => string;
   readonly pulls: ReadonlyMap<string, Pulls>;
 }
@@ -174,13 +174,13 @@ export function partsOf(turns: readonly { readonly role: string; readonly conten
 
 export const userPart = (id: string, text: string, at: number): ConversationPart => ({ kind: "user", id, text: outside(cutTo(text, MAX_PART_TEXT)), at });
 
-/** An answer. `byPeika`: the line is Peika's own, not the answerer's. `streaming`: more is to come. */
+/** An answer. `byPeika`: the line is Koro's own, not the answerer's. `streaming`: more is to come. */
 export const agentPart = (id: string, text: string, at: number, o: { readonly byPeika?: boolean; readonly streaming?: boolean; readonly edits?: readonly TouchedFile[] } = {}): ConversationPart => ({
   kind: "agent",
   id,
   text: (o.byPeika ? ours : outside)(cutTo(text, MAX_PART_TEXT)),
   at,
-  who: o.byPeika ? ours("Peika") : null,
+  who: o.byPeika ? ours("Koro") : null,
   edits: o.edits ?? [],
   streaming: o.streaming ?? false,
 });
@@ -189,7 +189,7 @@ export const agentPart = (id: string, text: string, at: number, o: { readonly by
 export const runningOf = (session: string, sessions: readonly SessionRow[]): SessionRow | null =>
   session === "" ? null : (sessions.find((one) => one.id === `claude-code:${session}`) ?? null);
 
-/** The session that holds it from elsewhere. Peika's own chat is held only while a window is at work on it: one Peika asked itself is over when its answer is. */
+/** The session that holds it from elsewhere. Koro's own chat is held only while a window is at work on it: one Koro asked itself is over when its answer is. */
 export const heldBy = (row: Listed, busy: boolean, sessions: readonly SessionRow[]): SessionRow | null => {
   const one = runningOf(row.session, sessions);
   return one === null || row.external || (!busy && (one.state === "working" || one.state === "needs-you")) ? one : null;
@@ -283,7 +283,7 @@ export function chatsState(from: ChatsFrom): ChatsState {
     const folderId = from.folderId(dir);
     if (folders.has(folderId)) pulls.push(...pullsOf(folderId, found));
   }
-  return { feed: live, items, providers: [...providers.values()], folders: [...folders.values()], pulls: pulls.slice(0, MAX_PULLS), newChat: from.now.with === null ? no("Choose who answers in Peika's own window first.") : yes, chooseFolder: yes };
+  return { feed: live, items, providers: [...providers.values()], folders: [...folders.values()], pulls: pulls.slice(0, MAX_PULLS), newChat: from.now.with === null ? no("Choose who answers in Koro's own window first.") : yes, chooseFolder: yes };
 }
 
 const pullsOf = (folderId: string, found: Pulls): ChatPull[] => [

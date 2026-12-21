@@ -18,7 +18,7 @@
     "windows": [
       {
         "label": "island",
-        "title": "Peika",
+        "title": "Koro",
         "url": "index.html",
         "width": 240,
         "height": 6,
@@ -51,8 +51,8 @@
     "resources": { "../target/relay/peika-hook.exe": "peika-hook.exe" },
     "copyright": "© Louis Raille",
     "category": "DeveloperTool",
-    "shortDescription": "Peika lives at the top of your screen",
-    "longDescription": "Peika puts Peika at the top of your screen: it shows your Claude Code sessions and a few integrations, and lets you approve, answer, chat and drop files without leaving what you are doing.",
+    "shortDescription": "Koro lives at the top of your screen",
+    "longDescription": "Koro puts Koro at the top of your screen: it shows your Claude Code sessions and a few integrations, and lets you approve, answer, chat and drop files without leaving what you are doing.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

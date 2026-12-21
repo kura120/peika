@@ -98,7 +98,7 @@ test("homeLayout: 1120 and wider are three columns of 290, 500 and 290; narrower
   assert.equal(H.homeLayout(400).width, 368, "never wider than the screen minus 16 each side");
 });
 
-test("homeTop: 139 px from the top, and under Peika's request window when one is shown", () => {
+test("homeTop: 139 px from the top, and under Koro's request window when one is shown", () => {
   assert.equal(H.homeTop(null, 1366), 139);
   const room = { feed: { state: "live" }, shown: true, count: 1, notes: [], place: { edge: "top", align: "centre", top: 70, width: 400, height: 200 } };
   assert.equal(H.homeTop(room, 1366), 294);
@@ -259,7 +259,7 @@ test("Stop calls stop-job for its row and nothing else; Stop everything calls st
   s.bar.dispose();
 });
 
-test("the questions card opens Peika's own window with show-request and never answers", async () => {
+test("the questions card opens Koro's own window with show-request and never answers", async () => {
   const s = setup();
   s.openHome();
   const slot = byClass(s.theme, "pk-hc-slot")[0];

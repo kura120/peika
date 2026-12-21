@@ -1,5 +1,5 @@
-// Peika's wardrobe — the pure logic, port of NotchBuddy/Sources/CoucouKit/MochiWardrobe.swift.
-// What Peika wears is picked in the wardrobe view (right-click on Peika, or the
+// Koro's wardrobe — the pure logic, port of NotchBuddy/Sources/CoucouKit/MochiWardrobe.swift.
+// What Koro wears is picked in the wardrobe view (right-click on Koro, or the
 // tray menu) and stored in the preferences as `peikaOutfit`. The drawing lives
 // in ./outfits.ts.
 
@@ -14,7 +14,7 @@ export const OUTFIT_SELECTIONS = [
 /** What can be stored in the preferences. The raw values are the Mac's, keep them stable. */
 export type OutfitSelection = (typeof OUTFIT_SELECTIONS)[number];
 
-/** What Peika actually wears: a selection with "auto" resolved. */
+/** What Koro actually wears: a selection with "auto" resolved. */
 export type Outfit = Exclude<OutfitSelection, "auto">;
 
 export const DEFAULT_OUTFIT: OutfitSelection = "auto";

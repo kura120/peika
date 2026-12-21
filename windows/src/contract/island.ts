@@ -90,7 +90,7 @@ export interface AgentQuestion {
   readonly multi: boolean;
   readonly freeText: boolean;
   readonly at: number;
-  /** Not ok: it is answered in Peika's own window, and this says why. */
+  /** Not ok: it is answered in Koro's own window, and this says why. */
   readonly answerHere: Support;
 }
 
@@ -113,7 +113,7 @@ export interface RequestRoom {
   /** Requests held, 0 to 16. */
   readonly count: number;
   readonly notes: readonly RequestNote[];
-  /** Where Peika's own request window is, so a theme leaves room. */
+  /** Where Koro's own request window is, so a theme leaves room. */
   readonly place: {
     readonly edge: "top";
     readonly align: "center";

@@ -1,4 +1,4 @@
-// Peika's sounds, made in code with the Web Audio API: no sound file, nothing
+// Koro's sounds, made in code with the Web Audio API: no sound file, nothing
 // borrowed. One small family, soft and warm like the glass: sine bells with a
 // faint glassy overtone, a few muted triangle notes, breaths of filtered noise,
 // all in D major (D, F#, A, B), through a short synthetic room and a limiter.
@@ -54,7 +54,7 @@ export function setSoundPref<K extends keyof SoundPrefs>(k: K, v: SoundPrefs[K])
   if (k === "volume" && ac && master) master.gain.setTargetAtTime(gainOf(prefs.volume), ac.currentTime, 0.03);
 }
 
-/** Whether Peika is in Quiet now (main.ts tells: the Quiet switch, or a video full screen). */
+/** Whether Koro is in Quiet now (main.ts tells: the Quiet switch, or a video full screen). */
 let quietNow: () => boolean = () => false;
 export function soundsQuiet(f: () => boolean): void {
   quietNow = f;
@@ -442,7 +442,7 @@ export function note(kind: NoteSound): void {
       tone(c, t, { f: 190, to: 110, glide: 0.08, peak: 0.07, attack: 0.003, decay: 0.12, lp: 600 });
       bell(c, t + 0.06, A5, 0.03, 0.45);
     } else {
-      // Peika itself: a glint, D6 then F#6, faint and bright.
+      // Koro itself: a glint, D6 then F#6, faint and bright.
       tone(c, t, { f: D6, peak: 0.03, attack: 0.008, decay: 0.7, detune: -4 });
       tone(c, t + 0.08, { f: FS6, peak: 0.025, attack: 0.008, decay: 0.8, detune: 4 });
     }
@@ -476,7 +476,7 @@ export const CUES: ReadonlyArray<readonly [string, () => void]> = [
   ["Note: timer", () => withPreview(() => note("timer"))],
   ["Note: mail", () => withPreview(() => note("mail"))],
   ["Note: shelf", () => withPreview(() => note("shelf"))],
-  ["Note: Peika", () => withPreview(() => note("peika"))],
+  ["Note: Koro", () => withPreview(() => note("peika"))],
 ];
 /** Runs a cue as a preview: the switches and Quiet are ignored (the volume is not). */
 function withPreview(f: () => void): void {

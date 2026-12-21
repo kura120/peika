@@ -2,7 +2,7 @@
 // was last touched, and "Go on". Used only by Home, not part of the bar. Nothing
 // is opened or sent by itself: "Go on" sends one `go-on`, disabled with the
 // reason when the host says it cannot, and when the host says it waits for the
-// user's click the row only says "Confirm in Peika's window".
+// user's click the row only says "Confirm in Koro's window".
 
 import type { ConversationRow } from "../contract/index";
 import { actionWith, h, keyedRender, labelNode, send, type PanelContext, type PanelDef, type PanelView } from "./bar-dom";

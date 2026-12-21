@@ -1,4 +1,4 @@
-// The Peika glass look on its own: the theme shell (src/shell/) on the
+// The Koro glass look on its own: the theme shell (src/shell/) on the
 // stand-in host, over a plain desktop, with the prototype's dev panel. Only
 // what is ported to glass is driven from here; the old look's scenes stay in
 // bar-preview.html. Not part of the app bundle; nothing in the app imports it.
@@ -42,6 +42,8 @@ import "../src/shell/convo.css";
 import "./glass.css";
 import { createStandIn, ours, outside, yes, no, type Snapshot, type StandIn, type ThemeHost, type TurnState } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
+import { DEFAULT_SETTINGS } from "../src/core/state";
+import { createPlainSettings } from "../src/plain-settings";
 import type { SectionId } from "../src/shell/settings-model";
 import { pickedLocale } from "./lang";
 import { desktop } from "./glass-desktop";
@@ -67,7 +69,7 @@ document.body.append(wall, frame);
 const locale = pickedLocale();
 type Motion = "follow" | "full" | "reduced";
 let motion: Motion = "follow";
-// Words sent to Peika play a sample turn (Thinking, then Done), as the prototype does.
+// Words sent to Koro play a sample turn (Thinking, then Done), as the prototype does.
 let stand: StandIn = createStandIn({ turns: true });
 let view: HeldHost = heldHost(stand);
 let handle: BarHandle | null = null;
@@ -96,12 +98,12 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
     },
   };
   // V, Try again: the voice listens again, as the app's microphone would; the sample is the oven sentence.
-  // Review: Peika's own request window opens (the preview page stands for it); it answers nothing.
-  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onChats: () => handle?.openChats(), onReview: (id) => openWindow(id) });
+  // Review: Koro's own request window opens (the preview page stands for it); it answers nothing.
+  handle = mountBar(frame, host, { locale, startup: new URLSearchParams(location.search).has("startup"), onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onChats: () => handle?.openChats(), onReview: (id) => openWindow(id) });
   syncPanel();
 }
 
-// Away from what the theme draws Peika's window lets clicks through, so Peika sends it the pointer: the frame stands in for that here.
+// Away from what the theme draws Koro's window lets clicks through, so Koro sends it the pointer: the frame stands in for that here.
 frame.addEventListener("pointermove", (event) => {
   if (event.pointerType !== "mouse") return;
   const box = frame.getBoundingClientRect();
@@ -169,7 +171,7 @@ const key = (text: string): HTMLElement => {
 const hd = document.createElement("h4");
 hd.className = "dev-hd";
 const hdName = document.createElement("span");
-hdName.textContent = "Peika glass · dev";
+hdName.textContent = "Koro glass · dev";
 const hdKey = document.createElement("span");
 hdKey.className = "dev-key";
 hdKey.title = "` or Ctrl+` opens and closes this panel (click the bar first in the desktop shell)";
@@ -212,6 +214,13 @@ const settingsLacking = (section: SectionId): void => {
   view.hold({ prefs: { ...snap().prefs, settings: undefined, lists: undefined } });
   handle?.settings.open(section);
 };
+/** The app's own rows (src/plain-settings.ts) as the app gives them, with a connected server and a few words for Flow. */
+const settingsOwn = (section: SectionId): void => {
+  fresh(calm);
+  const app = { ...DEFAULT_SETTINGS, ollamaUrl: "http://127.0.0.1:11434", flow: { ...DEFAULT_SETTINGS.flow, dictionary: ["Koro", "Tauri"], replacements: [["cloud code", "Claude Code"] as [string, string]], styles: [["slack", "sentences"] as [string, string]] } };
+  view.hold({ prefs: { ...snap().prefs, ...createPlainSettings().areas(app) } });
+  handle?.settings.open(section);
+};
 const press = (init: KeyboardEventInit): void => void window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
 const record = (init: KeyboardEventInit | null, which = 0): void => {
   settingsAt("hotkeys");
@@ -238,6 +247,10 @@ devGroup("Settings", [
   ["Prefs not available", settingsDown],
   ["General: host keeps none", () => settingsLacking("general")],
   ["Agents: host keeps none", () => settingsLacking("agents")],
+  ["Chat: the app's rows", () => settingsOwn("chat")],
+  ["Voice: the app's rows", () => settingsOwn("voice")],
+  ["Dictation: the app's rows", () => settingsOwn("dictation")],
+  ["Hotkeys: the app's rows", () => settingsOwn("hotkeys")],
   ["Voice: host keeps none", () => settingsLacking("voice")],
   ["Integrations: host keeps none", () => settingsLacking("integrations")],
   ["Record a hotkey", () => record(null)],
@@ -665,9 +678,9 @@ devGroup("Listening, Thinking, Done", [
 // ------------------------------------------------------------ Requests and cards
 
 const WINDOW_PAGE = new URL("./request-preview.html", location.href);
-/** Peika's request window, as it comes up under the bar in the app: the real page, in a frame. Esc in it or Close takes it away. */
+/** Koro's request window, as it comes up under the bar in the app: the real page, in a frame. Esc in it or Close takes it away. */
 let windowFrame: HTMLIFrameElement | null = null;
-/** Tells the theme where the window is, as Peika's host does (the request room). */
+/** Tells the theme where the window is, as Koro's host does (the request room). */
 function windowRoom(shown: boolean): void {
   const count = snap().requests.length;
   view.hold({ requestRoom: { feed: { state: "live" }, shown, count, notes: [], place: shown ? { edge: "top", align: "center", top: 104, width: 368, height: 520 } : null } });
@@ -681,7 +694,7 @@ function openWindow(id: string): string {
   closeWindow();
   windowFrame = document.createElement("iframe");
   windowFrame.className = "gl-request";
-  windowFrame.title = "Peika's request window";
+  windowFrame.title = "Koro's request window";
   windowFrame.src = `${WINDOW_PAGE.pathname}?case=glass-run&bare`;
   document.body.append(windowFrame);
   windowRoom(true);

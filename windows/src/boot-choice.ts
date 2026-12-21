@@ -1,5 +1,5 @@
 // Which start the island's page loads: Classic (the island and the cloud) or
-// Plain (Peika glass). One of them only, so the page holds the code of the
+// Plain (Koro glass). One of them only, so the page holds the code of the
 // theme in use and nothing of the other. If Plain cannot start, the page
 // clears itself, tells Rust once, and loads Classic for this run.
 

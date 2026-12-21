@@ -41,7 +41,7 @@ const IFACE: &str = "org.freedesktop.portal.GlobalShortcuts";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
 /// Tauri's identifier. Told to the portal so the desktop files the shortcuts
-/// under Peika rather than under an unnamed app.
+/// under Koro rather than under an unnamed app.
 const APP_ID: &str = "dev.kura120.peika";
 /// For the calls themselves, which answer at once: the user's answer comes
 /// later, in a Response signal.
@@ -49,7 +49,7 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(10);
 
 // ── Pure helpers ──────────────────────────────────────────────────────────────
 
-/// Peika's accelerator ("Ctrl+Alt+Space") → the XDG shortcuts spec's trigger
+/// Koro's accelerator ("Ctrl+Alt+Space") → the XDG shortcuts spec's trigger
 /// ("CTRL+ALT+space"): modifiers CTRL, ALT, SHIFT, LOGO, then an xkb keysym
 /// name. `None` for a binding that isn't a shortcut, or whose key has no
 /// keysym here; the desktop then picks the key, or lets the user pick one.

@@ -4,7 +4,7 @@
 //! The one rule that matters: **nothing that allows anything is ever printed
 //! without a decision a human clicked.** With no decision the reply is silence,
 //! an empty `{}`, or Copilot's explicit "ask", and every agent then asks in its
-//! own terminal exactly as if Peika were not installed.
+//! own terminal exactly as if Koro were not installed.
 
 use serde_json::{json, Map, Value};
 
@@ -40,7 +40,7 @@ pub fn stdout_with(
 ) -> Option<String> {
     if event != "PermissionRequest" {
         // Antigravity reads "{}" on PreToolUse as a denial. "ask" keeps its own prompt
-        // (and the user's Always Allow): Peika never allows a tool by itself.
+        // (and the user's Always Allow): Koro never allows a tool by itself.
         if agent.eq_ignore_ascii_case("antigravity") && event == "PreToolUse" {
             return Some(r#"{"decision":"ask"}"#.to_string());
         }
@@ -104,7 +104,7 @@ pub fn decision_json(decision: &str, question: Option<&Value>) -> Option<String>
         // "always" is a plain allow here: remembering it is `always_json`'s
         // business, and only Claude Code, which brought the suggestion, gets that.
         "allow" | "always" => r#"{"behavior":"allow"}"#.to_string(),
-        "deny" => r#"{"behavior":"deny","message":"Denied from Peika"}"#.to_string(),
+        "deny" => r#"{"behavior":"deny","message":"Denied from Koro"}"#.to_string(),
         _ => return None,
     };
     Some(format!(
@@ -120,7 +120,7 @@ const DESTINATIONS: &[&str] = &["session", "localSettings", "projectSettings", "
 /// entries that *allow*, rebuilt field by field so that nothing else of the
 /// suggestion rides along. A mode change (`setMode`), a directory, a deny or
 /// ask rule is never taken from here: those are not what "Always" means.
-/// Peika adds no rule of its own, and stores none.
+/// Koro adds no rule of its own, and stores none.
 pub fn remembered_rules(suggestions: &Value) -> Vec<Value> {
     let Some(entries) = suggestions.as_array() else { return Vec::new() };
     entries
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn each_agent_gets_its_own_reply_shape() {
         let allow = r#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#;
-        let deny = r#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from Peika"}}}"#;
+        let deny = r#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from Koro"}}}"#;
         for agent in ["", "codex"] {
             assert_eq!(stdout(agent, "PermissionRequest", Some("allow"), None).unwrap(), allow);
             assert_eq!(stdout(agent, "PermissionRequest", Some("always"), None).unwrap(), allow);

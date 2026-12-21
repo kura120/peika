@@ -9,7 +9,7 @@
 // Logo paths from Simple Icons (simpleicons.org, CC0 1.0). The logos are
 // trademarks of their owners (Anthropic, OpenAI, Google) and are used here
 // only to identify each product. Antigravity is not in Simple Icons: it gets
-// a small drawn arch. Peika's own mark is its orb.
+// a small drawn arch. Koro's own mark is its orb.
 
 import { h } from "./dom";
 
@@ -56,20 +56,20 @@ export const AGENTS: Record<AgentName, AgentLook> = {
 
 /**
  * The chat providers (round 11, Chats' model picker), as the real app's
- * providers (src/core/providers.ts) colour them. Peika is a model on this
+ * providers (src/core/providers.ts) colour them. Koro is a model on this
  * computer. Claude Code is both an agent and a provider: one look.
  */
-export type ProviderName = "Peika" | "Claude Code" | "Anthropic" | "OpenAI" | "Google";
+export type ProviderName = "Koro" | "Claude Code" | "Anthropic" | "OpenAI" | "Google";
 const PROVIDERS: Record<Exclude<ProviderName, "Claude Code">, AgentLook> = {
-  Peika: { color: "#8b7cff", logo: "peika", tile: "transparent", ink: "" },
+  Koro: { color: "#8b7cff", logo: "peika", tile: "transparent", ink: "" },
   Anthropic: { color: "#cc785c", logo: "anthropic", tile: "#cc785c", ink: "#f0eee6" },
   OpenAI: { color: "#10a37f", logo: "openai", tile: "#0f1016", ink: "#fff" },
   Google: { color: "#4285f4", logo: "google", tile: DARK, ink: "four" },
 };
 
-/** The look of an agent or a provider by name; anything else (Peika) gets Peika's violet. */
+/** The look of an agent or a provider by name; anything else (Koro) gets Koro's violet. */
 export function agentLook(name: string): AgentLook {
-  return (AGENTS as Record<string, AgentLook>)[name] ?? (PROVIDERS as Record<string, AgentLook>)[name] ?? PROVIDERS.Peika;
+  return (AGENTS as Record<string, AgentLook>)[name] ?? (PROVIDERS as Record<string, AgentLook>)[name] ?? PROVIDERS.Koro;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -112,7 +112,7 @@ function logoSvg(look: AgentLook, px: number): SVGSVGElement {
       el("circle", { cx: 12, cy: 18.5, r: 2.1, fill: "#f472b6" }),
     );
   } else if (look.logo === "peika") {
-    // Peika: its orb, the bar's colours in a sphere with a soft light on top.
+    // Koro: its orb, the bar's colours in a sphere with a soft light on top.
     root.append(
       el(
         "defs",

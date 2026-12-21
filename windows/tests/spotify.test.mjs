@@ -1,4 +1,4 @@
-// The Spotify pill and Peika's dance: the page's rules in
+// The Spotify pill and Koro's dance: the page's rules in
 // src/core/spotify.ts, the dance in src/peika/engine.ts, the report handling in
 // src/island/spotify.ts and the views in src/views/spotify.ts. The MPRIS side —
 // metadata, position, the bus itself — is tested in src-tauri/src/spotify.rs.
@@ -84,7 +84,7 @@ test("a cover shows only on the track it belongs to", () => {
   Spotify.artwork = null;
 });
 
-// ── When Peika dances ─────────────────────────────────────────────────────────
+// ── When Koro dances ─────────────────────────────────────────────────────────
 
 test("music counts only when it plays on a declared Spotify pill", () => {
   assert.ok(musicPlaying(playing(), [SPOTIFY_ID]));
@@ -93,7 +93,7 @@ test("music counts only when it plays on a declared Spotify pill", () => {
   assert.ok(!musicPlaying(playing({ track: null }), [SPOTIFY_ID]));
 });
 
-test("the island's Peika dances by the Mac's rules", () => {
+test("the island's Koro dances by the Mac's rules", () => {
   const base = { music: true, state: "idle", mode: "compact", view: "overview", focusId: "integration_claude" };
   // Compact: whenever music plays, in the calm and busy states.
   for (const state of ["idle", "working", "thinking", "searching", "finished"]) {
@@ -111,7 +111,7 @@ test("the island's Peika dances by the Mac's rules", () => {
   assert.ok(!islandDances({ ...base, mode: "expanded", focusId: SPOTIFY_ID, view: "prompt" }));
 });
 
-test("Peika on the desktop dances by the compact island's rules", () => {
+test("Koro on the desktop dances by the compact island's rules", () => {
   assert.ok(desktopDances(true, "working"));
   assert.ok(!desktopDances(true, "approval"));
   assert.ok(!desktopDances(false, "idle"));
@@ -142,7 +142,7 @@ test("112 BPM: still on the beat, highest half a beat later, nothing at level 0"
   assert.deepEqual([off.dx, off.dy, off.rotate, off.sx, off.sy].map((v) => Math.abs(v)), [0, 0, 0, 1, 1]);
 });
 
-test("Peika changes colour over a moment when another pill comes to the front", () => {
+test("Koro changes colour over a moment when another pill comes to the front", () => {
   const green = hexToRGB("#1DB954");
   const red = hexToRGB("#F4505E");
   // Already there: nothing to do.
@@ -332,7 +332,7 @@ test("a line that fits stays still; a longer one passes at reading speed", () =>
   assert.equal(marquee(NaN, 163), null);
 });
 
-test("the compact island's line has the room between Peika and the little Peikas", () => {
+test("the compact island's line has the room between Koro and the little Peikas", () => {
   // The compact island's own width, whatever the island is drawn at meanwhile.
   assert.deepEqual(nowPlayingRoom(2), { left: 60, width: 165 });
   // A third column of little Peikas takes its width from the line.

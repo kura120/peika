@@ -1,4 +1,4 @@
-// Peika's voice: what a command did, the answer to a question, or the question
+// Koro's voice: what a command did, the answer to a question, or the question
 // he asks, said out loud. Off by default, and only once the voice has been
 // downloaded (engine.rs). Made on this machine, in memory, and handed to the
 // island, which plays it like its other sounds — nothing is written to disk.
@@ -217,7 +217,7 @@ fn speak(app: &AppHandle, generation: u64, rx: Receiver<Job>) -> Result<(), Sile
             continue;
         }
         let seconds = samples.len() as f64 / f64::from(sample_rate);
-        // Peika does not listen to himself.
+        // Koro does not listen to himself.
         super::hush(Duration::from_secs_f64(seconds) + TAIL);
         let _ = app.emit_to(WINDOW_LABEL, EVENT, Speech { sample_rate, pcm: base64(&pcm16(&samples)) });
         SPEAKING.locked().spoke(generation);

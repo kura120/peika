@@ -189,17 +189,17 @@ const ICONS = {
   ],
   chevron: [["path", { ...S, d: "M6 4L10 8L6 12" }]],
   plus: [["path", { ...S, d: "M8 3.75V12.25M3.75 8H12.25" }]],
-  /** An eye: Peika can see the screen. */
+  /** An eye: Koro can see the screen. */
   screen: [
     ["path", { ...S, d: "M1.75 8C3.15 5.25 5.35 3.75 8 3.75C10.65 3.75 12.85 5.25 14.25 8C12.85 10.75 10.65 12.25 8 12.25C5.35 12.25 3.15 10.75 1.75 8Z" }],
     ["circle", { ...F, cx: 8, cy: 8, r: 2.1 }],
   ],
-  /** A microphone: Peika can hear. */
+  /** A microphone: Koro can hear. */
   voice: [
     ["rect", { ...S, x: 5.75, y: 1.75, width: 4.5, height: 7.5, rx: 2.25 }],
     ["path", { ...S, d: "M3.25 7.5C3.25 10.12 5.38 12.25 8 12.25C10.62 12.25 12.75 10.12 12.75 7.5M8 12.25V14.25" }],
   ],
-  /** A pointer: Peika can click and type. */
+  /** A pointer: Koro can click and type. */
   control: [["path", { ...S, d: "M3.6 3.1L12.35 7.2L8.45 8.55L6.8 12.85L3.6 3.1Z" }]],
   /** Two sliders: settings. */
   settings: [
@@ -226,7 +226,7 @@ const ICONS = {
   shelf: [["path", { ...S, d: "M2.25 9.25L3.9 4.1C4.05 3.6 4.5 3.25 5.05 3.25H10.95C11.5 3.25 11.95 3.6 12.1 4.1L13.75 9.25M2.25 9.25V11.5C2.25 12.19 2.81 12.75 3.5 12.75H12.5C13.19 12.75 13.75 12.19 13.75 11.5V9.25M2.25 9.25H5.5L6.5 10.75H9.5L10.5 9.25H13.75" }]],
   /** A speech bubble: ask an agent. */
   chat: [["path", { ...S, d: "M3.25 3.75H12.75C13.17 3.75 13.5 4.08 13.5 4.5V10C13.5 10.42 13.17 10.75 12.75 10.75H7.5L4.75 12.9V10.75H3.25C2.83 10.75 2.5 10.42 2.5 10V4.5C2.5 4.08 2.83 3.75 3.25 3.75Z" }]],
-  /** A four-point sparkle: ask Peika. */
+  /** A four-point sparkle: ask Koro. */
   sparkle: [["path", { ...S, d: "M8 2.25C8.35 5.4 9.6 6.65 12.75 7C9.6 7.35 8.35 8.6 8 11.75C7.65 8.6 6.4 7.35 3.25 7C6.4 6.65 7.65 5.4 8 2.25ZM12.5 11.25V13.75M11.25 12.5H13.75" }]],
   /** A small grid: Home. */
   home: [
@@ -242,7 +242,7 @@ const ICONS = {
     ["circle", { ...S, cx: 8, cy: 8, r: 5.75 }],
     ["path", { ...F, d: "M8 2.25A5.75 5.75 0 0 1 8 13.75Z" }],
   ],
-  /** An eye struck through: hide Peika. */
+  /** An eye struck through: hide Koro. */
   hide: [["path", { ...S, d: "M6.35 4C6.88 3.84 7.43 3.75 8 3.75C10.65 3.75 12.85 5.25 14.25 8C13.8 8.88 13.27 9.64 12.65 10.27M4.4 5.1C3.35 5.82 2.45 6.79 1.75 8C3.15 10.75 5.35 12.25 8 12.25C9.15 12.25 10.21 11.97 11.15 11.43M6.6 6.65C6.24 7.01 6 7.48 6 8C6 9.1 6.9 10 8 10C8.52 10 8.99 9.78 9.35 9.42M2.5 2.5L13.5 13.5" }]],
   /** A bent arrow back: undo. */
   undo: [["path", { ...S, d: "M5.75 3.75L3 6.5L5.75 9.25M3.25 6.5H9.5C11.57 6.5 13.25 8.18 13.25 10.25C13.25 11.21 12.89 12.08 12.29 12.75" }]],
@@ -257,7 +257,7 @@ const ICONS = {
     ["rect", { ...S, x: 1.75, y: 2.75, width: 12.5, height: 10.5, rx: 2 }],
     ["path", { ...S, d: "M4.75 6.25L6.75 8L4.75 9.75M8.25 10H11.25" }],
   ],
-  /** A shield: what Peika may see, hear and do. */
+  /** A shield: what Koro may see, hear and do. */
   shield: [["path", { ...S, d: "M8 1.9L13.1 3.75V7.6C13.1 10.6 11 12.95 8 14.1C5 12.95 2.9 10.6 2.9 7.6V3.75L8 1.9Z" }]],
   /** A bell: notifications. */
   bell: [["path", { ...S, d: "M4 11.25V7C4 4.79 5.79 3 8 3C10.21 3 12 4.79 12 7V11.25L13 12.25H3L4 11.25ZM6.6 13.75C6.9 14.2 7.4 14.5 8 14.5C8.6 14.5 9.1 14.2 9.4 13.75" }]],
