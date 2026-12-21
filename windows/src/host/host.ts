@@ -25,7 +25,7 @@ import { answerAsk } from "./asks";
 import { hostChat, type ChatAreas, type HostChat } from "./chat";
 import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
-import { holds, settingsAreas, settingsChange, type SettingsAreas } from "./settings";
+import { holds, settingsAreas, settingsChange, type SettingsAreas, type SettingsExtras } from "./settings";
 import type { HostPort, SettingsChange } from "./port";
 import { hostMusic } from "./music";
 import { hostShelf } from "./shelf";
@@ -39,6 +39,8 @@ export interface HostOptions {
   readonly now?: () => number;
   /** What drives the theme's own window (show, hide, Peika's window, the geometry); without it those asks are refused. */
   readonly window?: WindowDrive;
+  /** The language on show, for a file that says "the system's". */
+  readonly locale?: string;
 }
 
 export interface PeikaHost extends ThemeHost {
@@ -88,6 +90,8 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   let settings: unknown = null;
   let settingsKey = "";
   let hiddenUntil: number | null = null;
+  /** What Settings needs beside the file: the language on show and the screens (read once). */
+  let extras: SettingsExtras = options.locale === undefined ? {} : { locale: options.locale };
   let unhide: ReturnType<typeof setTimeout> | null = null;
 
   const listeners = new Set<Listener>();
@@ -161,7 +165,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
 
   /** The three areas again, told only where they changed. */
   const refeed = (): void => {
-    const next = deepFreeze(settingsAreas(settings, hiddenUntil));
+    const next = deepFreeze(settingsAreas(settings, hiddenUntil, extras));
     const key = JSON.stringify(next);
     if (key === settingsKey) return;
     settingsKey = key;
@@ -426,6 +430,22 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   };
 
   // Listen first, then read, so nothing between the two is missed; the revision sorts out the order.
+  // The screens, once: Settings lists them by name.
+  if (port.monitors !== undefined) {
+    void port.monitors().then(
+      (list) => {
+        if (disposed || !Array.isArray(list)) return;
+        const screens = list.flatMap((one: unknown) => {
+          const m = one !== null && typeof one === "object" ? (one as { key?: unknown; label?: unknown }) : {};
+          return typeof m.key === "string" && typeof m.label === "string" && m.key !== "" ? [{ id: m.key, name: m.label }] : [];
+        });
+        extras = { ...extras, screens };
+        if (settings !== null) refeed();
+      },
+      () => undefined,
+    );
+  }
+
   const started = Promise.all([follow("kernel-sessions"), follow("kernel-requests"), ...(port.settings ? [follow("settings-changed")] : [])]).then(read).then(
     () => {},
     () => {},

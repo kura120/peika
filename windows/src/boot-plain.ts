@@ -71,7 +71,7 @@ export async function start(boot: BootInfo): Promise<void> {
     await Bridge.setCollapsed(on);
   };
   const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: () => void drive.openSettings("voice") });
-  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive });
+  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive, locale });
   const stops: (() => unknown)[] = [];
   const dispose = (): void => {
     for (const stop of stops.splice(0)) void Promise.resolve(stop()).catch(() => undefined);
@@ -110,6 +110,8 @@ export async function start(boot: BootInfo): Promise<void> {
       Sound.setEnabled(settings.soundEnabled);
       Sound.setVolume(settings.soundVolume);
       quietWhenBusy = settings.quietWhenBusy;
+      // Another language: the page is drawn again in it (its words are read at start).
+      if (resolveLanguage(settings.language, systemLanguages()) !== locale) location.reload();
     };
     heed(boot.settings);
     const player = soundPlayer();

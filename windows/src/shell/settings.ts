@@ -137,7 +137,7 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
   const labels = Object.fromEntries(sections.map((s) => [s.id, s.label])) as Record<SectionId, string>;
   function apply(): void {
     const s = snap();
-    // A row this Peika cannot keep still shows, as the prototype draws it, but off and saying so.
+    // A row this Koro cannot keep yet is not shown: nothing is behind it.
     for (const r of built.rows) {
       const off = r.avail !== undefined && !r.avail(s);
       if (off === r.gone) continue;
@@ -147,13 +147,17 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
       if (off) ctl?.setAttribute("inert", "");
       else ctl?.removeAttribute("inert");
     }
-    const result = searchRows(search.value, labels, built.rows);
-    built.rows.forEach((r, i) => {
+    const live = built.rows.filter((r) => !r.gone);
+    const result = searchRows(search.value, labels, live);
+    for (const r of built.rows) r.el.hidden = true;
+    live.forEach((r, i) => {
       r.el.hidden = result.shown[i] !== true;
     });
     let any = false;
     for (const sec of sections) {
       for (const card of sec.cards) card.el.hidden = !card.rows.some((r) => !r.el.hidden);
+      // A section with nothing it can keep leaves the list.
+      sec.nav.hidden = !live.some((r) => r.section === sec.id);
       const n = result.counts[sec.id];
       sec.count.textContent = result.on && n > 0 ? String(n) : "";
       sec.nav.dataset["faint"] = String(result.on && n === 0);

@@ -19,6 +19,11 @@ export const withChange = (settings: Settings, change: SettingsChange): Settings
   ...(change.claude?.dir === undefined ? {} : { claudeCodeDir: change.claude.dir }),
   ...(change.claude?.effort === undefined ? {} : { claudeCodeEffort: change.claude.effort }),
   ...(change.claude?.mode === undefined ? {} : { claudeCodeMode: change.claude.mode }),
+  ...(change.app ?? {}),
+  ...(change.speak === undefined ? {} : { voice: { ...settings.voice, ...(change.voiceOff ? { enabled: false } : {}), speak: change.speak } }),
+  ...(change.spotify === undefined
+    ? {}
+    : { activeIntegrations: change.spotify ? [...new Set([...settings.activeIntegrations, "integration_spotify"])] : settings.activeIntegrations.filter((one) => one !== "integration_spotify") }),
 });
 
 /** Who answers: the model is kept where the settings keep that provider's; only Claude Code works in a folder. */
@@ -114,6 +119,7 @@ export const realPort = (): HostPort => ({
     open: (id) => Bridge.conversationOpen(id),
     confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
   },
+  monitors: () => Bridge.listMonitors(),
   music: {
     follow: async (handler) => stopper(await onEvent<unknown>("spotify", handler)),
     artwork: async (handler) => stopper(await onEvent<unknown>("spotify-artwork", handler)),

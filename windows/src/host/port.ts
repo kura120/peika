@@ -42,6 +42,12 @@ export interface SettingsChange {
   readonly chat?: ChatChoice;
   /** Claude Code's own options, as the settings write them. */
   readonly claude?: ClaudeChoice;
+  /** The app's own settings, under their names in the file. */
+  readonly app?: { readonly autostart?: boolean; readonly quietWhenBusy?: boolean; readonly screen?: string; readonly language?: string };
+  /** Koro says what a command did, out loud. */
+  readonly speak?: boolean;
+  /** The Spotify integration on or off. */
+  readonly spotify?: boolean;
 }
 
 /** An empty `dir` is no folder; an empty `effort` leaves it to Claude Code. */
@@ -253,6 +259,8 @@ export interface HostPort {
   readonly shelf?: ShelfPort;
   /** Without it the music area stays unfed. */
   readonly music?: MusicPort;
+  /** The screens this computer has, `{key, label}`; without it Settings offers only the main one and the one under the cursor. */
+  readonly monitors?: () => Promise<unknown>;
   /** A short sound by name (core/sound.ts), as the settings allow; without it none. */
   readonly sound?: (name: string) => void;
   /** Where the cursor is while it is near what the theme draws (window px), and null once it went; without it no rim follows it from outside. */
