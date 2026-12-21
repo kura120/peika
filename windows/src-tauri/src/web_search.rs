@@ -72,8 +72,8 @@ pub fn query(said: &str) -> Option<String> {
 }
 
 /// Where a query is asked. The key is not part of it.
-pub fn address(query: &str) -> Url {
-    let mut url = Url::parse(ENDPOINT).expect("the endpoint is an address");
+pub fn address(query: &str) -> Result<Url, String> {
+    let mut url = Url::parse(ENDPOINT).map_err(|e| e.to_string())?;
     url.query_pairs_mut()
         .append_pair("q", query)
         .append_pair("count", &MAX_RESULTS.to_string())
@@ -81,7 +81,7 @@ pub fn address(query: &str) -> Url {
         .append_pair("text_decorations", "false")
         // Only web pages: no news, videos or places, which nothing here reads.
         .append_pair("result_filter", "web");
-    url
+    Ok(url)
 }
 
 /// Text from a search answer as plain text: markup taken out (some snippets
@@ -235,7 +235,7 @@ async fn search(said: &str) -> Result<Vec<WebResult>, String> {
     // Not a string of the interface yet: the card that shows it comes later.
     let query = query(said).ok_or("Nothing to search for.")?;
     let key = secrets::get(KEY).ok_or_else(|| tf("{name} API key missing. Add it in Settings.", &[("name", NAME)]))?;
-    let url = address(&query);
+    let url = address(&query)?;
     let reply = net::client(&url, TIMEOUT)?
         .get(url)
         .header("X-Subscription-Token", key.trim())
@@ -407,7 +407,7 @@ mod tests {
 
     #[test]
     fn the_request_asks_brave_for_web_results_and_carries_no_key() {
-        let url = address("c++ & rust: what's new?");
+        let url = address("c++ & rust: what's new?").unwrap();
         assert_eq!(url.scheme(), "https");
         assert_eq!(url.host_str(), Some("api.search.brave.com"));
         assert_eq!(url.path(), "/res/v1/web/search");

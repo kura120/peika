@@ -30,8 +30,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+#[cfg(windows)]
+use tauri::Emitter;
+use tauri::{AppHandle, Manager, Runtime};
 
+#[cfg(windows)]
 use crate::island::WINDOW_LABEL;
 use crate::lock::MutexExt;
 

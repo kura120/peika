@@ -259,9 +259,9 @@ impl Engine {
         };
         let joiner = text("joiner.int8.onnx")?;
         let tokens = text("tokens.txt")?;
-        let provider = CString::new("cpu").unwrap();
-        let greedy = CString::new("greedy_search").unwrap();
-        let kind = CString::new("nemo_transducer").unwrap();
+        let provider = c"cpu".to_owned();
+        let greedy = c"greedy_search".to_owned();
+        let kind = c"nemo_transducer".to_owned();
         let needed: &[&CString] = match family {
             Family::Moonshine => &[&encoder, &decoder, &tokens],
             Family::Transducer => &[&encoder, &decoder, &joiner, &tokens],
@@ -451,7 +451,7 @@ impl Detector {
             return Err("the voice detector is not installed".into());
         }
         let model = CString::new(model.to_string_lossy().as_bytes()).map_err(|_| "a path has a NUL".to_string())?;
-        let provider = CString::new("cpu").unwrap();
+        let provider = c"cpu".to_owned();
         // SAFETY: `library` is the pinned 1.13.8 build (engine.rs checks its SHA-256 when it is downloaded) and stays loaded as long as
         // the functions taken from it can be called (`_library` is a field of `Detector`). Each function type is the C signature
         // of its symbol in that header, which is what `function` requires. `config` is zeroed (integers, floats and pointers only,
@@ -707,7 +707,7 @@ impl Speaker {
         let tts_json = file("tts.json")?;
         let unicode_indexer = file("unicode_indexer.bin")?;
         let voice_style = file("voice.bin")?;
-        let provider = CString::new("cpu").unwrap();
+        let provider = c"cpu".to_owned();
         // SAFETY: `library` is the pinned 1.13.8 build (engine.rs checks its SHA-256 when it is downloaded) and stays loaded as long as
         // the functions taken from it can be called (`_library` is a field of `Speaker`). Each function type is the C signature of
         // its symbol in that header, which is what `function` requires. `config` is zeroed (integers, floats and pointers only,

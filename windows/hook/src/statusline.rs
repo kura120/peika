@@ -39,7 +39,7 @@ const PREVIOUS_FILE: &str = "statusline-previous.json";
 
 pub fn run() -> ! {
     let mut raw = Vec::new();
-    let _ = std::io::stdin().read_to_end(&mut raw);
+    let _ = std::io::stdin().take(crate::MAX_INPUT).read_to_end(&mut raw);
     if raw.starts_with(&[0xEF, 0xBB, 0xBF]) {
         raw.drain(..3);
     }

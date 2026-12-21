@@ -1574,8 +1574,7 @@ mod tests {
         .unwrap();
         assert_eq!(current.version, 7);
         // The page's copy knows none of those, and changes one setting.
-        let mut page = Settings::default();
-        page.screen = "cursor".into();
+        let mut page = Settings { screen: "cursor".into(), ..Settings::default() };
         page.keep_unknown_from(&current);
         let after = shown(&page);
         assert_eq!(after["version"], 7);

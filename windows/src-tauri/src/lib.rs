@@ -6,6 +6,7 @@ mod chat;
 mod claude;
 mod claude_code;
 mod claude_sessions;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod capture;
 mod clipboard;
 mod codex_plan;
@@ -52,6 +53,7 @@ mod voice;
 mod web_search;
 #[cfg(windows)]
 mod webview_drop;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod window_context;
 
 use std::process::Command;
@@ -1119,7 +1121,7 @@ pub fn run() {
         builder = builder.plugin(shortcuts::plugin());
     }
 
-    builder
+    let app = builder
         .manage(Shared {
             settings: Mutex::new(loaded.clone()),
             gate: gate.clone(),
@@ -1310,13 +1312,15 @@ pub fn run() {
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("error while building Peika")
-        .run(|app, event| {
+        .build(tauri::generate_context!());
+    match app {
+        Ok(app) => app.run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 stop::on_exit(app);
             }
-        });
+        }),
+        Err(err) => platform::start_failed(&err.to_string()),
+    }
 }
 
 #[cfg(test)]

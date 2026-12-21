@@ -15,8 +15,10 @@
 // What is already here is not fetched again.
 
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
+#[cfg(windows)]
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
