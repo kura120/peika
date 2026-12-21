@@ -97,7 +97,7 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   };
   // V, Try again: the voice listens again, as the app's microphone would; the sample is the oven sentence.
   // Review: Peika's own request window opens (the preview page stands for it); it answers nothing.
-  handle = mountBar(frame, host, { locale, onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onChats: () => handle?.openChats(), onReview: (id) => openWindow(id) });
+  handle = mountBar(frame, host, { locale, startup: new URLSearchParams(location.search).has("startup"), onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onChats: () => handle?.openChats(), onReview: (id) => openWindow(id) });
   syncPanel();
 }
 

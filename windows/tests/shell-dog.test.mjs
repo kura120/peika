@@ -219,3 +219,29 @@ test("on the bar: he listens with the voice, a click on him then stops it, and a
   bar.dispose();
   leaks.assertNone("after dispose");
 });
+
+test("the start-up: the glass draws out round Koro's place, he rises, a greeting, then the resting bar", async () => {
+  const { STARTUP_MS, RISE_AT } = await import("../src/shell/bar-startup.ts");
+  const standIn = createStandIn();
+  const host = { version: standIn.version, snapshot: () => ({ ...standIn.snapshot(), requests: [] }), subscribe: (l) => standIn.subscribe(l), ask: (r) => standIn.ask(r), find: standIn.find, streams: standIn.streams };
+  const root = dom.root();
+  const bar = mountBar(root, host, { locale: "en", onHome() {}, startup: true });
+  const theme = root.children[0];
+  const tab = byClass(theme, "pk-rest-bar")[0];
+  const dog = byClass(theme, "pk-dog")[0];
+  const input = byClass(theme, "pk-rest-ask")[0];
+  input.value = "";
+  assert.equal(tab.dataset.boot, "true");
+  assert.equal(dog.dataset.up, undefined, "down until it lets him rise");
+  const greet = byClass(tab, "pk-rest-greet")[0];
+  assert.match(greet.textContent, /^Good (morning|afternoon|evening)\.$/);
+  await wait(RISE_AT + 150);
+  assert.equal(dog.dataset.up, "true", "risen");
+  await wait(STARTUP_MS);
+  assert.equal(tab.dataset.boot, undefined, "over");
+  assert.equal(byClass(tab, "pk-rest-greet").length, 0);
+  assert.equal(tab.style.getPropertyValue("--pk-bl"), "");
+  bar.dispose();
+  leaks.assertNone("after dispose");
+
+});

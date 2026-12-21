@@ -74,6 +74,8 @@ import { setTip } from "./tip";
 export interface BarOptions {
   /** A language tag; English without one. */
   locale?: string;
+  /** The app just started: the bar plays its start-up once (bar-startup.ts). */
+  startup?: boolean;
   /** Home was opened. A notification only: Home opens without waiting for it, and it may be left out. */
   onHome?: () => void;
   /** The Talk card and the "+" of an empty card call this and send no ask. Without it they are not there. */
@@ -257,6 +259,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     own,
     host,
     words,
+    startup: options.startup === true,
     theme,
     dot: restDot,
     locale,

@@ -82,7 +82,7 @@ export async function start(boot: BootInfo): Promise<void> {
     drive.dispose();
   };
   try {
-    handle = mountBar(root, host, { locale, onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
+    handle = mountBar(root, host, { locale, startup: true, onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
     handle.setAway(paused.on);
 
     stops.push(

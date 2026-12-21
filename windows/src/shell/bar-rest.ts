@@ -23,6 +23,8 @@ import { createDog, miniDog, type Dog } from "./dog";
 import { YAWN_MS } from "./dog-moods";
 import { fill } from "./locale";
 import { createLoop, linear, type Loop } from "./loop";
+import { playStartup, type Startup } from "./bar-startup";
+import { dayPart } from "./bar-home-model";
 import { restIcon } from "./rest-icons";
 import { RIM_REACH, createRim, rimPoint, type Rim } from "./rim";
 import { createTips, setTip, type Tips } from "./tip";
@@ -58,6 +60,8 @@ export interface RestDeps {
   changed(): void;
   /** Tests: a clock for the frame loop. */
   readonly clock?: () => number;
+  /** The app just started: the bar plays its start-up once (bar-startup.ts). */
+  readonly startup?: boolean;
   /** Where the mouse is (page px), from the page or Koro's cursor feed; null when it went away. Other glass lights its rim by it. */
   readonly pointer?: (p: { readonly x: number; readonly y: number } | null) => void;
 }
@@ -126,6 +130,9 @@ export function buildRest(deps: RestDeps): RestView {
 
   /** The bar's form. */
   let formNow: RestForm = "full";
+  /** Koro waits down while the start-up has not let him rise; the start-up while it plays. */
+  let bootDown = false;
+  let startup: Startup | null = null;
 
   // The small form: his head alone, asleep.
   const asleep = miniDog(20, false);
@@ -513,7 +520,7 @@ export function buildRest(deps: RestDeps): RestView {
   /** He looks over the full bar, whatever it holds; he is down under Home, while you type, and in the small form and Quiet. */
   function syncDog(): void {
     const leaving = tab.dataset["holds"] === "ask" && tab.dataset["face"] === "rest" && tab.dataset["back"] === "small";
-    const up = formNow === "full" && (morphing !== "wake" || risen) && folding === null && !leaving && !deps.inHome() && !focused();
+    const up = formNow === "full" && !bootDown && (morphing !== "wake" || risen) && folding === null && !leaving && !deps.inHome() && !focused();
     const { mood, key } = deps.mood();
     // He goes to sleep as the bar folds, and only ducks for anything else.
     const folds = formNow !== "full" || leaving || folding !== null;
@@ -838,7 +845,28 @@ export function buildRest(deps: RestDeps): RestView {
     }
   }
 
+  // The start-up, once, when the app starts on the full bar. Koro stays down until it lets him rise.
+  // Nothing of the bar's is asked here: the theme around it is still being built (the first draw syncs Koro).
+  if (deps.startup === true && formNow === "full") {
+    bootDown = true;
+    startup = playStartup({
+      loop,
+      tab,
+      words: deps.words.home[dayPart(new Date(deps.now()).getHours())],
+      rise: () => {
+        bootDown = false;
+        syncDog();
+      },
+      end: () => {
+        startup = null;
+        syncDog();
+      },
+      listen: (target, type, handler, options) => own.listen(target, type, handler, options),
+    });
+  }
+
   own.add(() => {
+    startup?.finish();
     morphStop?.();
     node.remove();
   });
