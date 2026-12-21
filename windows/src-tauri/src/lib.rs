@@ -624,6 +624,12 @@ fn ingest_file(path: String) -> Result<DroppedFile, String> {
     files::ingest(&path)
 }
 
+/// Deletes Peika's copy of a dropped file; anything outside the inbox is refused.
+#[tauri::command]
+fn inbox_remove(path: String) -> Result<(), String> {
+    files::remove_copy(&path)
+}
+
 /// The island may only ask whether a key exists — never read it.
 #[tauri::command]
 fn secret_present(key: String) -> bool {
@@ -1171,6 +1177,7 @@ pub fn run() {
             pick_folder,
             clipboard_text,
             ingest_file,
+            inbox_remove,
             secret_present,
             secret_set,
             secret_clear,

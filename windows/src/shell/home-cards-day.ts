@@ -4,6 +4,7 @@
 // held only while one is on show. Nothing here answers a request: a review's
 // mark opens Peika's own window on it.
 
+import type { ShelfItem } from "../contract/index";
 import { h, keyedRender, labelNode, send } from "./bar-dom";
 import { formatClock, formatDuration, formatLeft, musicPosition } from "./bar-model";
 import { cardState, coverOf, LIST_MAX, planOf, resetWhen } from "./bar-home-model";
@@ -271,6 +272,22 @@ export function buildLinks(deps: CardDeps, kinds: readonly Which[]): Card {
     });
     return { which, button, count, down, note, inner, fold };
   });
+  /** A file on the shelf: its name, held or not, and its two buttons. A click is one ask; nothing is sent until the next words are. */
+  const shelfRow = (one: ShelfItem): HTMLElement => {
+    const held = one.heldFor === "next-words";
+    const sendButton = h("button", "pk-hc-more pk-hc-goon", held ? words.shelf.held : words.shelf.withWords);
+    sendButton.type = "button";
+    sendButton.disabled = held || !one.send.ok;
+    if (!one.send.ok) sendButton.title = one.send.reason.text;
+    deps.own.listen(sendButton, "click", () => void deps.ask({ type: "shelf-send", id: one.id, to: { kind: "next-words" } }));
+    const remove = h("button", "pk-hc-more pk-hc-goon", words.remove);
+    remove.type = "button";
+    remove.title = words.shelf.removeTitle;
+    deps.own.listen(remove, "click", () => void deps.ask({ type: "shelf-remove", id: one.id }));
+    const row = h("div", "pk-hc-note-row pk-hc-shelf-row", labelNode(one.name, "pk-hc-note-text"), sendButton, remove);
+    if (held) row.dataset["held"] = "true";
+    return row;
+  };
   function sync(): void {
     const snap = deps.snapshot();
     for (const part of parts) {
@@ -292,7 +309,7 @@ export function buildLinks(deps: CardDeps, kinds: readonly Which[]): Card {
       part.inner.replaceChildren(
         ...(part.which === "happened"
           ? snap.happened.items.slice(0, LIST_MAX).map((one) => h("div", "pk-hc-note-row", labelNode(one.text, "pk-hc-note-text"), h("span", "pk-hc-line", formatClock(one.at, deps.now(), deps.locale))))
-          : snap.shelf.items.slice(0, LIST_MAX).map((one) => h("div", "pk-hc-note-row", labelNode(one.name, "pk-hc-note-text")))),
+          : [...snap.shelf.items.slice(0, LIST_MAX).map(shelfRow), h("p", "pk-hc-line pk-hc-stays", words.shelf.stays)]),
       );
     }
   }

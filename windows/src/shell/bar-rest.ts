@@ -239,6 +239,11 @@ export function buildRest(deps: RestDeps): RestView {
   let wakeHold: number | null = null;
 
   const snap = (): Snapshot => host.snapshot();
+  /** What the empty box says: what it asks about when a file of the shelf goes with the next words. */
+  const askLine = (): string => {
+    const held = snap().shelf.items.find((one) => one.heldFor === "next-words");
+    return held === undefined ? words.ask : fill(words.askAbout, { name: held.name.text });
+  };
   const prefs = (s: Snapshot): { shrinkAfter: number; chip: "always" | "busy" | "never" } =>
     s.prefs.feed.state === "live"
       ? { shrinkAfter: s.prefs.shrinkAfter, chip: s.prefs.statusChip === "unknown" ? "always" : s.prefs.statusChip }
@@ -612,6 +617,8 @@ export function buildRest(deps: RestDeps): RestView {
     input.tabIndex = typeable ? 0 : -1;
     more.tabIndex = typeable ? 0 : -1;
     tab.dataset["asking"] = String(focused());
+    // A follow-up's own line stays while the caret is in the box.
+    if (!focused() && input.value === "") input.placeholder = askLine();
     if (menuOpen) tab.dataset["hot"] = "true";
     else delete tab.dataset["hot"];
     if (menu.isOpen()) menu.sync();
@@ -634,7 +641,7 @@ export function buildRest(deps: RestDeps): RestView {
   });
   const letGo = (): void => {
     // A follow-up that was not asked goes with the caret.
-    if (input.value === "") input.placeholder = words.ask;
+    if (input.value === "") input.placeholder = askLine();
     suggest.open(false);
     render();
     if (peek && !hovered) foldPeekLater();

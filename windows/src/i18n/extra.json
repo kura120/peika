@@ -2179,6 +2179,17 @@
    "ru": "Добавлять можно только файлы, перетащенные на остров.",
    "id": "Hanya file yang diletakkan di pulau yang bisa ditambahkan."
   },
+  "Only Peika's own copies can be removed.": {
+   "zh-Hans": "只能删除 Peika 自己的副本。",
+   "hi": "केवल Peika की अपनी कॉपियाँ हटाई जा सकती हैं।",
+   "es": "Solo se pueden quitar las copias propias de Peika.",
+   "ar": "يمكن إزالة نسخ Peika الخاصة فقط.",
+   "fr": "Seules les copies de Peika peuvent être retirées.",
+   "bn": "শুধু Peika-র নিজের কপিই সরানো যায়।",
+   "pt-BR": "Só as cópias do próprio Peika podem ser removidas.",
+   "ru": "Удалять можно только собственные копии Peika.",
+   "id": "Hanya salinan milik Peika yang bisa dihapus."
+  },
   "Open Claude": {
    "zh-Hans": "打开 Claude",
    "hi": "Claude खोलें",

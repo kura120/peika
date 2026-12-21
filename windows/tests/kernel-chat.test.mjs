@@ -221,14 +221,16 @@ test("no page but the island's names the five", () => {
   // The command strings are the bridge's alone.
   assert.deepEqual(said[BRIDGE_FILE].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
   for (const file of [PLAIN_PORT, ...ISLAND_PAGES]) assert.ok(said[file].every((name) => BRIDGE.includes(name)), file);
-  // The send is the chat view's, from `submit` only, and the Plain port's: words only, asked for once, by the `send-words` ask.
+  // The send is the chat view's, from `submit` only, and the Plain port's: words, with a file of Peika's inbox only when the shelf holds one for them, never a window; asked for once, by the `send-words` ask.
   assert.deepEqual(Object.entries(said).filter(([, names]) => names.includes("chatSend")).map(([file]) => file).toSorted(), [BRIDGE_FILE, PLAIN_PORT, "src/views/chat.ts"].toSorted());
   assert.equal(read(PLAIN_PORT).match(/\bBridge\.chatSend\(/g)?.length, 1);
-  assert.match(read(PLAIN_PORT), /send: \(text\) => Bridge\.chatSend\(text, null\),/);
+  assert.match(read(PLAIN_PORT), /send: \(text, file\) => Bridge\.chatSend\(text, file \? \{ kind: "file", name: file\.name, path: file\.path \} : null\),/);
+  assert.ok(!/kind: "window"/.test(read(PLAIN_PORT)), "no window goes from the Plain port");
   const host = read("src/host/chat.ts");
-  // Twice: what is typed in the bar, and in Chats.
+  // Twice: what is typed in the bar, and in Chats; the bar's, a third time with the shelf's held file.
   assert.equal(host.match(/\bport\s*\.send\(words\)/g)?.length, 2);
-  assert.equal(host.match(/\bport\s*\.send\(/g)?.length, 2);
+  assert.equal(host.match(/\bport\s*\.send\(words, file\)/g)?.length, 1);
+  assert.equal(host.match(/\bport\s*\.send\(/g)?.length, 3);
   assert.equal(host.match(/\bsendChat\(ask\.id, ask\.text\)/g)?.length, 1);
   assert.equal(host.match(/\bsend\(ask\.text\)/g)?.length, 1);
   assert.equal(read("src/views/chat.ts").match(/\bBridge\.chatSend\(/g)?.length, 1);

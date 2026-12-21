@@ -1,7 +1,7 @@
 // The real port: Peika's own commands and events, through the page's bridge.
 // Both commands refuse a window that is not a shell, and say so by giving null.
 
-import { Bridge, onEvent, type BootInfo, type ChatEdit, type ShownConversation } from "../core/bridge";
+import { Bridge, onDragDrop, onEvent, type BootInfo, type ChatEdit, type ShownConversation } from "../core/bridge";
 import { diffOfSaved, type SavedEdit } from "../core/diff";
 import { MAX_DIFF_LINES, MAX_DIFF_TEXT } from "../contract/index";
 import type { ChatChoice, FileChange, HostPort, ReadChat, SettingsChange } from "./port";
@@ -87,8 +87,8 @@ export const realPort = (): HostPort => ({
     },
   },
   chat: {
-    // Words only: no file and no window goes with them from here.
-    send: (text) => Bridge.chatSend(text, null),
+    // Words, and a file of Peika's inbox when the shelf holds one for them; never a window.
+    send: (text, file) => Bridge.chatSend(text, file ? { kind: "file", name: file.name, path: file.path } : null),
     stop: async () => void (await Bridge.chatStop()),
     reset: async () => void (await Bridge.chatReset()),
     conversations: () => Bridge.conversationsList(),
@@ -113,6 +113,17 @@ export const realPort = (): HostPort => ({
     openUrl: async (url) => void (await Bridge.openUrl(url)),
     open: (id) => Bridge.conversationOpen(id),
     confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
+  },
+  shelf: {
+    // The page's own drop handling: on Windows it hands the files to Rust, which answers with their paths.
+    drops: async (handler) =>
+      stopper(
+        await onDragDrop((event) => {
+          if (event.type === "drop") handler(event.paths ?? []);
+        }),
+      ),
+    take: (path) => Bridge.ingestFile(path),
+    remove: async (path) => void (await Bridge.inboxRemove(path)),
   },
   follow: async (event, handler) => {
     return stopper(await onEvent<unknown>(event, handler));

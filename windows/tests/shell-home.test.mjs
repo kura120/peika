@@ -313,6 +313,37 @@ test("a file dragged over turns the bar into a target; the drop asks shelf-take-
   s.bar.dispose();
 });
 
+test("Home's shelf: each file with Send with my next words and Remove, one ask each; held, the empty box asks about it", async () => {
+  const item = (id, name, heldFor = null) => ({ id, name: { text: name, source: "outside" }, kind: "file", from: "dropped", at: Date.now(), bytes: 10, heldFor, send: { ok: true }, dragOut: { ok: false, reason: { text: "not yet", source: "peika" } } });
+  let held = null;
+  const s = setup({ patch: () => ({ shelf: { feed: { state: "live" }, room: 22, items: [item("a", "report.pdf", held === "a" ? "next-words" : null), item("b", "cat.png")] } }) });
+  const input = byClass(s.theme, "pk-rest-ask")[0];
+  input.value = "";
+  s.openHome();
+  await wait(5);
+  const card = byClass(s.theme, "pk-hc-shelf")[0];
+  const open = s.buttons(card).find((b) => b.classList.contains("pk-hc-lrow"));
+  open.fire("click");
+  const rows = byClass(card, "pk-hc-shelf-row");
+  assert.equal(rows.length, 2);
+  assert.deepEqual(s.buttons(rows[0]).map(textOf), ["Send with my next words", "Remove"]);
+  s.buttons(rows[0])[0].fire("click");
+  s.buttons(rows[1])[1].fire("click");
+  assert.deepEqual(real(s.calls).filter((c) => c.type.startsWith("shelf-")), [
+    { type: "shelf-send", id: "a", to: { kind: "next-words" } },
+    { type: "shelf-remove", id: "b" },
+  ]);
+  assert.ok(textOf(card).includes("Your original stays where it is."));
+  // Held: the button says so, and the bar's empty box asks about it.
+  held = "a";
+  // Any change told by the host draws the bar again.
+  s.standIn.controls.setMusic({ playing: true });
+  s.keyDown({ key: "Escape" });
+  await wait(600);
+  assert.equal(input.placeholder, "Ask about report.pdf");
+  s.bar.dispose();
+});
+
 // ================================================== the words, the text
 
 test("Home draws in every language of the theme, the greeting and the cards", () => {

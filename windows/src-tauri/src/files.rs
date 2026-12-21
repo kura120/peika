@@ -112,6 +112,28 @@ pub fn ingest(source: &str) -> Result<DroppedFile, String> {
     })
 }
 
+/// Deletes Peika's copy of a dropped file. Only a file directly inside `dir`
+/// (the inbox) is removed: anything else, the inbox itself, a folder, or a path
+/// that leaves it by `..` or a link, is refused.
+pub fn remove_copy_in(dir: &Path, path: &str) -> Result<(), String> {
+    let refused = || crate::i18n::t("Only Peika's own copies can be removed.");
+    let inbox = std::fs::canonicalize(dir).map_err(|_| refused())?;
+    let target = std::fs::canonicalize(path).map_err(|_| refused())?;
+    if target.parent() != Some(inbox.as_path()) {
+        return Err(refused());
+    }
+    let meta = std::fs::symlink_metadata(&target).map_err(|_| refused())?;
+    if !meta.is_file() {
+        return Err(refused());
+    }
+    std::fs::remove_file(&target).map_err(|e| e.to_string())
+}
+
+/// Deletes Peika's copy in the inbox; see `remove_copy_in`.
+pub fn remove_copy(path: &str) -> Result<(), String> {
+    remove_copy_in(&inbox_dir(), path)
+}
+
 /// Drops anything copied here more than a week ago. `ingest` stamps every copy
 /// with the time it landed, so this really is the age of the copy and not the
 /// age of whatever the user happened to drag in.
@@ -130,6 +152,31 @@ fn sweep(dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_is_removed_only_inside_the_inbox() {
+        let tmp = std::env::temp_dir().join(format!("peika-remove-{}", std::process::id()));
+        let inbox = tmp.join("inbox");
+        std::fs::create_dir_all(inbox.join("sub")).unwrap();
+        let copy = inbox.join("note.txt");
+        let outside = tmp.join("original.txt");
+        let deeper = inbox.join("sub").join("deep.txt");
+        for file in [&copy, &outside, &deeper] {
+            std::fs::write(file, b"x").unwrap();
+        }
+        let s = |p: &Path| p.to_string_lossy().to_string();
+        // Outside, through "..", the inbox itself, a folder in it, a file deeper in it, a path that is not there.
+        assert!(remove_copy_in(&inbox, &s(&outside)).is_err());
+        assert!(remove_copy_in(&inbox, &s(&inbox.join("..").join("original.txt"))).is_err());
+        assert!(remove_copy_in(&inbox, &s(&inbox)).is_err());
+        assert!(remove_copy_in(&inbox, &s(&inbox.join("sub"))).is_err());
+        assert!(remove_copy_in(&inbox, &s(&deeper)).is_err());
+        assert!(remove_copy_in(&inbox, &s(&inbox.join("gone.txt"))).is_err());
+        assert!(outside.exists() && deeper.exists());
+        remove_copy_in(&inbox, &s(&copy)).unwrap();
+        assert!(!copy.exists());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 
     #[test]
     fn ingest_copies_and_never_overwrites() {

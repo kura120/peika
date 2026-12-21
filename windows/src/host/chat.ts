@@ -174,6 +174,9 @@ export interface ChatDeps {
   readonly choose: (choice: ChatChoice) => Promise<boolean>;
   /** These areas changed. */
   readonly tell: (areas: Partial<ChatAreas>) => void;
+  /** The shelf's file held for the next words, if any; told when the words went. */
+  readonly held?: () => { readonly name: string; readonly path: string } | null;
+  readonly sentHeld?: () => void;
   readonly now: () => number;
 }
 
@@ -364,8 +367,9 @@ export function hostChat(deps: ChatDeps): HostChat {
         ...(state === "done" ? { answer: { id, question: oneLine(words, MAX_SAID), text: cut(body, MAX_ANSWER) } } : {}),
       });
     set({ turn: base });
-    void port
-      .send(words)
+    const file = deps.held?.() ?? null;
+    if (file !== null) deps.sentHeld?.();
+    void (file === null ? port.send(words) : port.send(words, file))
       .then(
         (reply) => {
           const body = reply.text.trim();

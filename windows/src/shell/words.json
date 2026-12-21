@@ -1981,6 +1981,28 @@
    "ru": "Придержано для ваших следующих слов",
    "id": "Ditahan untuk kata-kata Anda berikutnya"
   },
+  "Send with my next words": {
+   "zh-Hans": "随我的下一句话发送",
+   "hi": "मेरे अगले शब्दों के साथ भेजें",
+   "es": "Enviar con mis próximas palabras",
+   "ar": "أرسله مع كلماتي التالية",
+   "fr": "Envoyer avec mes prochains mots",
+   "bn": "আমার পরের কথার সঙ্গে পাঠান",
+   "pt-BR": "Enviar com minhas próximas palavras",
+   "ru": "Отправить с моими следующими словами",
+   "id": "Kirim bersama kata-kata saya berikutnya"
+  },
+  "Ask about {name}": {
+   "zh-Hans": "询问关于 {name} 的问题",
+   "hi": "{name} के बारे में पूछें",
+   "es": "Pregunta sobre {name}",
+   "ar": "اسأل عن {name}",
+   "fr": "Pose une question sur {name}",
+   "bn": "{name} নিয়ে জিজ্ঞেস করুন",
+   "pt-BR": "Pergunte sobre {name}",
+   "ru": "Спросите о {name}",
+   "id": "Tanyakan tentang {name}"
+  },
   "Remove from the shelf": {
    "zh-Hans": "从暂存架移除",
    "hi": "शेल्फ से हटाएँ",

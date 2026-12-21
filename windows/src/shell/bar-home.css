@@ -867,6 +867,12 @@
   margin: 0;
   background: rgb(255 255 255 / .06);
 }
+.pk-look .pk-hc-shelf-row .pk-hc-goon {
+  font-size: .6875rem;
+}
+.pk-look .pk-hc-stays {
+  margin: 4px 0 0;
+}
 .pk-look .pk-hc-goon:disabled {
   opacity: .5;
   cursor: default;

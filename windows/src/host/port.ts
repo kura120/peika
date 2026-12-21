@@ -112,8 +112,8 @@ export type LiveAnswer = { readonly text: string } | { readonly change: FileChan
 
 /** The chat, through Peika's guarded commands. */
 export interface ChatPort {
-  /** One question to whoever the settings say; the whole answer. Rejects with the reason, in words. */
-  send(text: string): Promise<{ readonly text: string; readonly conversationId?: string | null }>;
+  /** One question to whoever the settings say, with a file of Peika's when one is held; the whole answer. Rejects with the reason, in words. */
+  send(text: string, file?: { readonly name: string; readonly path: string }): Promise<{ readonly text: string; readonly conversationId?: string | null }>;
   /** Follows the answer that is being written. Resolves to the function that stops following. */
   live(handler: (part: LiveAnswer) => void): Promise<() => void>;
   /** Ends a Claude Code answer under way. */
@@ -183,6 +183,23 @@ export interface VoicePort {
   answer(answer: { readonly at: number } | { readonly text: string }): void;
 }
 
+/** A file Peika copied into its inbox. */
+export interface DroppedCopy {
+  readonly name: string;
+  readonly path: string;
+  readonly size: number;
+}
+
+/** Files dropped on the theme, through Peika's inbox. Nothing here reads a file the system did not hand over in a drop. */
+export interface ShelfPort {
+  /** Follows drops: the paths the system handed over. Resolves to the function that stops following. */
+  drops(handler: (paths: readonly string[]) => void): Promise<() => void>;
+  /** Copies a dropped path into the inbox (once per drop). Rejects with the reason. */
+  take(path: string): Promise<DroppedCopy>;
+  /** Deletes Peika's copy, only inside the inbox. */
+  remove(path: string): Promise<void>;
+}
+
 export interface HostPort {
   /** The table now; null when the app did not answer. Never throws. */
   sessions(): Promise<SessionsPayload | null>;
@@ -195,4 +212,6 @@ export interface HostPort {
   readonly chat?: ChatPort;
   /** Without it the voice is not shown. */
   readonly voice?: VoicePort;
+  /** Without it nothing can be dropped on the shelf. */
+  readonly shelf?: ShelfPort;
 }

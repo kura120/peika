@@ -25,6 +25,7 @@ import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
 import { holds, settingsAreas, settingsChange, type SettingsAreas } from "./settings";
 import type { HostPort, SettingsChange } from "./port";
+import { hostShelf } from "./shelf";
 import { hostVoice, turnsOf, type VoiceAreas } from "./voice";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
@@ -70,7 +71,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   let heard: Partial<Pick<VoiceAreas, "voice" | "questions">> = {};
   const turns = turnsOf();
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, turn: turns.now() ?? unfed.turn });
+  /** The shelf, without its port the unfed one. */
+  let shelfNow: Snapshot["shelf"] = unfed.shelf;
+
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
   /** The settings as last read, and until when Peika is hidden (kept here only: a restart shows it). */
@@ -227,8 +231,24 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     return done;
   };
 
+  const shelf = port.shelf
+    ? hostShelf(port.shelf, now, (next) => {
+        if (disposed) return;
+        shelfNow = next;
+        pending.shelf = next;
+        snap = build();
+        changed();
+      })
+    : null;
+  if (shelf !== null) {
+    shelfNow = shelf.state();
+    snap = build();
+  }
+
   const chat: HostChat | null = port.chat
     ? hostChat({
+        held: () => shelf?.held() ?? null,
+        sentHeld: () => shelf?.sent(),
         port: port.chat,
         settings: () => settings,
         sessions: () => sessions,
@@ -285,6 +305,12 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     }
   };
 
+  const shelfAsk = async (value: unknown): Promise<AskResult | null> => {
+    if (shelf === null || disposed) return null;
+    const ask = readAsk(value);
+    return ask === null ? null : shelf.ask(ask);
+  };
+
   const chatAsk = async (value: unknown): Promise<AskResult | null> => {
     if (chat === null || disposed) return null;
     const ask = readAsk(value);
@@ -335,7 +361,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       const drive = options.window;
       const driven = drive && !disposed ? await driveAsk(drive, ask) : null;
       if (driven !== null) return driven;
-      return voiceAsk(ask) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
+      return voiceAsk(ask) ?? (await shelfAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await chatAsk(ask).catch((): AskResult => ({ ok: false, reason: "Peika could not do this just now." }))) ?? (await settingAsk(ask).catch(() => FAILED)) ?? answerAsk(ask);
     },
     find: async () => ({ ok: false, reason: ours("Searching is not built yet.") }),
     streams: { voiceLevel: (listener) => (voice === null || disposed || typeof listener !== "function" ? NOOP : voice.level(listener)), cursor: () => NOOP },
@@ -349,6 +375,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       unhide = null;
       chat?.dispose();
       voice?.dispose();
+      shelf?.dispose();
       pending = {};
       listeners.clear();
       for (const stop of unfollow.splice(0)) {

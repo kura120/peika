@@ -83,6 +83,7 @@ export const BAR_TEXT = {
     dropped: "Dropped",
     captured: "Captured",
     held: "Held for your next words",
+    withWords: "Send with my next words",
     removeTitle: "Remove from the shelf",
     stays: "Your original stays where it is.",
     drop: "Drop here to keep it",
@@ -462,6 +463,7 @@ export const BAR_TEXT = {
   },
   rest: {
     ask: "Ask Peika anything",
+    askAbout: "Ask about {name}",
     more: "More: Quiet, capabilities, Home and Settings",
     wake: "Show the bar",
     quietDot: "Peika, {n} waiting",

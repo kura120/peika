@@ -278,6 +278,8 @@ export const Bridge = {
     callOrThrow<LocalServer>("local_connect", { provider, url }),
   /** Copies a dropped file into the inbox. */
   ingestFile: (path: string) => callOrThrow<DroppedFile>("ingest_file", { path }),
+  /** Deletes Peika's copy of a dropped file; Rust refuses anything outside the inbox. */
+  inboxRemove: (path: string) => callOrThrow<void>("inbox_remove", { path }),
   /** The screen capture card's Copy: puts the picture (a PNG file) on the clipboard. */
   captureCopy: (path: string) => call<void>("capture_copy", { path }),
   /** The capture card's Paste: pastes the picture into the window that was in front before the capture. */

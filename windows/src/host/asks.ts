@@ -58,7 +58,7 @@ const refusalFor = (ask: Ask): AskResult => {
     case "shelf-remove":
     case "shelf-send":
     case "shelf-drag-out":
-      return refuse("The shelf is not here yet.");
+      return refuse("Dropping a file works in the app.");
     case "music-control":
       return refuse("Music is not here yet.");
     case "start-timer":
