@@ -146,8 +146,8 @@ const OVERRIDES = {
   "Draw on it": { id: "the app's \"Gambar di atasnya\" is 17 characters; the capture card's four buttons take 16" },
   Done: { fr: "the app's \"Valider\" is a button; a session that is done is \"Terminé\"", "pt-BR": "the app's \"Concluir\" is a command; a state is \"Concluído\"", bn: "the app's \"হয়েছে\" is a verb form; a state is \"সম্পন্ন\"" },
   Failed: { ru: "the app's \"Ошибка\" is a noun; a state is \"Не удалось\"" },
-  "That window runs as administrator, so Peika cannot type into it. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
-  "Peika could not go back to the window you were in. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
+  "That window runs as administrator, so Koro cannot type into it. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
+  "Koro could not go back to the window you were in. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
   "Windows refused the keystroke. The words are copied: press Ctrl+V.": { fr: "the app's text says \"vous\"; the theme says \"tu\" everywhere in French" },
   Ask: { "zh-Hans": "the permission level is 询问 (ask me first); the app's 提问 is the chat's Ask button" },
   Next: { "zh-Hans": "the app's 下一步 is a wizard's next step; a track is 下一首, as its 上一首 says" },
@@ -513,8 +513,8 @@ test("pillMessage is the same English as before without words, and follows the w
     empty: "Nothing was heard.",
     noengine: "Dictation needs the speech engine: download it in Settings → Voice.",
     busy: "Still writing down the last words.",
-    elevated: "That window runs as administrator, so Peika cannot type into it. The words are copied: press Ctrl+V.",
-    away: "Peika could not go back to the window you were in. The words are copied: press Ctrl+V.",
+    elevated: "That window runs as administrator, so Koro cannot type into it. The words are copied: press Ctrl+V.",
+    away: "Koro could not go back to the window you were in. The words are copied: press Ctrl+V.",
     copied: "Windows refused the keystroke. The words are copied: press Ctrl+V.",
   };
   for (const [code, text] of Object.entries(before)) assert.equal(pillMessage(code, ""), text, code);
