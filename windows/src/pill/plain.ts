@@ -10,6 +10,8 @@
 // the bars' settling, which stop when the card is hidden.
 
 import "../shell/tokens.css";
+import "../shell/glass-tokens.css";
+import "../shell/bar-rest.css";
 import "../shell/controls.css";
 import "../shell/pill-card.css";
 import "./plain.css";
@@ -49,8 +51,10 @@ export class PlainPill {
   private draw(): PillCard {
     const card = drawPillCard(
       { onCancel: () => void Bridge.flowPillCancel(), onPaste: () => void Bridge.flowPillFinish() },
-      { locale: this.locale },
+      { locale: this.locale, dog: true },
     );
+    this.root.classList.add("pk-look");
+    this.root.dataset["look"] = "glass";
     this.root.replaceChildren(card.node);
     return card;
   }
