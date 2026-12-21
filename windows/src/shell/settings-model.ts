@@ -2,7 +2,7 @@
 // soft edges of the scrolling column and a slider's value. Pure: no DOM, no
 // clock. The view (settings.ts) draws it.
 
-export const SECTIONS = ["general", "appearance", "agents", "voice", "permissions", "notifications", "integrations", "hotkeys", "about"] as const;
+export const SECTIONS = ["general", "appearance", "agents", "chat", "voice", "dictation", "permissions", "notifications", "integrations", "hotkeys", "about"] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 export const isSection = (value: unknown): value is SectionId => typeof value === "string" && (SECTIONS as readonly string[]).includes(value);

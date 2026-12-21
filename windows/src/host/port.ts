@@ -4,7 +4,20 @@
 // save the settings a theme draws by, and send a question to the chat, and that
 // is all.
 
-import type { DiffRow, RequestInfo, SessionRow } from "../contract/index";
+import type { Ask, AskResult, DiffRow, FieldGroup, FieldNote, FieldReview, RequestInfo, SessionRow } from "../contract/index";
+
+/**
+ * The app's own rows of Settings (prefs.groups): what they are for the settings
+ * of now, and what their asks do. Made outside the host (src/plain-settings.ts),
+ * where the keys, the agents' files and the servers are reached.
+ */
+export interface FieldsSource {
+  areas(settings: unknown): { readonly groups: readonly FieldGroup[]; readonly review?: FieldReview; readonly fieldNote?: FieldNote };
+  /** Done here, saving through `keep`; null when the ask is not about a row. */
+  ask(ask: Ask, settings: unknown, keep: (change: SettingsChange) => Promise<AskResult>): Promise<AskResult> | null;
+  /** Calls back when something beside the file changed (a key kept, a hook written); returns the stop. */
+  follow(changed: () => void): () => void;
+}
 
 /** The kernel's table of sessions, as `kernel_sessions` and the event `kernel-sessions` give it. */
 export interface SessionsPayload {
@@ -48,6 +61,8 @@ export interface SettingsChange {
   readonly speak?: boolean;
   /** The Spotify integration on or off. */
   readonly spotify?: boolean;
+  /** Any other setting, by its path in the file ("voice.followUp"), set to a value; applied last. */
+  readonly set?: readonly { readonly path: string; readonly value: unknown }[];
 }
 
 /** An empty `dir` is no folder; an empty `effort` leaves it to Claude Code. */

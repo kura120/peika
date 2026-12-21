@@ -42,6 +42,8 @@ import "../src/shell/convo.css";
 import "./glass.css";
 import { createStandIn, ours, outside, yes, no, type Snapshot, type StandIn, type ThemeHost, type TurnState } from "../src/contract/index";
 import { mountBar, type BarHandle } from "../src/shell/bar";
+import { DEFAULT_SETTINGS } from "../src/core/state";
+import { createPlainSettings } from "../src/plain-settings";
 import type { SectionId } from "../src/shell/settings-model";
 import { pickedLocale } from "./lang";
 import { desktop } from "./glass-desktop";
@@ -212,6 +214,13 @@ const settingsLacking = (section: SectionId): void => {
   view.hold({ prefs: { ...snap().prefs, settings: undefined, lists: undefined } });
   handle?.settings.open(section);
 };
+/** The app's own rows (src/plain-settings.ts) as the app gives them, with a connected server and a few words for Flow. */
+const settingsOwn = (section: SectionId): void => {
+  fresh(calm);
+  const app = { ...DEFAULT_SETTINGS, ollamaUrl: "http://127.0.0.1:11434", flow: { ...DEFAULT_SETTINGS.flow, dictionary: ["Koro", "Tauri"], replacements: [["cloud code", "Claude Code"] as [string, string]], styles: [["slack", "sentences"] as [string, string]] } };
+  view.hold({ prefs: { ...snap().prefs, ...createPlainSettings().areas(app) } });
+  handle?.settings.open(section);
+};
 const press = (init: KeyboardEventInit): void => void window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
 const record = (init: KeyboardEventInit | null, which = 0): void => {
   settingsAt("hotkeys");
@@ -238,6 +247,10 @@ devGroup("Settings", [
   ["Prefs not available", settingsDown],
   ["General: host keeps none", () => settingsLacking("general")],
   ["Agents: host keeps none", () => settingsLacking("agents")],
+  ["Chat: the app's rows", () => settingsOwn("chat")],
+  ["Voice: the app's rows", () => settingsOwn("voice")],
+  ["Dictation: the app's rows", () => settingsOwn("dictation")],
+  ["Hotkeys: the app's rows", () => settingsOwn("hotkeys")],
   ["Voice: host keeps none", () => settingsLacking("voice")],
   ["Integrations: host keeps none", () => settingsLacking("integrations")],
   ["Record a hotkey", () => record(null)],

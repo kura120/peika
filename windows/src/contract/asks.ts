@@ -13,6 +13,7 @@
 // window. It has no default, no timer and no "answer all" form.
 
 import type { SettingKey, SettingValue } from "./settings-spec";
+import type { FieldListValue } from "./fields";
 import type { LightId } from "./island";
 import type { HotkeyId } from "./hotkeys";
 import type { ClaudeEffort, ClaudeMode } from "./island-chats";
@@ -132,7 +133,13 @@ export type Ask =
   // A hotkey's combination ("" for none). The host refuses one Windows keeps, a bare key that answers the screen, Ctrl K, and one another hotkey has; the reason is in the result.
   | { readonly type: "set-hotkey"; readonly id: HotkeyId; readonly combo: string }
   // Hides Koro for `minutes` (1 to 1440); 0 shows it again. The host hides and keeps the time in `prefs.hiddenUntil`.
-  | { readonly type: "hide-for"; readonly minutes: number };
+  | { readonly type: "hide-for"; readonly minutes: number }
+  // A row of the host's own (prefs.groups): its new value.
+  | { readonly type: "set-field"; readonly id: string; readonly value: boolean | number | string | FieldListValue }
+  // A key typed into a secret row, kept by the host in the system's credential store; "" removes it.
+  | { readonly type: "set-secret"; readonly id: string; readonly value: string }
+  // A button of the host's own rows. One that writes a file outside Koro puts a review in prefs first; `confirm` is the user's click on it, `cancel` drops it.
+  | { readonly type: "field-action"; readonly id: string; readonly confirm?: boolean; readonly cancel?: boolean };
 
 /**
  * The outcome of an ask. It is always a value: an ask never throws and never

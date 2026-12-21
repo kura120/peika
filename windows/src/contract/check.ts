@@ -6,6 +6,7 @@
 
 import type { Ask } from "./asks";
 import { HOTKEY_IDS, isCombo } from "./hotkeys";
+import { MAX_SECRET, isFieldId, readFieldNote, readFieldValue, readGroups, readReview } from "./fields";
 import { AGENT_KEYS, SETTING_KEYS, isSettingKey, settingValue, type PrefLists, type SettingKey, type SettingValue } from "./settings-spec";
 import {
   MAX_AREAS,
@@ -935,6 +936,12 @@ const readMorePrefs = (box: Rec | null): Partial<Omit<PrefsState, "feed" | "shri
   }
   const lists = readLists(get(box, "lists"));
   if (lists !== null) out.lists = lists;
+  const groups = readGroups(get(box, "groups"));
+  if (groups !== null) out.groups = groups;
+  const review = readReview(get(box, "review"));
+  if (review !== null) out.review = review;
+  const note = readFieldNote(get(box, "fieldNote"));
+  if (note !== null) out.fieldNote = note;
   return out;
 };
 
@@ -1292,6 +1299,23 @@ export const readAsk = (value: unknown): Ask | null => {
         const id = only(get(box, "id"), HOTKEY_IDS);
         const combo = get(box, "combo");
         return id !== null && isCombo(combo) ? { type, id, combo } : null;
+      }
+      case "set-field": {
+        const id = get(box, "id");
+        const value = readFieldValue(get(box, "value"));
+        return isFieldId(id) && value !== null ? { type, id, value } : null;
+      }
+      case "set-secret": {
+        const id = get(box, "id");
+        const value = get(box, "value");
+        return isFieldId(id) && typeof value === "string" && value.length <= MAX_SECRET ? { type, id, value } : null;
+      }
+      case "field-action": {
+        const id = get(box, "id");
+        const confirm = get(box, "confirm");
+        const cancel = get(box, "cancel");
+        if (!isFieldId(id) || (confirm !== undefined && typeof confirm !== "boolean") || (cancel !== undefined && typeof cancel !== "boolean")) return null;
+        return { type, id, ...(confirm === true ? { confirm } : {}), ...(cancel === true ? { cancel } : {}) };
       }
       case "hide-for": {
         const minutes = get(box, "minutes");

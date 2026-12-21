@@ -226,6 +226,7 @@ const SAMPLES = {
   "set-pref": { pref: "shrinkAfter", value: 30 }, "set-hotkey": { id: "talk", combo: "Ctrl+Alt+T" }, "hide-for": { minutes: 60 }, "voice-send": {}, "stop-turn": {}, "show-request": { id: "r" },
   "open-chat": { id: "c" }, "new-chat": {}, "send-chat": { id: "c", text: "hi" }, "choose-chat-model": { id: "c", providerId: "p", modelId: "m" }, "choose-folder": { id: "c" }, "stop-chat": { id: "c" },
   "leave-chats": {}, "list-models": { providerId: "p" }, "delete-chat": { id: "c" }, "open-pull": { id: "p" }, "shelf-open": { id: "x" }, "shelf-undo-remove": {}, "capture-paste": {}, "capture-copy": {}, "capture-ask": {}, "capture-draw": {}, "capture-close": {},
+  "set-field": { id: "chat.model", value: "x" }, "set-secret": { id: "chat.key.anthropic", value: "" }, "field-action": { id: "agents.claude.connect" },
 };
 
 test("every ask of the contract is answered with a reason in plain words, and none throws or hangs", async () => {
@@ -360,8 +361,8 @@ test("shell/ never imports host/, and host/ imports only the contract, the bridg
   }
 });
 
-test("nothing outside host/ imports host/ but the Plain start, its window and its voice", () => {
-  const PLAIN = [join(ROOT, "src/boot-plain.ts"), join(ROOT, "src/plain-window.ts"), join(ROOT, "src/plain-voice.ts")];
+test("nothing outside host/ imports host/ but the Plain start, its window, its voice and its settings rows", () => {
+  const PLAIN = [join(ROOT, "src/boot-plain.ts"), join(ROOT, "src/plain-window.ts"), join(ROOT, "src/plain-voice.ts"), join(ROOT, "src/plain-settings.ts")];
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : entry.name.endsWith(".ts") ? [join(dir, entry.name)] : []));
   const all = walk(ROOT + "src");
   assert.ok(all.length > 100);

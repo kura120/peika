@@ -6854,17 +6854,6 @@
    "ru": "{n} дн. назад",
    "id": "{n} hari lalu"
   },
-  "Open {name}": {
-   "zh-Hans": "打开 {name}",
-   "hi": "{name} खोलें",
-   "es": "Abrir {name}",
-   "ar": "فتح {name}",
-   "fr": "Ouvrir {name}",
-   "bn": "{name} খুলুন",
-   "pt-BR": "Abrir {name}",
-   "ru": "Открыть {name}",
-   "id": "Buka {name}"
-  },
   "Bring this session's window forward": {
    "zh-Hans": "将此会话的窗口置于最前",
    "hi": "इस सत्र की विंडो सामने लाएँ",
@@ -6952,6 +6941,105 @@
    "pt-BR": "Diga “pare” ou toque na esfera",
    "ru": "Скажите «стоп» или нажмите на шар",
    "id": "Ucapkan “berhenti” atau tekan bolanya"
+  },
+  "Save": {
+   "zh-Hans": "保存",
+   "hi": "सहेजें",
+   "es": "Guardar",
+   "ar": "حفظ",
+   "fr": "Enregistrer",
+   "bn": "সংরক্ষণ",
+   "pt-BR": "Salvar",
+   "ru": "Сохранить",
+   "id": "Simpan"
+  },
+  "(stored)": {
+   "zh-Hans": "（已保存）",
+   "hi": "(सहेजी गई)",
+   "es": "(guardada)",
+   "ar": "(محفوظ)",
+   "fr": "(enregistrée)",
+   "bn": "(সংরক্ষিত)",
+   "pt-BR": "(salva)",
+   "ru": "(сохранён)",
+   "id": "(tersimpan)"
+  },
+  "Add": {
+   "zh-Hans": "添加",
+   "hi": "जोड़ें",
+   "es": "Añadir",
+   "ar": "إضافة",
+   "fr": "Ajouter",
+   "bn": "যোগ করুন",
+   "pt-BR": "Adicionar",
+   "ru": "Добавить",
+   "id": "Tambah"
+  },
+  "Chat": {
+   "zh-Hans": "聊天",
+   "hi": "चैट",
+   "es": "Chat",
+   "ar": "الدردشة",
+   "fr": "Chat",
+   "bn": "চ্যাট",
+   "pt-BR": "Chat",
+   "ru": "Чат",
+   "id": "Obrolan"
+  },
+  "Backup → {path}": {
+   "zh-Hans": "备份 → {path}",
+   "hi": "बैकअप → {path}",
+   "es": "Copia de seguridad → {path}",
+   "ar": "النسخة الاحتياطية ← {path}",
+   "fr": "Sauvegarde → {path}",
+   "bn": "ব্যাকআপ → {path}",
+   "pt-BR": "Backup → {path}",
+   "ru": "Резервная копия → {path}",
+   "id": "Cadangan → {path}"
+  },
+  "Dictation": {
+   "zh-Hans": "听写",
+   "hi": "डिक्टेशन",
+   "es": "Dictado",
+   "ar": "الإملاء",
+   "fr": "Dictée",
+   "bn": "ডিক্টেশন",
+   "pt-BR": "Ditado",
+   "ru": "Диктовка",
+   "id": "Dikte"
+  },
+  "No file yet, nothing to back up.": {
+   "zh-Hans": "还没有文件，无需备份。",
+   "hi": "अभी कोई फ़ाइल नहीं, बैकअप के लिए कुछ नहीं।",
+   "es": "Aún no hay archivo, nada que respaldar.",
+   "ar": "لا يوجد ملف بعد، لا شيء لنسخه احتياطيًا.",
+   "fr": "Pas encore de fichier, rien à sauvegarder.",
+   "bn": "এখনও কোনো ফাইল নেই, ব্যাকআপের কিছু নেই।",
+   "pt-BR": "Ainda não há arquivo, nada para fazer backup.",
+   "ru": "Файла пока нет, нечего копировать.",
+   "id": "Belum ada berkas, tidak ada yang dicadangkan."
+  },
+  "Who answers the chat: the keys, the models and the servers.": {
+   "zh-Hans": "谁来回答聊天：密钥、模型和服务器。",
+   "hi": "चैट का जवाब कौन देता है: कुंजियाँ, मॉडल और सर्वर।",
+   "es": "Quién responde en el chat: las claves, los modelos y los servidores.",
+   "ar": "من يجيب في الدردشة: المفاتيح والنماذج والخوادم.",
+   "fr": "Qui répond dans le chat : les clés, les modèles et les serveurs.",
+   "bn": "চ্যাটে কে উত্তর দেয়: কী, মডেল আর সার্ভার।",
+   "pt-BR": "Quem responde no chat: as chaves, os modelos e os servidores.",
+   "ru": "Кто отвечает в чате: ключи, модели и серверы.",
+   "id": "Siapa yang menjawab obrolan: kunci, model, dan server."
+  },
+  "Flow: speak where you type, and the words it should know.": {
+   "zh-Hans": "Flow：在输入的地方说话，以及它应当认识的词。",
+   "hi": "Flow: जहाँ आप टाइप करते हैं वहाँ बोलें, और वे शब्द जो इसे पता होने चाहिए।",
+   "es": "Flow: habla donde escribes, y las palabras que debe conocer.",
+   "ar": "Flow: تحدّث حيث تكتب، والكلمات التي يجب أن يعرفها.",
+   "fr": "Flow : parle là où tu écris, et les mots qu'il doit connaître.",
+   "bn": "Flow: যেখানে টাইপ করেন সেখানে বলুন, আর যে শব্দগুলো তার জানা উচিত।",
+   "pt-BR": "Flow: fale onde você digita, e as palavras que ele deve conhecer.",
+   "ru": "Flow: говорите там, где печатаете, и слова, которые ему нужно знать.",
+   "id": "Flow: bicara di tempat Anda mengetik, dan kata-kata yang perlu ia kenal."
   }
  }
 }

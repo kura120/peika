@@ -188,6 +188,11 @@ export function holds(settings: unknown, change: SettingsChange): boolean {
   if (change.speak !== undefined && box(all["voice"])["speak"] !== change.speak) return false;
   if (change.spotify !== undefined && Array.isArray(all["activeIntegrations"]) && all["activeIntegrations"].includes(SPOTIFY) !== change.spotify) return false;
   for (const [key, value] of Object.entries(change.app ?? {})) if (all[key] !== value) return false;
+  for (const { path, value } of change.set ?? []) {
+    let at: unknown = all;
+    for (const key of path.split(".")) at = at !== null && typeof at === "object" ? (at as Record<string, unknown>)[key] : undefined;
+    if (JSON.stringify(at) !== JSON.stringify(value)) return false;
+  }
   return Object.entries(change.plain ?? {}).every(([key, value]) =>
     key === "bar" ? Object.entries(box(value)).every(([part, mode]) => box(plain["bar"])[part] === mode) : plain[key] === value,
   );

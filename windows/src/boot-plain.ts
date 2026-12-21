@@ -29,6 +29,7 @@ import { Bridge, onEvent, type BootInfo } from "./core/bridge";
 import { Sound } from "./core/sound";
 import type { Settings } from "./core/state";
 import { createHost, realPort } from "./host/index";
+import { createPlainSettings } from "./plain-settings";
 import { plainSounds, soundPlayer } from "./plain-sounds";
 import { plainVoice } from "./plain-voice";
 import { plainWindow } from "./plain-window";
@@ -71,8 +72,10 @@ export async function start(boot: BootInfo): Promise<void> {
     await Bridge.setCollapsed(on);
   };
   const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: () => void drive.openSettings("voice") });
-  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive, locale });
+  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive, locale, fields: createPlainSettings() });
   const stops: (() => unknown)[] = [];
+  /** The settings as last saved, for the shortcut that mutes. */
+  let last: Settings | null = null;
   const dispose = (): void => {
     for (const stop of stops.splice(0)) void Promise.resolve(stop()).catch(() => undefined);
     voice.dispose();
@@ -91,6 +94,18 @@ export async function start(boot: BootInfo): Promise<void> {
         else if (what === "pause") void setPaused(!paused.on);
         // Weekly recap and Wardrobe are not in the tray while Plain is on; Settings is Rust's.
       }),
+      // The global shortcuts Rust hands to the page (shortcuts.rs `dispatch`); the others do nothing here.
+      await onEvent<string>("shortcut", (action) => {
+        if (action === "muteToggle") {
+          if (last !== null) void Bridge.saveSettings({ ...last, soundEnabled: !last.soundEnabled });
+          return;
+        }
+        if (action !== "toggleIsland" && action !== "openChat" && action !== "goToAlert") return;
+        void setPaused(false).then(() => {
+          if (action === "openChat") handle?.openChats();
+          else if (handle?.at() === "rest" || action === "goToAlert") handle?.openHome();
+        });
+      }),
       // Esc, pressed in another program while an answer is on screen.
       await onEvent<null>("voice-answer-esc", () => handle?.closeAnswer()),
       await onEvent<null>("screen-changed", () => void Bridge.reposition()),
@@ -106,6 +121,7 @@ export async function start(boot: BootInfo): Promise<void> {
     mode();
     let quietWhenBusy = true;
     const heed = (settings: Settings): void => {
+      last = settings;
       voice.settingsChanged(settings);
       Sound.setEnabled(settings.soundEnabled);
       Sound.setVolume(settings.soundVolume);

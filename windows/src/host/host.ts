@@ -26,7 +26,7 @@ import { hostChat, type ChatAreas, type HostChat } from "./chat";
 import { driveAsk, type WindowDrive } from "./drive";
 import { deepFreeze } from "./freeze";
 import { holds, settingsAreas, settingsChange, type SettingsAreas, type SettingsExtras } from "./settings";
-import type { HostPort, SettingsChange } from "./port";
+import type { FieldsSource, HostPort, SettingsChange } from "./port";
 import { hostMusic } from "./music";
 import { hostShelf } from "./shelf";
 import { hostTimers } from "./timers";
@@ -41,6 +41,8 @@ export interface HostOptions {
   readonly window?: WindowDrive;
   /** The language on show, for a file that says "the system's". */
   readonly locale?: string;
+  /** The app's own rows of Settings. */
+  readonly fields?: FieldsSource;
 }
 
 export interface PeikaHost extends ThemeHost {
@@ -165,7 +167,9 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
 
   /** The three areas again, told only where they changed. */
   const refeed = (): void => {
-    const next = deepFreeze(settingsAreas(settings, hiddenUntil, extras));
+    const areas = settingsAreas(settings, hiddenUntil, extras);
+    const own = options.fields !== undefined && settings !== null ? options.fields.areas(settings) : null;
+    const next = deepFreeze(own === null ? areas : { ...areas, prefs: { ...areas.prefs, ...own } });
     const key = JSON.stringify(next);
     if (key === settingsKey) return;
     settingsKey = key;
@@ -212,6 +216,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     const ask = readAsk(value);
     if (ask === null) return null;
     if (ask.type === "hide-for") return hideFor(ask.minutes);
+    if (ask.type === "set-field" || ask.type === "set-secret" || ask.type === "field-action") {
+      const done = options.fields?.ask(ask, settings, save) ?? null;
+      return done ?? { ok: false, reason: "Koro cannot change this here." };
+    }
     let change = settingsChange(ask);
     if (ask.type === "set-voice") {
       if (ask.on) {
@@ -430,6 +438,11 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   };
 
   // Listen first, then read, so nothing between the two is missed; the revision sorts out the order.
+  // The app's own rows change with what is beside the file too (a key kept, a hook written).
+  const stopFields = options.fields?.follow(() => {
+    if (!disposed && settings !== null) refeed();
+  }) ?? (() => undefined);
+
   // The screens, once: Settings lists them by name.
   if (port.monitors !== undefined) {
     void port.monitors().then(
@@ -480,6 +493,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       timer = null;
       if (unhide !== null) clearTimeout(unhide);
       unhide = null;
+      stopFields();
       chat?.dispose();
       voice?.dispose();
       shelf?.dispose();

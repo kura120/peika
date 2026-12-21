@@ -36,8 +36,8 @@ afterEach(() => {
 const LABELS = Object.fromEntries(M.SECTIONS.map((id) => [id, id]));
 const wait = (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms));
 
-test("nine sections, in the prototype's order", () => {
-  assert.deepEqual([...M.SECTIONS], ["general", "appearance", "agents", "voice", "permissions", "notifications", "integrations", "hotkeys", "about"]);
+test("eleven sections: the prototype's nine, with Chat and Dictation for the app's own settings", () => {
+  assert.deepEqual([...M.SECTIONS], ["general", "appearance", "agents", "chat", "voice", "dictation", "permissions", "notifications", "integrations", "hotkeys", "about"]);
   assert.ok(M.isSection("about") && !M.isSection("chats"));
 });
 

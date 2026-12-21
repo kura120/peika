@@ -5,6 +5,8 @@ export { createStandIn } from "./standin";
 export type { IslandArea, SampleTurn, StandIn, StandInControls, StandInOptions } from "./standin";
 export type { Ask, AskResult, PrefChange } from "./asks";
 export type { ThemeHost } from "./host";
+export { FIELD_SECTIONS, MAX_FIELD_TEXT, MAX_SECRET } from "./fields";
+export type { Field, FieldGroup, FieldKind, FieldListValue, FieldNote, FieldOption, FieldReview, FieldSection } from "./fields";
 export { HOTKEY_DEFAULTS, HOTKEY_FIXED, HOTKEY_IDS, REFUSAL_TEXT, hotkeyRefusal } from "./hotkeys";
 export type { HotkeyId, HotkeyRefusal } from "./hotkeys";
 export type {

@@ -15,6 +15,7 @@ import { FIXED_KEYS, hotkeysNow, keysOf, modsOf, ownerOf, recordKey, say } from 
 import { SECTIONS, type SectionId } from "./settings-model";
 import { capState } from "./caps";
 import { setTip } from "./tip";
+import { fieldRow, groupsOf, reviewOf, shapeOf, type FieldWords } from "./settings-fields";
 import type { Words } from "./words";
 
 export interface RowRec {
@@ -52,7 +53,7 @@ export interface Sections {
   recording(): boolean;
 }
 
-const ICONS: Readonly<Record<SectionId, RestIcon>> = { general: "general", appearance: "look", agents: "agents", voice: "voice", permissions: "shield", notifications: "bell", integrations: "plug", hotkeys: "keyboard", about: "info" };
+const ICONS: Readonly<Record<SectionId, RestIcon>> = { general: "general", appearance: "look", agents: "agents", chat: "chat", voice: "voice", dictation: "sparkle", permissions: "shield", notifications: "bell", integrations: "plug", hotkeys: "keyboard", about: "info" };
 
 /** Words that come as a label and a line, as pairs (the words type widens them to lists). */
 type Pairs<T> = { readonly [K in keyof T]: T[K] extends readonly string[] ? readonly [string, string] : T[K] extends object ? Pairs<T[K]> : T[K] };
@@ -117,7 +118,7 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
     const rec: SectionRec = { id, label, icon: ICONS[id], body, nav, count, cards: [], notice };
     list.push(rec);
     cur = rec;
-    body.append(h("div", "pk-set-sec-hd pk-hc-reveal", h("div", "pk-set-sec-t", label), h("div", "pk-set-sec-b", t.blurbs[id])), ...build(), notice);
+    body.append(h("div", "pk-set-sec-hd pk-hc-reveal", h("div", "pk-set-sec-t", label), h("div", "pk-set-sec-b", t.blurbs[id])), ...build(), hostCards(), notice);
   }
   // ---- The settings of settings-spec.ts: a row for each, off (and saying so) where this Koro cannot keep it.
   const more = asPairs(t.more);
@@ -134,6 +135,53 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
   const never = (label: string, cls = ""): HTMLButtonElement => buttonOf(kit, label, () => undefined, cls);
   const named = (items: readonly { id: string; name: string }[] | undefined, fallback: string): Options<string> => (items !== undefined && items.length > 0 ? items.map((one): readonly [string, string] => [one.id, one.name]) : [[fallback, fallback]]);
 
+
+  // ---- The host's own rows (contract/fields.ts): cards built again only when what they hold changes.
+  const fieldWords: FieldWords = { ...t.fields, press: t.keys.press, notSet: t.keys.notSet };
+  function hostCards(): HTMLElement {
+    const sec = cur;
+    const box = h("div", "pk-set-host");
+    let shape = "";
+    let mine: { card: CardRec; rows: RowRec[] }[] = [];
+    kit.sync((s) => {
+      const now = shapeOf(s, sec.id);
+      if (now === shape) return;
+      shape = now;
+      for (const old of mine) {
+        sec.cards.splice(sec.cards.indexOf(old.card), 1);
+        for (const r of old.rows) rows.splice(rows.indexOf(r), 1);
+      }
+      mine = [];
+      const review = s.prefs.review;
+      const note = s.prefs.fieldNote;
+      box.replaceChildren(
+        ...groupsOf(s, sec.id).map((group) => {
+          const el = h("div", "pk-hc pk-hc-reveal pk-set-card", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"));
+          for (const layer of [el.children[0], el.children[1]]) layer?.setAttribute("aria-hidden", "true");
+          if (group.title !== undefined) el.append(h("div", "pk-set-hd", h("span", "pk-set-hd-t", group.title)));
+          if (group.line !== undefined) el.append(h("div", "pk-set-sub pk-set-card-line", group.line));
+          const card: CardRec = { el, rows: [] };
+          for (const field of group.fields) {
+            const row = fieldRow(kit, field, fieldWords);
+            const rec: RowRec = { el: row, section: sec.id, text: `${field.label} ${field.line ?? ""} ${group.title ?? ""}`.toLowerCase(), gone: false, avail: undefined };
+            rows.push(rec);
+            card.rows.push(rec);
+            el.append(row);
+            if (note !== undefined && note.id === field.id) {
+              const n = h("div", "pk-set-hk-note", h("span", "pk-set-hk-note-t", note.text));
+              n.dataset["kind"] = note.tone;
+              el.append(n);
+            }
+            if (review !== undefined && review.id === field.id) el.append(reviewOf(kit, review, fieldWords));
+          }
+          sec.cards.push(card);
+          mine.push({ card, rows: card.rows });
+          return el;
+        }),
+      );
+    });
+    return box;
+  }
 
   // ------------------------------------------------------------ General
   const AUTONYM = (code: string): string => new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
@@ -248,7 +296,8 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
       const sub = h("span", "pk-set-sub");
       const chip = h("span", "pk-set-stat", h("i"), h("span"));
       const headRow = (): HTMLElement => {
-        const head = reg(rowOf(a.name, "", chip), `${a.name} agent hook connect`);
+        // Only an agent the app lists: the names alone are the design's, with nothing behind them.
+        const head = reg(rowOf(a.name, "", chip), `${a.name} agent hook connect`, (s) => prefs(s)?.lists?.agents.some((x) => x.key === a.key) === true);
         head.classList.add("pk-set-agent");
         head.prepend(h("i", "pk-set-well", restIcon("agents")));
         head.querySelector(".pk-set-txt")?.append(sub);
@@ -285,6 +334,8 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
     ];
   });
 
+  section("chat", () => []);
+
   section("voice", () => {
     const base = more.voice;
     const talkKeys = h("span", "pk-set-hk-keys");
@@ -313,6 +364,8 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
       ]),
     ];
   });
+
+  section("dictation", () => []);
 
   // -------------------------------------------------------- Permissions
   const capsNode = capList(kit.own, (r) => kit.ask(r), kit.words.rest.caps);
@@ -612,6 +665,8 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
       for (const id of HOTKEY_IDS) if (haveNow(kit.snap())[id] !== HOTKEY_DEFAULTS[id]) void setKey(id, HOTKEY_DEFAULTS[id]);
       for (const c of ctls) c.note("", "");
     }, "sm");
+    // Nothing to reset while the host keeps none of these: the app's own shortcuts have their own rows.
+    kit.sync((s) => (resetAll.hidden = s.prefs.hotkeys === undefined || prefs(s) === null));
     return [
       card(null, () => [
         h("div", "pk-set-hd", h("span", "pk-set-hd-t", t.keys.shortcuts), resetAll),

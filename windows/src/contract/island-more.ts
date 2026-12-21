@@ -6,6 +6,8 @@
 // carried, and no cover art: an address would let a page reach the network.
 
 import type { PrefLists, SettingKey, SettingValue } from "./settings-spec";
+import type { FieldGroup, FieldListValue, FieldNote, FieldReview } from "./fields";
+export type { FieldListValue };
 import type { NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS } from "./bounds";
 import type { HotkeyId } from "./hotkeys";
 import type { Feed, Label, Support } from "./label";
@@ -240,6 +242,12 @@ export interface PrefsState {
   readonly settings?: Readonly<Partial<Record<SettingKey, SettingValue>>>;
   /** What this computer offers for the lists: the agents found, the screens, the microphones, the voices. */
   readonly lists?: PrefLists;
+  /** The host's own rows (fields.ts), in cards under the sections of Settings. */
+  readonly groups?: readonly FieldGroup[];
+  /** A change to a file outside Koro, waiting for the user's click. */
+  readonly review?: FieldReview;
+  /** What the last change of a row said. */
+  readonly fieldNote?: FieldNote;
 }
 export type NoteSource = (typeof NOTE_SOURCES)[number];
 export type QuietHours = (typeof QUIET_HOURS)[number];

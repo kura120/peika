@@ -11,7 +11,25 @@ type Settings = BootInfo["settings"];
 const readSettings = async (): Promise<Settings | null> => (await Bridge.boot())?.settings ?? null;
 
 /** The settings with a change in them, nothing else touched. */
-export const withChange = (settings: Settings, change: SettingsChange): Settings => ({
+export const withChange = (settings: Settings, change: SettingsChange): Settings => withPaths(withNamed(settings, change), change.set ?? []);
+
+/** Sets each path to its value, copying the objects on the way. */
+const withPaths = (settings: Settings, set: readonly { readonly path: string; readonly value: unknown }[]): Settings => {
+  let out: object = settings;
+  for (const { path, value } of set) {
+    const keys = path.split(".");
+    const put = (box: object, i: number): object => {
+      const key = keys[i] as string;
+      if (i === keys.length - 1) return { ...box, [key]: value };
+      const inner: unknown = (box as Readonly<Record<string, unknown>>)[key];
+      return { ...box, [key]: put(inner !== null && typeof inner === "object" && !Array.isArray(inner) ? inner : {}, i + 1) };
+    };
+    out = put(out, 0);
+  }
+  return out as Settings;
+};
+
+const withNamed = (settings: Settings, change: SettingsChange): Settings => ({
   ...settings,
   ...(change.plain ? { plain: { ...settings.plain, ...change.plain, bar: { ...settings.plain.bar, ...change.plain.bar } } } : {}),
   ...(change.voiceOff ? { voice: { ...settings.voice, enabled: false } } : {}),

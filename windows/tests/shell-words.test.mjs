@@ -106,6 +106,8 @@ const SAME_AS_ENGLISH = {
   "{n} min": { es: "the same pattern", fr: "the same pattern", "pt-BR": "the same pattern" },
   "{h} h {m} min": { es: "the same pattern", fr: "the same pattern", "pt-BR": "the same pattern" },
   Chats: { es: "the same word", fr: "the same word", "pt-BR": "the same word" },
+  Chat: { es: "the same word", fr: "the same word", "pt-BR": "the same word" },
+  "Backup → {path}": { "pt-BR": "the same word, as in the app" },
   "Pull requests": { es: "the same words, as in the app", fr: "the same words, as in the app", "pt-BR": "the same words, as in the app" },
   Effort: { fr: "the same word, as in the app" },
   Max: { fr: "the same word, as in the app" },

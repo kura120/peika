@@ -869,3 +869,135 @@
 .pk-look .pk-set-row[data-when="false"] {
   display: none;
 }
+
+/* The host's own rows (settings-fields.ts): a box to type in, a key, a list, a change to review. */
+.pk-look .pk-set-in {
+  box-sizing: border-box;
+  width: 240px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / .06);
+  color: var(--pk-ink);
+  caret-color: var(--pk-accent);
+  font: 500 .75rem/normal var(--look-font-ui);
+}
+.pk-look .pk-set-in::placeholder {
+  color: var(--pk-ink2);
+  opacity: 1;
+}
+.pk-look .pk-set-in:hover {
+  background: rgb(255 255 255 / .08);
+}
+.pk-look .pk-set-in:focus-visible {
+  outline: none;
+  background: rgb(255 255 255 / .09);
+  box-shadow: inset 0 0 0 1.5px rgb(139 168 206 / .9);
+}
+.pk-look .pk-set-btn.danger {
+  color: #eeaaa5;
+}
+.pk-look .pk-set-btn.danger:hover {
+  background: rgb(229 130 124 / .16);
+}
+.pk-look .pk-set-card-line {
+  margin: -2px 0 6px;
+}
+.pk-look .pk-set-note-row {
+  min-height: 0;
+}
+.pk-look .pk-set-note-row[data-tone="warn"] .pk-set-l,
+.pk-look .pk-set-note-row[data-tone="err"] .pk-set-l {
+  color: #eeaaa5;
+}
+.pk-look .pk-set-note-row[data-tone="ok"] .pk-set-l {
+  color: var(--pk-accent);
+}
+.pk-look .pk-set-host > .pk-set-card .pk-set-hk-note {
+  display: flex;
+}
+.pk-look .pk-set-list-row {
+  flex-wrap: wrap;
+}
+.pk-look .pk-set-list-box {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pk-look .pk-set-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pk-look .pk-set-list-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / .04);
+  font: 500 .75rem/normal var(--look-font-ui);
+  color: var(--pk-ink);
+}
+.pk-look .pk-set-list-w {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-set-list-to {
+  color: var(--pk-ink2);
+}
+.pk-look .pk-set-list-add {
+  display: flex;
+  gap: 8px;
+}
+.pk-look .pk-set-list-add .pk-set-in {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.pk-look .pk-set-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / .05);
+}
+.pk-look .pk-set-review-t {
+  font: 600 .8125rem/normal var(--look-font-ui);
+  color: var(--pk-ink);
+}
+.pk-look .pk-set-diff {
+  max-height: 260px;
+  overflow: auto;
+  padding: 8px 0;
+  border-radius: 8px;
+  background: rgb(0 0 0 / .25);
+  font: 400 .6875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.pk-look .pk-set-diff-l {
+  padding: 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--pk-ink2);
+}
+.pk-look .pk-set-diff-l[data-sign="add"] {
+  background: rgb(139 168 206 / .12);
+  color: var(--pk-ink);
+}
+.pk-look .pk-set-diff-l[data-sign="del"] {
+  background: rgb(229 130 124 / .12);
+  color: #eeaaa5;
+}
+.pk-look .pk-set-path {
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-set-review-b {
+  display: flex;
+  gap: 8px;
+}

@@ -311,6 +311,8 @@ test("the accepted ask names are exactly the old, part one's and these nineteen"
     "shelf-open", "shelf-undo-remove",
     // The capture card (host-shelf.test.mjs).
     "capture-paste", "capture-copy", "capture-ask", "capture-draw", "capture-close",
+    // The host's own rows of Settings (contract-fields.test.mjs).
+    "set-field", "set-secret", "field-action",
   ].sort();
   assert.deepEqual(named, expected);
   assert.equal(Object.keys(GOOD).length, 19);
