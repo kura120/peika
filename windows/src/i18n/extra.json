@@ -2025,16 +2025,16 @@
    "ru": "Настройки",
    "id": "Pengaturan"
   },
-  "Show Codex plan in the bar": {
-   "zh-Hans": "在栏中显示 Codex 套餐",
-   "hi": "बार में Codex प्लान दिखाएं",
-   "es": "Mostrar el plan de Codex en la barra",
-   "ar": "عرض خطة Codex في الشريط",
-   "fr": "Afficher le forfait Codex dans la barre",
-   "bn": "বারে Codex প্ল্যান দেখান",
-   "pt-BR": "Mostrar o plano Codex na barra",
-   "ru": "Показывать тариф Codex на панели",
-   "id": "Tampilkan paket Codex di bilah"
+  "Show Codex plan on Home": {
+   "zh-Hans": "在主页显示 Codex 套餐",
+   "hi": "होम पर Codex प्लान दिखाएं",
+   "es": "Mostrar el plan de Codex en Inicio",
+   "ar": "عرض خطة Codex في الرئيسية",
+   "fr": "Afficher le forfait Codex sur l'accueil",
+   "bn": "হোমে Codex প্ল্যান দেখান",
+   "pt-BR": "Mostrar o plano Codex no Início",
+   "ru": "Показывать тариф Codex на главной",
+   "id": "Tampilkan paket Codex di Beranda"
   },
   "Show other coding agents in the bar. Koro adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Koro added.": {
    "zh-Hans": "在栏中显示其他编程代理。Koro 会把自己的条目添加到各代理的配置中：写入之前，你会看到确切的改动和备份位置；卸载只会移除 Koro 添加的内容。",

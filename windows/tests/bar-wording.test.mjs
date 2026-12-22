@@ -27,3 +27,11 @@ test("the settings Koro can name in a receipt, and the line Codex shows, say bar
   assert.match(waiting, /\bbar\b/);
   assert.ok(!OLD.test(waiting), waiting);
 });
+
+test("plan use is named where it shows, on Home, not in the bar", () => {
+  const settings = read("src/plain-settings.ts").split("\n").filter((line) => /id: "plan\.(claude|codex)"/.test(line));
+  assert.equal(settings.length, 2);
+  for (const line of settings) assert.match(line, /label: t\("Show (Codex plan )?on Home"\)/);
+  const names = [...read("src/capabilities/settings.ts").matchAll(/label: "([^"]*plan usage[^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(names, ["Claude plan usage on Home", "Codex plan usage on Home"]);
+});

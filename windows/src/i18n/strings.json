@@ -2972,16 +2972,16 @@
    "ru": "Показывать запросы подтверждения в notch",
    "id": "Tampilkan permintaan persetujuan di notch"
   },
-  "Show in bar": {
-   "zh-Hans": "在栏中显示",
-   "hi": "बार में दिखाएं",
-   "es": "Mostrar en la barra",
-   "ar": "عرض في الشريط",
-   "fr": "Afficher dans la barre",
-   "bn": "বারে দেখান",
-   "pt-BR": "Mostrar na barra",
-   "ru": "Показывать на панели",
-   "id": "Tampilkan di bilah"
+  "Show on Home": {
+   "zh-Hans": "在主页显示",
+   "hi": "होम पर दिखाएं",
+   "es": "Mostrar en Inicio",
+   "ar": "عرض في الرئيسية",
+   "fr": "Afficher sur l'accueil",
+   "bn": "হোমে দেখান",
+   "pt-BR": "Mostrar no Início",
+   "ru": "Показывать на главной",
+   "id": "Tampilkan di Beranda"
   },
   "Show island with shortcut": {
    "zh-Hans": "用快捷键显示岛",
