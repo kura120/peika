@@ -13,9 +13,8 @@ installFakeDom();
 
 const {
   LANGUAGES, LANGUAGE_CODES, N_, dayMonth, isComplete, isLanguageLoaded, isRtl, labels, language, loadAllLanguages,
-  loadLanguage, lookup, monthShort, onLanguageChange, resolveLanguage, setLanguage, t, tl, tn, weekdayShort,
+  loadLanguage, lookup, monthShort, onLanguageChange, resolveLanguage, setLanguage, t, tn, weekdayShort,
 } = await import("../src/i18n/i18n.ts");
-const { h, relabel, liveTextCount } = await import("../src/views/dom.ts");
 const { generate, convertFormat } = await import("../scripts/gen-strings.mjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -152,31 +151,6 @@ test("the picker offers the Mac's ten languages, Arabic reads right to left", ()
   assert.equal(OTHERS.some((l) => l !== "ar" && isRtl(l)), false);
 });
 
-test("a language change relabels what was built, in place, and says so once", () => {
-  let told = 0;
-  const off = onLanguageChange(() => told++);
-  const button = h("button", { title: tl("Settings") }, tl("Cancel"));
-  const label = h("span", { text: tl("Uploading {name}", { name: "x.png" }) });
-  const replaced = h("span", { text: tl("Allow") });
-  replaced.textContent = "dynamic text"; // some code wrote over it since
-  assert.ok(liveTextCount() >= 3);
-
-  setLanguage("fr");
-  assert.equal(told, 1);
-  assert.equal(button.getAttribute("title"), "Réglages");
-  assert.equal(button.textContent, "Annuler");
-  assert.equal(label.textContent, "Envoi de x.png en cours");
-  assert.equal(replaced.textContent, "dynamic text");
-  setLanguage("fr"); // same language: nothing to do
-  assert.equal(told, 1);
-
-  setLanguage("en");
-  assert.equal(button.textContent, "Cancel");
-  relabel();
-  assert.equal(button.getAttribute("title"), "Settings");
-  off();
-});
-
 // ── The tables ────────────────────────────────────────────────────────────────
 
 test("the generator turns format specifiers into placeholders", () => {
@@ -241,7 +215,7 @@ function usedKeys() {
   const add = (key, path) => keys.set(key, relative(WINDOWS, path));
   for (const path of files(join(WINDOWS, "src"), ".ts")) {
     const text = code(path);
-    for (const m of text.matchAll(new RegExp(String.raw`\b(?:t|tl|N_)\(\s*` + STR, "g"))) add(unquote(m[1]), path);
+    for (const m of text.matchAll(new RegExp(String.raw`\b(?:t|N_)\(\s*` + STR, "g"))) add(unquote(m[1]), path);
     // tn(one, other, n): the English plural is the key.
     for (const m of text.matchAll(new RegExp(String.raw`\btn\(\s*` + STR + String.raw`\s*,\s*` + STR, "g"))) add(unquote(m[2]), path);
   }
@@ -271,11 +245,11 @@ test("lookup() answers from the merged tables", () => {
 
 // ── No English left outside t() ───────────────────────────────────────────────
 //
-// Pragmatic: a literal in the views, the settings window, the island, the
+// Pragmatic: a literal in the toasts, the pill, the boot files, the
 // upload canvas or the recap that is exactly a translated string, and is not
-// the argument of t() / tl() / tn() / N_(), is English that would stay English.
+// the argument of t() / tn() / N_(), is English that would stay English.
 
-const CHECKED = ["src/views", "src/recap", "src/pill", "src/main.ts", "src/boot-plain.ts", "src/plain-window.ts"];
+const CHECKED = ["src/toast", "src/recap", "src/pill", "src/main.ts", "src/boot-plain.ts", "src/plain-window.ts"];
 /** Literals that are a translated word but are values in the code, not text on screen. */
 const NOT_TEXT = new Set([
   "file", // the kind of a chat context: { kind: "file" }
@@ -306,7 +280,7 @@ test("no known user-facing English literal outside t() in the views and settings
         }
         if (!translated.has(value) || NOT_TEXT.has(value)) continue;
         const before = text.slice(Math.max(0, m.index - 400), m.index);
-        if (/\b(?:t|tl|N_)\(\s*$/.test(before)) continue;
+        if (/\b(?:t|N_)\(\s*$/.test(before)) continue;
         if (/\btn\(\s*"(?:[^"\\]|\\.)*"\s*,\s*$/.test(before) || /\btn\(\s*$/.test(before)) continue;
         offenders.push(`${relative(WINDOWS, path)}: ${JSON.stringify(value)}`);
       }

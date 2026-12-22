@@ -4,7 +4,8 @@
 // "finished" form. host.ask is the only way anything is changed.
 
 import type { ThemeHost, WaitingItem } from "../contract/index";
-import { drawClosed, el } from "./closed";
+import { drawClosed } from "./closed";
+import { h } from "./dom";
 import { createOpen, type OpenView } from "./open";
 import { dirOf, localeOf } from "./locale";
 import { drawRequest } from "./request";
@@ -32,7 +33,7 @@ export function mountIsland(root: HTMLElement, host: ThemeHost, options: IslandO
 
   const locale = localeOf(options.locale);
   const words = shellWords(locale).island;
-  const island = el("div", "pk-island pk-text");
+  const island = h("div", "pk-island pk-text");
   island.setAttribute("lang", locale);
   island.setAttribute("dir", dirOf(locale));
   root.append(island);

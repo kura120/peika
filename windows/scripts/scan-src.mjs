@@ -29,8 +29,6 @@ import { join, relative, resolve, sep } from "node:path";
 export const ALLOW = [
   { file: "src/core/sound.ts", names: ["fetch("], reason: "a bundled sound, from the page's own origin" },
   { file: "src/core/sound.ts", names: ["as unknown as"], reason: "the prefixed AudioContext that older WebKit still has" },
-  { file: "src/views/chat.ts", names: ["localStorage"], reason: "which chat folders are folded: a view setting, no secret" },
-  { file: "src/views/usage.ts", names: ["localStorage"], reason: "the last usage numbers shown, so the view is not empty at launch" },
   { file: "src/core/bridge.ts", names: ["as unknown as"], reason: "the WebView2 object that only Windows puts on window" },
   { file: "src/core/github.ts", names: ["as unknown as"], reason: "the GitHub answer is checked by hand just above" },
   { file: "src/voice/app.ts", names: ["as unknown as"], reason: "settings rebuilt from stored JSON that was checked just above" },

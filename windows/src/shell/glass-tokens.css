@@ -36,6 +36,15 @@
   --look-failed: #E5827C;
   --look-live: #8BA8CE;
 
+  /* A softer red, for words and small marks on the glass. */
+  --look-failed-soft: #EEAAA5;
+
+  /* The same colours as triplets, for rgb(var(--look-…-rgb) / alpha). */
+  --look-muted-rgb: 167 175 184;
+  --look-need-rgb: 234 176 98;
+  --look-failed-rgb: 229 130 124;
+  --look-accent-rgb: 139 168 206;
+
   /* What a diff adds: green, as everywhere. */
   --look-added: #86BD9C;
 
@@ -63,7 +72,7 @@
   --look-radius-small: 12px;
   --look-radius-chip: 99px;
 
-  /* Inter, at its text optical size, as the prototype and the Figma file set it (bar-rest.css loads it). */
+  /* Inter, at its text optical size, as the prototype and the Figma file set it (font.css loads it). */
   --look-font-display: "Koro Inter", system-ui, "Segoe UI", sans-serif;
   --look-font-ui: "Koro Inter", system-ui, "Segoe UI", sans-serif;
   --look-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;

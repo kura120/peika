@@ -5,7 +5,7 @@
 // the light without asking. Frames only while a light eases (rim.ts); none at
 // rest, and none under reduced motion.
 
-import { h } from "./bar-dom";
+import { h } from "./dom";
 import type { Loop } from "./loop";
 import { RIM_REACH, createRim, type Rim } from "./rim";
 
@@ -49,6 +49,12 @@ export function createLights(loop: Loop, cards: () => Iterable<HTMLElement>): Li
   return {
     aim(x, y) {
       if (loop.reduced()) return;
+      // A card that was taken away takes its light with it.
+      for (const [el, rim] of rims) {
+        if (el.isConnected !== false) continue;
+        rim.reset();
+        rims.delete(el);
+      }
       for (const el of cards()) rimOf(el).aim({ x, y });
     },
     release() {

@@ -52,7 +52,7 @@
 .pk-look .pk-pg textarea:focus-visible,
 .pk-look .pk-pg input:focus-visible,
 .pk-look .pk-pg [tabindex]:focus-visible {
-  outline: 2px solid rgb(139 168 206 / .9);
+  outline: 2px solid rgb(var(--look-accent-rgb) / .9);
   outline-offset: 1px;
 }
 .pk-look .pk-pg-dim {
@@ -236,14 +236,14 @@
   opacity: .4;
 }
 .pk-look .pk-pb-red {
-  background: rgb(229 130 124 / .12);
+  background: rgb(var(--look-failed-rgb) / .12);
   color: var(--look-failed);
 }
 .pk-look .pk-pb-red svg {
   color: var(--look-failed);
 }
 .pk-look .pk-pb-red:hover:not(:disabled) {
-  background: rgb(229 130 124 / .2);
+  background: rgb(var(--look-failed-rgb) / .2);
 }
 .pk-look .pk-pb-amber {
   background: var(--look-need);
@@ -292,26 +292,26 @@
   height: 7px;
   border-radius: 50%;
   background: var(--look-live);
-  box-shadow: 0 0 6px rgb(139 168 206 / .7);
+  box-shadow: 0 0 6px rgb(var(--look-accent-rgb) / .7);
   flex: none;
 }
 .pk-look .pk-st-sep {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgb(167 175 184 / .6);
+  background: rgb(var(--look-muted-rgb) / .6);
   flex: none;
 }
 .pk-look .pk-st-notime .pk-st-sep {
   display: none;
 }
 .pk-look .pk-st-waiting {
-  background: rgb(234 176 98 / .12);
-  box-shadow: inset 0 0 0 1px rgb(234 176 98 / .24);
+  background: rgb(var(--look-need-rgb) / .12);
+  box-shadow: inset 0 0 0 1px rgb(var(--look-need-rgb) / .24);
 }
 .pk-look .pk-st-waiting .pk-st-dot {
   background: var(--look-need);
-  box-shadow: 0 0 6px rgb(234 176 98 / .7);
+  box-shadow: 0 0 6px rgb(var(--look-need-rgb) / .7);
 }
 .pk-look .pk-st-waiting .pk-sb12 {
   color: var(--look-need);
@@ -320,18 +320,18 @@
   box-shadow: none;
 }
 .pk-look .pk-st-failed {
-  background: rgb(229 130 124 / .1);
-  box-shadow: inset 0 0 0 1px rgb(229 130 124 / .22);
+  background: rgb(var(--look-failed-rgb) / .1);
+  box-shadow: inset 0 0 0 1px rgb(var(--look-failed-rgb) / .22);
 }
 .pk-look .pk-st-failed .pk-st-dot {
-  background: #eeaaa5;
-  box-shadow: 0 0 6px rgb(229 130 124 / .6);
+  background: var(--look-failed-soft);
+  box-shadow: 0 0 6px rgb(var(--look-failed-rgb) / .6);
 }
 .pk-look .pk-st-failed .pk-sb12 {
-  color: #eeaaa5;
+  color: var(--look-failed-soft);
 }
 .pk-look .pk-st-idle .pk-st-dot {
-  background: rgb(167 175 184 / .6);
+  background: rgb(var(--look-muted-rgb) / .6);
   box-shadow: none;
 }
 
@@ -515,8 +515,8 @@
   margin: 0 14px 8px;
   padding: 10px 10px 10px 12px;
   border-radius: 14px;
-  background: rgb(234 176 98 / .1);
-  box-shadow: inset 0 0 0 1px rgb(234 176 98 / .24);
+  background: rgb(var(--look-need-rgb) / .1);
+  box-shadow: inset 0 0 0 1px rgb(var(--look-need-rgb) / .24);
   flex: none;
 }
 .pk-look .pk-d-req.on {
@@ -530,7 +530,7 @@
   place-items: center;
   flex: none;
   color: var(--look-need);
-  background: rgb(234 176 98 / .14);
+  background: rgb(var(--look-need-rgb) / .14);
 }
 .pk-look .pk-d-req-t {
   flex: 1;
@@ -639,7 +639,7 @@
 }
 .pk-look .pk-s-find:focus-within {
   background: rgb(255 255 255 / .09);
-  box-shadow: inset 0 0 0 1.5px rgb(139 168 206 / .9);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--look-accent-rgb) / .9);
 }
 .pk-look .pk-s-find svg {
   flex: none;
@@ -743,7 +743,7 @@
   border-radius: 50%;
   vertical-align: 1px;
   background: var(--look-live);
-  box-shadow: 0 0 6px rgb(139 168 206 / .7);
+  box-shadow: 0 0 6px rgb(var(--look-accent-rgb) / .7);
 }
 .pk-look .pk-ch-tag {
   flex: none;
@@ -864,7 +864,7 @@
   flex: none;
 }
 .pk-look .pk-pr-draft .pk-pr-dot {
-  background: rgb(167 175 184 / .6);
+  background: rgb(var(--look-muted-rgb) / .6);
 }
 .pk-look .pk-pr-local .pk-pr-dot {
   background: var(--look-accent-soft);
@@ -883,7 +883,7 @@
   height: 14px;
 }
 .pk-look .pk-pr-ck.pass { color: var(--look-added); }
-.pk-look .pk-pr-ck.fail { color: #eeaaa5; }
+.pk-look .pk-pr-ck.fail { color: var(--look-failed-soft); }
 .pk-look .pk-pr-ck.run { color: var(--look-muted); }
 .pk-look .pk-ch-empty {
   display: flex;
@@ -961,7 +961,7 @@
   pointer-events: auto;
 }
 .pk-look .pk-pk > .pk-card-fill {
-  background: rgb(30 33 38 / .94);
+  background: rgb(var(--look-fill-rgb) / .94);
 }
 .pk-look .pk-pk-l {
   padding: 0 2px;
@@ -1346,7 +1346,7 @@
   animation: pk-pg-blink 1.2s ease-in-out 8;
 }
 @keyframes pk-pg-pulse {
-  50% { box-shadow: 0 0 0 4px rgb(139 168 206 / .16), 0 0 10px rgb(139 168 206 / .8); }
+  50% { box-shadow: 0 0 0 4px rgb(var(--look-accent-rgb) / .16), 0 0 10px rgb(var(--look-accent-rgb) / .8); }
 }
 @keyframes pk-pg-blink {
   50% { opacity: .35; }

@@ -2,14 +2,9 @@
 // with textContent, never parsed as markup.
 
 import { ICONS, type IconName } from "./icons";
+import { h } from "./dom";
 
 type Kind = "default" | "primary" | "quiet";
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  return node;
-}
 
 export interface ButtonOptions {
   kind?: Kind;
@@ -19,7 +14,7 @@ export interface ButtonOptions {
 
 export function button(label: string, options: ButtonOptions = {}): HTMLButtonElement {
   const kind = options.kind ?? "default";
-  const node = el("button", kind === "default" ? "pk-btn" : `pk-btn pk-btn-${kind}`);
+  const node = h("button", kind === "default" ? "pk-btn" : `pk-btn pk-btn-${kind}`);
   node.type = "button";
   node.textContent = label;
   node.disabled = options.disabled ?? false;
@@ -33,7 +28,7 @@ export function iconButton(
   label: string,
   options: { disabled?: boolean; onClick?: () => void } = {},
 ): HTMLButtonElement {
-  const node = el("button", "pk-icon-btn");
+  const node = h("button", "pk-icon-btn");
   node.type = "button";
   node.setAttribute("aria-label", label);
   node.disabled = options.disabled ?? false;
@@ -43,10 +38,10 @@ export function iconButton(
 }
 
 export function chip(label: string, removeLabel: string, onRemove?: () => void): HTMLSpanElement {
-  const node = el("span", "pk-chip");
+  const node = h("span", "pk-chip");
   const text = document.createElement("span");
   text.textContent = label;
-  const remove = el("button", "pk-chip-x");
+  const remove = h("button", "pk-chip-x");
   remove.type = "button";
   remove.setAttribute("aria-label", removeLabel);
   remove.append(ICONS.x());
@@ -61,13 +56,13 @@ export function switchControl(
   on: boolean,
   options: { disabled?: boolean; onChange?: (on: boolean) => void } = {},
 ): HTMLButtonElement {
-  const node = el("button", "pk-switch");
+  const node = h("button", "pk-switch");
   node.type = "button";
   node.setAttribute("role", "switch");
   node.setAttribute("aria-label", label);
   node.setAttribute("aria-checked", String(on));
   node.disabled = options.disabled ?? false;
-  node.append(el("span", "pk-switch-knob"));
+  node.append(h("span", "pk-switch-knob"));
   node.addEventListener("click", () => {
     const next = node.getAttribute("aria-checked") !== "true";
     node.setAttribute("aria-checked", String(next));
@@ -85,8 +80,8 @@ export function field(
   options: { disabled?: boolean; trailing?: HTMLElement } = {},
 ): HTMLDivElement {
   const id = `pk-field-${++fieldCount}`;
-  const node = el("div", options.disabled ? "pk-field is-disabled" : "pk-field");
-  const labelNode = el("label", "pk-hidden");
+  const node = h("div", options.disabled ? "pk-field is-disabled" : "pk-field");
+  const labelNode = h("label", "pk-hidden");
   labelNode.htmlFor = id;
   labelNode.textContent = label;
   const input = document.createElement("input");
@@ -101,7 +96,7 @@ export function field(
 
 /** The small coloured dot used beside names; `size` picks the context. */
 export function smallDot(size: "default" | "row" | "closed" = "default"): HTMLSpanElement {
-  const node = el("span", size === "default" ? "pk-dot" : `pk-dot pk-dot-${size}`);
+  const node = h("span", size === "default" ? "pk-dot" : `pk-dot pk-dot-${size}`);
   node.setAttribute("aria-hidden", "true");
   return node;
 }

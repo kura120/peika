@@ -5,7 +5,8 @@
 
 import type { Ask, SessionRow, Snapshot, ThemeHost } from "../contract/index";
 import { smallDot, button, iconButton } from "./controls";
-import { bdi, data, el, filled, islandDotState, safeColor, sizedDot } from "./closed";
+import { bdi, data, filled, islandDotState, safeColor, sizedDot } from "./closed";
+import { h } from "./dom";
 import { ICONS } from "./icons";
 import type { Words } from "./words";
 
@@ -42,16 +43,16 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
   /** Buttons built in the last pass, by key, so focus can come back after a rebuild. */
   let keyed = new Map<string, HTMLElement>();
 
-  const node = el("section", "pk-open");
+  const node = h("section", "pk-open");
   node.setAttribute("aria-label", words.name);
-  const bar = el("div", "pk-open-bar");
-  const body = el("div", "pk-open-body");
-  const list = el("div", "pk-open-list");
+  const bar = h("div", "pk-open-bar");
+  const body = h("div", "pk-open-body");
+  const list = h("div", "pk-open-list");
   list.setAttribute("role", "group");
   list.setAttribute("aria-label", words.sessionsLabel);
-  const detail = el("div", "pk-open-detail");
-  const strip = el("div");
-  const lineWrap = el("div", "pk-open-linewrap");
+  const detail = h("div", "pk-open-detail");
+  const strip = h("div");
+  const lineWrap = h("div", "pk-open-linewrap");
   body.append(list, detail);
   node.append(bar, body, strip, lineWrap);
 
@@ -93,21 +94,21 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
   // 1. Top bar
   const drawBar = (): void => {
     rebuild("bar", bar, () => {
-      const recap = el("button", "pk-open-recap");
+      const recap = h("button", "pk-open-recap");
       recap.type = "button";
       recap.addEventListener("click", options.onClose);
       // A plain space follows the label and each separator, so the line breaks and reads the same in either direction.
-      recap.append(el("span", "pk-open-recap-lead", words.whileOut), " ");
+      recap.append(h("span", "pk-open-recap-lead", words.whileOut), " ");
       const items = snap.waiting.filter((item) => item.kind !== "watch");
       if (items.length === 0) {
-        recap.replaceChildren(el("span", "pk-open-recap-lead", words.nothingWaiting));
+        recap.replaceChildren(h("span", "pk-open-recap-lead", words.nothingWaiting));
       }
       items.forEach((item, i) => {
-        if (i > 0) recap.append(el("span", "pk-open-recap-lead", words.listSeparator), " ");
+        if (i > 0) recap.append(h("span", "pk-open-recap-lead", words.listSeparator), " ");
         recap.append(data("span", item.kind === "needs-you" ? "pk-open-recap-needs" : "pk-open-recap-done", item.text));
       });
       const gear = iconButton("gear", words.settings, { onClick: () => act({ type: "open-settings" }) });
-      return [sizedDot(islandDotState(snap)), remember("bar", "recap", recap), el("span", "pk-spacer"), remember("bar", "gear", gear)];
+      return [sizedDot(islandDotState(snap)), remember("bar", "recap", recap), h("span", "pk-spacer"), remember("bar", "gear", gear)];
     });
   };
 
@@ -115,16 +116,16 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
   const statusOf = (row: SessionRow): HTMLElement | null => {
     switch (row.state) {
       case "needs-you":
-        return el("span", "pk-open-status pk-open-status-needs", words.needsYou);
+        return h("span", "pk-open-status pk-open-status-needs", words.needsYou);
       case "done": {
-        const status = el("span", "pk-open-status pk-open-status-muted");
+        const status = h("span", "pk-open-status pk-open-status-muted");
         status.append(ICONS.ok(), words.done);
         return status;
       }
       case "working":
-        return el("span", "pk-open-status pk-open-status-muted", words.working);
+        return h("span", "pk-open-status pk-open-status-muted", words.working);
       case "failed":
-        return el("span", "pk-open-status pk-open-status-failed", words.failed);
+        return h("span", "pk-open-status pk-open-status-failed", words.failed);
       default:
         return null;
     }
@@ -135,12 +136,12 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
       const parts: HTMLElement[] = [];
       const current = selected();
       for (const row of orderSessions(snap.sessions)) {
-        const item = el("button", row.id === current?.id ? "pk-open-row is-selected" : "pk-open-row");
+        const item = h("button", row.id === current?.id ? "pk-open-row is-selected" : "pk-open-row");
         item.type = "button";
         item.setAttribute("aria-pressed", String(row.id === current?.id));
         const mark = smallDot("row");
         mark.style.background = safeColor(row.agent.color);
-        const text = el("span", "pk-open-row-text");
+        const text = h("span", "pk-open-row-text");
         text.append(data("span", "pk-open-row-title", row.title), data("span", "pk-open-row-agent", row.agent.name));
         item.append(mark, text);
         const status = statusOf(row);
@@ -155,11 +156,11 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
       }
       const watching = snap.waiting.filter((item) => item.kind === "watch");
       if (watching.length > 0) {
-        parts.push(el("div", "pk-open-rule"));
+        parts.push(h("div", "pk-open-rule"));
         for (const item of watching) {
-          const row = el("div", "pk-open-watch");
+          const row = h("div", "pk-open-watch");
           const eye = ICONS.eye();
-          const text = el("span", "pk-open-row-text");
+          const text = h("span", "pk-open-row-text");
           text.append(data("span", "pk-open-watch-title", item.text));
           if (item.detail) text.append(data("span", "pk-open-row-agent", item.detail));
           row.append(eye, text);
@@ -178,7 +179,7 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
         detail.className = "pk-open-detail pk-open-answer";
         const label = data("p", "pk-open-question", answer.question);
         label.setAttribute("aria-label", words.answerLabel);
-        const actions = el("div", "pk-open-actions");
+        const actions = h("div", "pk-open-actions");
         actions.append(
           button(words.showMe, { kind: "primary", disabled: true }),
           button(words.pin, { disabled: true }),
@@ -188,8 +189,8 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
       }
       detail.className = "pk-open-detail";
       const row = selected();
-      if (!row) return [el("p", "pk-open-sentence pk-open-muted", words.noSessions)];
-      const actions = el("div", "pk-open-actions");
+      if (!row) return [h("p", "pk-open-sentence pk-open-muted", words.noSessions)];
+      const actions = h("div", "pk-open-actions");
       const open = button(words.open, { kind: "primary", onClick: () => act({ type: "open-session", id: row.id }) });
       open.append(ICONS.out());
       const tell = button(words.tellIt, {
@@ -205,7 +206,7 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
         button(words.terminal, { disabled: true }),
         remember("detail", "tell", tell),
       );
-      return [row.detail ? data("p", "pk-open-sentence", row.detail) : el("p", "pk-open-sentence", words.noDetail), actions];
+      return [row.detail ? data("p", "pk-open-sentence", row.detail) : h("p", "pk-open-sentence", words.noDetail), actions];
     });
   };
 
@@ -230,22 +231,22 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
   };
 
   // 4. The line
-  const form = el("form", "pk-open-line");
-  const chipSlot = el("span", "pk-open-chipslot");
+  const form = h("form", "pk-open-line");
+  const chipSlot = h("span", "pk-open-chipslot");
   const inputId = `pk-line-${Math.random().toString(36).slice(2, 8)}`;
-  const label = el("label", "pk-hidden", words.askLabel);
+  const label = h("label", "pk-hidden", words.askLabel);
   label.htmlFor = inputId;
-  const input = el("input", "pk-open-input");
+  const input = h("input", "pk-open-input");
   input.id = inputId;
   input.type = "text";
   input.placeholder = words.placeholder;
   input.autocomplete = "off";
   const mic = iconButton("mic", words.mic, { disabled: true });
-  const send = el("button", "pk-send");
+  const send = h("button", "pk-send");
   send.type = "submit";
   send.setAttribute("aria-label", words.send);
   send.append(ICONS.send());
-  const errorSlot = el("div");
+  const errorSlot = h("div");
   form.append(chipSlot, label, input, mic, send);
   lineWrap.append(form, errorSlot);
 
@@ -254,11 +255,11 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
     const row = target ? snap.sessions.find((r) => r.id === target) ?? null : null;
     if (target && !row) target = null;
     if (row) {
-      const tag = el("span", "pk-chip pk-chip-to");
+      const tag = h("span", "pk-chip pk-chip-to");
       tag.style.setProperty("--agent", safeColor(row.agent.color));
       const mark = smallDot("row");
       mark.style.background = safeColor(row.agent.color);
-      const remove = el("button", "pk-chip-x");
+      const remove = h("button", "pk-chip-x");
       remove.type = "button";
       remove.setAttribute("aria-label", words.removeTarget);
       remove.append(ICONS.x());
@@ -267,7 +268,7 @@ export function createOpen(host: ThemeHost, options: OpenOptions): OpenView {
         drawLine();
         input.focus();
       });
-      const to = el("span");
+      const to = h("span");
       to.append(...filled(words.toTarget, { title: row.title, agent: row.agent.name }));
       tag.append(mark, to, remove);
       chipSlot.replaceChildren(tag);

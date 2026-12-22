@@ -4,7 +4,8 @@
 
 import type { ModelRow, Snapshot, ThemeHost } from "../contract/index";
 import { smallDot } from "./controls";
-import { data, el, safeColor } from "./closed";
+import { data, safeColor } from "./closed";
+import { h } from "./dom";
 import type { Disposer } from "./dispose";
 import type { PageView, WindowPage } from "./window";
 import type { Words } from "./words";
@@ -14,7 +15,7 @@ import { WINDOW_TEXT } from "./window-text";
 const ENGLISH = WINDOW_TEXT.models;
 
 function row(model: ModelRow): HTMLElement {
-  const item = el("li", "pk-win-row");
+  const item = h("li", "pk-win-row");
   const mark = smallDot("default");
   mark.style.background = safeColor(model.color);
   item.append(mark, data("span", "pk-win-row-name", model.name), data("span", "pk-win-row-sub", model.job));
@@ -23,15 +24,15 @@ function row(model: ModelRow): HTMLElement {
 
 function mount(parent: HTMLElement, host: ThemeHost, _own: Disposer, words: Words["window"]): PageView {
   const T = words.models;
-  const holder = el("div");
-  parent.append(holder, el("p", "pk-win-note", T.note));
+  const holder = h("div");
+  parent.append(holder, h("p", "pk-win-note", T.note));
 
   const draw = (models: readonly ModelRow[]): void => {
     if (models.length === 0) {
-      holder.replaceChildren(el("p", "pk-win-empty", T.none));
+      holder.replaceChildren(h("p", "pk-win-empty", T.none));
       return;
     }
-    const list = el("ul", "pk-win-list");
+    const list = h("ul", "pk-win-list");
     list.setAttribute("aria-label", T.list);
     list.append(...models.map(row));
     holder.replaceChildren(list);

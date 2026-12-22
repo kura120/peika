@@ -48,7 +48,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(90deg, rgb(234 176 98 / .9) 0%, rgb(201 138 60 / .7) 50%, rgb(246 217 165 / .9) 100%);
+  background: linear-gradient(90deg, rgb(var(--look-need-rgb) / .9) 0%, rgb(201 138 60 / .7) 50%, rgb(246 217 165 / .9) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);

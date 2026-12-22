@@ -5,7 +5,7 @@
 // the page through one subscription.
 
 import type { Snapshot, ThemeHost } from "../contract/index";
-import { el } from "./closed";
+import { h } from "./dom";
 import { Disposer } from "./dispose";
 import { modelsPage } from "./page-models";
 import { driversPage } from "./page-drivers";
@@ -69,22 +69,22 @@ export function mountWindow(root: HTMLElement, host: ThemeHost, options: WindowO
   const words = shellWords(locale).window;
   /** A page names itself in English; the window shows it in its language. */
   const labelOf = (page: WindowPage): string => translate(page.label, locale);
-  const win = el("div", "pk-win pk-text");
+  const win = h("div", "pk-win pk-text");
   win.setAttribute("lang", locale);
   win.setAttribute("dir", dirOf(locale));
   win.setAttribute("role", "group");
   win.setAttribute("aria-label", words.name);
 
-  const nav = el("nav", "pk-win-nav");
+  const nav = h("nav", "pk-win-nav");
   nav.setAttribute("aria-label", words.pages);
   const buttons = new Map<string, HTMLButtonElement>();
   let lastGroup: string | null = null;
   for (const page of pages) {
     if (page.group !== lastGroup) {
       lastGroup = page.group;
-      nav.append(el("div", "pk-win-group", words.groups[page.group]));
+      nav.append(h("div", "pk-win-group", words.groups[page.group]));
     }
-    const item = el("button", "pk-win-item", labelOf(page));
+    const item = h("button", "pk-win-item", labelOf(page));
     item.type = "button";
     item.setAttribute("data-page", page.id);
     item.addEventListener("click", () => show(page.id));
@@ -92,9 +92,9 @@ export function mountWindow(root: HTMLElement, host: ThemeHost, options: WindowO
     nav.append(item);
   }
 
-  const pane = el("main", "pk-win-pane");
-  const title = el("h1", "pk-win-title");
-  const body = el("div", "pk-win-body");
+  const pane = h("main", "pk-win-pane");
+  const title = h("h1", "pk-win-title");
+  const body = h("div", "pk-win-body");
   pane.append(title, body);
   win.append(nav, pane);
   root.append(win);
@@ -115,7 +115,7 @@ export function mountWindow(root: HTMLElement, host: ThemeHost, options: WindowO
     }
     title.textContent = labelOf(page);
     pageOwn = own.child();
-    pageNode = el("section", "pk-win-page");
+    pageNode = h("section", "pk-win-page");
     pageNode.setAttribute("aria-label", labelOf(page));
     body.append(pageNode);
     view = page.mount(pageNode, host, pageOwn, words) ?? null;

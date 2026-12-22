@@ -1,6 +1,0 @@
-// The one glyph the toasts draw, on a 24×24 grid (the close button).
-
-export const ICONS = {
-  // xmark
-  xmark: "M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5z",
-} as const;

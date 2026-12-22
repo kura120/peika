@@ -22,17 +22,17 @@
 .pk-look .pk-rest-bar[data-holds="ask"][data-face="listening"] {
   --pk-h: var(--pk-l-h, 124px);
   --pk-r: 30px;
-  --pk-glow: rgb(139 168 206 / .2);
+  --pk-glow: rgb(var(--look-accent-rgb) / .2);
 }
 .pk-look .pk-rest-bar[data-holds="ask"][data-face="question"] {
   --pk-h: var(--pk-q-h, 230px);
   --pk-r: 30px;
-  --pk-glow: rgb(139 168 206 / .2);
+  --pk-glow: rgb(var(--look-accent-rgb) / .2);
 }
 .pk-look .pk-rest-bar[data-holds="ask"][data-face="thinking"] {
   --pk-h: var(--pk-t-h, 178px);
   --pk-r: 30px;
-  --pk-glow: rgb(139 168 206 / .24);
+  --pk-glow: rgb(var(--look-accent-rgb) / .24);
 }
 .pk-look .pk-rest-bar[data-holds="ask"][data-face="done"] {
   --pk-h: calc(212px + var(--pk-more, 0px));
@@ -47,7 +47,7 @@
   opacity: .85;
 }
 .pk-look .pk-rest-bar[data-holds="needs"] {
-  --pk-glow: rgb(234 176 98 / .35);
+  --pk-glow: rgb(var(--look-need-rgb) / .35);
   inset-inline-start: calc(50% - 310px);
   width: 620px;
   height: 56px;
@@ -59,10 +59,10 @@
 /* The pointer lights the resting bar only. */
 .pk-look .pk-rest-bar[data-holds="ask"][data-face] > .pk-glass-fill,
 .pk-look .pk-rest-bar[data-holds="needs"][data-form] > .pk-glass-fill {
-  background: rgb(30 33 38 / .82);
+  background: rgb(var(--look-fill-rgb) / .82);
 }
 .pk-look .pk-rest-bar[data-holds="ask"][data-face="done"] > .pk-glass-fill {
-  background: rgb(30 33 38 / .93);
+  background: rgb(var(--look-fill-rgb) / .93);
 }
 .pk-look .pk-rest-bar[data-holds="ask"][data-face="rest"][data-back="small"] > .pk-glass-fill {
   background: rgb(20 22 25 / .45);

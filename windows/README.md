@@ -636,10 +636,12 @@ npm run icons          # regenerates src-tauri/icons from scripts/gen-icons.mjs
 windows/
   src/                 island front end (TypeScript, no framework)
     toast/             the toasts' window: the stack, its timings and its look
-    island/            state machine, hooks, integrations, what voice reports
+    shell/             the bar, Home, the pages and Settings, and the parts every window shares:
+                       dom.ts (the element helper), card.ts and card.css (the glass card),
+                       rim.ts and rim.css (the rim light), glass-tokens.css (the colours), font.css
+    request/           the request window; it imports nothing of the app, on purpose
     voice/             what voice makes of a sentence: ranking the actions, the turn, names
                        and how sure they are, the short memory, questions, results
-    views/             every island view
   src-tauri/           Rust backend: window, named pipe, Claude API, pollers
     src/voice/         "OK Peika": the session, Windows' recogniser, and the free-speech
                        engine (its download, the microphone, the voice detector)

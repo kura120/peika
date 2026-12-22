@@ -300,7 +300,7 @@ test("no page calls the three: the bridge names them and the request window answ
   // The command strings are the bridge's alone.
   assert.deepEqual(of["src/core/bridge.ts"].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
   for (const file of pages) assert.doesNotMatch(read(file), /\bapproval_?[aA]ck\b/, file);
-  for (const folder of ["capabilities", "contract", "request", "shell", "toast", "views"]) {
+  for (const folder of ["capabilities", "contract", "request", "shell", "toast"]) {
     assert.ok(pages.some((file) => file.startsWith(`src/${folder}/`)), folder);
   }
 });

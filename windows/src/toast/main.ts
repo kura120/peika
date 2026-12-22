@@ -7,6 +7,11 @@
 // off screen and the sound context suspended. Like every other window of the
 // app, the motion plays whatever the system's animation setting says.
 
+import "../shell/font.css";
+import "../shell/glass-tokens.css";
+import "../shell/glass-blocks.css";
+import "../shell/rim.css";
+import "../shell/card.css";
 import "./toast.css";
 
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
@@ -14,9 +19,12 @@ import { pillColor } from "../core/pill-colors";
 import { pillDefinition } from "../core/pills";
 import { Sound, type SoundName } from "../core/sound";
 import type { Settings } from "../core/state";
-import { Msg, applyDocumentLanguage, language, loadLanguage, resolveLanguage, setLanguage, systemLanguages, tl } from "../i18n/i18n";
-import { ICONS } from "../views/icons";
-import { h, svg } from "../views/dom";
+import { applyDocumentLanguage, language, loadLanguage, onLanguageChange, resolveLanguage, setLanguage, systemLanguages, t } from "../i18n/i18n";
+import { h } from "../shell/dom";
+import { createLights, glassCard, shownCards } from "../shell/card";
+import { Disposer } from "../shell/dispose";
+import { createLoop } from "../shell/loop";
+import { restIcon } from "../shell/rest-icons";
 import {
   ENTER_MS, ToastStack, isDecision, lifetime, normalize,
   type Entry, type ToastAnswer, type ToastKind, type ToastSpec,
@@ -26,12 +34,12 @@ import { invoke } from "@tauri-apps/api/core";
 /** Between two toasts, logical pixels. */
 const GAP = 8;
 
-/** Each kind's colour when no pill gives one: the island's own (style.css :root). */
+/** Each kind's colour when no pill gives one: the glass look's (glass-tokens.css): slate, green, amber, soft red. */
 const KIND_COLOR: Record<ToastKind, string> = {
-  info: "#22d3ee",
-  success: "#34d399",
-  warning: "#f5a524",
-  error: "#f4505e",
+  info: "var(--look-accent-soft)",
+  success: "var(--look-added)",
+  warning: "var(--look-need)",
+  error: "var(--look-failed)",
 };
 
 /** The island's sounds: what each kind sounds like, and a question. */
@@ -63,14 +71,6 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
   }
 }
 
-/** "#RRGGBB" → rgba() at `alpha`, for the card's wash. */
-function rgba(hex: string, alpha: number): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return `rgba(255,255,255,${alpha})`;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
-
 interface Card {
   el: HTMLElement;
   spec: ToastSpec;
@@ -96,6 +96,13 @@ class ToastPage {
     this.root = root;
     root.addEventListener("pointerenter", () => this.hover(true));
     root.addEventListener("pointerleave", () => this.hover(false));
+    // The rim light, as on the bar's cards: frames only while a light eases.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const lights = createLights(createLoop({ own: new Disposer(), reduced: () => reduce.matches }), () => shownCards(root));
+    root.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse") lights.aim(e.clientX, e.clientY);
+    });
+    root.addEventListener("pointerleave", () => lights.release());
   }
 
   async start() {
@@ -103,6 +110,14 @@ class ToastPage {
     if (boot) this.applySettings(boot.settings);
     // Only the language shown is read; the toasts waiting since launch come in it.
     await loadLanguage(language());
+    // The font too: the window is sized to the cards, and they are measured once.
+    await document.fonts.load('600 14px "Koro Inter"').catch(() => undefined);
+
+    // A question waits as long as it takes: its buttons follow the language meanwhile.
+    onLanguageChange(() => {
+      for (const card of this.cards.values()) this.redraw(card, card.spec);
+      this.sync();
+    });
 
     // Listening before saying so: nothing sent in between is lost.
     await onEvent<Settings>("settings-changed", (s) => this.applySettings(s));
@@ -141,15 +156,21 @@ class ToastPage {
     this.stack.push(spec, performance.now());
     if (old) {
       // Same id, new content: rebuilt in place.
-      const fresh = this.build(spec);
-      old.el.replaceChildren(...fresh.childNodes);
-      old.el.className = fresh.className;
-      old.el.classList.remove("entering");
-      old.el.style.cssText = old.el.style.cssText + fresh.style.cssText;
-      old.spec = spec;
-      this.startLife(old, performance.now());
+      this.redraw(old, spec);
     }
     this.sync();
+  }
+
+  /** Draws the card again where it is; its life carries on from what the stack says is left. */
+  private redraw(card: Card, spec: ToastSpec) {
+    const fresh = this.build(spec);
+    card.el.replaceChildren(...fresh.childNodes);
+    card.el.className = fresh.className;
+    card.el.classList.remove("entering");
+    card.el.setAttribute("role", fresh.getAttribute("role") ?? "status");
+    card.el.style.cssText = card.el.style.cssText + fresh.style.cssText;
+    card.spec = spec;
+    this.startLife(card, performance.now());
   }
 
   private hover(on: boolean) {
@@ -288,47 +309,35 @@ class ToastPage {
       this.stack.answer(spec.id, a, performance.now());
       this.sync();
     };
-    const button = (label: string | Msg, kind: "primary" | "secondary", a: ToastAnswer, kbd?: string) =>
-      h(
-        "button",
-        { class: `btn ${kind}`, onclick: answer(a) },
-        h("span", { text: label }),
-        kbd ? h("span", { class: "kbd", text: kbd }) : null,
-      );
+    const button = (label: string, kind: "primary" | "secondary", a: ToastAnswer, kbd?: string) => {
+      const b = h("button", kind === "primary" ? "pk-action pk-action-primary toast-btn" : "pk-action toast-btn", h("span", "", label));
+      if (kbd) b.append(h("span", "toast-kbd", kbd));
+      b.type = "button";
+      b.addEventListener("click", answer(a));
+      return b;
+    };
     const actions = spec.actions
       ? h(
           "div",
-          { class: "toast-actions" },
-          button(spec.actions.no ?? tl("No"), "secondary", "no", this.keys?.no),
-          button(spec.actions.yes ?? tl("Yes"), "primary", "yes", this.keys?.yes),
+          "toast-actions",
+          button(spec.actions.no ?? t("No"), "secondary", "no", this.keys?.no),
+          button(spec.actions.yes ?? t("Yes"), "primary", "yes", this.keys?.yes),
         )
       : null;
-    const close = h("button", { class: "icon-btn toast-close", "aria-label": tl("Close"), onclick: answer("dismissed") });
-    close.append(svg(ICONS.xmark, 9));
-    const el = h(
-      "div",
-      { class: `toast entering kind-${spec.kind}`, role: isDecision(spec) ? "alertdialog" : "status" },
-      h(
-        "div",
-        { class: "card wash toast-card" },
-        h(
-          "div",
-          { class: "toast-body" },
-          h("i", { class: "dot toast-dot" }),
-          h(
-            "div",
-            { class: "toast-words" },
-            h("div", { class: "toast-title", text: spec.title }),
-            spec.text ? h("div", { class: "toast-text", text: spec.text }) : null,
-          ),
-          close,
-        ),
-        actions,
-        h("div", { class: "toast-life" }),
-      ),
-    );
-    el.style.setProperty("--accent", color);
-    el.style.setProperty("--wash", rgba(color, 0.42));
+    const close = h("button", "toast-close", restIcon("x", 14));
+    close.type = "button";
+    close.setAttribute("aria-label", t("Close"));
+    close.addEventListener("click", answer("dismissed"));
+    const words = h("div", "toast-words", h("div", "toast-title", spec.title));
+    if (spec.text) words.append(h("div", "toast-text", spec.text));
+    const card = glassCard("div", "toast-card", h("div", "toast-body", h("i", "toast-well", h("i", "toast-dot")), words, close));
+    // The bar's light (a crisp core over a halo), not the softer one of Home's cards.
+    card.removeAttribute("data-rim");
+    if (actions) card.append(actions);
+    card.append(h("div", "toast-life"));
+    const el = h("div", `toast entering kind-${spec.kind}`, card);
+    el.setAttribute("role", isDecision(spec) ? "alertdialog" : "status");
+    el.style.setProperty("--nc", color);
     return el;
   }
 }

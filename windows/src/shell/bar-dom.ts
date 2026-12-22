@@ -5,19 +5,15 @@
 import type { Ask, AskResult, FindResult, Label, LightId, Snapshot } from "../contract/index";
 import type { EverythingRow } from "./bar-model";
 import type { Disposer } from "./dispose";
+import { h } from "./dom";
 import { action } from "./glass-parts";
 import type { Locale } from "./locale";
 import type { Words } from "./words";
 
+export { h };
+
 export type BarWords = Words["bar"];
 export type PanelPart = "running" | "who" | "lights" | "bar" | "ask" | "music" | "timers" | "usage" | "today" | "happened" | "shelf" | "quick";
-
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (children.length > 0) node.append(...children);
-  return node;
-}
 
 /** A label as text. From outside it is a `bdi`, so its direction cannot leak into the words around it. */
 export function labelNode(label: Label, className = ""): HTMLElement {
