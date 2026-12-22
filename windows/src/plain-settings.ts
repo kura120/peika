@@ -142,6 +142,8 @@ export function createPlainSettings(): FieldsSource {
   let flowStats: FlowStats | null = null;
   let flowEntries: FlowEntry[] = [];
   let agents: AgentHookStatus[] | null = null;
+  /** The session history's switch, kept with the history rather than in the settings. */
+  let recap: { enabled: boolean } | null = null;
   const keys: Record<string, boolean> = {};
   const engine: Partial<Record<VoiceEnginePart, Engine>> = {};
   let hearing: { id: string; name: string; downloadBytes: number; server: boolean }[] = [];
@@ -170,6 +172,9 @@ export function createPlainSettings(): FieldsSource {
     const [stats, entries] = await Promise.all([Bridge.flowStats(), Bridge.flowHistory()]);
     flowStats = stats ?? null;
     flowEntries = (entries ?? []).slice(0, SHOWN_ENTRIES);
+  };
+  const loadRecap = async (): Promise<void> => {
+    recap = (await Bridge.recapPrefs()) ?? null;
   };
   const loadKeys = async (): Promise<void> => {
     const names = ["anthropic-api-key", BRAVE_SEARCH_KEY, CUSTOM_SERVER_KEY, ...CLOUD.map((c) => providerDef(c.id).key ?? "")].filter((k) => k !== "");
@@ -220,6 +225,13 @@ export function createPlainSettings(): FieldsSource {
           : t("Connect Claude Code to see its sessions in the bar and approve permissions without leaving what you are doing."),
         fields,
       });
+      if (recap !== null) {
+        out.push({
+          id: "history", section: "agents", title: t("History"),
+          line: t("Koro keeps counts of your coding sessions on this computer: the agent, the folder's name, files changed, commands run and your approvals. It never keeps a command, a file or a prompt."),
+          fields: [{ id: "recap.enabled", kind: "switch", label: t("Keep a history of my coding sessions"), value: recap.enabled }],
+        });
+      }
       out.push({
         id: "plan", section: "agents", title: t("Plan usage"),
         line: `${t("Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro asks Claude Code when you open Home, and adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.")} ${t("The numbers come from the Claude Code command-line tool, which has to be installed and signed in.")}`,
@@ -693,6 +705,12 @@ export function createPlainSettings(): FieldsSource {
         return str === "browser" || str === "brave" || str === "anthropic" ? set(id, str) : no(t("Not available"));
       case "searchEngine":
         return str === null ? no(t("Not available")) : set(id, str);
+      case "recap.enabled":
+        if (bool === null) return no(t("Not available"));
+        await Bridge.recapSetEnabled(bool);
+        await loadRecap().catch(() => undefined);
+        tell();
+        return ok;
       case "flow.enabled":
       case "flow.cleanup":
       case "flow.keepHistory":
@@ -869,6 +887,7 @@ export function createPlainSettings(): FieldsSource {
         Bridge.shortcutsStatus().then((r) => (report = r)),
         Bridge.boot().then((b) => (version = b?.version ?? ""), () => undefined),
         loadFlow(),
+        loadRecap(),
       ]));
       return () => {
         stopped = true;

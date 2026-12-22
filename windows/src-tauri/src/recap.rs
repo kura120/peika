@@ -174,6 +174,8 @@ pub struct Recap {
     requests: HashMap<String, String>,
     /// The last image saved, so "Show in folder" never takes a path from the page.
     last_saved: Option<PathBuf>,
+    /// Counts the saves, so the island is told only when something changed.
+    changes: u64,
 }
 
 impl Recap {
@@ -186,6 +188,7 @@ impl Recap {
             drafts: HashMap::new(),
             requests: HashMap::new(),
             last_saved: None,
+            changes: 0,
         };
         recap.prune(now);
         recap
@@ -389,7 +392,8 @@ impl Recap {
         }
     }
 
-    fn save(&self) {
+    fn save(&mut self) {
+        self.changes += 1;
         if let Err(err) = write_history(&self.path, &self.history) {
             note(format!("could not save the weekly recap history: {err}"));
         }
@@ -682,6 +686,20 @@ impl Store {
     }
 }
 
+/// Does `work` on the history and, when it wrote something, tells the island
+/// so the card follows without asking again and again.
+fn telling(app: &AppHandle, store: &Store, work: impl FnOnce(&mut Recap)) {
+    let changed = {
+        let mut recap = store.lock();
+        let before = recap.changes;
+        work(&mut recap);
+        recap.changes != before
+    };
+    if changed {
+        let _ = app.emit_to(WINDOW_LABEL, "recap-changed", ());
+    }
+}
+
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
@@ -694,7 +712,7 @@ pub fn load() -> Store {
 /// also one of the moments the Monday recap may show up.
 pub fn observe(app: &AppHandle, payload: &Value) {
     if let Some(store) = app.try_state::<Store>() {
-        store.lock().observe(payload, now());
+        telling(app, &store, |recap| recap.observe(payload, now()));
     }
     if matches!(text(payload, "hook_event_name"), "SessionStart" | "UserPromptSubmit") {
         let _ = app.emit_to(WINDOW_LABEL, "recap-check", ());
@@ -715,7 +733,7 @@ pub fn forget_request(app: &AppHandle, request_id: &str) {
 
 pub fn record_decision(app: &AppHandle, request_id: &str, decision: &str) {
     if let Some(store) = app.try_state::<Store>() {
-        store.lock().record_decision(request_id, decision, now());
+        telling(app, &store, |recap| recap.record_decision(request_id, decision, now()));
     }
 }
 
@@ -730,13 +748,13 @@ pub fn recap_prefs(store: State<Store>) -> Prefs {
 }
 
 #[tauri::command]
-pub fn recap_set_enabled(store: State<Store>, enabled: bool) {
-    store.lock().set_enabled(enabled);
+pub fn recap_set_enabled(app: AppHandle, store: State<Store>, enabled: bool) {
+    telling(&app, &store, |recap| recap.set_enabled(enabled));
 }
 
 #[tauri::command]
-pub fn recap_set_hide_projects(store: State<Store>, hide: bool) {
-    store.lock().set_hide_projects(hide);
+pub fn recap_set_hide_projects(app: AppHandle, store: State<Store>, hide: bool) {
+    telling(&app, &store, |recap| recap.set_hide_projects(hide));
 }
 
 #[tauri::command]
@@ -745,8 +763,8 @@ pub fn recap_mark_shown(store: State<Store>, week: String) {
 }
 
 #[tauri::command]
-pub fn recap_clear(store: State<Store>) {
-    store.lock().clear();
+pub fn recap_clear(app: AppHandle, store: State<Store>) {
+    telling(&app, &store, Recap::clear);
 }
 
 /// `data` is the canvas's PNG as a data URL. Returns where it was written.
@@ -795,6 +813,21 @@ mod tests {
 
     fn on_disk(path: &Path) -> Value {
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn only_a_write_counts_as_a_change() {
+        let dir = std::env::temp_dir().join(format!("peika-recap-changes-{}", std::process::id()));
+        let mut recap = Recap::load(dir.join("recap.json"), 1_000_000);
+        recap.observe(&json!({ "hook_event_name": "UserPromptSubmit", "session_id": "a" }), 1_000_000);
+        recap.observe(&json!({ "hook_event_name": "StatusLine", "session_id": "a" }), 1_000_001);
+        assert_eq!(recap.changes, 0);
+        recap.observe(&json!({ "hook_event_name": "Stop", "session_id": "a" }), 1_000_002);
+        assert_eq!(recap.changes, 1);
+        recap.record_decision("r", "allow", 1_000_003);
+        recap.clear();
+        assert_eq!(recap.changes, 3);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

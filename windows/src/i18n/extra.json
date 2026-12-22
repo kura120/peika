@@ -4246,6 +4246,160 @@
    "pt-BR": "O Codex não informou quanto do plano foi usado.",
    "ru": "Codex ещё не сообщил, сколько тарифа израсходовано.",
    "id": "Codex belum memberi tahu berapa paketnya yang terpakai."
+  },
+  "Session history is off. Turn it on in Settings, under Agents.": {
+   "zh-Hans": "会话历史已关闭。请在“设置”的“智能体”中开启。",
+   "hi": "सेशन इतिहास बंद है। इसे सेटिंग्स में एजेंट के अंतर्गत चालू करें।",
+   "es": "El historial de sesiones está desactivado. Actívalo en Ajustes, en Agentes.",
+   "ar": "سجل الجلسات متوقف. شغّله من الإعدادات ضمن الوكلاء.",
+   "fr": "L'historique des sessions est désactivé. Active-le dans Réglages, sous Agents.",
+   "bn": "সেশন ইতিহাস বন্ধ আছে। সেটিংসে এজেন্টের অধীনে এটি চালু করুন।",
+   "pt-BR": "O histórico de sessões está desativado. Ative-o em Ajustes, em Agentes.",
+   "ru": "История сеансов выключена. Включите её в настройках, в разделе «Агенты».",
+   "id": "Riwayat sesi nonaktif. Aktifkan di Pengaturan, pada bagian Agen."
+  },
+  "Koro cannot list what happened yet.": {
+   "zh-Hans": "Koro 暂时无法列出发生过的事。",
+   "hi": "Koro अभी यह नहीं बता सकता कि क्या हुआ।",
+   "es": "Koro todavía no puede mostrar lo que ha pasado.",
+   "ar": "لا يستطيع Koro بعد عرض ما حدث.",
+   "fr": "Koro ne peut pas encore lister ce qui s'est passé.",
+   "bn": "কী ঘটেছে তা Koro এখনও দেখাতে পারছে না।",
+   "pt-BR": "O Koro ainda não consegue listar o que aconteceu.",
+   "ru": "Koro пока не может показать, что произошло.",
+   "id": "Koro belum bisa menampilkan apa yang terjadi."
+  },
+  "{agent} finished work.": {
+   "zh-Hans": "{agent} 已完成工作。",
+   "hi": "{agent} ने काम पूरा किया।",
+   "es": "{agent} terminó su trabajo.",
+   "ar": "أنهى {agent} عمله.",
+   "fr": "{agent} a terminé son travail.",
+   "bn": "{agent} কাজ শেষ করেছে।",
+   "pt-BR": "{agent} terminou o trabalho.",
+   "ru": "{agent}: работа завершена.",
+   "id": "{agent} selesai bekerja."
+  },
+  "{agent} finished work in {project}.": {
+   "zh-Hans": "{agent} 已完成 {project} 中的工作。",
+   "hi": "{agent} ने {project} में काम पूरा किया।",
+   "es": "{agent} terminó su trabajo en {project}.",
+   "ar": "أنهى {agent} عمله في {project}.",
+   "fr": "{agent} a terminé son travail dans {project}.",
+   "bn": "{agent} {project}-এ কাজ শেষ করেছে।",
+   "pt-BR": "{agent} terminou o trabalho em {project}.",
+   "ru": "{agent}: работа в {project} завершена.",
+   "id": "{agent} selesai bekerja di {project}."
+  },
+  "{agent} finished work ({details}).": {
+   "zh-Hans": "{agent} 已完成工作（{details}）。",
+   "hi": "{agent} ने काम पूरा किया ({details})।",
+   "es": "{agent} terminó su trabajo ({details}).",
+   "ar": "أنهى {agent} عمله ({details}).",
+   "fr": "{agent} a terminé son travail ({details}).",
+   "bn": "{agent} কাজ শেষ করেছে ({details})।",
+   "pt-BR": "{agent} terminou o trabalho ({details}).",
+   "ru": "{agent}: работа завершена ({details}).",
+   "id": "{agent} selesai bekerja ({details})."
+  },
+  "{agent} finished work in {project} ({details}).": {
+   "zh-Hans": "{agent} 已完成 {project} 中的工作（{details}）。",
+   "hi": "{agent} ने {project} में काम पूरा किया ({details})।",
+   "es": "{agent} terminó su trabajo en {project} ({details}).",
+   "ar": "أنهى {agent} عمله في {project} ({details}).",
+   "fr": "{agent} a terminé son travail dans {project} ({details}).",
+   "bn": "{agent} {project}-এ কাজ শেষ করেছে ({details})।",
+   "pt-BR": "{agent} terminou o trabalho em {project} ({details}).",
+   "ru": "{agent}: работа в {project} завершена ({details}).",
+   "id": "{agent} selesai bekerja di {project} ({details})."
+  },
+  "files changed: {n}": {
+   "zh-Hans": "更改的文件：{n}",
+   "hi": "बदली गई फ़ाइलें: {n}",
+   "es": "archivos cambiados: {n}",
+   "ar": "الملفات المعدّلة: {n}",
+   "fr": "fichiers modifiés : {n}",
+   "bn": "বদলানো ফাইল: {n}",
+   "pt-BR": "arquivos alterados: {n}",
+   "ru": "изменено файлов: {n}",
+   "id": "berkas diubah: {n}"
+  },
+  "commands run: {n}": {
+   "zh-Hans": "运行的命令：{n}",
+   "hi": "चलाए गए कमांड: {n}",
+   "es": "comandos ejecutados: {n}",
+   "ar": "الأوامر المنفّذة: {n}",
+   "fr": "commandes lancées : {n}",
+   "bn": "চালানো কমান্ড: {n}",
+   "pt-BR": "comandos executados: {n}",
+   "ru": "выполнено команд: {n}",
+   "id": "perintah dijalankan: {n}"
+  },
+  "You approved a request from {agent}.": {
+   "zh-Hans": "你批准了 {agent} 的一个请求。",
+   "hi": "आपने {agent} का एक अनुरोध स्वीकार किया।",
+   "es": "Aprobaste una solicitud de {agent}.",
+   "ar": "وافقتَ على طلب من {agent}.",
+   "fr": "Tu as approuvé une demande de {agent}.",
+   "bn": "আপনি {agent}-এর একটি অনুরোধ অনুমোদন করেছেন।",
+   "pt-BR": "Você aprovou um pedido de {agent}.",
+   "ru": "Вы одобрили запрос от {agent}.",
+   "id": "Anda menyetujui permintaan dari {agent}."
+  },
+  "You denied a request from {agent}.": {
+   "zh-Hans": "你拒绝了 {agent} 的一个请求。",
+   "hi": "आपने {agent} का एक अनुरोध अस्वीकार किया।",
+   "es": "Rechazaste una solicitud de {agent}.",
+   "ar": "رفضتَ طلبًا من {agent}.",
+   "fr": "Tu as refusé une demande de {agent}.",
+   "bn": "আপনি {agent}-এর একটি অনুরোধ প্রত্যাখ্যান করেছেন।",
+   "pt-BR": "Você recusou um pedido de {agent}.",
+   "ru": "Вы отклонили запрос от {agent}.",
+   "id": "Anda menolak permintaan dari {agent}."
+  },
+  "An agent": {
+   "zh-Hans": "某个智能体",
+   "hi": "एक एजेंट",
+   "es": "Un agente",
+   "ar": "وكيل",
+   "fr": "Un agent",
+   "bn": "একটি এজেন্ট",
+   "pt-BR": "Um agente",
+   "ru": "Агент",
+   "id": "Sebuah agen"
+  },
+  "You": {
+   "zh-Hans": "你",
+   "hi": "आप",
+   "es": "Tú",
+   "ar": "أنت",
+   "fr": "Toi",
+   "bn": "আপনি",
+   "pt-BR": "Você",
+   "ru": "Вы",
+   "id": "Anda"
+  },
+  "Koro cannot undo this from here.": {
+   "zh-Hans": "Koro 无法在此撤销。",
+   "hi": "Koro इसे यहाँ से पूर्ववत नहीं कर सकता।",
+   "es": "Koro no puede deshacer esto desde aquí.",
+   "ar": "لا يمكن لـ Koro التراجع عن هذا من هنا.",
+   "fr": "Koro ne peut pas annuler cela d'ici.",
+   "bn": "Koro এখান থেকে এটি ফিরিয়ে নিতে পারে না।",
+   "pt-BR": "O Koro não consegue desfazer isto daqui.",
+   "ru": "Koro не может отменить это отсюда.",
+   "id": "Koro tidak dapat membatalkan ini dari sini."
+  },
+  "Koro keeps counts of your coding sessions on this computer: the agent, the folder's name, files changed, commands run and your approvals. It never keeps a command, a file or a prompt.": {
+   "zh-Hans": "Koro 在此电脑上记录你的编程会话统计：智能体、文件夹名称、更改的文件数、运行的命令数和你的批准。它从不保存命令、文件或提示词。",
+   "hi": "Koro इस कंप्यूटर पर आपके कोडिंग सेशन की गिनती रखता है: एजेंट, फ़ोल्डर का नाम, बदली गई फ़ाइलें, चलाए गए कमांड और आपकी स्वीकृतियाँ। यह कोई कमांड, फ़ाइल या प्रॉम्प्ट कभी नहीं रखता।",
+   "es": "Koro guarda en este equipo los recuentos de tus sesiones de programación: el agente, el nombre de la carpeta, los archivos cambiados, los comandos ejecutados y tus aprobaciones. Nunca guarda un comando, un archivo ni un prompt.",
+   "ar": "يحتفظ Koro على هذا الحاسوب بإحصاءات جلسات البرمجة: الوكيل واسم المجلد والملفات المعدّلة والأوامر المنفّذة وموافقاتك. ولا يحتفظ أبدًا بأمر أو ملف أو موجّه.",
+   "fr": "Koro garde sur cet ordinateur les compteurs de tes sessions de code : l'agent, le nom du dossier, les fichiers modifiés, les commandes lancées et tes approbations. Il ne garde jamais une commande, un fichier ou un prompt.",
+   "bn": "Koro এই কম্পিউটারে আপনার কোডিং সেশনের হিসাব রাখে: এজেন্ট, ফোল্ডারের নাম, বদলানো ফাইল, চালানো কমান্ড ও আপনার অনুমোদন। এটি কখনো কোনো কমান্ড, ফাইল বা প্রম্পট রাখে না।",
+   "pt-BR": "O Koro guarda neste computador as contagens das suas sessões de programação: o agente, o nome da pasta, os arquivos alterados, os comandos executados e suas aprovações. Nunca guarda um comando, um arquivo ou um prompt.",
+   "ru": "Koro хранит на этом компьютере подсчёты ваших сеансов программирования: агент, имя папки, изменённые файлы, выполненные команды и ваши разрешения. Команды, файлы и запросы не сохраняются.",
+   "id": "Koro menyimpan hitungan sesi pemrograman Anda di komputer ini: agen, nama folder, berkas diubah, perintah dijalankan, dan persetujuan Anda. Koro tidak pernah menyimpan perintah, berkas, atau prompt."
   }
  }
 }
