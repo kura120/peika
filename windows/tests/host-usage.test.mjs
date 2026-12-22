@@ -167,3 +167,33 @@ test("the host feeds Home's card with the meter nearest its limit", async () => 
   assert.equal(f.follow, null);
   assert.equal(f.opened, null);
 });
+
+const CLAUDE_WAITS = "Send a message in Claude Code in a terminal and the number appears here. The desktop app does not send it.";
+
+test("with nothing known the card says what to do, in the words the page gives it", () => {
+  const saysWith = (port) => {
+    const usage = hostUsage(port, () => NOW, () => {});
+    usage.settingsChanged({ showPlanInNotch: true });
+    const said = usage.state().feed.words.text;
+    usage.dispose();
+    return said;
+  };
+  assert.equal(saysWith(fakeUsage().port), CLAUDE_WAITS);
+  assert.equal(saysWith({ ...fakeUsage().port, words: () => ({ off: "a", claude: "Envoie un message.", codex: "c" }) }), "Envoie un message.");
+});
+
+test("the card's waiting words are in every language, and they wrap instead of being cut off", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  const { strings } = JSON.parse(read("src/i18n/extra.json"));
+  const keys = [...read("src/plain-usage.ts").matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.equal(keys.length, 3);
+  assert.ok(keys.includes(CLAUDE_WAITS));
+  for (const key of keys) assert.deepEqual(Object.keys(strings[key] ?? {}).sort(), ["ar", "bn", "es", "fr", "hi", "id", "pt-BR", "ru", "zh-Hans"], key);
+  const css = read("src/shell/bar-home.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((s) => s.trim().replace(/\s+/g, " ") === selector)).map((m) => m[2]).join(" ");
+  for (const state of ["empty", "down"]) {
+    assert.match(rule(`.pk-look .pk-hc-plan[data-state="${state}"] .pk-hc-note`), /white-space:\s*normal/);
+    assert.match(rule(`.pk-look .pk-hc-plan[data-state="${state}"] .pk-hc-hd`), /height:\s*auto/);
+  }
+});

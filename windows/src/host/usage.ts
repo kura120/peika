@@ -6,7 +6,7 @@
 
 import { MAX_NAME, live, ours, unavailable, type UsageMeter, type UsageState } from "../contract/index";
 import { deepFreeze } from "./freeze";
-import type { PlanNumbers, PlanWindowNumbers, UsagePort } from "./port";
+import type { PlanNumbers, PlanWords, PlanWindowNumbers, UsagePort } from "./port";
 
 export interface HostUsage {
   state(): UsageState;
@@ -16,9 +16,11 @@ export interface HostUsage {
 
 /** How long a Codex answer stays good before it is asked again. */
 const CODEX_STALE_MS = 60_000;
-const OFF = "Turn on plan use in Settings, under Agents.";
-const NO_CLAUDE = "Waiting for Claude Code to report its plan use.";
-const NO_CODEX = "Codex has not said how much of its plan is used.";
+const ENGLISH: PlanWords = {
+  off: "Turn on plan use in Settings, under Agents.",
+  claude: "Send a message in Claude Code in a terminal and the number appears here. The desktop app does not send it.",
+  codex: "Codex has not said how much of its plan is used.",
+};
 
 /** A plan's meters; a window whose reset time has passed reads 0. */
 export function metersOf(id: string, name: string, numbers: PlanNumbers | null, now: number): UsageMeter[] {
@@ -62,7 +64,8 @@ export function hostUsage(port: UsagePort, now: () => number, tell: (usage: Usag
     const at = now();
     const meters = [...(on.claude ? metersOf("claude", "Claude", claude, at) : []), ...(on.codex ? metersOf("codex", "Codex", codex, at) : [])];
     if (meters.length > 0) return deepFreeze({ feed: live, meters });
-    const why = on.claude ? NO_CLAUDE : on.codex ? NO_CODEX : OFF;
+    const say = port.words?.() ?? ENGLISH;
+    const why = on.claude ? say.claude : on.codex ? say.codex : say.off;
     return deepFreeze({ feed: unavailable(why), meters: [] });
   };
   told = JSON.stringify(state());

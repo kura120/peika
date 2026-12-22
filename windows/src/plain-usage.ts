@@ -3,6 +3,7 @@
 
 import { Bridge, onEvent } from "./core/bridge";
 import { parseClaudePlan, parseCodexPlan, type PlanUsage } from "./core/plan";
+import { t } from "./i18n/i18n";
 
 /** What Rust kept, `{ rateLimits, updatedAt }`, as numbers; null when it is not that. */
 export function claudeNumbers(saved: unknown): PlanUsage | null {
@@ -32,6 +33,11 @@ export function plainUsage() {
           opened = () => {};
         };
       },
+      words: () => ({
+        off: t("Turn on plan use in Settings, under Agents."),
+        claude: t("Send a message in Claude Code in a terminal and the number appears here. The desktop app does not send it."),
+        codex: t("Codex has not said how much of its plan is used."),
+      }),
     },
   };
 }

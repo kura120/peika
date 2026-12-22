@@ -4202,6 +4202,39 @@
    "pt-BR": "Versão",
    "ru": "Версия",
    "id": "Versi"
+  },
+  "Turn on plan use in Settings, under Agents.": {
+   "zh-Hans": "在设置的“代理”中开启套餐用量。",
+   "hi": "सेटिंग्स में, एजेंट के अंतर्गत, प्लान उपयोग चालू करें।",
+   "es": "Activa el uso del plan en Ajustes, en Agentes.",
+   "ar": "شغّل استخدام الخطة من الإعدادات، ضمن الوكلاء.",
+   "fr": "Active l'utilisation du forfait dans Réglages, sous Agents.",
+   "bn": "সেটিংসে, এজেন্টের অধীনে, প্ল্যান ব্যবহার চালু করুন।",
+   "pt-BR": "Ative o uso do plano em Configurações, em Agentes.",
+   "ru": "Включите расход тарифа в настройках, в разделе «Агенты».",
+   "id": "Aktifkan pemakaian paket di Pengaturan, pada bagian Agen."
+  },
+  "Send a message in Claude Code in a terminal and the number appears here. The desktop app does not send it.": {
+   "zh-Hans": "在终端里的 Claude Code 中发送一条消息，这里就会显示数字。桌面应用不会发送它。",
+   "hi": "टर्मिनल में Claude Code को एक संदेश भेजें, संख्या यहाँ दिखेगी। डेस्कटॉप ऐप इसे नहीं भेजता।",
+   "es": "Envía un mensaje en Claude Code en una terminal y el número aparecerá aquí. La app de escritorio no lo envía.",
+   "ar": "أرسل رسالة في Claude Code داخل طرفية ليظهر الرقم هنا. تطبيق سطح المكتب لا يرسله.",
+   "fr": "Envoie un message dans Claude Code dans un terminal et le chiffre apparaîtra ici. L'application de bureau ne l'envoie pas.",
+   "bn": "টার্মিনালে Claude Code-এ একটি বার্তা পাঠান, সংখ্যাটি এখানে দেখা যাবে। ডেস্কটপ অ্যাপ এটি পাঠায় না।",
+   "pt-BR": "Envie uma mensagem no Claude Code em um terminal e o número aparece aqui. O app de desktop não o envia.",
+   "ru": "Отправьте сообщение в Claude Code в терминале, и число появится здесь. Настольное приложение его не передаёт.",
+   "id": "Kirim pesan di Claude Code di terminal dan angkanya muncul di sini. Aplikasi desktop tidak mengirimnya."
+  },
+  "Codex has not said how much of its plan is used.": {
+   "zh-Hans": "Codex 尚未告知已使用多少套餐额度。",
+   "hi": "Codex ने अभी नहीं बताया कि उसके प्लान का कितना उपयोग हुआ है।",
+   "es": "Codex no ha dicho cuánto de su plan se ha usado.",
+   "ar": "لم يذكر Codex بعد مقدار المستخدم من خطته.",
+   "fr": "Codex n'a pas dit quelle part de son forfait est utilisée.",
+   "bn": "Codex এখনও বলেনি তার প্ল্যানের কতটা ব্যবহার হয়েছে।",
+   "pt-BR": "O Codex não informou quanto do plano foi usado.",
+   "ru": "Codex ещё не сообщил, сколько тарифа израсходовано.",
+   "id": "Codex belum memberi tahu berapa paketnya yang terpakai."
   }
  }
 }

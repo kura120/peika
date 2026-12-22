@@ -54,6 +54,15 @@ export interface UsagePort {
   codex(): Promise<PlanNumbers | null>;
   /** Calls back each time Home opens; returns the stop. */
   opened(handler: () => void): () => void;
+  /** Why there is no number, in the page's language; without it, English. */
+  words?(): PlanWords;
+}
+
+/** What the card says with no number: the switches are off, or a tool has not said yet. */
+export interface PlanWords {
+  readonly off: string;
+  readonly claude: string;
+  readonly codex: string;
 }
 
 /** The `plain` part of the settings: what the Plain theme keeps. */
