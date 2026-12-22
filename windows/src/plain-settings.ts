@@ -222,13 +222,13 @@ export function createPlainSettings(): FieldsSource {
       });
       out.push({
         id: "plan", section: "agents", title: t("Plan usage"),
-        line: `${t("Shows your Claude plan usage (5-hour and weekly limits) in the bar. Koro adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.")} ${t("The numbers come from the Claude Code command-line tool. The Claude desktop app does not report them, so the gauge stays empty if you only use the desktop app.")}`,
+        line: `${t("Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.")} ${t("The numbers come from the Claude Code command-line tool. The Claude desktop app does not report them, so the gauge stays empty if you only use the desktop app.")}`,
         fields: [
           { id: "plan.claude", kind: "switch", label: t("Show in bar"), value: s.showPlanInNotch && hooks.planRelayInstalled },
           hooks.planRelayInstalled
             ? { id: "plan.relay", kind: "action", label: t("Relay"), line: t("installed"), button: t("Uninstall relay…"), tone: "danger" }
             : { id: "plan.relay", kind: "action", label: t("Relay"), line: t("not installed"), button: t("Install relay…"), tone: "pri" },
-          { id: "plan.codex", kind: "switch", label: t("Show Codex plan in the bar"), line: t("Shows your Codex plan usage (weekly limit and free resets left) in the bar. Koro asks the Codex CLI (codex app-server) when the pill shows; nothing is installed. Codex must be signed in with ChatGPT."), value: s.showCodexPlanInNotch },
+          { id: "plan.codex", kind: "switch", label: t("Show Codex plan in the bar"), line: t("Shows your Codex plan usage (weekly limit) on Home. Koro asks the Codex CLI (codex app-server) when you open Home; nothing is installed. Codex must be signed in with ChatGPT."), value: s.showCodexPlanInNotch },
         ],
       });
     }
