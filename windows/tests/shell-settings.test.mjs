@@ -186,3 +186,11 @@ test("no source of Settings uses what the shell bans", () => {
     for (const banned of ["style=", "cssText", "localStorage", "requestAnimationFrame", "setInterval", "setTimeout", "innerHTML"]) assert.ok(!text.includes(banned), `${file} has ${banned}`);
   }
 });
+
+test("settings.css: the host's cards are spaced as a section's own cards are", () => {
+  const css = stripCss(read(join(shellDir, "settings.css")));
+  const rule = (selector) => new RegExp(`\\.pk-look ${selector.replace(".", "\\.")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+  for (const line of ["display: flex", "flex-direction: column", /gap: [^;]+/.exec(rule(".pk-set-sec"))?.[0]]) {
+    assert.ok(line !== undefined && rule(".pk-set-host").includes(line), `.pk-set-host lacks ${line}`);
+  }
+});

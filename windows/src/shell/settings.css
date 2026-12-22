@@ -914,6 +914,12 @@
 .pk-look .pk-set-note-row[data-tone="ok"] .pk-set-l {
   color: var(--pk-accent);
 }
+/* The host's cards sit in their own box, so it spaces them as the section does. */
+.pk-look .pk-set-host {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .pk-look .pk-set-host > .pk-set-card .pk-set-hk-note {
   display: flex;
 }
