@@ -22,7 +22,6 @@ import { Sound } from "../core/sound";
 import { SPOTIFY_ID, Spotify, spotifyPosition } from "../core/spotify";
 import { State, type Settings } from "../core/state";
 import { LANGUAGES, t } from "../i18n/i18n";
-import { OUTFIT_KEYS, OUTFIT_SELECTIONS, parseOutfit } from "../peika/wardrobe";
 import { Recap } from "../recap/recap";
 import { formatDuration } from "../recap/summary";
 import { askToast, showToast } from "../toast/api";
@@ -105,8 +104,6 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
 
   /** The models of each provider the picker shows, kept while the app runs: a provider is asked once. */
   const models = new Map<string, ChatModel[]>();
-  /** Whether the desktop Koro was put to sleep from here: nothing else reads it back. */
-  let asleep = false;
   // The recap's switches are Rust's; read once so that they are known without waiting.
   void Bridge.recapPrefs().then((prefs) => {
     if (prefs) Recap.prefs = { ...Recap.prefs, ...prefs };
@@ -209,10 +206,6 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
     },
     showView(view) {
       if (!show.free()) return false;
-      if (view === "settings") {
-        void Bridge.openSettingsWindow();
-        return true;
-      }
       const place = show.placeOf(view);
       if (place === null) return false;
       turn.goTo(place, view === "recap" ? () => void Recap.load().then(() => State.notify()) : undefined);
@@ -298,16 +291,6 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
       return true;
     },
 
-    // ── Wardrobe ──
-    outfits: () => OUTFIT_SELECTIONS.map((id) => ({ id, label: t(OUTFIT_KEYS[id]) })),
-    outfit: () => parseOutfit(State.settings.peikaOutfit),
-    wearOutfit(id) {
-      const selection = OUTFIT_SELECTIONS.find((o) => o === id);
-      if (!selection) return false;
-      tell.outfit(selection);
-      return parseOutfit(State.settings.peikaOutfit) === selection;
-    },
-
     // ── Recap ──
     recapOptions: () => ({ enabled: Recap.prefs.enabled, hideProjects: Recap.prefs.hideProjects }),
     async recapLines() {
@@ -340,27 +323,6 @@ export function createAppHost({ show, ask, tell }: VoicePorts, turn: TurnPorts):
       const saved = await Bridge.recapPrefs();
       if (saved) Recap.prefs = { ...Recap.prefs, ...saved };
       return Recap.prefs[option] === on;
-    },
-
-    // ── Koro on the desktop ──
-    peika: () => ({ supported: ask.desktop().supported, onDesktop: State.peikaOnDesktop, asleep: asleep && State.peikaOnDesktop }),
-    async peikaFlyOut() {
-      const { supported, controller } = ask.desktop();
-      // The desktop shortcut's own way out; in flight or away for an alert, nothing.
-      if (!supported || controller.phase !== "home") return false;
-      await controller.flyOutOrHome();
-      return State.peikaOnDesktop;
-    },
-    async peikaFlyHome() {
-      await ask.desktop().controller.flyHome();
-      asleep = false;
-      return !State.peikaOnDesktop;
-    },
-    setPeikaAsleep(next) {
-      if (!State.peikaOnDesktop) return false;
-      asleep = next;
-      void Bridge.desktopSetAsleep(next);
-      return true;
     },
 
     // ── Services ──

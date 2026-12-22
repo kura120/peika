@@ -52,8 +52,9 @@ pub fn home_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// How the desktop Koro's window can be placed and clicked on this system.
+/// How a window of Koro's (a toast, the request window) can be placed on this system.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[cfg_attr(windows, allow(dead_code))]
 pub enum DesktopMode {
     /// Windows: placed anywhere, and a cursor poll drives click-through, the
     /// eyes and the drag, exactly like the island.
@@ -79,27 +80,5 @@ impl DesktopMode {
             DesktopMode::Off => "off",
         }
     }
-
-    /// The space a saved spot is measured in. A spot from another space (the
-    /// same machine once on X11, once on Wayland) is not trusted.
-    pub fn space(self) -> &'static str {
-        match self {
-            // Physical pixels of the whole desktop, as the OS reports monitors.
-            DesktopMode::Poll | DesktopMode::Window => "screen",
-            // Logical pixels from the top-left corner of the island's display.
-            DesktopMode::Layer | DesktopMode::Off => "layer",
-        }
-    }
 }
 
-/// Which part of the desktop Koro's window takes the mouse.
-#[derive(Clone, Copy, PartialEq, Debug)]
-#[cfg_attr(windows, allow(dead_code))]
-pub enum MouseShape {
-    /// Nothing: every click goes to what is underneath (during a flight).
-    Empty,
-    /// The whole window (while he is being dragged across the screen).
-    Whole,
-    /// A disc, in window-logical pixels: Koro's body.
-    Disc { cx: f64, cy: f64, r: f64 },
-}

@@ -201,7 +201,6 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     hideTip: () => undefined,
     locale,
     win: shellWords(locale).window,
-    openWindow: () => void host.ask({ type: "open-settings" }).catch(() => undefined),
     hasHome: () => home !== null,
     leaveHome: () => {
       if (!home || !homeOwn) return 0;

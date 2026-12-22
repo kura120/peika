@@ -6,6 +6,7 @@
 
 import type { Ask, AskResult, Snapshot } from "../contract/index";
 import { h, send, type Memory } from "./bar-dom";
+import { glassLayers } from "./card";
 import type { Disposer } from "./dispose";
 import { restIcon } from "./rest-icons";
 import { sliderKey, sliderValue } from "./settings-model";
@@ -119,7 +120,7 @@ export function createPop(own: Disposer, stage: HTMLElement, hideTip: () => void
   const list = h("div", "pk-set-pop-list");
   list.setAttribute("role", "listbox");
   list.tabIndex = -1;
-  const node = h("div", "pk-set-pop", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"), list);
+  const node = h("div", "pk-card pk-set-pop", ...glassLayers(), list);
   let from: HTMLButtonElement | null = null;
   let at = 0;
   let options: Options<string> = [];

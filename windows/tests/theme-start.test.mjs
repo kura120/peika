@@ -1,5 +1,5 @@
 // The island's page chooses its theme at start (src/boot-choice.ts, main.ts),
-// falls back to Classic when Plain does not start, and drives its window from
+// shows Try again when Plain does not start, and drives its window from
 // the Plain theme's asks (src/plain-window.ts, src/host/drive.ts). Nothing of
 // the app runs; the bridge goes to the test stand-in for Tauri.
 
@@ -18,14 +18,10 @@ const without = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:]
 
 /** The parts of a start, counting what was loaded and what was told. */
 function parts(boot, plainStart = async () => {}) {
-  const seen = { classic: 0, plain: 0, cleared: 0, failed: 0, plainBoot: null };
+  const seen = { plain: 0, cleared: 0, failed: 0, shown: 0, plainBoot: null };
   return {
     seen,
     boot: async () => boot,
-    classic: async () => {
-      seen.classic += 1;
-      return { start: async () => {} };
-    },
     plain: async () => {
       seen.plain += 1;
       return {
@@ -41,65 +37,59 @@ function parts(boot, plainStart = async () => {}) {
     failed: async () => {
       seen.failed += 1;
     },
+    showFailed: () => {
+      seen.shown += 1;
+    },
   };
 }
 
-test("the page loads the start of this run's theme, and only that one", async () => {
-  for (const [boot, want] of [
-    [{ theme: "classic" }, "classic"],
-    [{ theme: "plain" }, "plain"],
-    [{ theme: "glass" }, "classic"],
-    [{}, "classic"],
-    [null, "classic"],
-  ]) {
-    const p = parts(boot);
-    assert.equal(await chooseStart(p), want, JSON.stringify(boot));
-    assert.equal(p.seen.classic, want === "classic" ? 1 : 0);
-    assert.equal(p.seen.plain, want === "plain" ? 1 : 0);
-    assert.equal(p.seen.failed, 0);
-  }
-  const p = parts({ theme: "plain", breakTheme: false });
-  await chooseStart(p);
-  assert.deepEqual(p.seen.plainBoot, { theme: "plain", breakTheme: false }, "Plain is given the boot info");
-});
-
-test("a boot that fails reads as Classic", async () => {
-  const p = parts(null);
-  p.boot = async () => {
-    throw new Error("no app");
-  };
-  assert.equal(await chooseStart(p), "classic");
-});
-
-test("a Plain start that throws clears the page, tells Rust once, and loads Classic", async () => {
+const quietly = async (run) => {
   const quiet = console.error;
   console.error = () => {};
   try {
-    const p = parts({ theme: "plain", breakTheme: true }, async (boot) => {
+    return await run();
+  } finally {
+    console.error = quiet;
+  }
+};
+
+test("the page starts Plain with this run's boot info, whatever theme an old file names", async () => {
+  for (const boot of [{ theme: "plain" }, { theme: "classic" }, {}]) {
+    const p = parts(boot);
+    assert.equal(await chooseStart(p), "plain", JSON.stringify(boot));
+    assert.deepEqual([p.seen.plain, p.seen.failed, p.seen.shown], [1, 0, 0]);
+    assert.deepEqual(p.seen.plainBoot, boot, "Plain is given the boot info");
+  }
+});
+
+test("a start that throws, fails to load or has no boot clears the page, tells Rust once and shows Try again", async () => {
+  await quietly(async () => {
+    const broken = parts({ theme: "plain", breakTheme: true }, async (boot) => {
       if (boot.breakTheme) throw new Error("broken on purpose");
     });
-    assert.equal(await chooseStart(p), "classic");
-    assert.deepEqual([p.seen.plain, p.seen.cleared, p.seen.failed, p.seen.classic], [1, 1, 1, 1]);
+    assert.equal(await chooseStart(broken), "failed");
+    assert.deepEqual([broken.seen.cleared, broken.seen.failed, broken.seen.shown], [1, 1, 1]);
     const missing = parts({ theme: "plain" });
     missing.plain = async () => {
       throw new Error("the chunk did not load");
     };
-    assert.equal(await chooseStart(missing), "classic");
-    assert.deepEqual([missing.seen.cleared, missing.seen.failed, missing.seen.classic], [1, 1, 1]);
-  } finally {
-    console.error = quiet;
-  }
+    assert.equal(await chooseStart(missing), "failed");
+    assert.deepEqual([missing.seen.cleared, missing.seen.failed, missing.seen.shown], [1, 1, 1]);
+    const silent = parts(null);
+    silent.boot = async () => {
+      throw new Error("no app");
+    };
+    assert.equal(await chooseStart(silent), "failed");
+    assert.deepEqual([silent.seen.plain, silent.seen.shown], [0, 1]);
+  });
 });
 
-test("main.ts loads each start by a dynamic import, and the Classic start is today's island", () => {
+test("main.ts loads the Plain start by a dynamic import, and the original island is gone", () => {
   const main = without(read("src/main.ts"));
-  assert.match(main, /import\("\.\/boot-classic"\)/);
   assert.match(main, /import\("\.\/boot-plain"\)/);
-  assert.ok(!/from "\.\/boot-(?:classic|plain)"/.test(main), "neither start is imported statically");
-  assert.ok(!/island\/|shell\/|host\//.test(main), "main.ts holds neither theme");
-  const classic = read("src/boot-classic.ts");
-  assert.match(classic, /export async function start\(\)/);
-  assert.match(classic, /new Island\(root\)/);
+  assert.ok(!/from "\.\/boot-plain"/.test(main), "the start is not imported statically");
+  assert.ok(!/boot-classic|island\/|shell\/|host\//.test(main), "main.ts holds no theme");
+  assert.match(main, /location\.reload\(\)/, "Try again loads the page again");
 });
 
 test("the Plain start never says the island is ready for requests, nor that a card is shown, nor answers one", () => {

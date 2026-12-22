@@ -6,22 +6,16 @@ import { smallDot } from "./controls";
 import { dot, type DotState } from "./dot";
 import { fill } from "./locale";
 import type { Words } from "./words";
-
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { h } from "./dom";
 
 /** Text that comes from data, set apart so it reads in its own direction whatever the block around it reads. */
 export function bdi(text: string): HTMLElement {
-  return el("bdi", undefined, text);
+  return h("bdi", undefined, text);
 }
 
 /** An element whose text comes from data: the text is set apart, the element keeps the theme's direction. */
 export function data<K extends keyof HTMLElementTagNameMap>(tag: K, className: string | undefined, text: string): HTMLElementTagNameMap[K] {
-  const node = el(tag, className);
+  const node = h(tag, className);
   node.append(bdi(text));
   return node;
 }
@@ -62,23 +56,23 @@ export const islandDotState = (snapshot: Snapshot): DotState => (needsYou(snapsh
 export function drawClosed(snapshot: Snapshot, finished: WaitingItem | null, onOpen: () => void, words: Words["island"]): HTMLButtonElement {
   const working = snapshot.sessions.filter((row) => row.state === "working");
   const form = finished ? "finished" : working.length > 0 ? "working" : "quiet";
-  const node = el("button", `pk-island-hit pk-closed pk-closed-${form}`);
+  const node = h("button", `pk-island-hit pk-closed pk-closed-${form}`);
   node.type = "button";
   node.addEventListener("click", onOpen);
-  node.append(el("span", "pk-hidden", words.openIsland), sizedDot(islandDotState(snapshot)));
+  node.append(h("span", "pk-hidden", words.openIsland), sizedDot(islandDotState(snapshot)));
 
   if (finished) {
-    const text = el("span", "pk-closed-text");
+    const text = h("span", "pk-closed-text");
     text.append(bdi(finished.text));
     node.append(text);
   } else if (working.length > 0) {
-    const row = el("span", "pk-closed-agents");
+    const row = h("span", "pk-closed-agents");
     for (const session of working) {
       const mark = smallDot("closed");
       mark.style.background = safeColor(session.agent.color);
       row.append(mark);
     }
-    row.append(el("span", "pk-hidden", fill(words.workingCount, { count: working.length })));
+    row.append(h("span", "pk-hidden", fill(words.workingCount, { count: working.length })));
     node.append(row);
   }
   return node;

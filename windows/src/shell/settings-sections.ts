@@ -6,6 +6,7 @@
 
 import { LANGUAGES, SETTINGS, type SettingKey, type PrefLists, HOTKEY_DEFAULTS, HOTKEY_FIXED, HOTKEY_IDS, NEEDS_SOUNDS, NOTE_SOURCES, QUIET_HOURS, SIZE_DEFAULT, SIZE_MAX, SIZE_MIN, SIZE_STEP, SHRINK_CHOICES, FOLD_DEFAULT, FOLD_MAX, FOLD_MIN, type HotkeyId, type NeedsSound, type NoteSource, type QuietHours, type Ask, type Snapshot } from "../contract/index";
 import { h, keyedRender, send } from "./bar-dom";
+import { glassCard } from "./card";
 import { fill } from "./locale";
 import { CAPS, capList } from "./caps";
 import { cue } from "./cues";
@@ -70,7 +71,7 @@ const AGENT_NAMES = [
 const prefs = (snap: Snapshot): Snapshot["prefs"] | null => (snap.prefs.feed.state === "live" ? snap.prefs : null);
 const quick = (snap: Snapshot): Snapshot["quick"] | null => (snap.quick.feed.state === "live" ? snap.quick : null);
 
-export function buildSections(kit: Kit, win: Words["window"], locale: string, openSettingsWindow: () => void, go: (id: SectionId) => void): Sections {
+export function buildSections(kit: Kit, win: Words["window"], locale: string, go: (id: SectionId) => void): Sections {
   const t = kit.words.set;
   const list: SectionRec[] = [];
   const rows: RowRec[] = [];
@@ -92,8 +93,7 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
     return reg(rowOf(label, line, ...controls), `${label} ${line} ${more}`, avail);
   }
   function card(title: string | null, build: () => Array<Node | null>): HTMLElement {
-    const el = h("div", "pk-hc pk-hc-reveal pk-set-card", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"));
-    for (const layer of [el.children[0], el.children[1]]) layer?.setAttribute("aria-hidden", "true");
+    const el = glassCard("div", "pk-hc pk-hc-reveal pk-set-card");
     const rec: CardRec = { el, rows: [] };
     cur.cards.push(rec);
     curCard = rec;
@@ -156,8 +156,7 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
       const note = s.prefs.fieldNote;
       box.replaceChildren(
         ...groupsOf(s, sec.id).map((group) => {
-          const el = h("div", "pk-hc pk-hc-reveal pk-set-card", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"));
-          for (const layer of [el.children[0], el.children[1]]) layer?.setAttribute("aria-hidden", "true");
+          const el = glassCard("div", "pk-hc pk-hc-reveal pk-set-card");
           if (group.title !== undefined) el.append(h("div", "pk-set-hd", h("span", "pk-set-hd-t", group.title)));
           if (group.line !== undefined) el.append(h("div", "pk-set-sub pk-set-card-line", group.line));
           const card: CardRec = { el, rows: [] };
@@ -689,7 +688,6 @@ export function buildSections(kit: Kit, win: Words["window"], locale: string, op
       row(t.about.network, t.about.networkLine, [fixedOf(t.about.yours, t.about.networkTip)]),
       row(t.about.secrets, t.about.secretsLine, [fixedOf(t.about.safe, t.about.secretsTip)]),
     ]),
-    card(null, () => [row(t.about.window, t.about.windowLine, [buttonOf(kit, t.about.open, openSettingsWindow)], "version update log")]),
   ]);
 
   void SECTIONS;

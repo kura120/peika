@@ -1,6 +1,6 @@
 /* The request window's own colours, from the Koro glass look (the theme's
-   glass-tokens.css), copied once: a theme may change its file, and this window
-   must look the same. The glass look is dark only, so the page ignores the
+   glass-tokens.css), copied and held equal by shared-parts.test.mjs: this window
+   imports nothing of the app. The glass look is dark only, so the page ignores the
    system's scheme; data-theme is for the preview only and changes nothing. A
    transparent window cannot blur the desktop, so the fill is nearly solid and
    the rim carries the glass. Inter is not loaded here (the page may not read

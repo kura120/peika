@@ -14,7 +14,7 @@ import { requestRect } from "./bar-model";
 import { convoIcon, type ConvoIcon } from "./convo-icons";
 import type { Disposer } from "./dispose";
 import { createLoop, type Loop } from "./loop";
-import { RIM_REACH, createRim, type Rim } from "./rim";
+import { createLights, glassCard, shownCards } from "./card";
 import { setTip } from "./tip";
 
 export const PAGE_WIDTH = 980;
@@ -51,11 +51,9 @@ export interface Page {
   readonly dev: { frames(): number; pending(): boolean; cards(): number };
 }
 
-/** A card of glass: a shadow, a fill, and a rim that the pointer lights. */
+/** A page's card of glass (card.ts), surfacing with the page. */
 export function card(cls: string, ...children: (Node | string)[]): HTMLElement {
-  const el = h("div", `pk-pc pk-pg-reveal ${cls}`.trim());
-  el.append(h("span", "pk-pc-sh"), h("span", "pk-pc-fill"), ...children);
-  return el;
+  return glassCard("div", `pk-pc pk-pg-reveal ${cls}`.trim(), ...children);
 }
 
 export function createPage(deps: PageDeps, o: { readonly cls: string; readonly label: string; readonly head: HTMLElement; readonly grid: HTMLElement; readonly extra?: readonly HTMLElement[]; readonly width?: number }): Page {
@@ -73,26 +71,11 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
   let on = false;
   let closeTotal = 0;
 
-  const cards = (): HTMLElement[] => [...node.querySelectorAll(".pk-pc")] as HTMLElement[];
-  const rims = new Map<HTMLElement, Rim>();
-  const rimOf = (el: HTMLElement): Rim => {
-    let rim = rims.get(el);
-    if (rim === undefined) {
-      rim = createRim(loop, el, () => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, top: r.top, width: r.width, height: r.height };
-      }, RIM_REACH);
-      rims.set(el, rim);
-    }
-    return rim;
-  };
+  const lights = createLights(loop, () => shownCards(node));
   const aim = (x: number, y: number): void => {
-    if (!on || loop.reduced()) return;
-    for (const el of cards()) if (el.closest?.("[hidden]") == null) rimOf(el).aim({ x, y });
+    if (on) lights.aim(x, y);
   };
-  const release = (): void => {
-    for (const rim of rims.values()) rim.release();
-  };
+  const release = (): void => lights.release();
   own.listen(node, "pointermove", (event) => {
     const e = event as PointerEvent;
     if (e.pointerType === "mouse") aim(e.clientX, e.clientY);
@@ -166,7 +149,7 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
       node.dataset["next"] = handoff ? "true" : "false";
       on = false;
       release();
-      for (const rim of rims.values()) rim.reset();
+      lights.reset();
       if (node.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
       node.inert = true;
       node.dataset["on"] = "false";
@@ -185,7 +168,7 @@ export function createPage(deps: PageDeps, o: { readonly cls: string; readonly l
     get shown() {
       return on;
     },
-    dev: { frames: () => loop.frames(), pending: () => loop.running(), cards: () => cards().length },
+    dev: { frames: () => loop.frames(), pending: () => loop.running(), cards: () => node.querySelectorAll(".pk-pc").length },
   };
 }
 

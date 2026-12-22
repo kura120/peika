@@ -18,9 +18,7 @@
 // already in it.
 //
 // Changing the language never reloads a window: `setLanguage` tells whoever
-// listens (`onLanguageChange`) once the language is read, views/dom.ts
-// relabels the text it was given as `tl(…)`, and the views redraw the rest on
-// their next sync.
+// listens (`onLanguageChange`) once the language is read, and they redraw.
 
 /// <reference path="../shell/locale-modules.d.ts" />
 
@@ -260,28 +258,6 @@ export function labels<K extends string>(keys: Record<K, string>): Record<K, str
     Object.defineProperty(out, k, { enumerable: true, get: () => t(keys[k]) });
   }
   return out;
-}
-
-/**
- * A string that follows the language by itself once it is on screen. Given to
- * `h()` (views/dom.ts) as a text, a title, a placeholder or a child, it is
- * redrawn in place when the language changes.
- */
-export class Msg {
-  readonly key: string;
-  readonly vars?: Vars;
-  constructor(key: string, vars?: Vars) {
-    this.key = key;
-    this.vars = vars;
-  }
-  toString(): string {
-    return t(this.key, this.vars);
-  }
-}
-
-/** `t()` for text built once: see `Msg`. */
-export function tl(key: string, vars?: Vars): Msg {
-  return new Msg(key, vars);
 }
 
 // ── Dates ─────────────────────────────────────────────────────────────────────

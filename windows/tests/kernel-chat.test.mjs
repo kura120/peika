@@ -28,7 +28,6 @@ const BRIDGE_FILE = "src/core/bridge.ts";
 const COMMANDS = ["chat_send", "chat_stop", "chat_reset", "conversation_open", "conversation_delete"];
 const BRIDGE = ["chatSend", "chatStop", "chatReset", "conversationOpen", "conversationDelete"];
 /** The island's page: its chat view and the island's own files. */
-const ISLAND_PAGES = ["src/views/chat.ts", "src/island/island.ts", "src/island/capture.ts", "src/island/shortcuts.ts"];
 
 const withoutComments = (text) => text.replace(/^\s*\/\/.*$/gm, "");
 /** The code before the tests, without comments. */
@@ -213,16 +212,16 @@ test("the guard holds nothing over a wait, and logs fixed lines only", () => {
 
 const PLAIN_PORT = "src/host/real.ts";
 
-test("no page but the island's names the five", () => {
+test("no page but the bridge and Plain's port names the five", () => {
   const pages = [...list("src", ".ts"), ...list("src", ".html"), ...list("src", ".js")];
   const said = Object.fromEntries(pages.map((file) => [file, namesIn(read(file))]).filter(([, names]) => names.length));
-  // The Plain theme is the island's window too: its real port is the one file of it that names them.
-  assert.deepEqual(Object.keys(said).toSorted(), [BRIDGE_FILE, PLAIN_PORT, ...ISLAND_PAGES].toSorted());
+  // The Plain theme is the island's window: its real port is the one file of it that names them.
+  assert.deepEqual(Object.keys(said).toSorted(), [BRIDGE_FILE, PLAIN_PORT].toSorted());
   // The command strings are the bridge's alone.
   assert.deepEqual(said[BRIDGE_FILE].toSorted(), [...COMMANDS, ...BRIDGE].toSorted());
-  for (const file of [PLAIN_PORT, ...ISLAND_PAGES]) assert.ok(said[file].every((name) => BRIDGE.includes(name)), file);
-  // The send is the chat view's, from `submit` only, and the Plain port's: words, with a file of Koro's inbox only when the shelf holds one for them, never a window; asked for once, by the `send-words` ask.
-  assert.deepEqual(Object.entries(said).filter(([, names]) => names.includes("chatSend")).map(([file]) => file).toSorted(), [BRIDGE_FILE, PLAIN_PORT, "src/views/chat.ts"].toSorted());
+  for (const file of [PLAIN_PORT]) assert.ok(said[file].every((name) => BRIDGE.includes(name)), file);
+  // The send is the Plain port's: words, with a file of Koro's inbox only when the shelf holds one for them, never a window; asked for once, by the `send-words` ask.
+  assert.deepEqual(Object.entries(said).filter(([, names]) => names.includes("chatSend")).map(([file]) => file).toSorted(), [BRIDGE_FILE, PLAIN_PORT].toSorted());
   assert.equal(read(PLAIN_PORT).match(/\bBridge\.chatSend\(/g)?.length, 1);
   assert.match(read(PLAIN_PORT), /send: \(text, file\) => Bridge\.chatSend\(text, file \? \{ kind: "file", name: file\.name, path: file\.path \} : null\),/);
   assert.ok(!/kind: "window"/.test(read(PLAIN_PORT)), "no window goes from the Plain port");
@@ -233,9 +232,7 @@ test("no page but the island's names the five", () => {
   assert.equal(host.match(/\bport\s*\.send\(/g)?.length, 3);
   assert.equal(host.match(/\bsendChat\(ask\.id, ask\.text\)/g)?.length, 1);
   assert.equal(host.match(/\bsend\(ask\.text\)/g)?.length, 1);
-  assert.equal(read("src/views/chat.ts").match(/\bBridge\.chatSend\(/g)?.length, 1);
-  assert.match(block(read("src/views/chat.ts"), "async function submit()"), /\bBridge\.chatSend\(query, context\)/);
-  for (const folder of ["settings", "peika", "pill", "capture", "request", "toast"]) {
+  for (const folder of ["pill", "capture", "request", "toast"]) {
     assert.ok(pages.some((file) => file.startsWith(`src/${folder}/`)), folder);
     assert.ok(!Object.keys(said).some((file) => file.startsWith(`src/${folder}/`)), folder);
   }
@@ -275,11 +272,10 @@ test("voice still sends only after its click", () => {
   assert.match(confirm, /if \(!confirmedByKernel\(capability, context\.origin\) && \(await guard\.confirm\(await capability\.describe\(args\)\)\) !== true\) \{\s*return /);
   assert.match(registry, /\nconst confirmedByKernel = \(capability: Capability, origin: Origin\) =>\s*capability\.confirmedBy === "kernel" && \(origin === "local" \|\| origin === "cloud"\);/);
   assert.ok(registry.indexOf('if (tier === "confirm")') < registry.indexOf("await capability.run(args, context)"));
-  // The island's yes is the click on a toast Rust shows, and its send is the chat view's own.
+  // The yes is the click on a toast Rust shows, and Plain's send goes through the ask Rust confirms.
   const app = read("src/voice/app.ts");
   assert.match(app, /confirm: \(\{ title, change, action \}\) => Bridge\.confirmAsk\(title, change, action\),/);
   assert.match(read(BRIDGE_FILE), /\bconfirmAsk: async \(title: string, change: string, action: string\) =>\s*\(await call<boolean>\("confirm_ask", \{ title, change, action \}\)\) === true,/);
   assert.match(app, /\bsendChat: async \(\) => ask\.sendChat\(\),/);
-  assert.match(read("src/island/voice-ports.ts"), /\bsendChat: \(\) => ChatControls\.send\(\),/);
-  assert.match(block(read("src/views/chat.ts"), "ChatControls.send = () =>"), /\bvoid submit\(\);/);
+  assert.match(read("src/plain-voice.ts"), /type: "send-words", text, to: \{ kind: "peika" \}/);
 });

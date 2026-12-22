@@ -1,8 +1,8 @@
-// When an alert may come up over a fullscreen app (src/island/quiet.ts).
+// When an alert may come up over a fullscreen app (src/core/quiet.ts).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mayBeQuiet, quietDecision } from "../src/island/quiet.ts";
+import { mayBeQuiet, quietDecision } from "../src/core/quiet.ts";
 
 const KINDS = ["finished", "error", "approval", "question"];
 

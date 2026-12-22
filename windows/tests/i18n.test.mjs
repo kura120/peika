@@ -13,9 +13,8 @@ installFakeDom();
 
 const {
   LANGUAGES, LANGUAGE_CODES, N_, dayMonth, isComplete, isLanguageLoaded, isRtl, labels, language, loadAllLanguages,
-  loadLanguage, lookup, monthShort, onLanguageChange, resolveLanguage, setLanguage, t, tl, tn, weekdayShort,
+  loadLanguage, lookup, monthShort, onLanguageChange, resolveLanguage, setLanguage, t, tn, weekdayShort,
 } = await import("../src/i18n/i18n.ts");
-const { h, relabel, liveTextCount } = await import("../src/views/dom.ts");
 const { generate, convertFormat } = await import("../scripts/gen-strings.mjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -94,21 +93,20 @@ test("placeholders are filled in every language, unknown ones are left as they a
 });
 
 test("plurals follow each language's rules", () => {
-  const files = (n) => tn("{count} repo", "{count} repos", n);
-  assert.equal(files(1), "1 repo");
-  assert.equal(files(3), "3 repos");
+  // The Mac's plural entry, the one the app still has.
+  const files = (n) => tn("✓ Connected · {count} model", "✓ Connected · {count} models", n);
+  assert.equal(files(1), "✓ Connected · 1 model");
+  assert.equal(files(3), "✓ Connected · 3 models");
   inLanguage("fr", () => {
-    assert.equal(files(1), "1 dépôt");
-    assert.equal(files(0), "0 dépôt"); // French: 0 and 1 are singular
-    assert.equal(files(5), "5 dépôts");
+    assert.equal(files(1), "✓ Connecté · 1 modèle");
+    assert.equal(files(0), "✓ Connecté · 0 modèle"); // French: 0 and 1 are singular
+    assert.equal(files(5), "✓ Connecté · 5 modèles");
   });
   inLanguage("ru", () => {
-    assert.equal(files(1), "1 репозиторий");
-    assert.equal(files(3), "3 репозитория");
-    assert.equal(files(5), "5 репозиториев");
-    assert.equal(files(21), "21 репозиторий");
+    assert.equal(files(1), "✓ Подключено · 1 модель");
+    assert.equal(files(21), "✓ Подключено · 21 модель");
   });
-  inLanguage("zh-Hans", () => assert.equal(files(7), "7 个仓库"));
+  inLanguage("zh-Hans", () => assert.equal(files(7), "✓ 已连接 · 7 个模型"));
   // The Mac's plural entry: Spanish one/other.
   inLanguage("es", () => {
     assert.equal(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 1), "✓ Conectado · 1 modelo");
@@ -117,11 +115,11 @@ test("plurals follow each language's rules", () => {
 });
 
 test("labels() tables and dates read in the current language", () => {
-  const table = labels({ bow: N_("Bow"), hat: N_("Party hat") });
-  assert.equal(table.bow, "Bow");
+  const table = labels({ overview: N_("Overview"), recap: N_("Weekly recap") });
+  assert.equal(table.overview, "Overview");
   inLanguage("fr", () => {
-    assert.equal(table.bow, "Nœud");
-    assert.deepEqual(Object.keys(table), ["bow", "hat"]);
+    assert.equal(table.overview, "Aperçu");
+    assert.deepEqual(Object.keys(table), ["overview", "recap"]);
     assert.match(monthShort(9), /^oct/);
   });
   assert.equal(monthShort(9), "Oct");
@@ -151,31 +149,6 @@ test("the picker offers the Mac's ten languages, Arabic reads right to left", ()
   assert.deepEqual(LANGUAGES.map((l) => l.code), ["en", "zh-Hans", "hi", "es", "ar", "fr", "bn", "pt-BR", "ru", "id"]);
   assert.equal(isRtl("ar"), true);
   assert.equal(OTHERS.some((l) => l !== "ar" && isRtl(l)), false);
-});
-
-test("a language change relabels what was built, in place, and says so once", () => {
-  let told = 0;
-  const off = onLanguageChange(() => told++);
-  const button = h("button", { title: tl("Settings") }, tl("Cancel"));
-  const label = h("span", { text: tl("Uploading {name}", { name: "x.png" }) });
-  const replaced = h("span", { text: tl("Allow") });
-  replaced.textContent = "dynamic text"; // some code wrote over it since
-  assert.ok(liveTextCount() >= 3);
-
-  setLanguage("fr");
-  assert.equal(told, 1);
-  assert.equal(button.getAttribute("title"), "Réglages");
-  assert.equal(button.textContent, "Annuler");
-  assert.equal(label.textContent, "Envoi de x.png en cours");
-  assert.equal(replaced.textContent, "dynamic text");
-  setLanguage("fr"); // same language: nothing to do
-  assert.equal(told, 1);
-
-  setLanguage("en");
-  assert.equal(button.textContent, "Cancel");
-  relabel();
-  assert.equal(button.getAttribute("title"), "Settings");
-  off();
 });
 
 // ── The tables ────────────────────────────────────────────────────────────────
@@ -242,7 +215,7 @@ function usedKeys() {
   const add = (key, path) => keys.set(key, relative(WINDOWS, path));
   for (const path of files(join(WINDOWS, "src"), ".ts")) {
     const text = code(path);
-    for (const m of text.matchAll(new RegExp(String.raw`\b(?:t|tl|N_)\(\s*` + STR, "g"))) add(unquote(m[1]), path);
+    for (const m of text.matchAll(new RegExp(String.raw`\b(?:t|N_)\(\s*` + STR, "g"))) add(unquote(m[1]), path);
     // tn(one, other, n): the English plural is the key.
     for (const m of text.matchAll(new RegExp(String.raw`\btn\(\s*` + STR + String.raw`\s*,\s*` + STR, "g"))) add(unquote(m[2]), path);
   }
@@ -267,16 +240,16 @@ test("every string the code shows is translated in every language", () => {
 test("lookup() answers from the merged tables", () => {
   assert.equal(lookup("Allow", "en"), undefined);
   assert.equal(lookup("Allow", "pt-BR"), "Permitir");
-  assert.equal(typeof lookup("{count} repos", "ru"), "object");
+  assert.equal(typeof lookup("✓ Connected · {count} models", "ru"), "object");
 });
 
 // ── No English left outside t() ───────────────────────────────────────────────
 //
-// Pragmatic: a literal in the views, the settings window, the island, the
+// Pragmatic: a literal in the toasts, the pill, the boot files, the
 // upload canvas or the recap that is exactly a translated string, and is not
-// the argument of t() / tl() / tn() / N_(), is English that would stay English.
+// the argument of t() / tn() / N_(), is English that would stay English.
 
-const CHECKED = ["src/views", "src/settings", "src/island", "src/upload", "src/recap", "src/pill", "src/peika/wardrobe.ts", "src/main.ts", "src/boot-classic.ts", "src/boot-plain.ts", "src/plain-window.ts"];
+const CHECKED = ["src/toast", "src/recap", "src/pill", "src/main.ts", "src/boot-plain.ts", "src/plain-window.ts"];
 /** Literals that are a translated word but are values in the code, not text on screen. */
 const NOT_TEXT = new Set([
   "file", // the kind of a chat context: { kind: "file" }
@@ -307,7 +280,7 @@ test("no known user-facing English literal outside t() in the views and settings
         }
         if (!translated.has(value) || NOT_TEXT.has(value)) continue;
         const before = text.slice(Math.max(0, m.index - 400), m.index);
-        if (/\b(?:t|tl|N_)\(\s*$/.test(before)) continue;
+        if (/\b(?:t|N_)\(\s*$/.test(before)) continue;
         if (/\btn\(\s*"(?:[^"\\]|\\.)*"\s*,\s*$/.test(before) || /\btn\(\s*$/.test(before)) continue;
         offenders.push(`${relative(WINDOWS, path)}: ${JSON.stringify(value)}`);
       }

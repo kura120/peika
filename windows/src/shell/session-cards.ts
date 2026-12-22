@@ -7,6 +7,7 @@
 import type { Label, SessionDetail, ThemeHost } from "../contract/index";
 import { agentMarkOf } from "./agent-mark";
 import { h, send, type BarWords, type Memory } from "./bar-dom";
+import { glassCard } from "./card";
 import { diffView, edgeFade, editPill, toolIcon, touchedOf, type ConvoDeps } from "./convo";
 import { convoIcon } from "./convo-icons";
 import { fill } from "./locale";
@@ -90,7 +91,7 @@ export function buildSessionCards(deps: SessionCardsDeps, v: SessionView): Sessi
   const sheetTitle = span("pk-sb14 pk-c1", "");
   const sheetSub = span("pk-m12 pk-c2", "");
   const sheetClose = pibutton(own, "x", w.closeChanges, "pk-pib-sq pk-pib-sm", () => closeSheet());
-  const sheet = h("div", "pk-pc pk-d-sheet", h("span", "pk-pc-sh"), h("span", "pk-pc-fill"), h("div", "pk-d-sheet-hd", convoIcon("diff"), h("div", "pk-d-sheet-t", sheetTitle, sheetSub), sheetClose), sheetSc);
+  const sheet = glassCard("div", "pk-pc pk-d-sheet", h("div", "pk-d-sheet-hd", convoIcon("diff"), h("div", "pk-d-sheet-t", sheetTitle, sheetSub), sheetClose), sheetSc);
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-label", w.changes);
 

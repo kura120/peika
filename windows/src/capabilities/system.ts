@@ -98,7 +98,7 @@ export function system(host: AppHost, registry: Pick<Registry, "undo" | "areas" 
       capability({
         name: "undo",
         area: AREA,
-        description: "Puts back the last thing that was changed here and can be put back: a pill, a setting, the music, the timer, an outfit.",
+        description: "Puts back the last thing that was changed here and can be put back: a pill, a setting, the music, the timer.",
         args: {},
         tier: "free",
         run: (_args, context) => registry.undo(context),

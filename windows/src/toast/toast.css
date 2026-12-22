@@ -1,14 +1,36 @@
-/* The toasts' window (toast.html). Built from the island's own pieces —
-   style.css's .card + wash, .dot, .btn with its .kbd, .icon-btn — on the
-   island's black, so a toast reads as a piece of the island set down in the
-   corner. Timings are stack.ts's ENTER_MS and LEAVE_MS. */
+/* The toasts' window (toast.html): glass cards set down in the corner, as the
+   bar's notes are drawn (shell/notes.css): the shared card and rim light
+   (shell/card.css, shell/rim.css), a well tinted by the kind's colour (--nc),
+   the shell's buttons, and a hairline that runs out with the toast's life.
+   Timings are stack.ts's ENTER_MS and LEAVE_MS. */
 
-#toasts {
-  position: fixed;
-  inset: 0;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-.toast {
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+.pk-look#toasts {
+  position: fixed;
+  inset: 0;
+  color: var(--look-text);
+  font-family: var(--look-font-ui);
+  font-optical-sizing: none;
+  -webkit-font-smoothing: antialiased;
+  line-height: normal;
+}
+
+.pk-look .toast {
   --x: 0px;
   --y: 0px;
   position: absolute;
@@ -17,20 +39,20 @@
   width: 340px;
   transform: translate(var(--x), var(--y));
   opacity: 1;
-  /* The island's overshoot (style.css .view.on). */
+  /* A small overshoot as it lands. */
   transition:
     transform 0.38s cubic-bezier(0.3, 1.2, 0.4, 1),
     opacity 0.24s ease-out;
 }
 
 /* Off to the right, ready to slide in. */
-.toast.entering {
+.pk-look .toast.entering {
   --x: calc(100% + 16px);
   opacity: 0;
 }
 
 /* Leaves the way it came. */
-.toast.leaving {
+.pk-look .toast.leaving {
   --x: calc(100% + 16px);
   opacity: 0;
   pointer-events: none;
@@ -40,50 +62,72 @@
 }
 
 /* Its first place in the stack is taken without travel. */
-.toast.no-move {
+.pk-look .toast.no-move {
   transition: none;
 }
 
-.toast-card {
-  height: auto;
-  background: #000;
-  border-color: rgba(255, 255, 255, 0.08);
+.pk-look .toast-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+}
+/* The window is no bigger than its cards, so a shadow below would be cut: the rim carries the edge.
+   Nothing blurs the desktop either, so the fill is firmer than the bar's. */
+.pk-look .toast-card > .pk-card-sh {
+  display: none;
+}
+.pk-look .toast-card > .pk-card-fill {
+  background: rgb(var(--look-fill-rgb) / .92);
 }
 
-.toast-body {
+.pk-look .toast-body {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 13px 12px 13px 14px;
+  gap: 12px;
+  padding: 13px 12px 14px 13px;
 }
 
-.toast-dot {
+.pk-look .toast-well {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--nc) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nc) 24%, transparent);
+}
+.pk-look .toast-dot {
   width: 8px;
   height: 8px;
-  margin-top: 5px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  border-radius: 50%;
+  background: var(--nc);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--nc) 70%, transparent);
 }
 
-.toast-words {
+.pk-look .toast-words {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block-start: 1px;
 }
 
-.toast-title {
-  font: 600 13px var(--font);
-  color: var(--ink);
+.pk-look .toast-title {
+  font-size: .875rem;
+  font-weight: 600;
   line-height: 1.35;
+  color: var(--look-text);
   overflow-wrap: anywhere;
 }
 
-.toast-text {
-  margin-top: 3px;
-  font: 400 12px var(--font);
-  color: var(--dim);
-  line-height: 1.4;
+.pk-look .toast-text {
+  font-size: .75rem;
+  line-height: 16px;
+  color: var(--look-muted);
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 4;
@@ -91,48 +135,72 @@
   overflow: hidden;
 }
 
-.toast-close {
-  flex: 0 0 auto;
-  margin-top: 1px;
+.pk-look .toast-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: -4px -3px 0 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--look-muted);
+  cursor: pointer;
+}
+.pk-look .toast-close:hover {
+  background: rgb(255 255 255 / .09);
+  color: var(--look-text);
+}
+.pk-look .toast-close:focus-visible,
+.pk-look .toast-btn:focus-visible {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 2px;
 }
 
-.toast-close:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.toast-actions {
+.pk-look .toast-actions {
   position: relative;
   z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 0 12px 12px;
+  padding: 0 12px 14px;
+}
+.pk-look .toast-kbd {
+  font-size: .6875rem;
+  opacity: .6;
 }
 
 /* Runs out with the toast's life; stops while the pointer is on the stack. */
-.toast-life {
+.pk-look .toast-life {
   position: absolute;
-  left: 14px;
-  right: 14px;
+  inset-inline: 18px;
   bottom: 0;
   height: 2px;
   border-radius: 1px;
-  background: var(--accent);
-  opacity: 0.55;
+  background: var(--nc);
+  opacity: .5;
+  z-index: 1;
   transform-origin: left center;
   animation: toast-life var(--life, 5000ms) linear forwards;
 }
 
-#toasts.paused .toast-life {
+.pk-look#toasts.paused .toast-life {
   animation-play-state: paused;
 }
 
-[dir="rtl"] .toast-life {
+[dir="rtl"] .pk-look .toast-life {
   transform-origin: right center;
 }
 
 @keyframes toast-life {
   from { transform: scaleX(var(--from, 1)); }
   to { transform: scaleX(0); }
+}
+
+@media (forced-colors: active) {
+  .pk-look .toast-well,
+  .pk-look .toast-close {
+    border: 1px solid CanvasText;
+  }
 }

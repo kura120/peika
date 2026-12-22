@@ -19,7 +19,6 @@ use ::windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
     COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
 };
-use ::windows::Win32::System::Ole::RevokeDragDrop;
 use ::windows::Win32::System::Pipes::GetNamedPipeClientProcessId;
 use ::windows::Win32::System::SystemInformation::{GetLocalTime, GetTickCount};
 use ::windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
@@ -33,7 +32,7 @@ use ::windows::Win32::UI::Shell::{
     SIGDN_FILESYSPATH,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, EnumWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
+    EnumWindows, GetCursorPos, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
     GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow,
     SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GW_OWNER, HWND_TOPMOST, SWP_NOACTIVATE,
     SWP_NOMOVE, SWP_NOSIZE, SW_HIDE, SW_RESTORE, SW_SHOWNA, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
@@ -398,45 +397,6 @@ fn hwnd_of(win: &WebviewWindow) -> Option<HWND> {
     Some(HWND(raw as *mut _))
 }
 
-/// Keeps the settings window from showing the "no drop" cursor.
-///
-/// wry installs its drop target by walking the webview's child windows **once**,
-/// when the webview is created. WebView2 creates `Chrome_RenderWidgetHostHWND`
-/// later and registers its own target on it; being the innermost window, that one
-/// wins, and since the page has no HTML5 drop handler it refuses everything.
-/// Revoking it makes OLE fall through to wry's target. The island is the other
-/// way round: it takes drops through WebView2's own target (see webview_drop.rs),
-/// so its windows are left alone.
-///
-/// Cheap and idempotent, so it is simply re-run whenever a drag might be starting.
-pub fn unblock_webview_drops(app: &AppHandle) {
-    let Some(win) = app.get_webview_window("settings") else { return };
-    let Some(hwnd) = hwnd_of(&win) else { return };
-    // SAFETY: `hwnd` is a handle the system checks itself (it fails if the window is gone, which is ignored); `revoke_render_widget`
-    // has the signature `EnumChildWindows` expects and uses no `lparam`. This runs on the main thread (island.rs sends it
-    // there), which owns the webview's windows, as revoking a drop target needs.
-    unsafe {
-        let _ = EnumChildWindows(Some(hwnd), Some(revoke_render_widget), LPARAM(0));
-    }
-}
-
-unsafe extern "system" fn revoke_render_widget(hwnd: HWND, _: LPARAM) -> BOOL {
-    // After a panic: skip this window, the others are still looked at.
-    guarded("the webview's windows", BOOL(1), || {
-        let mut name = [0u16; 64];
-        // SAFETY: `hwnd` is the window being enumerated; the buffer is ours.
-        let len = unsafe { GetClassNameW(hwnd, &mut name) };
-        if len > 0 {
-            let class = String::from_utf16_lossy(&name[..len as usize]);
-            if class == "Chrome_RenderWidgetHostHWND" {
-                // SAFETY: only takes the drop target off a window of our own webview.
-                let _ = unsafe { RevokeDragDrop(hwnd) };
-            }
-        }
-        BOOL(1)
-    })
-}
-
 /// WS_EX_NOACTIVATE keeps clicks from stealing focus; WS_EX_TOOLWINDOW keeps the
 /// island out of Alt-Tab.
 pub fn make_non_activating(win: &WebviewWindow) {
@@ -702,28 +662,12 @@ pub fn ctrl_alt_types(vk: u16, shift: bool) -> Option<String> {
     None
 }
 
-// ── Desktop Koro window ──────────────────────────────────────────────────────
+// ── Where a window may be placed (the toasts, the request window) ───────────
 
-/// Windows places a window wherever it is asked, and the cursor poll is there.
+/// Windows places a window wherever it is asked.
 pub fn desktop_mode() -> super::DesktopMode {
     super::DesktopMode::Poll
 }
-
-/// Same window styles as the island: never takes focus, never in Alt-Tab (it
-/// is created without a taskbar button).
-pub fn prepare_desktop_window(win: &WebviewWindow, _mode: super::DesktopMode) -> bool {
-    make_non_activating(win);
-    true
-}
-
-/// The cursor poll toggles WS_EX_TRANSPARENT from the body hit test instead.
-pub fn set_desktop_shape(_win: &WebviewWindow, _shape: super::MouseShape) {}
-
-/// Layer-shell only (Linux).
-pub fn set_layer_margins(_win: &WebviewWindow, _x: f64, _y: f64) {}
-
-/// Layer-shell only (Linux).
-pub fn set_layer_overlay(_win: &WebviewWindow, _on: bool) {}
 
 /// Layer-shell only (Linux): the logical size of the display the island is on.
 pub fn layer_display(_island: &WebviewWindow, _peika: &WebviewWindow) -> Option<(f64, f64)> {

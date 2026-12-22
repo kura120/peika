@@ -5,7 +5,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyAnswer, keysFor, usable } from "../src/voice/asking.ts";
-import { askRoom } from "../src/views/ask.ts";
 
 const ACCOUNTS = {
   kind: "choice",
@@ -41,7 +40,4 @@ test("a question is shown only when it is one: trimmed, two to nine choices", ()
   assert.equal(many.question, "Which one?");
   assert.equal(many.options.length, 9);
   assert.equal(usable({ kind: "choice", question: "Which?", options: [{ id: "a", label: "A" }, { id: "", label: "x" }, { id: "c", label: " " }, { id: "d", label: "D" }] }).options.length, 2);
-  // The island makes room for what is shown.
-  assert.ok(askRoom(ACCOUNTS) > askRoom(YES_NO));
-  assert.equal(askRoom(null), 0);
 });

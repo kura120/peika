@@ -13,7 +13,7 @@ import { newSounds, plainSounds } from "../src/plain-sounds.ts";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-async function open({ settings = DEFAULT_SETTINGS, broken = false, window } = {}) {
+async function open({ settings = DEFAULT_SETTINGS, broken = false, window, confirm } = {}) {
   const handlers = new Map();
   const kept = { now: structuredClone(settings), saves: 0 };
   const clock = { at: 1_000_000 };
@@ -29,6 +29,7 @@ async function open({ settings = DEFAULT_SETTINGS, broken = false, window } = {}
         if (!broken) kept.now = withChange(kept.now, change);
       },
     },
+    ...(confirm ? { confirm } : {}),
   };
   const host = createHost(port, { now: () => (clock.at += 1000), ...(window ? { window } : {}) });
   await host.ready();
@@ -112,16 +113,32 @@ test("what cannot be is refused with a reason, and nothing is saved", async () =
   host.dispose();
 });
 
-test("the voice goes off from here; on, it waits for the click in Koro's window, opened on Voice", async () => {
-  const pages = [];
-  const window = { show: async () => true, hide: async () => true, openSettings: async (page) => (pages.push(page), true), pressAreas() {}, dotPlaces() {} };
-  const { host, kept } = await open({ window, settings: { ...DEFAULT_SETTINGS, voice: { ...DEFAULT_SETTINGS.voice, enabled: true } } });
+test("the voice goes off from here; on, only after the click on Koro's own toast, and a no keeps it off", async () => {
+  const asked = [];
+  let answer = false;
+  const confirm = async (title, change, action) => (asked.push([title, action]), answer);
+  const { host, kept } = await open({ confirm, settings: { ...DEFAULT_SETTINGS, voice: { ...DEFAULT_SETTINGS.voice, enabled: true } } });
   assert.deepEqual(await host.ask({ type: "set-voice", on: false }), { ok: true });
   assert.equal(kept.now.voice.enabled, false);
+  const saves = kept.saves;
   assert.deepEqual(await host.ask({ type: "set-voice", on: true }), { ok: true, waitingForClick: true });
-  assert.equal(kept.now.voice.enabled, false, "the host never turns it on");
-  await host.ask({ type: "open-settings" });
-  assert.deepEqual(pages, ["voice", "general"]);
+  await tick();
+  await tick();
+  assert.equal(kept.now.voice.enabled, false, "a no turns nothing on");
+  assert.equal(kept.saves, saves);
+  answer = true;
+  assert.deepEqual(await host.ask({ type: "set-voice", on: true }), { ok: true, waitingForClick: true });
+  for (let i = 0; i < 6; i += 1) await tick();
+  assert.equal(kept.now.voice.enabled, true, "the click turns it on");
+  assert.deepEqual(asked, [["Turn on the microphone?", "Turn on"], ["Turn on the microphone?", "Turn on"]]);
+  host.dispose();
+});
+
+test("with no toast to ask with, the voice is not turned on", async () => {
+  const { host, kept } = await open();
+  const result = await host.ask({ type: "set-voice", on: true });
+  assert.equal(result.ok, false);
+  assert.equal(kept.now.voice.enabled, DEFAULT_SETTINGS.voice.enabled);
   host.dispose();
 });
 

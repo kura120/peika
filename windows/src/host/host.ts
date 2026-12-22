@@ -224,9 +224,15 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     if (ask.type === "set-voice") {
       if (ask.on) {
         if (kept.quick.voiceOn) return { ok: true };
-        // The microphone is given back by the user's own click, in Koro's window.
-        const opened = options.window ? await options.window.openSettings("voice") : false;
-        return opened ? { ok: true, waitingForClick: true } : { ok: false, reason: "Turn the voice on in Koro's own window." };
+        // The microphone is given by the user's own click, on a toast Rust draws: no other road turns it on.
+        if (port.confirm === undefined) return { ok: false, reason: "Koro cannot ask for the microphone here." };
+        const title = "Turn on the microphone?";
+        const what = "Koro listens for \u201cHey Koro\u201d and for the Talk to Koro shortcut. Windows shows a microphone in the taskbar while he listens.";
+        void port
+          .confirm(title, what, "Turn on")
+          .then((yes) => (yes ? save({ voiceOn: true }) : undefined))
+          .catch(() => undefined);
+        return { ok: true, waitingForClick: true };
       }
       change = { voiceOff: true };
     }

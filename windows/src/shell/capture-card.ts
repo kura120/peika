@@ -2,7 +2,8 @@
 // size, the dot, four buttons and a close button. It draws plain data and
 // calls plain callbacks; the contract has nothing about pictures yet.
 
-import { el, sizedDot } from "./closed";
+import { sizedDot } from "./closed";
+import { h } from "./dom";
 import { button, iconButton } from "./controls";
 import { Disposer } from "./dispose";
 import { dirOf, localeOf } from "./locale";
@@ -46,7 +47,7 @@ export function drawCaptureCard(actions: CaptureActions, clock: () => number = (
   const locale = localeOf(options.locale);
   const words = shellWords(locale).capture;
   const owner = new Disposer();
-  const node = el("div", "pk-capture-card pk-text");
+  const node = h("div", "pk-capture-card pk-text");
   node.setAttribute("lang", locale);
   node.setAttribute("dir", dirOf(locale));
   node.setAttribute("role", "group");
@@ -85,7 +86,7 @@ export function drawCaptureCard(actions: CaptureActions, clock: () => number = (
       return control;
     };
 
-    const size = el("div", "pk-capture-size", words.size(picture.width, picture.height));
+    const size = h("div", "pk-capture-size", words.size(picture.width, picture.height));
     const copy = (): void => {
       actions.onCopy();
       cancelCopied?.();
@@ -96,27 +97,27 @@ export function drawCaptureCard(actions: CaptureActions, clock: () => number = (
       }, COPIED_MS);
     };
 
-    const frame = el("div", "pk-capture-pic");
+    const frame = h("div", "pk-capture-pic");
     if (isPicture(picture.thumb)) {
-      const image = el("img", "pk-capture-img");
+      const image = h("img", "pk-capture-img");
       image.alt = "";
       image.src = picture.thumb;
       frame.append(image);
     }
 
-    const dotBox = el("span", "pk-capture-dot");
+    const dotBox = h("span", "pk-capture-dot");
     dotBox.append(sizedDot("resting", 10));
-    const head = el("div", "pk-capture-head");
+    const head = h("div", "pk-capture-head");
     head.append(dotBox, size);
 
-    const buttons = el("div", "pk-capture-buttons");
+    const buttons = h("div", "pk-capture-buttons");
     buttons.append(
       press(button(words.paste, { kind: "primary" }), actions.onPaste),
       press(button(words.copy), copy),
       press(button(words.ask), actions.onAsk),
       press(button(words.draw), actions.onDraw),
     );
-    const side = el("div", "pk-capture-side");
+    const side = h("div", "pk-capture-side");
     side.append(head, buttons);
 
     const close = press(iconButton("x", words.close), actions.onClose);

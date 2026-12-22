@@ -51,22 +51,18 @@ test("only the known places write or read the origin ui", () => {
     .filter((path) => MENTIONS_UI.test(readFileSync(path, "utf8")))
     .map((path) => relative(SRC, path).split(sep).join("/"))
     .sort();
-  assert.deepEqual(found, ["capabilities/system.ts", "core/capabilities/registry.ts", "core/capabilities/types.ts", "island/island.ts"]);
+  assert.deepEqual(found, ["capabilities/system.ts", "core/capabilities/registry.ts", "core/capabilities/types.ts"]);
   // The registry's one use is the context of its snapshot, which runs reads only.
   const registry = read("core/capabilities/registry.ts").split("\n").filter((line) => MENTIONS_UI.test(line));
   assert.equal(registry.length, 1);
   assert.match(registry[0], /const nobody: RunContext = \{ origin: "ui"/);
 });
 
-test("the island builds a ui context in one place, and one view calls it, naming no confirm ability", () => {
-  const island = read("island/island.ts");
-  assert.equal(island.split(UI_ORIGIN).length - 1, 1);
+test("no page builds a ui context beyond the registry's snapshot, and no view calls an ability itself", () => {
+  const builders = files(SRC).filter((path) => UI_ORIGIN.test(readFileSync(path, "utf8"))).map((path) => relative(SRC, path).split(sep).join("/"));
+  assert.deepEqual(builders.sort(), ["capabilities/system.ts", "core/capabilities/registry.ts"]);
   const callers = files(SRC).filter((path) => /actions\.capability\b/.test(readFileSync(path, "utf8")));
-  assert.deepEqual(callers.map((path) => relative(SRC, path).split(sep).join("/")), ["views/voice-cards.ts"]);
-  const view = read("views/voice-cards.ts");
-  for (const name of ["quit_peika", "send_chat_message", "decline_permission", "answer_agent_question", "set_setting"]) {
-    assert.ok(!view.includes(name), `${name} is named in the view that calls the island's capability`);
-  }
+  assert.deepEqual(callers, []);
 });
 
 test("the guard stays the executor's: GuardHost exists and RunContext does not carry it", () => {

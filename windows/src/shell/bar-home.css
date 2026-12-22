@@ -210,41 +210,6 @@
   color: var(--pk-ink);
   text-align: start;
 }
-.pk-look .pk-hc-sh,
-.pk-look .pk-hc-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: -1;
-}
-.pk-look .pk-hc-sh {
-  background: rgb(0 0 0 / .28);
-  transform: translateY(12px);
-  filter: blur(16px);
-}
-.pk-look .pk-hc-fill {
-  background: rgb(30 33 38 / .8);
-}
-/* The rim: a 1 px inside stroke; the light that follows the pointer is added over it (rim.ts). */
-.pk-look .pk-hc::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(180deg, rgb(255 255 255 / .32) 0%, rgb(255 255 255 / .06) 45%, rgb(255 255 255 / .04) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-  z-index: 3;
-}
-.pk-look .pk-hc[data-lit="true"]::before {
-  background:
-    radial-gradient(140px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / calc(.95 * var(--la, 0))), rgb(255 255 255 / 0) 100%),
-    linear-gradient(180deg, rgb(255 255 255 / .32) 0%, rgb(255 255 255 / .06) 45%, rgb(255 255 255 / .04) 100%);
-}
 .pk-look .pk-hc-reveal {
   opacity: 0;
 }
@@ -411,7 +376,7 @@
   color: var(--pk-red);
 }
 .pk-look .pk-hc-red:hover {
-  background: rgb(229 130 124 / .14);
+  background: rgb(var(--look-failed-rgb) / .14);
 }
 .pk-look .pk-hc-ghost {
   background: transparent;
@@ -435,11 +400,11 @@
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: rgb(234 176 98 / .12);
+  background: rgb(var(--look-need-rgb) / .12);
   color: var(--pk-amber);
 }
 .pk-look .pk-hc-mark:hover {
-  background: rgb(234 176 98 / .22);
+  background: rgb(var(--look-need-rgb) / .22);
 }
 .pk-look .pk-hc-mark-still {
   display: inline-grid;
@@ -488,7 +453,7 @@
   background: rgb(255 255 255 / .04);
 }
 .pk-look .pk-hc-row[data-warm="true"] {
-  background: rgb(234 176 98 / .12);
+  background: rgb(var(--look-need-rgb) / .12);
 }
 .pk-look .pk-hc-dot {
   width: 10px;
@@ -564,6 +529,12 @@
 }
 .pk-look button.pk-hc-talk {
   cursor: pointer;
+}
+/* The button's reset above must not take the card's edge in high contrast. */
+@media (forced-colors: active) {
+  .pk-look .pk-hc-talk {
+    border: 1px solid CanvasText;
+  }
 }
 .pk-look .pk-hc-dog > .pk-dog-mini {
   width: 48px;
@@ -725,13 +696,13 @@
   object-fit: cover;
 }
 .pk-look .pk-hc-cover[data-cover="0"] {
-  background: linear-gradient(90deg, rgb(95 125 166), rgb(169 192 224));
+  background: linear-gradient(90deg, rgb(95 125 166), var(--look-accent-soft));
 }
 .pk-look .pk-hc-cover[data-cover="1"] {
   background: linear-gradient(135deg, rgb(120 128 138), rgb(190 197 205));
 }
 .pk-look .pk-hc-cover[data-cover="2"] {
-  background: linear-gradient(135deg, rgb(66 78 96), rgb(139 168 206));
+  background: linear-gradient(135deg, rgb(66 78 96), rgb(var(--look-accent-rgb)));
 }
 .pk-look .pk-hc-seek {
   position: relative;
@@ -939,7 +910,7 @@
   background: rgb(36 42 50 / .8);
   color: var(--pk-ink, var(--look-text));
   font: 600 .875rem/normal var(--look-font-ui);
-  box-shadow: inset 0 0 0 1px rgb(139 168 206 / .45), var(--look-shadow);
+  box-shadow: inset 0 0 0 1px rgb(var(--look-accent-rgb) / .45), var(--look-shadow);
   pointer-events: none;
 }
 .pk-look .pk-drop[data-state="over"],
@@ -952,7 +923,7 @@
 }
 /* A file over the bar: the place it lands, drawn as a dashed line inside the pill. */
 .pk-look .pk-drop[data-state="over"] {
-  outline: 1.5px dashed rgb(139 168 206 / .55);
+  outline: 1.5px dashed rgb(var(--look-accent-rgb) / .55);
   outline-offset: -7px;
 }
 .pk-look .pk-drop-mark {
@@ -1005,26 +976,6 @@
   box-shadow: var(--look-shadow);
   font: 500 .8125rem/normal var(--look-font-ui);
   isolation: isolate;
-}
-/* Its rim, as the bar's: the resting glass edge, and the light near the mouse (rim.ts sets --mx, --my, --la). */
-.pk-look .pk-cap::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--pk-rim, linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .07) 45%, rgb(255 255 255 / .05) 100%));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-  z-index: 3;
-}
-.pk-look .pk-cap[data-lit="true"]::before {
-  background:
-    radial-gradient(70px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / var(--la, 0)), rgb(255 255 255 / 0) 100%),
-    radial-gradient(190px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / calc(.55 * var(--la, 0))), rgb(255 255 255 / 0) 100%),
-    var(--pk-rim, linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .07) 45%, rgb(255 255 255 / .05) 100%));
 }
 .pk-look .pk-cap[data-on="true"] {
   display: flex;
@@ -1098,13 +1049,13 @@
 
 @keyframes pk-home-glow {
   0% {
-    text-shadow: 0 0 6px rgb(139 168 206 / 0), 0 0 22px rgb(139 168 206 / 0), 0 0 40px rgb(139 168 206 / 0);
+    text-shadow: 0 0 6px rgb(var(--look-accent-rgb) / 0), 0 0 22px rgb(var(--look-accent-rgb) / 0), 0 0 40px rgb(var(--look-accent-rgb) / 0);
   }
   30% {
-    text-shadow: 0 0 6px rgb(139 168 206 / .55), 0 0 22px rgb(139 168 206 / .4), 0 0 40px rgb(139 168 206 / .28);
+    text-shadow: 0 0 6px rgb(var(--look-accent-rgb) / .55), 0 0 22px rgb(var(--look-accent-rgb) / .4), 0 0 40px rgb(var(--look-accent-rgb) / .28);
   }
   100% {
-    text-shadow: 0 0 6px rgb(139 168 206 / 0), 0 0 22px rgb(139 168 206 / 0), 0 0 40px rgb(139 168 206 / 0);
+    text-shadow: 0 0 6px rgb(var(--look-accent-rgb) / 0), 0 0 22px rgb(var(--look-accent-rgb) / 0), 0 0 40px rgb(var(--look-accent-rgb) / 0);
   }
 }
 @keyframes pk-drop-lift {
@@ -1281,16 +1232,7 @@
 /* -------------------------------------------------------- forced colours */
 
 @media (forced-colors: active) {
-  .pk-look .pk-hc-sh,
-  .pk-look .pk-hc-fill,
   .pk-look .pk-home-dim {
-    display: none;
-  }
-  .pk-look .pk-hc {
-    border: 1px solid CanvasText;
-    background: Canvas;
-  }
-  .pk-look .pk-hc::before {
     display: none;
   }
   .pk-look .pk-hc-ib,

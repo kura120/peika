@@ -1,0 +1,47 @@
+/* The rim of every piece of glass, in one place: a 1 px inside stroke, a
+   gradient from top to bottom, and the light that follows the pointer over it
+   (rim.ts sets --mx, --my and --la, and data-lit while a light shows). The
+   light is drawn over the stroke, so lighting up never dims the rest of it.
+   A card asks for the softer, wider light of Home and the pages with
+   data-rim="soft". The pieces that carry the rim are named once, here. */
+
+.pk-look {
+  --pk-rim-line: linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .07) 45%, rgb(255 255 255 / .05) 100%);
+}
+.pk-look [data-rim="soft"] {
+  --pk-rim-line: linear-gradient(180deg, rgb(255 255 255 / .32) 0%, rgb(255 255 255 / .06) 45%, rgb(255 255 255 / .04) 100%);
+}
+
+/* The light, worked out on the lit element itself, from its own --mx, --my and --la:
+   a crisp core over a wide halo, or one soft pool. */
+.pk-look [data-lit="true"] {
+  --pk-light:
+    radial-gradient(70px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / var(--la, 0)), rgb(255 255 255 / 0) 100%),
+    radial-gradient(190px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / calc(.55 * var(--la, 0))), rgb(255 255 255 / 0) 100%);
+}
+.pk-look [data-lit="true"][data-rim="soft"] {
+  --pk-light: radial-gradient(140px circle at var(--mx, 50%) var(--my, 0px), rgb(255 255 255 / calc(.95 * var(--la, 0))), rgb(255 255 255 / 0) 100%);
+}
+
+.pk-look :is(.pk-rim, .pk-rest-glass, .pk-rest-bar, .pk-cap)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--pk-rim, var(--pk-rim-line));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 3;
+}
+.pk-look :is(.pk-rim, .pk-rest-glass, .pk-rest-bar, .pk-cap)[data-lit="true"]::before {
+  background: var(--pk-light), var(--pk-rim, var(--pk-rim-line));
+}
+
+@media (forced-colors: active) {
+  .pk-look :is(.pk-rim, .pk-rest-glass, .pk-rest-bar, .pk-cap)::before {
+    display: none;
+  }
+}

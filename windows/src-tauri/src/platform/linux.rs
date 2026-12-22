@@ -420,9 +420,6 @@ fn gtk_window_ptr(win: &gtk::ApplicationWindow) -> *mut gtk::ffi::GtkWindow {
     w.to_glib_none().0
 }
 
-/// WebKitGTK has no competing drop target to remove.
-pub fn unblock_webview_drops(_app: &AppHandle) {}
-
 /// Turns the island into an overlay surface on the top edge that never takes
 /// the keyboard. Must run before the window is first shown: a layer surface
 /// cannot be made out of a window the compositor already knows.
@@ -689,7 +686,7 @@ pub fn ctrl_alt_types(_vk: u16, _shift: bool) -> Option<String> {
     None
 }
 
-// ── Desktop Koro window ──────────────────────────────────────────────────────
+// ── Where a window may be placed (the toasts, the request window) ───────────
 //
 // Where the window may go decides everything here:
 //   * X11 places any window where it is asked: an ordinary always-on-top
@@ -715,139 +712,6 @@ pub fn desktop_mode() -> super::DesktopMode {
         super::DesktopMode::Window
     } else {
         super::DesktopMode::Off
-    }
-}
-
-/// The input shape last asked for the desktop Koro, re-applied on every map.
-static PEIKA_SHAPE: Mutex<super::MouseShape> = Mutex::new(super::MouseShape::Empty);
-
-/// Sets the window up for `mode` before it is ever shown. False means it can't
-/// be used (a layer surface can't be made from a window already shown).
-pub fn prepare_desktop_window(win: &WebviewWindow, mode: super::DesktopMode) -> bool {
-    let Ok(gw) = win.gtk_window() else { return false };
-    gw.set_accept_focus(false);
-    match mode {
-        super::DesktopMode::Layer => {
-            if gw.is_realized() {
-                crate::log::line("desktop Koro: window already shown, no layer surface");
-                return false;
-            }
-            gw.set_titlebar(None::<&gtk::Widget>);
-            let ptr = gtk_window_ptr(&gw);
-            // SAFETY: `ptr` is the live GtkWindow behind `gw`, which outlives these calls. The window is not realized (checked
-            // above), which `gtk_layer_init_for_window` needs, and `mode` is Layer only when `desktop_mode` found layer-shell
-            // supported, so the setters after the init act on a layer surface. The namespace is a C string literal, NUL-terminated
-            // and static. GTK is used from the main thread here, as for the gtk-rs calls around it (`prepare_desktop_window` runs
-            // from desktop::setup).
-            unsafe {
-                layer::gtk_layer_init_for_window(ptr);
-                layer::gtk_layer_set_namespace(ptr, c"peika-peika".as_ptr());
-                // Above windows, below fullscreen video — like a floating panel.
-                layer::gtk_layer_set_layer(ptr, layer::LAYER_TOP);
-                layer::gtk_layer_set_anchor(ptr, layer::EDGE_TOP, 1);
-                layer::gtk_layer_set_anchor(ptr, layer::EDGE_LEFT, 1);
-                // -1: margins count from the display's corner, panels or not,
-                // the same origin the island uses.
-                layer::gtk_layer_set_exclusive_zone(ptr, -1);
-                layer::gtk_layer_set_keyboard_mode(ptr, layer::KEYBOARD_NONE);
-            }
-            // Same first-frame problem as the island (see make_non_activating).
-            let remapped = std::cell::Cell::new(false);
-            gw.connect_map_event(move |w, _| {
-                apply_mouse_shape(w, *PEIKA_SHAPE.locked());
-                if !remapped.replace(true) {
-                    let w = w.clone();
-                    gtk::glib::idle_add_local_once(move || {
-                        w.hide();
-                        w.show_all();
-                        apply_mouse_shape(&w, *PEIKA_SHAPE.locked());
-                    });
-                }
-                gtk::glib::Propagation::Proceed
-            });
-            true
-        }
-        super::DesktopMode::Window => {
-            gw.connect_map_event(|w, _| {
-                apply_mouse_shape(w, *PEIKA_SHAPE.locked());
-                gtk::glib::Propagation::Proceed
-            });
-            true
-        }
-        _ => false,
-    }
-}
-
-/// Which part of the desktop Koro takes the mouse. Main thread.
-pub fn set_desktop_shape(win: &WebviewWindow, shape: super::MouseShape) {
-    *PEIKA_SHAPE.locked() = shape;
-    let Ok(gw) = win.gtk_window() else { return };
-    apply_mouse_shape(&gw, shape);
-}
-
-fn apply_mouse_shape(gw: &impl IsA<gtk::Widget>, shape: super::MouseShape) {
-    use gtk::cairo::{RectangleInt, Region};
-    if shape == super::MouseShape::Whole {
-        gw.input_shape_combine_region(None);
-        return;
-    }
-    let Some(gdk_window) = gw.window() else { return };
-    match shape {
-        super::MouseShape::Whole => {}
-        super::MouseShape::Empty => {
-            let region = Region::create_rectangle(&RectangleInt::new(0, 0, 0, 0));
-            gdk_window.input_shape_combine_region(&region, 0, 0);
-        }
-        super::MouseShape::Disc { cx, cy, r } => {
-            // A region is made of rectangles: stack 2 px rows into a disc.
-            let region = Region::create_rectangle(&RectangleInt::new(0, 0, 0, 0));
-            let mut y = (cy - r).floor();
-            while y < cy + r {
-                let mid = y + 1.0 - cy;
-                let half = (r * r - mid * mid).max(0.0).sqrt();
-                let row = RectangleInt::new(
-                    (cx - half).floor() as i32,
-                    y as i32,
-                    (2.0 * half).ceil() as i32,
-                    2,
-                );
-                let _ = region.union_rectangle(&row);
-                y += 2.0;
-            }
-            gdk_window.input_shape_combine_region(&region, 0, 0);
-        }
-    }
-}
-
-/// Layer surface only: puts the top-left corner at (x, y), logical pixels from
-/// the display's corner. Main thread.
-pub fn set_layer_margins(win: &WebviewWindow, x: f64, y: f64) {
-    let Ok(gw) = win.gtk_window() else { return };
-    let ptr = gtk_window_ptr(&gw);
-    // SAFETY: this is only called for the desktop window in Layer mode, which `prepare_desktop_window` made a layer surface,
-    // as the setters need; `ptr` is the live GtkWindow behind `gw`. GTK is used from the main thread (see the doc above).
-    unsafe {
-        layer::gtk_layer_set_margin(ptr, layer::EDGE_LEFT, x.round() as i32);
-        layer::gtk_layer_set_margin(ptr, layer::EDGE_TOP, y.round() as i32);
-    }
-}
-
-/// Layer surface only: `on` stretches it over the whole display — how a drag
-/// gets exact pointer positions on Wayland, where a surface that moves under
-/// the pointer can't tell where it is — and `off` folds it back to Koro's
-/// size in the corner. Main thread.
-pub fn set_layer_overlay(win: &WebviewWindow, on: bool) {
-    let Ok(gw) = win.gtk_window() else { return };
-    let ptr = gtk_window_ptr(&gw);
-    // SAFETY: this is only called for the desktop window in Layer mode, which `prepare_desktop_window` made a layer surface,
-    // as the setters need; `ptr` is the live GtkWindow behind `gw`. GTK is used from the main thread (see the doc above).
-    unsafe {
-        layer::gtk_layer_set_anchor(ptr, layer::EDGE_RIGHT, on as i32);
-        layer::gtk_layer_set_anchor(ptr, layer::EDGE_BOTTOM, on as i32);
-        if on {
-            layer::gtk_layer_set_margin(ptr, layer::EDGE_LEFT, 0);
-            layer::gtk_layer_set_margin(ptr, layer::EDGE_TOP, 0);
-        }
     }
 }
 

@@ -80,7 +80,7 @@ function badHtml(html) {
 
 const RAISES = /\bset_always_on_top\(|\balways_on_top\(true\)|\braise_topmost\(/;
 /** The only places that put a window above the others. */
-const RAISERS = ["island.rs", "desktop.rs", "flow/pill.rs", "capture/mod.rs", "toast.rs", "platform/windows.rs", "platform/linux.rs", "kernel/request_window.rs"];
+const RAISERS = ["island.rs", "flow/pill.rs", "capture/mod.rs", "toast.rs", "platform/windows.rs", "platform/linux.rs", "kernel/request_window.rs"];
 
 const hasWildcardArm = (text) => /(?:^|[\s|(])_\w*\s*(?:if [^=]*)?=>/m.test(text);
 const IMPURE = [

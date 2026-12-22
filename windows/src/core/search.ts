@@ -1,6 +1,6 @@
 // The search engines the browser can be opened on. `searchEngine` in the
 // settings holds an id from this list; one it does not know is read as the
-// first. The same list as Settings shows (settings/search.ts).
+// first.
 
 export interface SearchEngine {
   /** What the settings file holds. Never renamed: "google" is the default. */

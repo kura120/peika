@@ -3,18 +3,13 @@
 // A block's own listeners live and die with its node.
 
 import { glassIcon, svgNode } from "./glass-icons";
+import { h } from "./dom";
 
 /** The agents that have a colour of their own; any other id gets the plain one. */
 export const AGENT_MARKS: readonly string[] = ["claude", "gemini", "local", "codex"];
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  return node;
-}
-
 export function plate(...children: (Node | string)[]): HTMLDivElement {
-  const node = el("div", "pk-plate");
+  const node = h("div", "pk-plate");
   node.append(...children);
   return node;
 }
@@ -27,7 +22,7 @@ export interface ActionOptions {
 
 export function action(label: string, opts: ActionOptions = {}): HTMLButtonElement {
   const primary = opts.kind === "primary";
-  const node = el("button", primary ? "pk-action pk-action-primary" : "pk-action");
+  const node = h("button", primary ? "pk-action pk-action-primary" : "pk-action");
   node.type = "button";
   node.textContent = label;
   if (opts.disabled) node.disabled = true;
@@ -42,7 +37,7 @@ export interface ToggleOptions {
 }
 
 export function toggle(label: string, on: boolean, opts: ToggleOptions = {}): HTMLButtonElement {
-  const node = el("button", "pk-toggle");
+  const node = h("button", "pk-toggle");
   node.type = "button";
   node.setAttribute("role", "switch");
   node.setAttribute("aria-label", label);
@@ -69,22 +64,22 @@ let foldCount = 0;
 
 /** A row that folds. Closed, its body is not in the document. */
 export function fold(opts: FoldOptions): HTMLDivElement {
-  const root = el("div", "pk-fold");
+  const root = h("div", "pk-fold");
   const id = `pk-fold-body-${++foldCount}`;
-  const head = el("button", "pk-fold-head");
+  const head = h("button", "pk-fold-head");
   head.type = "button";
   head.setAttribute("aria-controls", id);
   const chevron = glassIcon("chevron", "pk-chevron");
-  const copy = el("span", "pk-fold-text");
-  const title = el("span", "pk-fold-title");
+  const copy = h("span", "pk-fold-text");
+  const title = h("span", "pk-fold-title");
   title.textContent = opts.title;
   copy.append(title);
   if (opts.sub) {
-    const sub = el("span", "pk-fold-sub");
+    const sub = h("span", "pk-fold-sub");
     sub.textContent = opts.sub;
     copy.append(sub);
   }
-  const lead = el("span", "pk-fold-lead");
+  const lead = h("span", "pk-fold-lead");
   if (opts.lead) lead.append(opts.lead);
   head.append(lead, copy, chevron);
   root.append(head);
@@ -96,7 +91,7 @@ export function fold(opts: FoldOptions): HTMLDivElement {
     head.setAttribute("aria-expanded", String(open));
     chevron.setAttribute("class", open ? "pk-chevron pk-chevron-open" : "pk-chevron");
     if (open && !bodyNode) {
-      bodyNode = el("div", "pk-fold-body");
+      bodyNode = h("div", "pk-fold-body");
       bodyNode.id = id;
       bodyNode.append(opts.body());
       root.append(bodyNode);
@@ -117,16 +112,16 @@ export type LightKind = "see" | "hear" | "act";
 
 /** On differs from off by shape too: a heavier stroke and a dot under the icon. */
 export function light(kind: LightKind, on: boolean, label: string): HTMLSpanElement {
-  const node = el("span", on ? "pk-light pk-light-on" : "pk-light");
+  const node = h("span", on ? "pk-light pk-light-on" : "pk-light");
   node.setAttribute("role", "img");
   node.setAttribute("aria-label", label);
   node.append(glassIcon(kind, "pk-light-icon", on ? 1.9 : 1.5));
-  if (on) node.append(el("span", "pk-light-dot"));
+  if (on) node.append(h("span", "pk-light-dot"));
   return node;
 }
 
 export function key(label: string): HTMLElement {
-  const node = el("kbd", "pk-key");
+  const node = h("kbd", "pk-key");
   node.textContent = label;
   return node;
 }
@@ -140,7 +135,7 @@ const DISPLAY_CLASS: Record<DisplaySize, string> = {
 };
 
 export function display(tag: "h1" | "h2" | "h3" | "p" | "div" | "span", content: string, size: DisplaySize = "normal"): HTMLElement {
-  const node = el(tag, DISPLAY_CLASS[size]);
+  const node = h(tag, DISPLAY_CLASS[size]);
   node.textContent = content;
   return node;
 }

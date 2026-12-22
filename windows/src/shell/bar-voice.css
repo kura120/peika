@@ -102,7 +102,7 @@
   cursor: default;
 }
 .pk-look .pk-ask button:focus-visible {
-  outline: 2px solid rgb(139 168 206 / .95);
+  outline: 2px solid rgb(var(--look-accent-rgb) / .95);
   outline-offset: 2px;
 }
 
@@ -130,7 +130,7 @@
 }
 .pk-look .pk-word {
   display: inline-block;
-  color: rgb(241 243 245 / .45);
+  color: rgb(var(--look-dot-rgb) / .45);
   transform: translate(calc(var(--pk-dx, 0px) * var(--pk-glide, 0)), calc(var(--pk-dy, 0px) * var(--pk-glide, 0)));
 }
 .pk-look .pk-word[data-firm="true"] {
@@ -444,7 +444,7 @@
 }
 /* The step at work: a light passes along its words (its place is a custom property from the loop). */
 .pk-look[data-motion="full"] .pk-step[data-look="work"] .pk-step-text {
-  background: linear-gradient(90deg, var(--look-text) 0%, var(--look-text) 40%, rgb(169 192 224) 50%, var(--look-text) 60%, var(--look-text) 100%) var(--pk-shine, 100%) 0 / 250% 100%;
+  background: linear-gradient(90deg, var(--look-text) 0%, var(--look-text) 40%, var(--look-accent-soft) 50%, var(--look-text) 60%, var(--look-text) 100%) var(--pk-shine, 100%) 0 / 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -572,7 +572,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgb(169 192 224);
+  color: var(--look-accent-soft);
   font: 600 .75rem/16px var(--look-font-ui);
 }
 .pk-look .pk-done-who[hidden],

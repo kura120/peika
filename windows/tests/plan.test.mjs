@@ -8,11 +8,6 @@ import {
   claudeSubtitle, codexIsStale, codexResetsLabel, codexSubtitle, dominantPct, effectivePct,
   parseClaudePlan, parseCodexPlan, pillLabel, planColor, resetLabel, restorePlanUsage,
 } from "../src/core/plan.ts";
-import { emit } from "./tauri.mjs";
-import { registerHookHandlers } from "../src/island/hooks.ts";
-import {
-  claudePillVisible, codexPillVisible, openPlanColor, planCardOpen,
-} from "../src/views/usage.ts";
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
 
 const NOW = Date.UTC(2026, 9, 7, 12, 0, 0);
@@ -186,76 +181,4 @@ test("Codex is asked again only once its numbers are a minute old", () => {
   assert.equal(codexIsStale(null, NOW), true);
   assert.equal(codexIsStale({ updatedAt: NOW - 59_000 }, NOW), false);
   assert.equal(codexIsStale({ updatedAt: NOW - 60_000 }, NOW), true);
-});
-
-// ── The pills in the island ───────────────────────────────────────────────────
-
-registerHookHandlers({ alert() {}, setView() {}, reveal() {}, dropPin() {} });
-
-beforeEach(() => {
-  State.settings = { ...DEFAULT_SETTINGS };
-  State.view = "overview";
-  State.paused = false;
-  State.planUsage = null;
-  State.codexPlanUsage = null;
-  State.showingPlanDetail = false;
-  State.planDetailIsCodex = false;
-});
-
-test("both pills are off by default, so the header is as it shipped", () => {
-  assert.equal(claudePillVisible(), false);
-  assert.equal(codexPillVisible(), false);
-});
-
-test("the Claude pill needs the switch and the relay, and the overview", () => {
-  State.settings.showPlanInNotch = true;
-  assert.equal(claudePillVisible(), false);
-  State.settings.planRelayInstalled = true;
-  assert.equal(claudePillVisible(), true);
-  State.view = "prompt";
-  assert.equal(claudePillVisible(), false);
-});
-
-test("the Codex pill needs only its switch, on the overview", () => {
-  State.settings.showCodexPlanInNotch = true;
-  assert.equal(codexPillVisible(), true);
-  State.view = "settings";
-  assert.equal(codexPillVisible(), false);
-});
-
-test("an open card follows its pill, and Koro wears that plan's colour", () => {
-  State.settings.showPlanInNotch = true;
-  State.settings.planRelayInstalled = true;
-  State.showingPlanDetail = true;
-  assert.equal(planCardOpen(), true);
-  assert.equal(openPlanColor(), "#6B7079");
-  // The Codex card cannot be open without its pill.
-  State.planDetailIsCodex = true;
-  assert.equal(planCardOpen(), false);
-  State.settings.showCodexPlanInNotch = true;
-  assert.equal(planCardOpen(), true);
-  State.codexPlanUsage = { sevenDay: win(85, Date.now() / 1000 + 3600), updatedAt: Date.now() };
-  assert.equal(openPlanColor(), "#F4505E");
-});
-
-test("focusing another pill closes the plan card", () => {
-  State.loadIntegrationTasks();
-  State.showingPlanDetail = true;
-  State.setFocus(State.tasks[0].id);
-  assert.equal(State.showingPlanDetail, false);
-});
-
-test("a status line call updates the numbers and nothing else, even when paused", () => {
-  State.paused = true;
-  const tasks = JSON.stringify(State.tasks);
-  emit("hook", {
-    hook_event_name: "StatusLine",
-    session_id: "s1",
-    rate_limits: { five_hour: { used_percentage: 42, resets_at: Date.now() / 1000 + 3600 } },
-  });
-  assert.equal(State.planUsage.fiveHour.usedPct, 42);
-  assert.equal(JSON.stringify(State.tasks), tasks);
-  // Without limits (API-key users) the last numbers stay.
-  emit("hook", { hook_event_name: "StatusLine", session_id: "s1" });
-  assert.equal(State.planUsage.fiveHour.usedPct, 42);
 });

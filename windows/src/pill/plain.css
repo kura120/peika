@@ -38,8 +38,15 @@ body {
   border-radius: 29px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 3px 10px rgb(0 0 0 / .35);
   /* The dog takes the dot's place on the edge: the card needs no room for him at the left. */
-  padding-inline-start: 18px;
+  padding-inline: 18px;
 }
+/* The dog sits in the middle of the edge, so the voice and the words are centred
+   under him. Hands-free keeps them at the start: Cancel and Paste fill the end. */
+#pill .pk-pill-card:not([data-state="locked"]) .pk-pill-middle {
+  align-items: center;
+  text-align: center;
+}
+#pill .pk-pill-card[data-state="locked"] { padding-inline-end: 14px; }
 #pill .pk-pill-primary.pk-icon-btn,
 #pill .pk-pill-primary.pk-icon-btn:hover:not(:disabled) { color: var(--look-on-primary); }
 /* He is a picture here: no pointer, so a click never reaches him and the window keeps the keyboard where it is. */

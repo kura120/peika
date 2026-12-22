@@ -16,7 +16,7 @@ import type { Disposer } from "./dispose";
 import { iconButton } from "./home-cards";
 import { createLoop, type Loop } from "./loop";
 import { menuStep } from "./bar-menu";
-import { RIM_REACH, createRim, type Rim } from "./rim";
+import { createLights, glassCard, shownCards } from "./card";
 import { restIcon } from "./rest-icons";
 import { createPop, type Kit } from "./settings-rows";
 import { buildSections, type SectionRec } from "./settings-sections";
@@ -40,8 +40,6 @@ export interface SettingsDeps {
   readonly onHome: () => void;
   /** The close button. */
   readonly onClose: () => void;
-  /** Koro's own settings window. */
-  readonly onWindow: () => void;
   /** Tests: a clock for the rim light's loop. */
   readonly clock?: () => number;
 }
@@ -98,7 +96,7 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
     hideTip: () => undefined,
     pop,
   };
-  const built = buildSections(kit, deps.win, deps.locale, deps.onWindow, (id) => show(id, true));
+  const built = buildSections(kit, deps.win, deps.locale, (id) => show(id, true));
   const sections = built.list;
   const byId = (id: SectionId): SectionRec => sections.find((s) => s.id === id) ?? (sections[0] as SectionRec);
 
@@ -115,9 +113,8 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
   nav.setAttribute("role", "tablist");
   nav.setAttribute("aria-orientation", "vertical");
   nav.setAttribute("aria-label", words.settings);
-  const side = h("div", "pk-hc pk-hc-reveal pk-set-side", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"), find, nav);
-  const note = h("div", "pk-hc pk-hc-reveal pk-set-note", h("span", "pk-hc-sh"), h("span", "pk-hc-fill"), h("span", "pk-set-note-t", t.note));
-  for (const layer of [...side.querySelectorAll(".pk-hc-sh, .pk-hc-fill"), ...note.querySelectorAll(".pk-hc-sh, .pk-hc-fill")]) layer.setAttribute("aria-hidden", "true");
+  const side = glassCard("div", "pk-hc pk-hc-reveal pk-set-side", find, nav);
+  const note = glassCard("div", "pk-hc pk-hc-reveal pk-set-note", h("span", "pk-set-note-t", t.note));
   const empty = h("div", "pk-set-empty");
   const scroll = h("div", "pk-set-scroll", ...sections.map((s) => s.body), empty);
   const title = h("div", "pk-set-title pk-hc-reveal", words.settings);
@@ -285,26 +282,11 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
 
   // ------------------------------------------------------- the rim light
   const loop: Loop = createLoop({ own, reduced, ...(deps.clock ? { clock: deps.clock } : {}) });
-  const lit = (): HTMLElement[] => ([...stage.querySelectorAll(".pk-hc")] as HTMLElement[]).filter((el) => !el.hidden && el.closest?.("[hidden]") == null);
-  const rims = new Map<HTMLElement, Rim>();
-  const rimOf = (el: HTMLElement): Rim => {
-    let rim = rims.get(el);
-    if (rim === undefined) {
-      rim = createRim(loop, el, () => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, top: r.top, width: r.width, height: r.height };
-      }, RIM_REACH);
-      rims.set(el, rim);
-    }
-    return rim;
-  };
+  const lights = createLights(loop, () => shownCards(stage));
   const aim = (x: number, y: number): void => {
-    if (!on || loop.reduced()) return;
-    for (const el of lit()) rimOf(el).aim({ x, y });
+    if (on) lights.aim(x, y);
   };
-  const release = (): void => {
-    for (const rim of rims.values()) rim.release();
-  };
+  const release = (): void => lights.release();
   own.listen(stage, "pointermove", (event) => {
     const e = event as PointerEvent;
     if (e.pointerType === "mouse") aim(e.clientX, e.clientY);
@@ -384,7 +366,7 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
       if (stage.contains(document.activeElement as Node | null)) (document.activeElement as HTMLElement).blur();
       on = false;
       release();
-      for (const rim of rims.values()) rim.reset();
+      lights.reset();
       stage.dataset["on"] = "false";
       stage.dataset["leaving"] = "true";
       stage.setAttribute("inert", "");
@@ -411,7 +393,7 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
     dev: {
       frames: () => loop.frames(),
       pending: () => loop.running(),
-      cards: () => lit().length,
+      cards: () => shownCards(stage).filter((el) => el.classList.contains("pk-hc")).length,
       recording: () => built.recording(),
       query: () => search.value,
     },

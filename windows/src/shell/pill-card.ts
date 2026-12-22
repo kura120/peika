@@ -9,7 +9,8 @@
 // listens (his ears follow the voice), thinks, or is puzzled; his loop runs
 // only while the card is shown and stops when it is hidden.
 
-import { el, sizedDot } from "./closed";
+import { sizedDot } from "./closed";
+import { h } from "./dom";
 import { iconButton } from "./controls";
 import { createDog, type Dog } from "./dog";
 import type { Mood } from "./dog-moods";
@@ -104,16 +105,16 @@ export function drawPillCard(actions: PillActions, options: PillOptions = {}): P
   const locale = localeOf(options.locale);
   const text = shellWords(locale).pill;
   const owner = new Disposer();
-  const node = el("div", "pk-pill-card pk-text");
+  const node = h("div", "pk-pill-card pk-text");
   node.setAttribute("lang", locale);
   node.setAttribute("dir", dirOf(locale));
   node.dataset.state = "hidden";
 
-  const bars = Array.from({ length: BARS }, () => el("i", "pk-pill-bar"));
-  const barRow = el("div", "pk-pill-bars");
+  const bars = Array.from({ length: BARS }, () => h("i", "pk-pill-bar"));
+  const barRow = h("div", "pk-pill-bars");
   barRow.setAttribute("aria-hidden", "true");
   barRow.append(...bars);
-  const words = el("div", "pk-pill-caption");
+  const words = h("div", "pk-pill-caption");
   words.setAttribute("role", "status");
   words.setAttribute("aria-live", "polite");
 
@@ -171,9 +172,9 @@ export function drawPillCard(actions: PillActions, options: PillOptions = {}): P
     words.textContent = caption(view, text);
     words.classList.toggle("is-pulsing", view.state === "working" || view.state === "cleaning");
 
-    const dotBox = el("span", "pk-pill-dot");
+    const dotBox = h("span", "pk-pill-dot");
     dotBox.append(sizedDot(DOT_FOR[view.state], 10));
-    const middle = el("div", "pk-pill-middle");
+    const middle = h("div", "pk-pill-middle");
     if (hearsVoice(view.state)) middle.append(barRow);
     middle.append(words);
     node.replaceChildren(...(dog ? [dog.node] : [dotBox]), middle);
@@ -197,7 +198,7 @@ export function drawPillCard(actions: PillActions, options: PillOptions = {}): P
       paste.classList.add("pk-pill-primary");
       cancel.title = text.cancel;
       paste.title = text.paste;
-      const row = el("div", "pk-pill-actions");
+      const row = h("div", "pk-pill-actions");
       row.append(cancel, paste);
       node.append(row);
     }

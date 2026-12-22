@@ -9,6 +9,8 @@
 // text and says the address in its tip; it is never an anchor, so a press
 // goes nowhere.
 
+import { h } from "./dom";
+
 export type Inline =
   | { readonly t: "text"; readonly s: string }
   | { readonly t: "b"; readonly s: string }
@@ -117,19 +119,12 @@ export interface MdDeps {
   readonly linkTip: (el: HTMLElement, href: string) => void;
 }
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (kids.length) node.append(...kids);
-  return node;
-};
-
 function inlineNodes(parts: readonly Inline[], deps: MdDeps): Node[] {
   return parts.map((p): Node => {
-    if (p.t === "b") return el("b", "", p.s);
-    if (p.t === "code") return el("code", "pk-md-c", p.s);
+    if (p.t === "b") return h("b", "", p.s);
+    if (p.t === "code") return h("code", "pk-md-c", p.s);
     if (p.t === "link") {
-      const node = el("span", "pk-md-link", p.s);
+      const node = h("span", "pk-md-link", p.s);
       deps.linkTip(node, p.href);
       return node;
     }
@@ -140,16 +135,16 @@ function inlineNodes(parts: readonly Inline[], deps: MdDeps): Node[] {
 /** Blocks to elements. Every text goes in as a text node. */
 export function renderMarkdown(src: string, deps: MdDeps): HTMLElement {
   const { blocks, cut } = parse(src);
-  const root = el("div", "pk-md");
+  const root = h("div", "pk-md");
   for (const b of blocks) {
-    if (b.t === "p") root.append(el("p", "", ...inlineNodes(b.c, deps)));
-    else if (b.t === "h") root.append(el("div", "pk-md-h", ...inlineNodes(b.c, deps)));
-    else if (b.t === "list") root.append(el(b.ordered ? "ol" : "ul", "", ...b.items.map((item) => el("li", "", ...inlineNodes(item, deps)))));
+    if (b.t === "p") root.append(h("p", "", ...inlineNodes(b.c, deps)));
+    else if (b.t === "h") root.append(h("div", "pk-md-h", ...inlineNodes(b.c, deps)));
+    else if (b.t === "list") root.append(h(b.ordered ? "ol" : "ul", "", ...b.items.map((item) => h("li", "", ...inlineNodes(item, deps)))));
     else {
-      const head = el("div", "pk-md-pre-hd", el("span", "pk-md-lang", b.lang || "text"), deps.copyButton(b.text));
-      root.append(el("div", "pk-md-pre", head, el("pre", "pk-md-code", b.text)));
+      const head = h("div", "pk-md-pre-hd", h("span", "pk-md-lang", b.lang || "text"), deps.copyButton(b.text));
+      root.append(h("div", "pk-md-pre", head, h("pre", "pk-md-code", b.text)));
     }
   }
-  if (cut) root.append(el("p", "pk-md-cut", deps.cutNote));
+  if (cut) root.append(h("p", "pk-md-cut", deps.cutNote));
   return root;
 }

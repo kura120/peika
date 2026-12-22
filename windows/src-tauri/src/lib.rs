@@ -13,7 +13,6 @@ mod codex_plan;
 mod config_file;
 mod conversations;
 mod crypto;
-mod desktop;
 mod edge;
 mod files;
 mod flow;
@@ -57,11 +56,11 @@ mod webview_drop;
 mod window_context;
 
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
 
 use chat::{Chat, ModelInfo};
@@ -115,23 +114,20 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed, mut theme_changed) = (false, false, false, false);
+    let (mut screen_changed, mut autostart_changed, mut shortcuts_changed) = (false, false, false);
     let settings = settings::update(&shared.settings, |current| {
         screen_changed = current.screen != settings.screen;
-        theme_changed = current.plain_theme() != settings.plain_theme();
         autostart_changed = current.autostart != settings.autostart;
         shortcuts_changed = current.shortcuts != settings.shortcuts;
-        // Where Koro sits on the desktop is desktop.rs's to say, not a webview's.
+        // The old desktop Koro's spot is kept as it was stored, whatever a webview sends.
         let mut settings = settings;
         settings.desktop_peika = current.desktop_peika.clone();
-        // The count of failed starts is theme.rs's; a theme chosen anew starts from zero.
-        settings.theme_failed_starts = if theme_changed { 0 } else { current.theme_failed_starts };
+        // The count of failed starts is theme.rs's.
+        settings.theme_failed_starts = current.theme_failed_starts;
         // Nor what a newer build wrote that the page does not carry.
         settings.keep_unknown_from(current);
         *current = settings;
     });
-    // Read by the kernel without a lock: new requests only.
-    kernel::decisions_host::set_requests_in_window(theme::requests_in_window(&settings));
     if autostart_changed {
         let manager = app.autolaunch();
         let result = if settings.autostart { manager.enable() } else { manager.disable() };
@@ -139,11 +135,7 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
             eprintln!("[peika] autostart: {err}");
         }
     }
-    if theme_changed {
-        // The island's page loads again, in the theme chosen; the window, the tray and requests follow it.
-        theme::chosen(&app);
-        theme::follow(&app, &settings);
-    } else if screen_changed {
+    if screen_changed {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         island::apply_geometry(&app, &settings.screen, collapsed);
     }
@@ -171,13 +163,9 @@ fn set_system_languages(app: AppHandle, languages: Vec<String>) {
     }
 }
 
-/// What Rust labels itself follows the new language: the tray menu and the
-/// settings window's title. The webviews switch on their own.
+/// What Rust labels itself follows the new language: the tray menu. The webviews switch on their own.
 fn language_changed(app: &AppHandle) {
     tray::retitle(app);
-    if let Some(window) = app.get_webview_window("settings") {
-        let _ = window.set_title("Koro");
-    }
 }
 
 /// Hidden island → shrink the window to the invisible wake strip and park the
@@ -717,7 +705,7 @@ fn shortcuts_suspend(app: AppHandle, shared: State<Shared>, suspended: bool) {
     }
 }
 
-// ── Settings window ───────────────────────────────────────────────────────────
+// ── Other windows ─────────────────────────────────────────────────────────────
 
 /// WebView2 allows exactly one browser environment per app, and its options are
 /// fixed by whichever webview is created first. Every window must therefore ask
@@ -725,185 +713,6 @@ fn shortcuts_suspend(app: AppHandle, shared: State<Shared>, suspended: bool) {
 /// tauri.conf.json) — a mismatch makes the second window come up blank, with no
 /// error anywhere.
 pub(crate) const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
-
-/// In a dev build the pages are served by Vite, so the second window needs the
-/// absolute dev URL; a bundled build resolves it inside the app bundle.
-fn settings_page_url(app: &AppHandle) -> WebviewUrl {
-    #[cfg(dev)]
-    if let Some(mut base) = app.config().build.dev_url.clone() {
-        base.set_path("/settings.html");
-        return WebviewUrl::External(base);
-    }
-    let _ = app;
-    WebviewUrl::App("settings.html".into())
-}
-
-/// The Koro window is made when it is first opened, and closed again once it
-/// has stayed hidden a while (`close_when_unused`): a renderer process and its
-/// memory are not kept for a window that is rarely open. It asks for the same
-/// browser arguments as the island, which is what a window made after launch
-/// needs (BROWSER_ARGS; issue #81).
-fn create_settings_window(app: &AppHandle) -> Option<WebviewWindow> {
-    let url = settings_page_url(app);
-    match WebviewWindowBuilder::new(app, "settings", url)
-        .additional_browser_args(BROWSER_ARGS)
-        .title("Koro")
-        // Frameless: the page draws its own title bar (src/settings/main.ts).
-        .decorations(false)
-        .inner_size(760.0, 560.0)
-        .min_inner_size(640.0, 480.0)
-        .resizable(true)
-        .visible(false)
-        .center()
-        .build()
-    {
-        Ok(win) => {
-            // Closing it must only hide it, or it could never be reopened. The
-            // page plays its closing motion first and then asks for the hide
-            // (hide_settings_window); the timer hides it anyway should the page
-            // not answer.
-            let hidden = win.clone();
-            let handle = app.clone();
-            win.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let generation = SETTINGS_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-                    let _ = handle.emit_to("settings", "settings-closing", ());
-                    let late = hidden.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(SETTINGS_CLOSE_FALLBACK);
-                        if SETTINGS_GENERATION.load(Ordering::SeqCst) == generation {
-                            let _ = late.hide();
-                            close_when_unused(late, generation);
-                        }
-                    });
-                }
-            });
-            Some(win)
-        }
-        Err(err) => {
-            log::line(format!("settings window failed: {err}"));
-            None
-        }
-    }
-}
-
-/// Bumped on every show and close request, so the fallback hide of a close
-/// never hides a window that was opened again in the meantime.
-static SETTINGS_GENERATION: AtomicU64 = AtomicU64::new(0);
-/// How long the page gets for its closing motion (160 ms) before the window is
-/// hidden anyway: a stalled webview must not keep it on screen.
-const SETTINGS_CLOSE_FALLBACK: std::time::Duration = std::time::Duration::from_millis(400);
-/// How long the Koro window stays made, hidden, before it is closed for good:
-/// opening it again soon is instant, and an unused one costs nothing.
-const SETTINGS_KEPT: std::time::Duration = std::time::Duration::from_secs(180);
-/// Set while the window is being made, so a second open meanwhile waits for it.
-static SETTINGS_MAKING: AtomicBool = AtomicBool::new(false);
-/// The page a window being made is to open on: it asks once it has loaded
-/// (`settings_first_page`), since an event sent before then is lost.
-static SETTINGS_FIRST_PAGE: Mutex<Option<String>> = Mutex::new(None);
-
-/// Closes the hidden window once SETTINGS_KEPT has passed with no show or
-/// close request in between.
-fn close_when_unused(win: WebviewWindow, generation: u64) {
-    std::thread::spawn(move || {
-        std::thread::sleep(SETTINGS_KEPT);
-        if SETTINGS_GENERATION.load(Ordering::SeqCst) == generation && !win.is_visible().unwrap_or(true) {
-            log::line("Koro window closed after a while hidden");
-            let _ = win.destroy();
-        }
-    });
-}
-
-/// Shows the Koro window — made first if it is not there — and, when `page`
-/// is given, opens it on that page: the page listens for `peika-page` and
-/// falls back to General for an id it does not know.
-pub fn show_window(app: &AppHandle, page: Option<&str>) {
-    let Some(win) = app.get_webview_window("settings") else {
-        *SETTINGS_FIRST_PAGE.locked() = page.map(str::to_string);
-        let Some(making) = supervisor::Busy::take(&SETTINGS_MAKING) else { return };
-        // Made off the event loop: WebView2 deadlocks a window built inside a
-        // synchronous handler, and the tray's menu and a second launch are those.
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let made = {
-                let _making = making;
-                create_settings_window(&app)
-            };
-            if made.is_some() {
-                show_window(&app, None);
-            }
-        });
-        return;
-    };
-    SETTINGS_GENERATION.fetch_add(1, Ordering::SeqCst);
-    let _ = win.unminimize();
-    let _ = win.show();
-    let _ = win.set_focus();
-    // The page plays its opening motion (src/settings/motion.ts).
-    let _ = app.emit_to("settings", "settings-shown", ());
-    if let Some(page) = page {
-        let _ = app.emit_to("settings", "peika-page", page.to_string());
-    }
-}
-
-pub fn show_settings_window(app: &AppHandle) {
-    show_window(app, None);
-}
-
-/// The settings page finished its closing motion.
-#[tauri::command]
-fn hide_settings_window(app: AppHandle) {
-    let generation = SETTINGS_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-    if let Some(win) = app.get_webview_window("settings") {
-        let _ = win.hide();
-        close_when_unused(win, generation);
-    }
-}
-
-/// A Koro window that was just made asks which page to open on.
-#[tauri::command]
-fn settings_first_page() -> Option<String> {
-    SETTINGS_FIRST_PAGE.locked().take()
-}
-
-/// The Koro window, optionally on a page (the id of a leaf of the tree).
-#[tauri::command]
-fn open_settings_window(app: AppHandle, page: Option<String>) {
-    show_window(&app, page.as_deref());
-}
-
-/// The settings page's own title bar: the window has no frame of its own.
-/// Close goes through the window's close request, so the closing motion plays
-/// before it hides (create_settings_window).
-#[tauri::command]
-fn close_settings_window(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("settings") {
-        let _ = win.close();
-    }
-}
-
-#[tauri::command]
-fn minimize_settings_window(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("settings") {
-        let _ = win.minimize();
-    }
-}
-
-#[tauri::command]
-fn toggle_maximize_settings_window(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("settings") {
-        let maximized = win.is_maximized().unwrap_or(false);
-        let _ = if maximized { win.unmaximize() } else { win.maximize() };
-    }
-}
-
-#[tauri::command]
-fn drag_settings_window(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("settings") {
-        let _ = win.start_dragging();
-    }
-}
 
 /// What the start-up units are started with: the settings as they were loaded,
 /// whatever a page that is already up has saved since.
@@ -919,7 +728,6 @@ struct Start {
 enum Step {
     Tray,
     Supervisor,
-    Desktop,
     Toast,
     Capture,
     RequestWindow,
@@ -943,8 +751,6 @@ const START_LIST: &[(Step, &str, &[&str], Role)] = &[
     // Essential, as no part can start without it, but it never fails: even
     // without its thread it says so in the log, and the start goes on.
     (Step::Supervisor, "supervisor", &[], Role::Essential),
-    // It asks the supervisor for its cursor poll.
-    (Step::Desktop, "desktop", &["supervisor"], Role::Optional),
     (Step::Toast, "toast", &[], Role::Optional),
     (Step::Capture, "capture", &[], Role::Optional),
     // Nothing depends on it: the island answers everything without it.
@@ -987,19 +793,14 @@ fn start_of(step: Step) -> fn(&Start) -> Result<(), String> {
                 voice::speak::part(),
                 flow::part(),
                 island::part(),
-                desktop::part(),
                 spotify::part(),
             ];
             supervisor::start(&s.app, parts);
             Ok(())
         },
         // The Koro window and the capture overlay are made when first
-        // needed (create_settings_window, capture::start). Desktop Koro
-        // and the toasts must answer at once, so theirs are made now.
-        Step::Desktop => |s| {
-            desktop::setup(&s.app);
-            Ok(())
-        },
+        // needed (create_settings_window, capture::start). The toasts must
+        // answer at once, so theirs is made now.
         Step::Toast => |s| {
             toast::setup(&s.app);
             Ok(())
@@ -1097,8 +898,8 @@ pub fn run() {
     platform::prepare_environment();
     let loaded = settings::load();
     i18n::set_picked(&loaded.language);
-    // Before the relay's pipe is served: the first request already reads it.
-    kernel::decisions_host::set_requests_in_window(theme::requests_in_window(&loaded));
+    // Before the relay's pipe is served: requests are always in their own window, the bar has no card for them.
+    kernel::decisions_host::set_requests_in_window(true);
     let gate = Arc::new(PollGate::new());
 
     let mut builder = tauri::Builder::default()
@@ -1111,8 +912,10 @@ pub fn run() {
             }
             match shortcuts::from_args(&argv) {
                 Some(action) => shortcuts::dispatch(app, action),
-                // Koro launched again: its own window opens.
-                None => show_window(app, None),
+                // Koro launched again: the bar opens its Settings.
+                None => {
+                    let _ = app.emit_to(island::WINDOW_LABEL, "tray", "settings");
+                }
             }
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None));
@@ -1193,13 +996,6 @@ pub fn run() {
             refresh_integration,
             github_refresh,
             open_n8n,
-            open_settings_window,
-            hide_settings_window,
-            settings_first_page,
-            close_settings_window,
-            minimize_settings_window,
-            toggle_maximize_settings_window,
-            drag_settings_window,
             set_paused,
             is_paused,
             shortcuts_status,
@@ -1212,16 +1008,6 @@ pub fn run() {
             recap::recap_clear,
             recap::recap_save_png,
             recap::recap_reveal_saved,
-            desktop::desktop_peika_info,
-            desktop::desktop_peika_pick_up,
-            desktop::desktop_peika_carry,
-            desktop::desktop_peika_carry_end,
-            desktop::desktop_peika_drag_begin,
-            desktop::desktop_peika_drag_move,
-            desktop::desktop_peika_drag_end,
-            desktop::desktop_peika_fly_out,
-            desktop::desktop_peika_fly_home,
-            desktop::desktop_peika_set_asleep,
             sounds::custom_sounds,
             sounds::custom_sound,
             sounds::reveal_sounds_folder,
@@ -1356,7 +1142,6 @@ mod start_units_tests {
         let mut expected = vec![
             "tray",
             "supervisor",
-            "desktop",
             "toast",
             "capture",
             "request-window",
@@ -1401,23 +1186,6 @@ mod start_units_tests {
         let essential: Vec<_> =
             START_LIST.iter().filter(|(.., role)| *role == Role::Essential).map(|(_, name, ..)| *name).collect();
         assert_eq!(essential, ["tray", "supervisor"]);
-    }
-}
-
-#[cfg(test)]
-mod settings_making_tests {
-    use super::SETTINGS_MAKING;
-    use crate::supervisor::Busy;
-
-    #[test]
-    fn a_window_that_panics_as_it_is_made_can_be_made_again() {
-        let panicked = std::thread::spawn(|| {
-            let _making = Busy::take(&SETTINGS_MAKING).expect("no other");
-            assert!(Busy::take(&SETTINGS_MAKING).is_none());
-            panic!("while it is made");
-        });
-        assert!(panicked.join().is_err());
-        assert!(Busy::take(&SETTINGS_MAKING).is_some());
     }
 }
 

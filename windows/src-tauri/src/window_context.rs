@@ -107,7 +107,7 @@ pub fn web_address(raw: &str) -> Option<String> {
     name.contains('.').then(|| format!("https://{s}"))
 }
 
-pub use imp::{ctrl_held, remember_front};
+pub use imp::remember_front;
 
 /// The attach shortcut: the window in front, or the one that was before the
 /// island took the keyboard. Read off the shortcut's thread: UI Automation
@@ -118,23 +118,15 @@ pub fn attach_front<R: Runtime>(app: &AppHandle<R>) {
     std::thread::spawn(move || send(&app, target.and_then(imp::read)));
 }
 
-/// Koro dropped with Ctrl held: the window under the drop point (physical pixels).
-pub fn attach_at<R: Runtime>(app: &AppHandle<R>, x: f64, y: f64) {
-    let target = imp::at_point(x as i32, y as i32);
-    let app = app.clone();
-    std::thread::spawn(move || send(&app, target.and_then(imp::read)));
-}
-
 #[cfg(windows)]
 mod imp {
     use std::sync::atomic::{AtomicIsize, Ordering};
     use std::sync::mpsc;
     use std::time::Duration;
 
-    use ::windows::core::{BOOL, PWSTR};
-    use ::windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT};
+    use ::windows::core::PWSTR;
+    use ::windows::Win32::Foundation::{CloseHandle, HWND};
     use ::windows::Win32::System::Variant::{VARIANT, VT_I4};
-    use ::windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
     use ::windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
     };
@@ -145,10 +137,8 @@ mod imp {
         CUIAutomation, IUIAutomation, IUIAutomationValuePattern, TreeScope_Descendants,
         UIA_ControlTypePropertyId, UIA_EditControlTypeId, UIA_ValuePatternId,
     };
-    use ::windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL};
     use ::windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowTextW,
-        GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsWindow,
     };
 
     use super::{app_name, is_browser, web_address, WindowContext};
@@ -191,79 +181,6 @@ mod imp {
         let hwnd = HWND(raw as *mut _);
         // SAFETY: `IsWindow` takes any window handle value and only answers whether it is a window; it dereferences nothing.
         (raw != 0 && unsafe { IsWindow(Some(hwnd)) }.as_bool()).then_some(raw)
-    }
-
-    pub fn ctrl_held() -> bool {
-        // SAFETY: `GetAsyncKeyState` takes a plain virtual-key code and no pointer.
-        unsafe { (GetAsyncKeyState(VK_CONTROL.0 as i32) as u16 & 0x8000) != 0 }
-    }
-
-    /// The desktop and the taskbar are not windows to attach.
-    const SHELL_CLASSES: &[&str] = &["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
-
-    fn class_of(hwnd: HWND) -> String {
-        let mut buf = [0u16; 128];
-        // SAFETY: `hwnd` may be stale (the call then fails and returns 0); the slice `buf` holds 128 units and its length is the
-        // capacity the call is told, so the name, at most 127 units, cannot overflow, and the returned count is within it.
-        let len = unsafe { GetClassNameW(hwnd, &mut buf) };
-        String::from_utf16_lossy(&buf[..len.max(0) as usize])
-    }
-
-    /// Hidden by the system (a suspended Store app's frame) though "visible".
-    fn cloaked(hwnd: HWND) -> bool {
-        let mut value = 0u32;
-        // SAFETY: `DWMWA_CLOAKED` is answered with one `DWORD`, and the pointer is a local `u32` with its size passed as 4, so the
-        // write stays inside it; a stale `hwnd` makes the call fail.
-        let got = unsafe {
-            DwmGetWindowAttribute(
-                hwnd,
-                DWMWA_CLOAKED,
-                &mut value as *mut u32 as *mut _,
-                std::mem::size_of::<u32>() as u32,
-            )
-        };
-        got.is_ok() && value != 0
-    }
-
-    /// The topmost window under the point that is someone's app: not Koro,
-    /// not the desktop or the taskbar, not minimised or cloaked.
-    pub fn at_point(x: i32, y: i32) -> Option<isize> {
-        struct Search {
-            point: POINT,
-            found: isize,
-        }
-        unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> BOOL {
-            // After a panic: give up, with no window found. Skipping this one
-            // could attach the window behind the one under the point.
-            crate::edge::guarded("the window under the point", BOOL(0), || {
-                // SAFETY: `lparam` is the Search passed below, which nothing else
-                // touches until EnumWindows returns.
-                let search = unsafe { &mut *(lparam.0 as *mut Search) };
-                let mut rect = RECT::default();
-                // SAFETY: `hwnd` is the window being enumerated; `rect` is ours.
-                let candidate = unsafe {
-                    IsWindowVisible(hwnd).as_bool()
-                        && !IsIconic(hwnd).as_bool()
-                        && GetWindowRect(hwnd, &mut rect).is_ok()
-                };
-                let p = search.point;
-                let inside = p.x >= rect.left && p.x < rect.right && p.y >= rect.top && p.y < rect.bottom;
-                if candidate && inside && !ours(hwnd) && !cloaked(hwnd) && !SHELL_CLASSES.contains(&class_of(hwnd).as_str()) {
-                    search.found = hwnd.0 as isize;
-                    return BOOL(0);
-                }
-                BOOL(1)
-            })
-        }
-        // EnumWindows goes from the top of the stack down.
-        let mut search = Search { point: POINT { x, y }, found: 0 };
-        // SAFETY: `search` is a local that outlives the call, and `EnumWindows` calls `visit` on this thread, one window at a time,
-        // before it returns, so the `lparam` pointer is a valid `*mut Search` (the type `visit` casts it back to) with no other
-        // reference to it in any callback.
-        unsafe {
-            let _ = EnumWindows(Some(visit), LPARAM(&mut search as *mut _ as isize));
-        }
-        (search.found != 0).then_some(search.found)
     }
 
     fn exe_stem(pid: u32) -> Option<String> {
@@ -360,12 +277,6 @@ mod imp {
 
     pub fn remember_front() {}
     pub fn front() -> Option<isize> {
-        None
-    }
-    pub fn ctrl_held() -> bool {
-        false
-    }
-    pub fn at_point(_x: i32, _y: i32) -> Option<isize> {
         None
     }
     pub fn read(_raw: isize) -> Option<WindowContext> {

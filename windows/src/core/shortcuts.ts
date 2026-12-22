@@ -83,8 +83,9 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   def("nextPill", "Ctrl+Alt+Right", true, true),
   def("prevPill", "Ctrl+Alt+Left", true, true),
   def("muteToggle", "Ctrl+Alt+S", true, true),
-  def("desktopToggle", "Ctrl+Alt+D", true, true),
-  def("wardrobeToggle", "Ctrl+Alt+G", true, true),
+  // The desktop Koro and the wardrobe are gone: kept in the Mac's list, never offered here.
+  def("desktopToggle", "Ctrl+Alt+D", true, false),
+  def("wardrobeToggle", "Ctrl+Alt+G", true, false),
   def("talkToPeika", "Ctrl+Alt+V", false, true),
   def("captureScreen", "Ctrl+Alt+X", true, true),
 ];

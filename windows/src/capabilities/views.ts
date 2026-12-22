@@ -13,7 +13,6 @@ const AREA = "views";
 export const APP_VIEWS: readonly { id: string; title: string; about: string }[] = [
   { id: "overview", title: N_("Overview"), about: "the pills and the session in front" },
   { id: "chat", title: N_("Chat"), about: "the chat with an AI provider or Claude Code" },
-  { id: "wardrobe", title: N_("Wardrobe"), about: "Koro's outfits" },
   { id: "recap", title: N_("Weekly recap"), about: "last week's sessions in numbers" },
   { id: "settings", title: N_("Settings"), about: "Koro's own Settings window, not the system's" },
 ];

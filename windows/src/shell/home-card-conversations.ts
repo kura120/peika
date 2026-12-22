@@ -4,6 +4,7 @@
 // waits for the user's click, the row says so.
 
 import { h, keyedRender, labelNode, send } from "./bar-dom";
+import { glassCard } from "./card";
 import { LIST_MAX } from "./bar-home-model";
 import { formatClock } from "./bar-model";
 import { svg, type Card, type CardDeps } from "./home-cards";
@@ -11,8 +12,6 @@ import { svg, type Card, type CardDeps } from "./home-cards";
 export function buildConversations(deps: CardDeps): Card {
   const { words, memory } = deps;
   const title = words.home.conversations;
-  const layers = [h("span", "pk-hc-sh"), h("span", "pk-hc-fill")];
-  for (const layer of layers) layer.setAttribute("aria-hidden", "true");
   const count = h("span", "pk-hc-count");
   const button = h("button", "pk-hc-lrow", h("span", "pk-hc-name", title), count, svg("chevron", 14));
   button.type = "button";
@@ -20,7 +19,7 @@ export function buildConversations(deps: CardDeps): Card {
   const down = h("div", "pk-hc-lrow pk-hc-lrow-down", h("span", "pk-hc-name", title), note);
   const list = h("div", "pk-hc-fold-in");
   const fold = h("div", "pk-hc-fold", list);
-  const el = h("div", "pk-hc pk-hc-reveal pk-hc-links pk-hc-conversations", ...layers, h("div", "pk-hc-linkrows", button, down, fold));
+  const el = glassCard("div", "pk-hc pk-hc-reveal pk-hc-links pk-hc-conversations", h("div", "pk-hc-linkrows", button, down, fold));
   let open = false;
 
   const draw = keyedRender(

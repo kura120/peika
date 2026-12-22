@@ -3,7 +3,8 @@
 // buttons; this row only lets the user open the island.
 
 import type { RequestInfo, SessionRow } from "../contract/index";
-import { bdi, el, sizedDot } from "./closed";
+import { bdi, sizedDot } from "./closed";
+import { h } from "./dom";
 import type { Words } from "./words";
 
 /**
@@ -14,17 +15,17 @@ import type { Words } from "./words";
 export function drawRequest(request: RequestInfo, sessions: readonly SessionRow[], onOpen: () => void, words: Words["island"]): HTMLElement {
   const from = sessions.find((row) => row.id === request.sessionId)?.title ?? request.from;
   const line = (): (Node | string)[] => [bdi(from), " · ", bdi(request.summary)];
-  const hit = el("button", "pk-island-hit pk-request");
+  const hit = h("button", "pk-island-hit pk-request");
   hit.type = "button";
   hit.addEventListener("click", onOpen);
-  const visible = el("span", "pk-request-text");
+  const visible = h("span", "pk-request-text");
   visible.append(...line());
   visible.setAttribute("aria-hidden", "true");
-  hit.append(el("span", "pk-hidden", words.openIsland), sizedDot("needsYou"), visible);
-  const status = el("span", "pk-hidden");
+  hit.append(h("span", "pk-hidden", words.openIsland), sizedDot("needsYou"), visible);
+  const status = h("span", "pk-hidden");
   status.append(...line());
   status.setAttribute("role", "status");
-  const wrap = el("div", "pk-request-wrap");
+  const wrap = h("div", "pk-request-wrap");
   wrap.append(hit, status);
   return wrap;
 }

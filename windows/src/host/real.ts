@@ -33,6 +33,7 @@ const withNamed = (settings: Settings, change: SettingsChange): Settings => ({
   ...settings,
   ...(change.plain ? { plain: { ...settings.plain, ...change.plain, bar: { ...settings.plain.bar, ...change.plain.bar } } } : {}),
   ...(change.voiceOff ? { voice: { ...settings.voice, enabled: false } } : {}),
+  ...(change.voiceOn ? { voice: { ...settings.voice, enabled: true } } : {}),
   ...(change.chat ? withAnswerer(settings, change.chat) : {}),
   ...(change.claude?.dir === undefined ? {} : { claudeCodeDir: change.claude.dir }),
   ...(change.claude?.effort === undefined ? {} : { claudeCodeEffort: change.claude.effort }),
@@ -137,6 +138,7 @@ export const realPort = (): HostPort => ({
     open: (id) => Bridge.conversationOpen(id),
     confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
   },
+  confirm: (title, change, action) => Bridge.confirmAsk(title, change, action),
   monitors: () => Bridge.listMonitors(),
   music: {
     follow: async (handler) => stopper(await onEvent<unknown>("spotify", handler)),

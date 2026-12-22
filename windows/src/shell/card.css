@@ -1,0 +1,32 @@
+/* A card of glass (card.ts): its shadow, a little below and blurred, and its
+   fill, under what it holds; the rim and its light are rim.css's. Home's
+   cards, the pages' cards, Settings and the pickers are all one. Where the
+   card sits and its shape are its own (each holds its place and its corners). */
+
+.pk-look .pk-card-sh,
+.pk-look .pk-card-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+.pk-look .pk-card-sh {
+  background: rgb(0 0 0 / .28);
+  transform: translateY(12px);
+  filter: blur(16px);
+}
+.pk-look .pk-card-fill {
+  background: rgb(var(--look-fill-rgb) / .8);
+}
+
+@media (forced-colors: active) {
+  .pk-look .pk-card-sh,
+  .pk-look .pk-card-fill {
+    display: none;
+  }
+  .pk-look .pk-card {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}

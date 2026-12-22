@@ -10,7 +10,7 @@
 
 import type { Snapshot, ThemeHost } from "./contract/index";
 import { Sound } from "./core/sound";
-import { quietDecision, mayBeQuiet } from "./island/quiet";
+import { quietDecision, mayBeQuiet } from "./core/quiet";
 
 export type PlainSound = "approval" | "question" | "finish" | "error";
 

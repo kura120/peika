@@ -69,8 +69,9 @@ pub const ACTIONS: &[ActionDef] = &[
     action("nextPill", "Ctrl+Alt+Right", true, true),
     action("prevPill", "Ctrl+Alt+Left", true, true),
     action("muteToggle", "Ctrl+Alt+S", true, true),
-    action("desktopToggle", "Ctrl+Alt+D", true, true),
-    action("wardrobeToggle", "Ctrl+Alt+G", true, true),
+    // The desktop Koro and the wardrobe are gone: kept in the Mac's list, never registered here.
+    action("desktopToggle", "Ctrl+Alt+D", true, false),
+    action("wardrobeToggle", "Ctrl+Alt+G", true, false),
     action("talkToPeika", "Ctrl+Alt+V", false, true),
     // Windows only: reserved on Linux (see `available_here`). The Mac's ⌘⇧S
     // would be "Save as" here, and S is mute.
@@ -345,9 +346,7 @@ pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
 /// Hands an action to the island.
 pub fn dispatch<R: Runtime>(app: &AppHandle<R>, action: &str) {
     crate::log::line(format!("shortcut {action}"));
-    if action == "wardrobeToggle" {
-        let _ = app.emit_to(WINDOW_LABEL, "open-wardrobe", ());
-    } else if action == "attachFrontWindow" {
+    if action == "attachFrontWindow" {
         // Read here, while the window the user is in is still in front: the
         // island gets it as `window-context`.
         crate::window_context::attach_front(app);
@@ -676,7 +675,6 @@ mod wayland {
             assert_eq!(of(&r, "goToAlert").trigger, None);
             // Left out of the answer.
             assert_eq!(of(&r, "muteToggle").status, Status::Refused);
-            assert_eq!(of(&r, "desktopToggle").status, Status::Refused);
             // Never handed over: untouched.
             assert_eq!(of(&r, "toggleIsland").status, Status::Off);
             assert_eq!(of(&r, "attachFrontWindow").status, Status::NotPorted);
@@ -775,10 +773,11 @@ mod tests {
 
     #[test]
     fn attaching_the_front_window_is_reserved_where_it_cannot_be_done() {
-        assert!(ACTIONS.iter().all(|def| def.ported));
+        let gone = |id: &str| matches!(id, "desktopToggle" | "wardrobeToggle");
+        assert!(ACTIONS.iter().all(|def| def.ported != gone(def.id)));
         let plan = plan(&Bindings::new(), never);
         for (def, outcome) in plan {
-            let reserved = matches!(def.id, "attachFrontWindow" | "captureScreen") && !cfg!(windows);
+            let reserved = (matches!(def.id, "attachFrontWindow" | "captureScreen") && !cfg!(windows)) || gone(def.id);
             match outcome {
                 Ok(_) => assert!(def.ported && def.enabled_by_default, "{}", def.id),
                 Err(s) if reserved => assert_eq!(s.status, Status::NotPorted),
@@ -894,10 +893,10 @@ mod tests {
     fn the_command_line_names_an_action() {
         let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(from_args(&args(&["peika", "--shortcut", "openChat"])), Some("openChat"));
-        assert_eq!(from_args(&args(&["peika", "--shortcut", "wardrobeToggle"])), Some("wardrobeToggle"));
+        assert_eq!(from_args(&args(&["peika", "--shortcut", "wardrobeToggle"])), None, "gone with the wardrobe");
         assert_eq!(from_args(&args(&["peika", "--shortcut"])), None);
         assert_eq!(from_args(&args(&["peika", "--shortcut", "rm -rf"])), None);
-        assert_eq!(from_args(&args(&["peika", "--shortcut", "desktopToggle"])), Some("desktopToggle"));
+        assert_eq!(from_args(&args(&["peika", "--shortcut", "desktopToggle"])), None, "gone with the desktop Koro");
         let attach = from_args(&args(&["peika", "--shortcut", "attachFrontWindow"]));
         assert_eq!(attach, cfg!(windows).then_some("attachFrontWindow"));
         assert_eq!(from_args(&args(&["peika"])), None);
