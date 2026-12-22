@@ -18,16 +18,25 @@ const holding = (ending, pattern) => files(ending).filter((f) => pattern.test(ba
 test("one element helper: no other file makes a node and gives it a class", () => {
   const helper = /(?:function \w+|const \w+ = )<K extends keyof HTMLElementTagNameMap>\(tag: K[^{]*\{\s*(?:const|let) \w+ = document\.createElement\(tag\)/;
   assert.deepEqual(holding(".ts", helper), ["src/shell/dom.ts"]);
-  assert.deepEqual(holding(".ts", /document\.createElement\(tag\)/), ["src/request/view.ts", "src/shell/dom.ts"]);
+  // Any helper makes the node from a name it is given.
+  assert.deepEqual(holding(".ts", /\.createElement\(\s*[^"'`\s]/), ["src/request/view.ts", "src/shell/dom.ts"]);
 });
 
 test("one glass card and one rim light", () => {
   assert.deepEqual(holding(".ts", /"pk-card-fill"/), ["src/shell/card.ts"]);
+  // A layer called "…-fill" is a card's or the bar's own glass, whatever its prefix.
+  for (const file of files(".ts")) {
+    for (const [, name] of bare(read(file)).matchAll(/h\("span", "(pk-[\w-]+-fill)"\)/g)) {
+      assert.ok(name === "pk-glass-fill" || file === "src/shell/card.ts", `${file} draws its own ${name}`);
+    }
+  }
   assert.deepEqual(holding(".ts", /function rimPoint\(/), ["src/request/view.ts", "src/shell/rim.ts"]);
   // The groups of lights are card.ts's; a single one may be a part's own.
   assert.deepEqual(holding(".ts", /Map<HTMLElement, Rim>/), ["src/shell/card.ts"]);
   // The gradient that follows the pointer.
   assert.deepEqual(holding(".css", /radial-gradient\(\d+px circle at var\(--mx/), ["src/request/request.css", "src/shell/rim.css"]);
+  // The masked stroke: the shared one, the request's copy, and the bar's own rims (a request, the focus ring, a glass block).
+  assert.deepEqual(holding(".css", /mask-composite/), ["bar-needs", "bar-rest", "glass-blocks", "rim"].reduce((all, name) => [...all, `src/shell/${name}.css`], ["src/request/request.css"]));
 });
 
 test("the font is loaded in one place", () => {
@@ -47,6 +56,21 @@ test("the look's colours are written in glass-tokens.css only", () => {
     if (["src/shell/glass-tokens.css", "src/shell/tokens.css"].includes(file) || file.startsWith("src/request/")) continue;
     const text = bare(read(file)).toLowerCase();
     for (const value of raw) assert.ok(!text.includes(value.toLowerCase()), `${file} writes ${value} itself`);
+  }
+});
+
+test("the main colours are not written again, in any spelling", () => {
+  // Painted on a canvas, which cannot read a stylesheet's colours.
+  const canvas = ["src/shell/agent-mark.ts", "src/shell/orb-draw.ts"];
+  const spelt = ["accent", "need", "failed", "text", "muted", "accent-soft", "failed-soft"].flatMap((name) => {
+    const rgb = triplet(token(name));
+    return [token(name).toLowerCase(), rgb, rgb.replaceAll(" ", ",")];
+  });
+  for (const file of [...files(".css"), ...files(".ts")]) {
+    if (!/^src\/(shell|toast|pill)\//.test(file) || canvas.includes(file)) continue;
+    if (["src/shell/glass-tokens.css", "src/shell/tokens.css"].includes(file)) continue;
+    const text = bare(read(file)).toLowerCase().replace(/,\s+/g, ",");
+    for (const value of spelt) assert.ok(!text.includes(value), `${file} writes ${value} itself`);
   }
 });
 

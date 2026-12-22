@@ -530,6 +530,12 @@
 .pk-look button.pk-hc-talk {
   cursor: pointer;
 }
+/* The button's reset above must not take the card's edge in high contrast. */
+@media (forced-colors: active) {
+  .pk-look .pk-hc-talk {
+    border: 1px solid CanvasText;
+  }
+}
 .pk-look .pk-hc-dog > .pk-dog-mini {
   width: 48px;
   height: 48px;
