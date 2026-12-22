@@ -194,3 +194,39 @@ test("settings.css: the host's cards are spaced as a section's own cards are", (
     assert.ok(line !== undefined && rule(".pk-set-host").includes(line), `.pk-set-host lacks ${line}`);
   }
 });
+
+test("a dropdown opens under its button, on the stage whose box it is placed in, and stays inside the window", async () => {
+  const s = setup();
+  s.bar.settings.open("general");
+  await wait(40);
+  const stage = classes(s.theme, "pk-set-stage")[0];
+  const pop = classes(s.theme, "pk-set-pop")[0];
+  // --x and --y are the stage's coordinates, so the stage must be what holds the list.
+  assert.ok(stage.children.includes(pop), "the list is a child of the stage");
+  const box = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height });
+  stage.getBoundingClientRect = box(0, 0, 1280, 800);
+  const button = classes(s.theme, "pk-set-dd")[0];
+  const open = (left, top, width = 240) => {
+    button.getBoundingClientRect = box(left, top, width, 32);
+    button.fire("click");
+    const at = (name) => pop.style.getPropertyValue(name);
+    const found = { x: at("--x"), y: at("--y"), up: pop.dataset.up };
+    button.fire("click");
+    return found;
+  };
+  pop.offsetWidth = 260;
+  pop.offsetHeight = 200;
+  assert.deepEqual(open(700, 300), { x: "700px", y: "338px", up: "false" });
+  assert.deepEqual(open(1100, 700), { x: "1008px", y: "494px", up: "true" }, "kept in the window, and above when there is no room below");
+  s.bar.dispose();
+});
+
+test("settings.css: a dropdown's list is as wide as its longest option, and a longer one wraps", () => {
+  const css = stripCss(read(join(shellDir, "settings.css")));
+  const rule = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((x) => x.trim() === `.pk-look ${selector}`)).map((m) => m[2]).join(" ");
+  assert.match(rule(".pk-set-pop"), /width:\s*max-content/);
+  assert.match(rule(".pk-set-pop"), /min-width:\s*var\(--w/);
+  assert.match(rule(".pk-set-pop"), /max-width:/);
+  assert.doesNotMatch(rule(".pk-set-pop-o"), /nowrap/);
+  assert.match(rule(".pk-set-pop-list"), /overflow-y:\s*auto/);
+});

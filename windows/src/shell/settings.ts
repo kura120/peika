@@ -125,7 +125,9 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
   const closeButton = iconButton({ own }, "x", deps.from === "home" ? t.closeHome : t.close, "pk-home-ib pk-hc-reveal", () => deps.onClose());
   const head = h("div", "pk-set-head", title, h("i", "pk-set-fill"), homeButton, closeButton);
   const grid = h("div", "pk-set-grid", h("div", "pk-set-col", side, note), scroll);
-  body.append(head, grid, pop.node);
+  body.append(head, grid);
+  // The dropdowns' list: its place is worked out in the stage's box, so the stage holds it.
+  stage.append(pop.node);
   hint.hidden = deps.from !== "home";
   stage.setAttribute("data-opened", deps.from);
 
@@ -247,6 +249,8 @@ export function buildSettings(deps: SettingsDeps): SettingsView {
     pop.close();
     fades();
   });
+  // In the narrow form the whole body scrolls, and the button leaves the list behind.
+  own.listen(body, "scroll", () => pop.close());
 
   // ------------------------------------------------------- the soft edges
   // A mask on each card, not on the column: a mask on the column would make it
