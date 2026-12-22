@@ -47,10 +47,10 @@ export const SETTINGS: readonly SettingSpec[] = [
   // ── Done at once ──
   { key: "soundEnabled", label: "Sound effects", about: "Koro's sounds; off is muted", tier: "reversible", kind: "switch" },
   { key: "soundVolume", label: "Sound effects volume", about: "how loud Koro's own sounds and Koro's voice are, not the music", tier: "reversible", kind: "number", min: 0, max: 0.2, percent: true },
-  { key: "openOnHover", label: "Open on hover", about: "hovering the island opens it all the way", tier: "reversible", kind: "switch" },
-  { key: "autoCloseInterval", label: "Auto-close delay", about: "how long the open island stays before it folds", tier: "reversible", kind: "number", min: 5, max: 120, step: 1, unit: "seconds" },
-  { key: "showPlanInNotch", label: "Claude plan usage in the island", about: "shows Claude's plan limits in the island's header", tier: "reversible", kind: "switch" },
-  { key: "showCodexPlanInNotch", label: "Codex plan usage in the island", about: "shows Codex's plan limits in the island's header", tier: "reversible", kind: "switch" },
+  { key: "openOnHover", label: "Open on hover", about: "hovering the bar opens it all the way", tier: "reversible", kind: "switch" },
+  { key: "autoCloseInterval", label: "Auto-close delay", about: "how long the open bar stays before it folds", tier: "reversible", kind: "number", min: 5, max: 120, step: 1, unit: "seconds" },
+  { key: "showPlanInNotch", label: "Claude plan usage in the bar", about: "shows Claude's plan limits in the bar", tier: "reversible", kind: "switch" },
+  { key: "showCodexPlanInNotch", label: "Codex plan usage in the bar", about: "shows Codex's plan limits in the bar", tier: "reversible", kind: "switch" },
   { key: "voice.speak", label: "Spoken answers", about: "Koro says his answers out loud", tier: "reversible", kind: "switch" },
   { key: "voice.speaker", label: "Koro's voice", about: "which voice he speaks with", tier: "reversible", kind: "choice", options: fixed(["female", "Female"], ["male", "Male"]) },
   { key: "voice.followUp", label: "Follow-up time", about: "how long another sentence needs no wake phrase; 0 for none", tier: "reversible", kind: "number", min: 0, max: 30, step: 1, unit: "seconds" },
@@ -58,7 +58,7 @@ export const SETTINGS: readonly SettingSpec[] = [
   // ── A click first ──
   { key: "language", label: "Language", about: "the language of Koro's interface", tier: "confirm", kind: "choice", options: async (host) => (await host.languages()).map(inEnglish) },
   { key: "autostart", label: "Start with the computer", about: "Koro starts when the session opens", tier: "confirm", kind: "switch" },
-  { key: "screen", label: "Screen", about: "the display the island lives on", tier: "confirm", kind: "choice", options: (host) => host.monitors() },
+  { key: "screen", label: "Screen", about: "the display the bar lives on", tier: "confirm", kind: "choice", options: (host) => host.monitors() },
   { key: "voice.wake", label: "Wake phrase", about: "the microphone listens for the wake phrase all the time", tier: "confirm", kind: "switch" },
   { key: "voice.hearingModel", label: "Speech model", about: "the model the downloaded engine hears with", tier: "confirm", kind: "choice", options: (host) => host.hearingModels() },
   { key: "voice.brain", label: "Voice model server", about: "the model server asked what a sentence means", tier: "confirm", kind: "choice", options: fixed(["", "None"], ["ollama", "Ollama"], ["lmstudio", "LM Studio"], ["custom", "Custom server"]) },
