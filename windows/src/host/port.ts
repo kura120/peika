@@ -33,6 +33,29 @@ export interface RequestsPayload {
   readonly requests: readonly RequestInfo[];
 }
 
+/** One window of a plan: how much is used, 0 to 100, and when it resets (ms since 1970). */
+export interface PlanWindowNumbers {
+  readonly usedPct: number;
+  readonly resetsAt: number;
+}
+
+export interface PlanNumbers {
+  readonly fiveHour?: PlanWindowNumbers;
+  readonly sevenDay?: PlanWindowNumbers;
+}
+
+/** Plan use (usage.ts). Read outside the host (src/plain-usage.ts), from what the two tools say. */
+export interface UsagePort {
+  /** Claude's last numbers as Koro kept them; null when there are none. */
+  claude(): Promise<PlanNumbers | null>;
+  /** Calls back when they change; returns the stop. */
+  follow(handler: (numbers: PlanNumbers | null) => void): Promise<() => void>;
+  /** Asks the Codex CLI for its limits; null when it did not say. */
+  codex(): Promise<PlanNumbers | null>;
+  /** Calls back each time Home opens; returns the stop. */
+  opened(handler: () => void): () => void;
+}
+
 /** The `plain` part of the settings: what the Plain theme keeps. */
 export interface PlainSettings {
   readonly quiet: boolean;
@@ -275,6 +298,8 @@ export interface HostPort {
   readonly voice?: VoicePort;
   /** Without it nothing can be dropped on the shelf. */
   readonly shelf?: ShelfPort;
+  /** Without it the usage area stays unfed. */
+  readonly usage?: UsagePort;
   /** Without it the music area stays unfed. */
   readonly music?: MusicPort;
   /** The screens this computer has, `{key, label}`; without it Settings offers only the main one and the one under the cursor. */

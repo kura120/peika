@@ -30,6 +30,7 @@ import type { FieldsSource, HostPort, SettingsChange } from "./port";
 import { hostMusic } from "./music";
 import { hostShelf } from "./shelf";
 import { hostTimers } from "./timers";
+import { hostUsage } from "./usage";
 import { hostVoice, turnsOf, type VoiceAreas } from "./voice";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
@@ -84,8 +85,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   /** Music, without its port the unfed one; and the timers, which need none. */
   let musicNow: Snapshot["music"] = unfed.music;
   let timersNow: Snapshot["timers"] = unfed.timers;
+  /** Plan use, without its port the unfed one. */
+  let usageNow: Snapshot["usage"] = unfed.usage;
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, turn: turns.now() ?? unfed.turn });
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, usage: usageNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
   /** The settings as last read, and until when Koro is hidden (kept here only: a restart shows it). */
@@ -185,6 +188,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     if (disposed || payload === null || typeof payload !== "object") return;
     settings = payload;
     music?.settingsChanged(payload);
+    usage?.settingsChanged(payload);
     refeed();
     chat?.settingsChanged();
   };
@@ -288,6 +292,20 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     : null;
   if (music !== null) {
     musicNow = music.state();
+    snap = build();
+  }
+
+  const usage = port.usage
+    ? hostUsage(port.usage, now, (next) => {
+        if (disposed) return;
+        usageNow = next;
+        pending.usage = next;
+        snap = build();
+        changed();
+      })
+    : null;
+  if (usage !== null) {
+    usageNow = usage.state();
     snap = build();
   }
 
@@ -504,6 +522,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       voice?.dispose();
       shelf?.dispose();
       music?.dispose();
+      usage?.dispose();
       timers.dispose();
       pending = {};
       listeners.clear();

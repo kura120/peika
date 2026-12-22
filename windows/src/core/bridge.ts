@@ -210,6 +210,8 @@ export const Bridge = {
    * is missing, not signed in or slow (15 s).
    */
   codexPlanUsage: () => call<unknown>("codex_plan_usage"),
+  /** Claude's last plan limits as Rust keeps them ({ rateLimits, updatedAt }), or null. Changes come as `plan-usage`. */
+  claudePlanUsage: () => call<unknown>("claude_plan_usage"),
 
   /** False when the kernel sent nothing (a click it asked for did not come, or it refused): the request still waits. */
   approvalDecision: (requestId: string, decision: "allow" | "deny" | "always") =>
@@ -657,6 +659,7 @@ export interface KernelRequests {
 
 export type BridgeEvent =
   | { name: "cursor"; payload: { x: number; y: number } }
+  | { name: "plan-usage"; payload: unknown }
   | { name: "tray"; payload: string }
   | { name: "hook"; payload: Record<string, unknown> }
   | { name: "kernel-sessions"; payload: KernelSessions }
