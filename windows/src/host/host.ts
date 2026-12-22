@@ -32,6 +32,7 @@ import { hostShelf } from "./shelf";
 import { hostTimers } from "./timers";
 import { hostUsage } from "./usage";
 import { hostHappened } from "./happened";
+import { hostLights, type HostLights } from "./lights";
 import { hostVoice, turnsOf, type VoiceAreas } from "./voice";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
@@ -90,8 +91,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   let usageNow: Snapshot["usage"] = unfed.usage;
   /** The same for what happened. */
   let happenedNow: Snapshot["happened"] = unfed.happened;
+  /** And the lights. */
+  let lightsNow: Snapshot["lights"] = unfed.lights;
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, usage: usageNow, happened: happenedNow, turn: turns.now() ?? unfed.turn });
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, usage: usageNow, happened: happenedNow, lights: lightsNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
   /** The settings as last read, and until when Koro is hidden (kept here only: a restart shows it). */
@@ -177,6 +180,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     const own = options.fields !== undefined && settings !== null ? options.fields.areas(settings) : null;
     const next = deepFreeze(own === null ? areas : { ...areas, prefs: { ...areas.prefs, ...own } });
     const key = JSON.stringify(next);
+    if (settings !== null) lights?.voiceIs(next.quick.voiceOn);
     if (key === settingsKey) return;
     settingsKey = key;
     for (const name of ["quick", "bar", "prefs"] as const) {
@@ -195,6 +199,9 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     refeed();
     chat?.settingsChanged();
   };
+
+  /** Set once below; the settings are read after. */
+  let lights: HostLights | null = null;
 
   /** One change of the settings at a time: each is saved over what the one before left. */
   let saving: Promise<unknown> = Promise.resolve();
@@ -227,9 +234,11 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       const done = options.fields?.ask(ask, settings, save) ?? null;
       return done ?? { ok: false, reason: "Koro cannot change this here." };
     }
-    let change = settingsChange(ask);
-    if (ask.type === "set-voice") {
-      if (ask.on) {
+    // The Voice light's switch is the voice switch; See and Control have none yet.
+    const asked = ask.type === "set-light" && ask.light === "hear" ? ({ type: "set-voice", on: ask.on } as const) : ask;
+    let change = settingsChange(asked);
+    if (asked.type === "set-voice") {
+      if (asked.on) {
         if (kept.quick.voiceOn) return { ok: true };
         // The microphone is given by the user's own click, on a toast Rust draws: no other road turns it on.
         if (port.confirm === undefined) return { ok: false, reason: "Koro cannot ask for the microphone here." };
@@ -241,6 +250,8 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
           .catch(() => undefined);
         return { ok: true, waitingForClick: true };
       }
+      // What is being heard or said ends now, not when the save is done.
+      port.voice?.stop();
       change = { voiceOff: true };
     }
     if (change === null) return null;
@@ -325,6 +336,16 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     happenedNow = happened.state();
     snap = build();
   }
+
+  lights = port.ears
+    ? hostLights(port.ears, now, (next) => {
+        if (disposed) return;
+        lightsNow = next;
+        pending.lights = next;
+        snap = build();
+        changed();
+      })
+    : null;
 
   // When a timer ends the theme says so (a note, Koro asks for attention); the host gives the sound.
   const timers = hostTimers(
@@ -541,6 +562,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       music?.dispose();
       usage?.dispose();
       happened?.dispose();
+      lights?.dispose();
       timers.dispose();
       pending = {};
       listeners.clear();

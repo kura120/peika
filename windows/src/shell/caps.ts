@@ -32,6 +32,8 @@ export function capState(snap: Pick<Snapshot, "lights">, id: LightId): CapState 
   if (!light) return { kind: "unavailable", why: "" };
   if (light.feed.state !== "live") return { kind: "unavailable", why: light.feed.words.text };
   if (light.state === "unknown") return { kind: "unavailable", why: "" };
+  // Only dictation has the microphone: the voice switch is off.
+  if (id === "hear" && light.state === "in-use" && !light.turnOff.ok) return { kind: "off" };
   return light.state === "off-by-you" ? { kind: "off" } : { kind: "on" };
 }
 
@@ -42,6 +44,15 @@ export function capSummary(snap: Pick<Snapshot, "lights">, words: Words["bar"]["
   if (off.length === 0) return words.allOn;
   if (on.length === 0) return words.allOff;
   return fill(words.summary, { on: on.join(" · "), off: off.join(" · ") });
+}
+
+/** The Voice row's line where "on" or "off" would not be true: the microphone is closed, or dictation has it. */
+function micLine(snap: Pick<Snapshot, "lights">, words: Words["bar"]["rest"]["caps"]["hear"]): string | null {
+  const light = snap.lights.lights.find((one) => one.id === "hear");
+  if (snap.lights.feed.state !== "live" || !light) return null;
+  if (light.state === "idle") return words.idle;
+  if (!light.uses.some((use) => use.id === "dictation")) return null;
+  return light.turnOff.ok ? words.dictating : words.dictatingOff;
 }
 
 export interface CapList {
@@ -73,7 +84,7 @@ export function capList(own: Disposer, ask: ThemeHost["ask"], words: Words["bar"
       const w = words[c.id];
       button.dataset["on"] = String(on);
       button.setAttribute("aria-checked", String(on));
-      state.textContent = on ? w.on : w.off;
+      state.textContent = (c.id === "hear" ? micLine(snap, words.hear) : null) ?? (on ? w.on : w.off);
       if (s.kind === "unavailable") {
         button.setAttribute("aria-disabled", "true");
         setTip(button, s.why === "" ? `${w.name}: ${w.off}` : s.why, false);

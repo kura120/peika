@@ -7018,6 +7018,39 @@
    "pt-BR": "Flow: fale onde você digita, e as palavras que ele deve conhecer.",
    "ru": "Flow: говорите там, где печатаете, и слова, которые ему нужно знать.",
    "id": "Flow: bicara di tempat Anda mengetik, dan kata-kata yang perlu ia kenal."
+  },
+  "On · microphone closed": {
+   "zh-Hans": "已开启 · 麦克风已关闭",
+   "hi": "चालू · माइक्रोफ़ोन बंद",
+   "es": "Activada · micrófono cerrado",
+   "ar": "مفعّل · الميكروفون مغلق",
+   "fr": "Activée · micro fermé",
+   "bn": "চালু · মাইক্রোফোন বন্ধ",
+   "pt-BR": "Ligada · microfone fechado",
+   "ru": "Включён · микрофон закрыт",
+   "id": "Aktif · mikrofon tertutup"
+  },
+  "Dictating": {
+   "zh-Hans": "正在听写",
+   "hi": "डिक्टेशन जारी",
+   "es": "Dictando",
+   "ar": "إملاء جارٍ",
+   "fr": "Dictée en cours",
+   "bn": "ডিকটেশন চলছে",
+   "pt-BR": "Ditando",
+   "ru": "Идёт диктовка",
+   "id": "Sedang mendikte"
+  },
+  "Dictating · voice is off": {
+   "zh-Hans": "正在听写 · 语音已关闭",
+   "hi": "डिक्टेशन जारी · वॉइस बंद",
+   "es": "Dictando · la voz está desactivada",
+   "ar": "إملاء جارٍ · الصوت متوقف",
+   "fr": "Dictée en cours · voix désactivée",
+   "bn": "ডিকটেশন চলছে · ভয়েস বন্ধ",
+   "pt-BR": "Ditando · voz desligada",
+   "ru": "Идёт диктовка · голос выключен",
+   "id": "Sedang mendikte · suara mati"
   }
  }
 }

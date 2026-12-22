@@ -4400,6 +4400,61 @@
    "pt-BR": "O Koro guarda neste computador as contagens das suas sessões de programação: o agente, o nome da pasta, os arquivos alterados, os comandos executados e suas aprovações. Nunca guarda um comando, um arquivo ou um prompt.",
    "ru": "Koro хранит на этом компьютере подсчёты ваших сеансов программирования: агент, имя папки, изменённые файлы, выполненные команды и ваши разрешения. Команды, файлы и запросы не сохраняются.",
    "id": "Koro menyimpan hitungan sesi pemrograman Anda di komputer ini: agen, nama folder, berkas diubah, perintah dijalankan, dan persetujuan Anda. Koro tidak pernah menyimpan perintah, berkas, atau prompt."
+  },
+  "Listening to the microphone": {
+   "zh-Hans": "正在聆听麦克风",
+   "hi": "माइक्रोफ़ोन सुन रहा है",
+   "es": "Escuchando el micrófono",
+   "ar": "يستمع إلى الميكروفون",
+   "fr": "Écoute le micro",
+   "bn": "মাইক্রোফোন শুনছে",
+   "pt-BR": "Ouvindo o microfone",
+   "ru": "Слушает микрофон",
+   "id": "Mendengarkan mikrofon"
+  },
+  "Dictation: writing down what you say": {
+   "zh-Hans": "听写：正在记录你说的话",
+   "hi": "डिक्टेशन: आप जो बोलते हैं उसे लिख रहा है",
+   "es": "Dictado: escribiendo lo que dices",
+   "ar": "الإملاء: يكتب ما تقوله",
+   "fr": "Dictée : écrit ce que tu dis",
+   "bn": "ডিকটেশন: আপনি যা বলছেন তা লিখছে",
+   "pt-BR": "Ditado: escrevendo o que você diz",
+   "ru": "Диктовка: записывает то, что вы говорите",
+   "id": "Dikte: menuliskan yang Anda ucapkan"
+  },
+  "Turn the voice off to stop this.": {
+   "zh-Hans": "关闭语音即可停止。",
+   "hi": "इसे रोकने के लिए वॉइस बंद करें।",
+   "es": "Desactiva la voz para detener esto.",
+   "ar": "أوقف الصوت لإيقاف ذلك.",
+   "fr": "Désactive la voix pour arrêter.",
+   "bn": "এটি থামাতে ভয়েস বন্ধ করুন।",
+   "pt-BR": "Desative a voz para parar isto.",
+   "ru": "Чтобы остановить, выключите голос.",
+   "id": "Matikan suara untuk menghentikan ini."
+  },
+  "This is dictation. Finish or cancel it on its pill.": {
+   "zh-Hans": "这是听写。请在听写浮窗上完成或取消。",
+   "hi": "यह डिक्टेशन है। इसे इसकी पिल पर पूरा या रद्द करें।",
+   "es": "Esto es un dictado. Termínalo o cancélalo en su cápsula.",
+   "ar": "هذا إملاء. أنهِه أو ألغِه من شريطه.",
+   "fr": "C'est une dictée. Termine-la ou annule-la sur sa pastille.",
+   "bn": "এটি ডিকটেশন। এর পিল থেকে শেষ বা বাতিল করুন।",
+   "pt-BR": "Isto é um ditado. Conclua ou cancele na pílula.",
+   "ru": "Это диктовка. Завершите или отмените её на её плашке.",
+   "id": "Ini dikte. Selesaikan atau batalkan lewat pilnya."
+  },
+  "The voice is already off.": {
+   "zh-Hans": "语音已经关闭。",
+   "hi": "वॉइस पहले से बंद है।",
+   "es": "La voz ya está desactivada.",
+   "ar": "الصوت متوقف بالفعل.",
+   "fr": "La voix est déjà désactivée.",
+   "bn": "ভয়েস আগে থেকেই বন্ধ।",
+   "pt-BR": "A voz já está desativada.",
+   "ru": "Голос уже выключен.",
+   "id": "Suara sudah mati."
   }
  }
 }
