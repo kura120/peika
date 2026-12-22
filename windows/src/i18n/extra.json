@@ -2047,16 +2047,16 @@
    "ru": "Показывайте другие агенты для кода на панели. Koro добавляет свои записи в конфигурацию каждого агента: до любой записи вы видите точное изменение и куда пойдёт резервная копия, а удаление убирает только то, что добавил Koro.",
    "id": "Tampilkan agen coding lain di bilah. Koro menambahkan entrinya ke konfigurasi masing-masing agen: Anda melihat perubahan persisnya dan lokasi cadangan sebelum apa pun ditulis, dan mencopot pemasangan hanya menghapus yang ditambahkan Koro."
   },
-  "Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.": {
-   "zh-Hans": "在主页显示你的 Claude 套餐用量（5 小时和每周限额）。Koro 会在 ~/.claude/settings.json 中添加一个状态栏中继。如果你已有状态栏，它会照常工作。仅限 Pro 和 Max 套餐。",
-   "hi": "होम पर आपके Claude प्लान का उपयोग (5 घंटे और साप्ताहिक सीमा) दिखाता है। Koro ~/.claude/settings.json में एक स्टेटस लाइन रिले जोड़ता है। अगर आपके पास पहले से स्टेटस लाइन है, तो वह पहले की तरह चलती रहेगी। केवल Pro और Max प्लान।",
-   "es": "Muestra el uso de tu plan de Claude (límites de 5 horas y semanal) en Inicio. Koro añade un relay de línea de estado en ~/.claude/settings.json. Si ya tienes una línea de estado, sigue funcionando como antes. Solo planes Pro y Max.",
-   "ar": "يعرض استخدام خطة Claude (حدّا الخمس ساعات والأسبوع) في الرئيسية. يضيف Koro مُرحِّلًا لسطر الحالة في ~/.claude/settings.json. إن كان لديك سطر حالة فسيستمر في العمل كما كان. لخطتَي Pro وMax فقط.",
-   "fr": "Affiche l'utilisation de ton forfait Claude (limites sur 5 heures et à la semaine) sur l'accueil. Koro ajoute un relais de ligne d'état dans ~/.claude/settings.json. Si tu as déjà une ligne d'état, elle continue de fonctionner comme avant. Forfaits Pro et Max uniquement.",
-   "bn": "হোমে আপনার Claude প্ল্যানের ব্যবহার (৫ ঘণ্টা ও সাপ্তাহিক সীমা) দেখায়। Koro ~/.claude/settings.json-এ একটি স্ট্যাটাস লাইন রিলে যোগ করে। আপনার আগে থেকে স্ট্যাটাস লাইন থাকলে সেটি আগের মতোই চলবে। শুধু Pro ও Max প্ল্যান।",
-   "pt-BR": "Mostra o uso do seu plano Claude (limites de 5 horas e semanal) no Início. O Koro adiciona um relay de linha de status em ~/.claude/settings.json. Se você já tem uma linha de status, ela continua funcionando como antes. Apenas planos Pro e Max.",
-   "ru": "Показывает использование тарифа Claude (лимиты на 5 часов и на неделю) на главной. Koro добавляет ретранслятор строки состояния в ~/.claude/settings.json. Если у вас уже есть строка состояния, она работает как прежде. Только тарифы Pro и Max.",
-   "id": "Menampilkan pemakaian paket Claude Anda (batas 5 jam dan mingguan) di Beranda. Koro menambahkan relay baris status di ~/.claude/settings.json. Jika Anda sudah punya baris status, baris itu tetap berjalan seperti biasa. Khusus paket Pro dan Max."
+  "Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro asks Claude Code when you open Home, and adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.": {
+   "zh-Hans": "在主页显示你的 Claude 套餐用量（5 小时和每周限额）。当你打开主页时，Koro 会询问 Claude Code。Koro 会在 ~/.claude/settings.json 中添加一个状态栏中继。如果你已有状态栏，它会照常工作。仅限 Pro 和 Max 套餐。",
+   "hi": "होम पर आपके Claude प्लान का उपयोग (5 घंटे और साप्ताहिक सीमा) दिखाता है। होम खोलने पर Koro, Claude Code से पूछता है। Koro ~/.claude/settings.json में एक स्टेटस लाइन रिले जोड़ता है। अगर आपके पास पहले से स्टेटस लाइन है, तो वह पहले की तरह चलती रहेगी। केवल Pro और Max प्लान।",
+   "es": "Muestra el uso de tu plan de Claude (límites de 5 horas y semanal) en Inicio. Koro pregunta a Claude Code cuando abres Inicio. Koro añade un relay de línea de estado en ~/.claude/settings.json. Si ya tienes una línea de estado, sigue funcionando como antes. Solo planes Pro y Max.",
+   "ar": "يعرض استخدام خطة Claude (حدّا الخمس ساعات والأسبوع) في الرئيسية. يضيف يسأل Koro أداة Claude Code عند فتح الصفحة الرئيسية. Koro مُرحِّلًا لسطر الحالة في ~/.claude/settings.json. إن كان لديك سطر حالة فسيستمر في العمل كما كان. لخطتَي Pro وMax فقط.",
+   "fr": "Affiche l'utilisation de ton forfait Claude (limites sur 5 heures et à la semaine) sur l'accueil. Koro interroge Claude Code quand tu ouvres l'accueil. Koro ajoute un relais de ligne d'état dans ~/.claude/settings.json. Si tu as déjà une ligne d'état, elle continue de fonctionner comme avant. Forfaits Pro et Max uniquement.",
+   "bn": "হোমে আপনার Claude প্ল্যানের ব্যবহার (৫ ঘণ্টা ও সাপ্তাহিক সীমা) দেখায়। হোম খুললে Koro, Claude Code-কে জিজ্ঞাসা করে। Koro ~/.claude/settings.json-এ একটি স্ট্যাটাস লাইন রিলে যোগ করে। আপনার আগে থেকে স্ট্যাটাস লাইন থাকলে সেটি আগের মতোই চলবে। শুধু Pro ও Max প্ল্যান।",
+   "pt-BR": "Mostra o uso do seu plano Claude (limites de 5 horas e semanal) no Início. O O Koro pergunta ao Claude Code quando você abre o Início. Koro adiciona um relay de linha de status em ~/.claude/settings.json. Se você já tem uma linha de status, ela continua funcionando como antes. Apenas planos Pro e Max.",
+   "ru": "Показывает использование тарифа Claude (лимиты на 5 часов и на неделю) на главной. Koro спрашивает Claude Code, когда вы открываете главную. Koro добавляет ретранслятор строки состояния в ~/.claude/settings.json. Если у вас уже есть строка состояния, она работает как прежде. Только тарифы Pro и Max.",
+   "id": "Menampilkan pemakaian paket Claude Anda (batas 5 jam dan mingguan) di Beranda. Koro bertanya kepada Claude Code saat Anda membuka Beranda. Koro menambahkan relay baris status di ~/.claude/settings.json. Jika Anda sudah punya baris status, baris itu tetap berjalan seperti biasa. Khusus paket Pro dan Max."
   },
   "Shows your Codex plan usage (weekly limit) on Home. Koro asks the Codex CLI (codex app-server) when you open Home; nothing is installed. Codex must be signed in with ChatGPT.": {
    "zh-Hans": "在主页显示你的 Codex 套餐用量（每周限额）。打开主页时，Koro 会询问 Codex CLI（codex app-server），不会安装任何东西。Codex 必须已用 ChatGPT 登录。",
@@ -3290,16 +3290,16 @@
    "ru": "Слишком долго. Скажите ещё раз.",
    "id": "Terlalu lama. Ucapkan lagi."
   },
-  "The numbers come from the Claude Code command-line tool. The Claude desktop app does not report them, so the gauge stays empty if you only use the desktop app.": {
-   "zh-Hans": "数据来自 Claude Code 命令行工具。Claude 桌面应用不会提供这些数据，因此如果你只使用桌面应用，仪表会一直为空。",
-   "hi": "ये आँकड़े Claude Code कमांड-लाइन टूल से आते हैं। Claude डेस्कटॉप ऐप इन्हें नहीं भेजता, इसलिए अगर आप सिर्फ़ डेस्कटॉप ऐप इस्तेमाल करते हैं तो गेज खाली रहेगा।",
-   "es": "Los datos vienen de la herramienta de línea de comandos de Claude Code. La app de escritorio de Claude no los envía, así que el indicador queda vacío si solo usas la app de escritorio.",
-   "ar": "تأتي الأرقام من أداة سطر الأوامر Claude Code. لا يرسلها تطبيق Claude لسطح المكتب، لذلك يبقى المؤشر فارغًا إذا كنت تستخدم تطبيق سطح المكتب فقط.",
-   "fr": "Les chiffres viennent de l'outil en ligne de commande Claude Code. L'app de bureau Claude ne les transmet pas : si tu n'utilises que l'app de bureau, la jauge reste vide.",
-   "bn": "এই সংখ্যাগুলো Claude Code কমান্ড-লাইন টুল থেকে আসে। Claude ডেস্কটপ অ্যাপ এগুলো পাঠায় না, তাই শুধু ডেস্কটপ অ্যাপ ব্যবহার করলে গেজ খালি থাকবে।",
-   "pt-BR": "Os números vêm da ferramenta de linha de comando do Claude Code. O app Claude para desktop não os envia, então o medidor fica vazio se você usa só o app para desktop.",
-   "ru": "Данные приходят из консольного инструмента Claude Code. Настольное приложение Claude их не передаёт, поэтому индикатор останется пустым, если вы пользуетесь только им.",
-   "id": "Angka-angka ini berasal dari alat baris perintah Claude Code. Aplikasi desktop Claude tidak mengirimkannya, jadi pengukur tetap kosong jika Anda hanya memakai aplikasi desktop."
+  "The numbers come from the Claude Code command-line tool, which has to be installed and signed in.": {
+   "zh-Hans": "这些数字来自 Claude Code 命令行工具，需要先安装并登录。",
+   "hi": "ये आँकड़े Claude Code कमांड-लाइन टूल से आते हैं, जिसका इंस्टॉल और साइन इन होना ज़रूरी है।",
+   "es": "Las cifras proceden de la herramienta de línea de comandos Claude Code, que debe estar instalada y con la sesión iniciada.",
+   "ar": "تأتي الأرقام من أداة سطر الأوامر Claude Code، ويجب أن تكون مثبتة ومسجّلاً الدخول إليها.",
+   "fr": "Les chiffres viennent de l'outil en ligne de commande Claude Code, qui doit être installé et connecté.",
+   "bn": "সংখ্যাগুলো Claude Code কমান্ড-লাইন টুল থেকে আসে, যেটি ইনস্টল ও সাইন ইন করা থাকতে হবে।",
+   "pt-BR": "Os números vêm da ferramenta de linha de comando Claude Code, que precisa estar instalada e conectada.",
+   "ru": "Цифры берутся из командной утилиты Claude Code: она должна быть установлена, и вход в неё выполнен.",
+   "id": "Angka berasal dari alat baris perintah Claude Code, yang harus terpasang dan sudah masuk."
   },
   "{0}, {1} or {2}?": {
    "zh-Hans": "{0}、{1} 还是 {2}？",
@@ -4214,16 +4214,27 @@
    "ru": "Включите расход тарифа в настройках, в разделе «Агенты».",
    "id": "Aktifkan pemakaian paket di Pengaturan, pada bagian Agen."
   },
-  "Send a message in Claude Code in a terminal and the number appears here. The desktop app does not send it.": {
-   "zh-Hans": "在终端里的 Claude Code 中发送一条消息，这里就会显示数字。桌面应用不会发送它。",
-   "hi": "टर्मिनल में Claude Code को एक संदेश भेजें, संख्या यहाँ दिखेगी। डेस्कटॉप ऐप इसे नहीं भेजता।",
-   "es": "Envía un mensaje en Claude Code en una terminal y el número aparecerá aquí. La app de escritorio no lo envía.",
-   "ar": "أرسل رسالة في Claude Code داخل طرفية ليظهر الرقم هنا. تطبيق سطح المكتب لا يرسله.",
-   "fr": "Envoie un message dans Claude Code dans un terminal et le chiffre apparaîtra ici. L'application de bureau ne l'envoie pas.",
-   "bn": "টার্মিনালে Claude Code-এ একটি বার্তা পাঠান, সংখ্যাটি এখানে দেখা যাবে। ডেস্কটপ অ্যাপ এটি পাঠায় না।",
-   "pt-BR": "Envie uma mensagem no Claude Code em um terminal e o número aparece aqui. O app de desktop não o envia.",
-   "ru": "Отправьте сообщение в Claude Code в терминале, и число появится здесь. Настольное приложение его не передаёт.",
-   "id": "Kirim pesan di Claude Code di terminal dan angkanya muncul di sini. Aplikasi desktop tidak mengirimnya."
+  "Koro has not read your Claude plan usage yet.": {
+   "zh-Hans": "Koro 尚未读取你的 Claude 套餐用量。",
+   "hi": "Koro ने अभी आपका Claude प्लान उपयोग नहीं पढ़ा है।",
+   "es": "Koro todavía no ha leído el uso de tu plan de Claude.",
+   "ar": "لم يقرأ Koro بعد استخدام خطتك في Claude.",
+   "fr": "Koro n'a pas encore lu l'utilisation de ton forfait Claude.",
+   "bn": "Koro এখনও আপনার Claude প্ল্যানের ব্যবহার পড়েনি।",
+   "pt-BR": "O Koro ainda não leu o uso do seu plano Claude.",
+   "ru": "Koro ещё не прочитал расход вашего тарифа Claude.",
+   "id": "Koro belum membaca pemakaian paket Claude Anda."
+  },
+  "Koro could not read your plan usage. Check that Claude Code is installed and signed in.": {
+   "zh-Hans": "Koro 无法读取你的套餐用量。请检查 Claude Code 是否已安装并登录。",
+   "hi": "Koro आपका प्लान उपयोग नहीं पढ़ सका। जाँचें कि Claude Code इंस्टॉल है और साइन इन है।",
+   "es": "Koro no pudo leer el uso de tu plan. Comprueba que Claude Code esté instalado y con la sesión iniciada.",
+   "ar": "تعذّر على Koro قراءة استخدام خطتك. تأكد من تثبيت Claude Code وتسجيل الدخول.",
+   "fr": "Koro n'a pas pu lire l'utilisation de ton forfait. Vérifie que Claude Code est installé et connecté.",
+   "bn": "Koro আপনার প্ল্যানের ব্যবহার পড়তে পারেনি। Claude Code ইনস্টল ও সাইন ইন করা আছে কিনা দেখুন।",
+   "pt-BR": "O Koro não conseguiu ler o uso do seu plano. Verifique se o Claude Code está instalado e conectado.",
+   "ru": "Koro не удалось прочитать расход тарифа. Проверьте, что Claude Code установлен и вход выполнен.",
+   "id": "Koro tidak dapat membaca pemakaian paket Anda. Pastikan Claude Code terpasang dan sudah masuk."
   },
   "Codex has not said how much of its plan is used.": {
    "zh-Hans": "Codex 尚未告知已使用多少套餐额度。",

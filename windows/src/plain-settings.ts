@@ -222,7 +222,7 @@ export function createPlainSettings(): FieldsSource {
       });
       out.push({
         id: "plan", section: "agents", title: t("Plan usage"),
-        line: `${t("Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.")} ${t("The numbers come from the Claude Code command-line tool. The Claude desktop app does not report them, so the gauge stays empty if you only use the desktop app.")}`,
+        line: `${t("Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro asks Claude Code when you open Home, and adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.")} ${t("The numbers come from the Claude Code command-line tool, which has to be installed and signed in.")}`,
         fields: [
           { id: "plan.claude", kind: "switch", label: t("Show on Home"), value: s.showPlanInNotch && hooks.planRelayInstalled },
           hooks.planRelayInstalled

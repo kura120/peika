@@ -969,6 +969,7 @@ pub fn run() {
             status_line_apply,
             codex_plan_usage,
             plan_usage::claude_plan_usage,
+            plan_usage::claude_usage_ask,
             kernel::answers_host::approval_decision,
             kernel::answers_host::approval_answer,
             kernel::answers_host::approval_decline,

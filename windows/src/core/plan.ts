@@ -2,8 +2,9 @@
 // on the Mac, with no DOM so it can be tested on its own. The pills and cards
 // that show it are in views/usage.ts.
 //
-// Claude: the numbers come from Claude Code's own status line (`rate_limits` in
-// what it hands its status line command), through the relay. Pro and Max only.
+// Claude: the numbers come from Claude Code: asked with `claude -p "/usage"` when
+// Home opens, and from its own status line (`rate_limits` in
+// what it hands its status line command) through the relay. Pro and Max only.
 // Codex: the numbers come from the Codex CLI itself (`codex app-server`,
 // `account/rateLimits/read`, the source of Codex's /status), asked by the app
 // when the pill shows. Nothing is read from any credentials, nothing is fetched
@@ -85,6 +86,69 @@ export function parseClaudePlan(rateLimits: unknown, now = Date.now()): PlanUsag
   if (fiveHour) usage.fiveHour = fiveHour;
   if (sevenDay) usage.sevenDay = sevenDay;
   return usage;
+}
+
+// ── Claude, asked (`claude -p "/usage"`) ───────────────────────────────────────
+
+/** As the text gives it: the reset time is left out when it cannot be read. */
+export interface UsageTextWindow {
+  usedPct: number;
+  resetsAt: number | null;
+}
+
+export interface ClaudeUsageText {
+  fiveHour?: UsageTextWindow;
+  sevenDay?: UsageTextWindow;
+  updatedAt: number;
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** "resets 11:30am" or "resets Dec 23, 12pm"; the zone in brackets after it is this computer's. */
+const RESET = /\bresets(?:\s+(?:at|on))?\s+(?:([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,|\s+at)?\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap])m\b/i;
+
+/** The next moment the words name, in local time; null when they name none within `span`. */
+function resetTime(line: string, now: number, span: number): number | null {
+  const m = RESET.exec(line);
+  if (!m) return null;
+  const [, monthName, day, hour12, minute = "0", half] = m;
+  if (Number(hour12) < 1 || Number(hour12) > 12 || Number(minute) > 59) return null;
+  const hour = (Number(hour12) % 12) + (half.toLowerCase() === "p" ? 12 : 0);
+  const today = new Date(now);
+  const at = (year: number, month: number, date: number) => new Date(year, month, date, hour, Number(minute)).getTime();
+  let when: number;
+  if (monthName === undefined) {
+    when = at(today.getFullYear(), today.getMonth(), today.getDate());
+    if (when <= now) when = at(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  } else {
+    const month = MONTHS.indexOf(monthName.toLowerCase());
+    if (month < 0) return null;
+    when = at(today.getFullYear(), month, Number(day));
+    // No year is printed: a date long gone is next year's.
+    if (when < now - DAY_MS) when = at(today.getFullYear() + 1, month, Number(day));
+  }
+  // A window cannot reset later than its own length (an hour's grace for clocks and rounding).
+  return when <= now + span + DAY_MS / 24 ? when : null;
+}
+
+function usageLine(lines: string[], start: RegExp, now: number, span: number): UsageTextWindow | undefined {
+  for (const line of lines) {
+    const rest = start.exec(line);
+    const pct = rest && /^\s*(\d+(?:\.\d+)?)\s*%\s*used\b/i.exec(line.slice(rest[0].length));
+    if (!pct || Number(pct[1]) > 200) continue;
+    return { usedPct: Math.min(100, Number(pct[1])), resetsAt: resetTime(line, now, span) };
+  }
+  return undefined;
+}
+
+/** The "Current session" and "Current week" lines of `/usage`; null when neither is there. */
+export function parseClaudeUsageText(text: unknown, now = Date.now()): ClaudeUsageText | null {
+  if (typeof text !== "string") return null;
+  const lines = text.split("\n").map((l) => l.trim());
+  const fiveHour = usageLine(lines, /^current session\s*:/i, now, (5 * DAY_MS) / 24);
+  // Lines for one model only ("Current week (Opus)") are not the plan's week.
+  const sevenDay = usageLine(lines, /^current week(?:\s*\(all models\))?\s*:/i, now, 7 * DAY_MS);
+  if (!fiveHour && !sevenDay) return null;
+  return { updatedAt: now, ...(fiveHour && { fiveHour }), ...(sevenDay && { sevenDay }) };
 }
 
 // ── Codex ─────────────────────────────────────────────────────────────────────

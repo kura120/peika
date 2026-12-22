@@ -1,8 +1,9 @@
 // Plan use: how much of the Claude and Codex plans is used, each while its switch
-// in Settings is on. Claude's numbers come from Claude Code's status line, kept
-// by Rust (plan_usage.rs), and are followed. Codex is asked through its own CLI
-// (codex_plan.rs) only when Home opens, never on a timer, at most once at a time
-// and not again within a minute.
+// in Settings is on. Both are asked through their own CLI (plan_usage.rs,
+// codex_plan.rs) only when Home opens, never on a timer, at most once at a time:
+// Claude not again within five minutes, Codex within one. Claude's numbers also
+// come from Claude Code's status line, kept by Rust, and are followed; the newer
+// of the two wins.
 
 import { MAX_NAME, live, ours, unavailable, type UsageMeter, type UsageState } from "../contract/index";
 import { deepFreeze } from "./freeze";
@@ -16,9 +17,12 @@ export interface HostUsage {
 
 /** How long a Codex answer stays good before it is asked again. */
 const CODEX_STALE_MS = 60_000;
+/** The same for Claude's. */
+const CLAUDE_STALE_MS = 5 * 60_000;
 const ENGLISH: PlanWords = {
   off: "Turn on plan use in Settings, under Agents.",
-  claude: "Send a message in Claude Code in a terminal and the number appears here. The desktop app does not send it.",
+  claude: "Koro has not read your Claude plan usage yet.",
+  claudeFailed: "Koro could not read your plan usage. Check that Claude Code is installed and signed in.",
   codex: "Codex has not said how much of its plan is used.",
 };
 
@@ -26,7 +30,7 @@ const ENGLISH: PlanWords = {
 export function metersOf(id: string, name: string, numbers: PlanNumbers | null, now: number): UsageMeter[] {
   const meter = (window: "five-hours" | "week", words: string, one: PlanWindowNumbers | undefined): UsageMeter[] => {
     if (one === undefined) return [];
-    const over = one.resetsAt <= now;
+    const over = one.resetsAt !== null && one.resetsAt <= now;
     return [
       {
         id: `${id}-${window}`,
@@ -53,6 +57,10 @@ export function hostUsage(port: UsagePort, now: () => number, tell: (usage: Usag
   /** When Codex was last asked; and whether an answer is still to come. */
   let asked: number | null = null;
   let asking = false;
+  /** The same for Claude, and whether its last answer was a failure. */
+  let claudeAsked: number | null = null;
+  let claudeAsking = false;
+  let claudeFailed = false;
   /** Count each time a switch is turned, so a late answer from before is dropped. */
   let claudeRound = 0;
   let codexRound = 0;
@@ -65,7 +73,7 @@ export function hostUsage(port: UsagePort, now: () => number, tell: (usage: Usag
     const meters = [...(on.claude ? metersOf("claude", "Claude", claude, at) : []), ...(on.codex ? metersOf("codex", "Codex", codex, at) : [])];
     if (meters.length > 0) return deepFreeze({ feed: live, meters });
     const say = port.words?.() ?? ENGLISH;
-    const why = on.claude ? say.claude : on.codex ? say.codex : say.off;
+    const why = on.claude ? (claudeFailed ? say.claudeFailed : say.claude) : on.codex ? say.codex : say.off;
     return deepFreeze({ feed: unavailable(why), meters: [] });
   };
   told = JSON.stringify(state());
@@ -79,12 +87,16 @@ export function hostUsage(port: UsagePort, now: () => number, tell: (usage: Usag
     tell(next);
   };
 
+  const newer = (value: PlanNumbers): void => {
+    if ((value.updatedAt ?? 0) >= (claude?.updatedAt ?? 0)) claude = value;
+  };
+
   const followClaude = (): void => {
     const mine = ++claudeRound;
     let heard = false;
     const take = (value: PlanNumbers | null): void => {
       if (mine !== claudeRound || disposed || value === null) return;
-      claude = value;
+      newer(value);
       retell();
     };
     void port
@@ -114,6 +126,27 @@ export function hostUsage(port: UsagePort, now: () => number, tell: (usage: Usag
     stopClaude = null;
   };
 
+  const askClaude = (): void => {
+    const at = now();
+    if (!on.claude || claudeAsking || (claudeAsked !== null && at - claudeAsked < CLAUDE_STALE_MS)) return;
+    claudeAsking = true;
+    claudeAsked = at;
+    const mine = claudeRound;
+    void port
+      .claudeAsk()
+      .catch(() => "failed" as const)
+      .then((value) => {
+        claudeAsking = false;
+        if (mine !== claudeRound || disposed) return;
+        // Not asked: the next opening may try again.
+        if (value === null) claudeAsked = null;
+        claudeFailed = value === "failed";
+        // No answer keeps the last numbers.
+        if (value !== null && value !== "failed") newer(value);
+        retell();
+      });
+  };
+
   const askCodex = (): void => {
     const at = now();
     if (!on.codex || asking || (asked !== null && at - asked < CODEX_STALE_MS)) return;
@@ -136,6 +169,7 @@ export function hostUsage(port: UsagePort, now: () => number, tell: (usage: Usag
     if (disposed) return;
     // A window may have reset since it was last told.
     retell();
+    askClaude();
     askCodex();
   });
 
@@ -145,6 +179,8 @@ export function hostUsage(port: UsagePort, now: () => number, tell: (usage: Usag
       if (disposed) return;
       const next = switches(settings);
       if (next.claude !== on.claude) {
+        claudeAsked = null;
+        claudeFailed = false;
         if (next.claude) followClaude();
         else leaveClaude();
       }

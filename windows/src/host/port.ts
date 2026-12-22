@@ -36,10 +36,13 @@ export interface RequestsPayload {
 /** One window of a plan: how much is used, 0 to 100, and when it resets (ms since 1970). */
 export interface PlanWindowNumbers {
   readonly usedPct: number;
-  readonly resetsAt: number;
+  /** Null when the tool did not say. */
+  readonly resetsAt: number | null;
 }
 
 export interface PlanNumbers {
+  /** When they were read (epoch ms): the newer of Claude's two sources wins. */
+  readonly updatedAt?: number;
   readonly fiveHour?: PlanWindowNumbers;
   readonly sevenDay?: PlanWindowNumbers;
 }
@@ -50,6 +53,8 @@ export interface UsagePort {
   claude(): Promise<PlanNumbers | null>;
   /** Calls back when they change; returns the stop. */
   follow(handler: (numbers: PlanNumbers | null) => void): Promise<() => void>;
+  /** Asks Claude Code for its limits: "failed" when it could not say, null when it was not asked (paused). */
+  claudeAsk(): Promise<PlanNumbers | "failed" | null>;
   /** Asks the Codex CLI for its limits; null when it did not say. */
   codex(): Promise<PlanNumbers | null>;
   /** Calls back each time Home opens; returns the stop. */
@@ -62,6 +67,8 @@ export interface UsagePort {
 export interface PlanWords {
   readonly off: string;
   readonly claude: string;
+  /** Claude Code was asked and could not say. */
+  readonly claudeFailed: string;
   readonly codex: string;
 }
 
