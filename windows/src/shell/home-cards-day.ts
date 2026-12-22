@@ -56,7 +56,7 @@ export function buildToday(deps: CardDeps): Card {
       const snap = deps.snapshot();
       const out: HTMLElement[] = [];
       for (const card of snap.today.feed.state === "live" ? snap.today.cards.slice(0, LIST_MAX) : []) {
-        const request = card.kind === "review" ? snap.requests[0] : undefined;
+        const request = card.kind === "review" && card.action === null ? snap.requests[0] : undefined;
         const act: Request | null = request ? { type: "show-request", id: request.id } : card.action?.support.ok === true ? { type: "card-action", id: card.id } : null;
         const key = `home:today:${card.id}`;
         const text = h("span", "pk-hc-txt", labelNode(card.title, "pk-hc-name"), labelNode(card.where, "pk-hc-line"));

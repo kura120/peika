@@ -37,6 +37,7 @@ import { plainSounds, soundPlayer } from "./plain-sounds";
 import { plainUsage } from "./plain-usage";
 import { plainHappened } from "./plain-happened";
 import { plainEars } from "./plain-ears";
+import { plainGithub } from "./plain-github";
 import { plainVoice } from "./plain-voice";
 import { plainWindow } from "./plain-window";
 import { loadLanguage, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
@@ -89,7 +90,8 @@ export async function start(boot: BootInfo): Promise<void> {
   const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: (section = "voice") => void drive.openSettings(section) });
   const usage = plainUsage();
   const happened = plainHappened();
-  const host = createHost({ ...realPort(), usage: usage.port, happened: happened.port, voice: voice.port, ears: plainEars().port, sound: (name) => Sound.play(name) }, { window: drive, locale, fields: createPlainSettings() });
+  const github = plainGithub();
+  const host = createHost({ ...realPort(), usage: usage.port, happened: happened.port, voice: voice.port, ears: plainEars().port, github: github.port, sound: (name) => Sound.play(name) }, { window: drive, locale, fields: createPlainSettings() });
   const stops: (() => unknown)[] = [];
   /** The settings as last saved, for the shortcut that mutes. */
   let last: Settings | null = null;
@@ -102,7 +104,7 @@ export async function start(boot: BootInfo): Promise<void> {
     drive.dispose();
   };
   try {
-    handle = mountBar(root, host, { locale, startup: true, onHome: () => (usage.homeOpened(), happened.homeOpened()), onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
+    handle = mountBar(root, host, { locale, startup: true, onHome: () => (usage.homeOpened(), happened.homeOpened(), github.homeOpened()), onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
     handle.setAway(paused.on);
 
     stops.push(

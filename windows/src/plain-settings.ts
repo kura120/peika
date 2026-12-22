@@ -177,7 +177,7 @@ export function createPlainSettings(): FieldsSource {
     recap = (await Bridge.recapPrefs()) ?? null;
   };
   const loadKeys = async (): Promise<void> => {
-    const names = ["anthropic-api-key", BRAVE_SEARCH_KEY, CUSTOM_SERVER_KEY, ...CLOUD.map((c) => providerDef(c.id).key ?? "")].filter((k) => k !== "");
+    const names = ["anthropic-api-key", "github-token", BRAVE_SEARCH_KEY, CUSTOM_SERVER_KEY, ...CLOUD.map((c) => providerDef(c.id).key ?? "")].filter((k) => k !== "");
     const found = await Promise.all(names.map((k) => Bridge.secretPresent(k)));
     names.forEach((k, i) => (keys[k] = found[i] === true));
   };
@@ -587,7 +587,7 @@ export function createPlainSettings(): FieldsSource {
 
   const setSecret = async (id: string, value: string): Promise<AskResult> => {
     const name = id.slice("key:".length);
-    const kept = new Set(["anthropic-api-key", BRAVE_SEARCH_KEY, ...CLOUD.map((c) => providerDef(c.id).key ?? "")]);
+    const kept = new Set(["anthropic-api-key", "github-token", BRAVE_SEARCH_KEY, ...CLOUD.map((c) => providerDef(c.id).key ?? "")]);
     if (!kept.has(name)) return no(t("Not available"));
     try {
       if (value.trim() === "") {
@@ -705,6 +705,11 @@ export function createPlainSettings(): FieldsSource {
         return str === "browser" || str === "brave" || str === "anthropic" ? set(id, str) : no(t("Not available"));
       case "searchEngine":
         return str === null ? no(t("Not available")) : set(id, str);
+      case "github.on": {
+        if (bool === null) return no(t("Not available"));
+        const others = s.activeIntegrations.filter((one) => one !== "integration_github");
+        return set("activeIntegrations", bool ? [...others, "integration_github"] : others);
+      }
       case "recap.enabled":
         if (bool === null) return no(t("Not available"));
         await Bridge.recapSetEnabled(bool);
@@ -826,11 +831,22 @@ export function createPlainSettings(): FieldsSource {
     }
   };
 
+  const integrationGroups = (s: Settings): FieldGroup[] => [
+    {
+      id: "github", section: "integrations", title: "GitHub",
+      line: t("Koro reads your pull requests, their checks and your activity from GitHub. The token is kept in the system's credential store."),
+      fields: [
+        { id: "github.on", kind: "switch", label: t("Show my reviews and builds"), value: s.activeIntegrations.includes("integration_github") },
+        { id: "key:github-token", kind: "secret", label: t("Personal access token"), line: t("Key from {site}", { site: "github.com/settings/tokens" }), stored: keys["github-token"] === true, placeholder: "github_pat_..." },
+      ],
+    },
+  ];
+
   return {
     areas(raw) {
       const s = full(raw);
       return {
-        groups: [...generalGroups(s), ...agentsGroups(s), ...chatGroups(s), ...voiceGroups(s), ...dictationGroups(s), ...shortcutGroups(s), ...aboutGroups()],
+        groups: [...integrationGroups(s), ...generalGroups(s), ...agentsGroups(s), ...chatGroups(s), ...voiceGroups(s), ...dictationGroups(s), ...shortcutGroups(s), ...aboutGroups()],
         ...(pending === null ? {} : { review: pending.review }),
         ...(note === null ? {} : { fieldNote: note }),
       };

@@ -33,6 +33,7 @@ import { hostTimers } from "./timers";
 import { hostUsage } from "./usage";
 import { hostHappened } from "./happened";
 import { hostLights, type HostLights } from "./lights";
+import { hostToday } from "./today";
 import { hostVoice, turnsOf, type VoiceAreas } from "./voice";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
@@ -91,10 +92,12 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   let usageNow: Snapshot["usage"] = unfed.usage;
   /** The same for what happened. */
   let happenedNow: Snapshot["happened"] = unfed.happened;
+  /** And today. */
+  let todayNow: Snapshot["today"] = unfed.today;
   /** And the lights. */
   let lightsNow: Snapshot["lights"] = unfed.lights;
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, usage: usageNow, happened: happenedNow, lights: lightsNow, turn: turns.now() ?? unfed.turn });
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, usage: usageNow, happened: happenedNow, lights: lightsNow, today: todayNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
   /** The settings as last read, and until when Koro is hidden (kept here only: a restart shows it). */
@@ -196,6 +199,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     settings = payload;
     music?.settingsChanged(payload);
     usage?.settingsChanged(payload);
+    today?.settingsChanged(payload);
     refeed();
     chat?.settingsChanged();
   };
@@ -347,6 +351,16 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       })
     : null;
 
+  const today = port.github
+    ? hostToday(port.github, (next) => {
+        if (disposed) return;
+        todayNow = next;
+        pending.today = next;
+        snap = build();
+        changed();
+      })
+    : null;
+
   // When a timer ends the theme says so (a note, Koro asks for attention); the host gives the sound.
   const timers = hostTimers(
     now,
@@ -462,6 +476,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     if (disposed) return null;
     const ask = readAsk(value);
     if (ask === null) return null;
+    if (ask.type === "card-action") {
+      const opened = today?.open(ask.id) ?? null;
+      if (opened !== null) return opened;
+    }
     const timed = timers.ask(ask);
     if (timed !== null) return timed;
     const played = music === null ? null : await music.ask(ask);
@@ -563,6 +581,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       usage?.dispose();
       happened?.dispose();
       lights?.dispose();
+      today?.dispose();
       timers.dispose();
       pending = {};
       listeners.clear();

@@ -297,6 +297,8 @@ export const Bridge = {
   refreshIntegration: (id: string) => call<void>("refresh_integration", { id }),
   /** The GitHub card is on screen: refetch that part if it is stale. */
   githubRefresh: (section: "pulse" | "activity") => call<void>("github_refresh", { section }),
+  /** What the GitHub integration last read, and whether a token is kept (never the token). */
+  githubToday: () => call<{ connected: boolean; pulse: unknown }>("github_today"),
   /** Opens the configured n8n instance in the browser. */
   openN8n: () => call<void>("open_n8n"),
 

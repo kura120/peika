@@ -4455,6 +4455,116 @@
    "pt-BR": "A voz já está desativada.",
    "ru": "Голос уже выключен.",
    "id": "Suara sudah mati."
+  },
+  "{repo} · review requested": {
+   "zh-Hans": "{repo} · 请求你审查",
+   "hi": "{repo} · रिव्यू का अनुरोध",
+   "es": "{repo} · te piden una revisión",
+   "ar": "{repo} · طُلبت مراجعتك",
+   "fr": "{repo} · relecture demandée",
+   "bn": "{repo} · রিভিউ চাওয়া হয়েছে",
+   "pt-BR": "{repo} · revisão solicitada",
+   "ru": "{repo} · ждёт вашего ревью",
+   "id": "{repo} · diminta meninjau"
+  },
+  "{repo} · checks failed": {
+   "zh-Hans": "{repo} · 检查未通过",
+   "hi": "{repo} · जाँच विफल",
+   "es": "{repo} · las comprobaciones fallaron",
+   "ar": "{repo} · فشلت الفحوصات",
+   "fr": "{repo} · vérifications en échec",
+   "bn": "{repo} · চেক ব্যর্থ",
+   "pt-BR": "{repo} · verificações falharam",
+   "ru": "{repo} · проверки не прошли",
+   "id": "{repo} · pemeriksaan gagal"
+  },
+  "{repo} · checks running": {
+   "zh-Hans": "{repo} · 检查进行中",
+   "hi": "{repo} · जाँच चल रही है",
+   "es": "{repo} · comprobaciones en curso",
+   "ar": "{repo} · الفحوصات قيد التشغيل",
+   "fr": "{repo} · vérifications en cours",
+   "bn": "{repo} · চেক চলছে",
+   "pt-BR": "{repo} · verificações em andamento",
+   "ru": "{repo} · проверки выполняются",
+   "id": "{repo} · pemeriksaan berjalan"
+  },
+  "GitHub is off. Turn it on in Settings, under Integrations.": {
+   "zh-Hans": "GitHub 已关闭。请在“设置”的“集成”中开启。",
+   "hi": "GitHub बंद है। इसे सेटिंग्स में इंटीग्रेशन के तहत चालू करें।",
+   "es": "GitHub está desactivado. Actívalo en Ajustes, en Integraciones.",
+   "ar": "GitHub متوقف. شغّله من الإعدادات، ضمن التكاملات.",
+   "fr": "GitHub est désactivé. Active-le dans les réglages, sous Intégrations.",
+   "bn": "GitHub বন্ধ আছে। সেটিংসে ইন্টিগ্রেশনের অধীনে এটি চালু করুন।",
+   "pt-BR": "O GitHub está desativado. Ative-o nas Configurações, em Integrações.",
+   "ru": "GitHub выключен. Включите его в настройках, в разделе «Интеграции».",
+   "id": "GitHub mati. Nyalakan di Pengaturan, bagian Integrasi."
+  },
+  "GitHub is not connected. Add a token in Settings, under Integrations.": {
+   "zh-Hans": "尚未连接 GitHub。请在“设置”的“集成”中添加令牌。",
+   "hi": "GitHub कनेक्ट नहीं है। सेटिंग्स में इंटीग्रेशन के तहत एक टोकन जोड़ें।",
+   "es": "GitHub no está conectado. Añade un token en Ajustes, en Integraciones.",
+   "ar": "GitHub غير متصل. أضف رمزًا من الإعدادات، ضمن التكاملات.",
+   "fr": "GitHub n'est pas connecté. Ajoute un jeton dans les réglages, sous Intégrations.",
+   "bn": "GitHub সংযুক্ত নয়। সেটিংসে ইন্টিগ্রেশনের অধীনে একটি টোকেন যোগ করুন।",
+   "pt-BR": "O GitHub não está conectado. Adicione um token nas Configurações, em Integrações.",
+   "ru": "GitHub не подключён. Добавьте токен в настройках, в разделе «Интеграции».",
+   "id": "GitHub belum terhubung. Tambahkan token di Pengaturan, bagian Integrasi."
+  },
+  "Koro could not read GitHub. Check the token in Settings, under Integrations.": {
+   "zh-Hans": "Koro 无法读取 GitHub。请在“设置”的“集成”中检查令牌。",
+   "hi": "Koro GitHub नहीं पढ़ सका। सेटिंग्स में इंटीग्रेशन के तहत टोकन जाँचें।",
+   "es": "Koro no pudo leer GitHub. Revisa el token en Ajustes, en Integraciones.",
+   "ar": "تعذّر على Koro قراءة GitHub. تحقق من الرمز في الإعدادات، ضمن التكاملات.",
+   "fr": "Koro n'a pas pu lire GitHub. Vérifie le jeton dans les réglages, sous Intégrations.",
+   "bn": "Koro GitHub পড়তে পারেনি। সেটিংসে ইন্টিগ্রেশনের অধীনে টোকেনটি দেখুন।",
+   "pt-BR": "O Koro não conseguiu ler o GitHub. Verifique o token nas Configurações, em Integrações.",
+   "ru": "Koro не смог прочитать GitHub. Проверьте токен в настройках, в разделе «Интеграции».",
+   "id": "Koro tidak bisa membaca GitHub. Periksa token di Pengaturan, bagian Integrasi."
+  },
+  "Koro has not heard from GitHub yet.": {
+   "zh-Hans": "Koro 尚未收到 GitHub 的数据。",
+   "hi": "Koro को अभी GitHub से कुछ नहीं मिला है।",
+   "es": "Koro todavía no ha recibido nada de GitHub.",
+   "ar": "لم يتلقَّ Koro أي شيء من GitHub بعد.",
+   "fr": "Koro n'a pas encore de nouvelles de GitHub.",
+   "bn": "Koro এখনও GitHub থেকে কিছু পায়নি।",
+   "pt-BR": "O Koro ainda não recebeu nada do GitHub.",
+   "ru": "Koro пока ничего не получил от GitHub.",
+   "id": "Koro belum mendapat kabar dari GitHub."
+  },
+  "Koro reads your pull requests, their checks and your activity from GitHub. The token is kept in the system's credential store.": {
+   "zh-Hans": "Koro 从 GitHub 读取你的拉取请求、检查结果和活动。令牌保存在系统的凭据存储中。",
+   "hi": "Koro GitHub से आपके पुल रिक्वेस्ट, उनकी जाँचें और आपकी गतिविधि पढ़ता है। टोकन सिस्टम के क्रेडेंशियल स्टोर में रखा जाता है।",
+   "es": "Koro lee de GitHub tus pull requests, sus comprobaciones y tu actividad. El token se guarda en el almacén de credenciales del sistema.",
+   "ar": "يقرأ Koro من GitHub طلبات السحب وفحوصاتها ونشاطك. يُحفظ الرمز في مخزن بيانات الاعتماد بالنظام.",
+   "fr": "Koro lit depuis GitHub tes pull requests, leurs vérifications et ton activité. Le jeton est gardé dans le coffre d'identifiants du système.",
+   "bn": "Koro GitHub থেকে আপনার পুল রিকোয়েস্ট, সেগুলোর চেক ও আপনার কার্যকলাপ পড়ে। টোকেনটি সিস্টেমের ক্রেডেনশিয়াল স্টোরে রাখা হয়।",
+   "pt-BR": "O Koro lê do GitHub seus pull requests, as verificações deles e sua atividade. O token fica no cofre de credenciais do sistema.",
+   "ru": "Koro читает из GitHub ваши пул-реквесты, их проверки и вашу активность. Токен хранится в системном хранилище учётных данных.",
+   "id": "Koro membaca pull request, pemeriksaannya, dan aktivitas Anda dari GitHub. Token disimpan di penyimpanan kredensial sistem."
+  },
+  "Show my reviews and builds": {
+   "zh-Hans": "显示我的审查和构建",
+   "hi": "मेरे रिव्यू और बिल्ड दिखाएँ",
+   "es": "Mostrar mis revisiones y compilaciones",
+   "ar": "إظهار المراجعات وعمليات البناء",
+   "fr": "Afficher mes relectures et mes builds",
+   "bn": "আমার রিভিউ ও বিল্ড দেখান",
+   "pt-BR": "Mostrar minhas revisões e builds",
+   "ru": "Показывать мои ревью и сборки",
+   "id": "Tampilkan tinjauan dan build saya"
+  },
+  "Personal access token": {
+   "zh-Hans": "个人访问令牌",
+   "hi": "पर्सनल एक्सेस टोकन",
+   "es": "Token de acceso personal",
+   "ar": "رمز وصول شخصي",
+   "fr": "Jeton d'accès personnel",
+   "bn": "পার্সোনাল অ্যাক্সেস টোকেন",
+   "pt-BR": "Token de acesso pessoal",
+   "ru": "Персональный токен доступа",
+   "id": "Token akses pribadi"
   }
  }
 }

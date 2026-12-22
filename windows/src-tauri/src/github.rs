@@ -64,6 +64,8 @@ pub struct GitHubPr {
     pub is_draft: bool,
     pub ci: CiState,
     pub review: ReviewState,
+    /// When it last changed, as GitHub writes it (ISO 8601).
+    pub updated_at: Option<String>,
     /// Oid of the PR's last commit, when GitHub returned it.
     pub head_sha: Option<String>,
 }
@@ -173,6 +175,7 @@ impl GitHubPulse {
                 is_draft,
                 ci: CiState::from_github(ci_raw),
                 review,
+                updated_at: str_at(node, "updatedAt").map(str::to_string),
                 head_sha,
             });
         }
@@ -220,6 +223,7 @@ impl GitHubPulse {
                 is_draft,
                 ci: CiState::Unknown,
                 review: ReviewState::Pending,
+                updated_at: str_at(node, "updatedAt").map(str::to_string),
                 head_sha: None,
             });
         }
@@ -369,7 +373,7 @@ query {
     login
     pullRequests(states: OPEN, first: 20, orderBy: {field: UPDATED_AT, direction: DESC}) {
       nodes {
-        number title url isDraft reviewDecision
+        number title url isDraft reviewDecision updatedAt
         repository { nameWithOwner url }
         commits(last: 1) {
           nodes { commit { oid statusCheckRollup { state } } }
@@ -390,7 +394,7 @@ query {
     issueCount
     nodes {
       ... on PullRequest {
-        number title url isDraft
+        number title url isDraft updatedAt
         author { login }
         repository { nameWithOwner url }
       }
@@ -439,7 +443,7 @@ mod tests {
                 {
                   "number": 42, "title": "Add feature",
                   "url": "https://github.com/testuser/myrepo/pull/42",
-                  "isDraft": false, "reviewDecision": "APPROVED",
+                  "isDraft": false, "reviewDecision": "APPROVED", "updatedAt": "2026-12-22T10:00:00Z",
                   "repository": {"nameWithOwner": "testuser/myrepo", "url": "https://github.com/testuser/myrepo"},
                   "commits": {"nodes": [{"commit": {"oid": "aaa", "statusCheckRollup": {"state": "SUCCESS"}}}]}
                 },
@@ -497,6 +501,7 @@ mod tests {
             is_draft: false,
             ci,
             review: ReviewState::Unknown,
+            updated_at: None,
             head_sha: sha.map(str::to_string),
         }
     }
@@ -513,6 +518,8 @@ mod tests {
         assert_eq!(p.my_prs[0].id, "testuser/myrepo#42");
         assert_eq!(p.my_prs[0].ci, CiState::Success);
         assert_eq!(p.my_prs[0].review, ReviewState::Approved);
+        assert_eq!(p.my_prs[0].updated_at.as_deref(), Some("2026-12-22T10:00:00Z"));
+        assert!(p.my_prs[1].updated_at.is_none());
         assert_eq!(p.my_prs[0].head_sha.as_deref(), Some("aaa"));
         assert_eq!(p.my_prs[1].ci, CiState::Unknown, "null rollup");
         assert_eq!(p.my_prs[1].review, ReviewState::Unknown, "null review");
