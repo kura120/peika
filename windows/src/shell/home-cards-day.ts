@@ -384,10 +384,12 @@ export function buildLinks(deps: CardDeps, kinds: readonly Which[]): Card {
     for (const part of parts) {
       const area = snap[part.which];
       const away = area.feed.state === "unavailable";
-      part.button.hidden = away;
-      part.down.hidden = !away;
-      if (area.feed.state === "unavailable") part.note.textContent = area.feed.words.text;
       const n = area.items.length;
+      const none = !away && part.which === "happened" && n === 0;
+      part.button.hidden = away || none;
+      part.down.hidden = !away && !none;
+      if (area.feed.state === "unavailable") part.note.textContent = area.feed.words.text;
+      else if (none) part.note.textContent = words.happened.none;
       part.count.textContent = String(n);
       const shown = !away && open === part.which && n > 0;
       part.button.setAttribute("aria-expanded", String(shown));

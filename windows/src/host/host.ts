@@ -31,6 +31,7 @@ import { hostMusic } from "./music";
 import { hostShelf } from "./shelf";
 import { hostTimers } from "./timers";
 import { hostUsage } from "./usage";
+import { hostHappened } from "./happened";
 import { hostVoice, turnsOf, type VoiceAreas } from "./voice";
 import { readRequests, readSessions, revisionOf, tableOf } from "./rows";
 import { nextWaiting } from "./waiting";
@@ -87,8 +88,10 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
   let timersNow: Snapshot["timers"] = unfed.timers;
   /** Plan use, without its port the unfed one. */
   let usageNow: Snapshot["usage"] = unfed.usage;
+  /** The same for what happened. */
+  let happenedNow: Snapshot["happened"] = unfed.happened;
 
-  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, usage: usageNow, turn: turns.now() ?? unfed.turn });
+  const build = (): Snapshot => deepFreeze({ version: CONTRACT_VERSION, sessions, requests, waiting, ...unfed, ...kept, ...talk, ...heard, shelf: shelfNow, music: musicNow, timers: timersNow, usage: usageNow, happened: happenedNow, turn: turns.now() ?? unfed.turn });
   let snap = build();
 
   /** The settings as last read, and until when Koro is hidden (kept here only: a restart shows it). */
@@ -309,6 +312,20 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
     snap = build();
   }
 
+  const happened = port.happened
+    ? hostHappened(port.happened, now, (next) => {
+        if (disposed) return;
+        happenedNow = next;
+        pending.happened = next;
+        snap = build();
+        changed();
+      })
+    : null;
+  if (happened !== null) {
+    happenedNow = happened.state();
+    snap = build();
+  }
+
   // When a timer ends the theme says so (a note, Koro asks for attention); the host gives the sound.
   const timers = hostTimers(
     now,
@@ -523,6 +540,7 @@ export function createHost(port: HostPort, options: HostOptions = {}): PeikaHost
       shelf?.dispose();
       music?.dispose();
       usage?.dispose();
+      happened?.dispose();
       timers.dispose();
       pending = {};
       listeners.clear();

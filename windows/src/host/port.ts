@@ -47,6 +47,43 @@ export interface PlanNumbers {
   readonly sevenDay?: PlanWindowNumbers;
 }
 
+/** The session history, as recap.rs hands it over (times in Unix seconds). */
+export interface HappenedFacts {
+  readonly turns: readonly { readonly agent: string; readonly project: string; readonly end: number; readonly filesChanged: number; readonly commandsRun: number }[];
+  readonly decisions: readonly { readonly agent: string; readonly date: number; readonly decision: string }[];
+  readonly prefs: { readonly enabled: boolean; readonly hideProjects: boolean };
+}
+
+/** The card's sentences in the page's language, with `{agent}`, `{project}`, `{details}` and `{n}` to fill. */
+export interface HappenedWords {
+  readonly off: string;
+  readonly unread: string;
+  readonly done: string;
+  readonly doneIn: string;
+  readonly doneDetails: string;
+  readonly doneInDetails: string;
+  readonly files: string;
+  readonly commands: string;
+  readonly approved: string;
+  readonly denied: string;
+  readonly agent: string;
+  readonly you: string;
+  readonly undo: string;
+}
+
+/** What happened (happened.ts). Read outside the host (src/plain-happened.ts). */
+export interface HappenedPort {
+  /** The history from `since` (Unix seconds) on; null when it cannot be read. */
+  read(since: number): Promise<HappenedFacts | null>;
+  /** Calls back when it changes; returns the stop. */
+  follow(handler: () => void): Promise<() => void>;
+  /** Calls back each time Home opens; returns the stop. */
+  opened(handler: () => void): () => void;
+  /** An agent's name; null for one this build does not know. */
+  agentName(id: string): string | null;
+  words(): HappenedWords;
+}
+
 /** Plan use (usage.ts). Read outside the host (src/plain-usage.ts), from what the two tools say. */
 export interface UsagePort {
   /** Claude's last numbers as Koro kept them; null when there are none. */
@@ -316,6 +353,8 @@ export interface HostPort {
   readonly shelf?: ShelfPort;
   /** Without it the usage area stays unfed. */
   readonly usage?: UsagePort;
+  /** Without it the card says it cannot list what happened. */
+  readonly happened?: HappenedPort;
   /** Without it the music area stays unfed. */
   readonly music?: MusicPort;
   /** The screens this computer has, `{key, label}`; without it Settings offers only the main one and the one under the cursor. */
