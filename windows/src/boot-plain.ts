@@ -34,6 +34,7 @@ import type { Settings } from "./core/state";
 import { createHost, realPort } from "./host/index";
 import { createPlainSettings } from "./plain-settings";
 import { plainSounds, soundPlayer } from "./plain-sounds";
+import { plainUsage } from "./plain-usage";
 import { plainVoice } from "./plain-voice";
 import { plainWindow } from "./plain-window";
 import { loadLanguage, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
@@ -84,7 +85,8 @@ export async function start(boot: BootInfo): Promise<void> {
     await Bridge.setCollapsed(on);
   };
   const voice = plainVoice({ host: () => host, bar: () => handle, paused, setPaused, openSettings: (section = "voice") => void drive.openSettings(section) });
-  const host = createHost({ ...realPort(), voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive, locale, fields: createPlainSettings() });
+  const usage = plainUsage();
+  const host = createHost({ ...realPort(), usage: usage.port, voice: voice.port, sound: (name) => Sound.play(name) }, { window: drive, locale, fields: createPlainSettings() });
   const stops: (() => unknown)[] = [];
   /** The settings as last saved, for the shortcut that mutes. */
   let last: Settings | null = null;
@@ -97,7 +99,7 @@ export async function start(boot: BootInfo): Promise<void> {
     drive.dispose();
   };
   try {
-    handle = mountBar(root, host, { locale, startup: true, onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
+    handle = mountBar(root, host, { locale, startup: true, onHome: () => usage.homeOpened(), onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
     handle.setAway(paused.on);
 
     stops.push(

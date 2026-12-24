@@ -216,31 +216,31 @@ export function createPlainSettings(): FieldsSource {
       out.push({
         id: "claude", section: "agents", title: "Claude Code",
         line: hooks.installed
-          ? t("Claude Code is connected. Tool calls, questions and permission requests show up in the island, and you can answer them there.")
-          : t("Connect Claude Code to see its sessions in the island and approve permissions without leaving what you are doing."),
+          ? t("Claude Code is connected. Tool calls, questions and permission requests show up in the bar, and you can answer them there.")
+          : t("Connect Claude Code to see its sessions in the bar and approve permissions without leaving what you are doing."),
         fields,
       });
       out.push({
         id: "plan", section: "agents", title: t("Plan usage"),
-        line: `${t("Shows your Claude plan usage (5-hour and weekly limits) in the island's header. Koro adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.")} ${t("The numbers come from the Claude Code command-line tool. The Claude desktop app does not report them, so the gauge stays empty if you only use the desktop app.")}`,
+        line: `${t("Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro asks Claude Code when you open Home, and adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.")} ${t("The numbers come from the Claude Code command-line tool, which has to be installed and signed in.")}`,
         fields: [
-          { id: "plan.claude", kind: "switch", label: t("Show in notch"), value: s.showPlanInNotch && hooks.planRelayInstalled },
+          { id: "plan.claude", kind: "switch", label: t("Show on Home"), value: s.showPlanInNotch && hooks.planRelayInstalled },
           hooks.planRelayInstalled
             ? { id: "plan.relay", kind: "action", label: t("Relay"), line: t("installed"), button: t("Uninstall relay…"), tone: "danger" }
             : { id: "plan.relay", kind: "action", label: t("Relay"), line: t("not installed"), button: t("Install relay…"), tone: "pri" },
-          { id: "plan.codex", kind: "switch", label: t("Show Codex plan in the notch"), line: t("Shows your Codex plan usage (weekly limit and free resets left) in the island's header. Koro asks the Codex CLI (codex app-server) when the pill shows; nothing is installed. Codex must be signed in with ChatGPT."), value: s.showCodexPlanInNotch },
+          { id: "plan.codex", kind: "switch", label: t("Show Codex plan on Home"), line: t("Shows your Codex plan usage (weekly limit) on Home. Koro asks the Codex CLI (codex app-server) when you open Home; nothing is installed. Codex must be signed in with ChatGPT."), value: s.showCodexPlanInNotch },
         ],
       });
     }
     if (agents !== null) {
       out.push({
         id: "agents", section: "agents", title: t("Agents"),
-        line: t("Show other coding agents in the island. Koro adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Koro added."),
+        line: t("Show other coding agents in the bar. Koro adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Koro added."),
         fields: agents.length === 0
           ? [{ id: "agents.none", kind: "note", label: t("Koro could not list the agents."), tone: "warn" }]
           : agents.map((a): Field => ({
               id: `agent:${a.id}`, kind: "action", label: a.name,
-              line: `${a.approvals ? t("Sessions, and Allow / Deny from the island") : t("Sessions — approvals stay in the agent")} · ${a.path.split("\n").join(", ")}`,
+              line: `${a.approvals ? t("Sessions, and Allow / Deny from the bar") : t("Sessions — approvals stay in the agent")} · ${a.path.split("\n").join(", ")}`,
               button: a.installed ? t("Uninstall…") : t("Install…"),
               tone: a.installed ? "danger" : "pri",
               ...(a.hookReady || a.installed ? {} : { off: t("The relay isn't installed yet. Restart Koro.") }),

@@ -19,7 +19,7 @@
 import { N_ } from "../i18n/i18n";
 
 export const SHORTCUT_TEXT = {
-  toggleIsland: N_("Open or close the island"),
+  toggleIsland: N_("Open or close the bar"),
   openChat: N_("Open the chat"),
   goToAlert: N_("Go to the waiting permission or question"),
   jumpToTerminal: N_("Open the terminal"),
@@ -40,8 +40,8 @@ export const SHORTCUT_TEXT = {
     send: N_("Send the message"),
     newChat: N_("Start a new chat"),
     settings: N_("Open Settings"),
-    pin: N_("Keep the island open"),
-    close: N_("Close the island"),
+    pin: N_("Keep the bar open"),
+    close: N_("Close the bar"),
   },
 } as const;
 

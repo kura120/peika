@@ -633,6 +633,21 @@
   background: var(--look-accent);
 }
 
+/* Plan use with no number says what to do: a sentence, on its own lines under the title. */
+.pk-look .pk-hc-plan[data-state="empty"] .pk-hc-hd,
+.pk-look .pk-hc-plan[data-state="down"] .pk-hc-hd {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 22px;
+  row-gap: 6px;
+}
+.pk-look .pk-hc-plan[data-state="empty"] .pk-hc-note,
+.pk-look .pk-hc-plan[data-state="down"] .pk-hc-note {
+  flex: 1 1 100%;
+  margin-inline-start: 0;
+  white-space: normal;
+}
+
 /* --------------------------------------------------------------- Timers */
 
 .pk-look .pk-hc-timers {

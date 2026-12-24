@@ -96,7 +96,7 @@ fn available_here(def: &ActionDef) -> bool {
 pub fn description(id: &str) -> &'static str {
     use crate::i18n::n_;
     match id {
-        "toggleIsland" => n_("Open or close the island"),
+        "toggleIsland" => n_("Open or close the bar"),
         "openChat" => n_("Open the chat"),
         "goToAlert" => n_("Go to the waiting permission or question"),
         "jumpToTerminal" => n_("Open the terminal"),

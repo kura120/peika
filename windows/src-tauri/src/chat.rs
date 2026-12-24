@@ -252,7 +252,7 @@ fn checked_context(context: ChatContext) -> Result<ChatContext, String> {
         ChatContext::File { name, path } => {
             let inbox = crate::files::inbox_dir();
             if !is_inside(&inbox, std::path::Path::new(&path)) {
-                return Err(crate::i18n::t("Only a file dropped on the island can be sent with a question."));
+                return Err(crate::i18n::t("Only a file dropped on the bar can be sent with a question."));
             }
             Ok(ChatContext::File { name, path })
         }

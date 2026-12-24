@@ -335,9 +335,22 @@
   box-shadow: none;
 }
 
+/* The side column scrolls when its cards are taller than the page, with room for
+   their shadows: 16px of padding, taken back by the margin. No card is squeezed. */
 .pk-look .pk-d-left {
-  flex: 0 0 300px;
-  width: 300px;
+  box-sizing: border-box;
+  flex: 0 0 332px;
+  width: 332px;
+  height: calc(100% + 32px);
+  margin: -16px;
+  padding: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--look-scroll) transparent;
+}
+.pk-look .pk-d-left > * {
+  flex: none;
 }
 .pk-look .pk-d-about {
   gap: 10px;
@@ -390,8 +403,6 @@
   display: none;
 }
 .pk-look .pk-d-activity {
-  flex: 0 1 auto;
-  min-height: 0;
   gap: 8px;
   padding-bottom: 6px;
 }
@@ -1237,8 +1248,8 @@
 /* ------------------------------------------------------------ narrow */
 
 .pk-look .pk-pg[data-mode="narrow"] .pk-d-left {
-  flex-basis: 240px;
-  width: 240px;
+  flex-basis: 272px;
+  width: 272px;
 }
 .pk-look .pk-pg[data-mode="narrow"] .pk-ch-side {
   flex-basis: 220px;

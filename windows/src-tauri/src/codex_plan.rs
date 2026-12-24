@@ -87,8 +87,13 @@ pub fn read() -> Option<Value> {
         drop(stdin);
         answer
     })();
-    // An npm install runs `codex.cmd`: killing cmd.exe alone would leave the
-    // node app-server under it running. End the whole tree there.
+    end_tree(&mut child);
+    answer.map(|result| limits_only(&result))
+}
+
+/// Ends a CLI and what it started. An npm install runs a `.cmd`: killing
+/// cmd.exe alone would leave the node under it running, so the tree goes.
+pub(crate) fn end_tree(child: &mut std::process::Child) {
     #[cfg(windows)]
     {
         let mut kill = Command::new("taskkill");
@@ -98,7 +103,6 @@ pub fn read() -> Option<Value> {
     }
     let _ = child.kill();
     let _ = child.wait();
-    answer.map(|result| limits_only(&result))
 }
 
 /// Reads JSON-RPC lines until the answer to request 2 and returns its `result`.

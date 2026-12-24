@@ -342,3 +342,10 @@ test("pages.css and convo.css: every selector under .pk-look, no loop, hover fad
   // Every scrolling box sets its own scrollbar.
   for (const m of pages.matchAll(/\{[^{}]*overflow-y:\s*auto[^{}]*\}/g)) assert.ok(m[0].includes("scrollbar-color"), m[0]);
 });
+
+test("pages.css: the side column's cards keep their height, and the column scrolls instead", () => {
+  const css = read("../src/shell/pages.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((s) => s.trim() === `.pk-look ${selector}`)).map((m) => m[2]).join(" ");
+  assert.match(rule(".pk-d-left"), /overflow-y:\s*auto/);
+  assert.match(rule(".pk-d-left > *"), /flex:\s*none/);
+});

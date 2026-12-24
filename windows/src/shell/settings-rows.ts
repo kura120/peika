@@ -168,6 +168,7 @@ export function createPop(own: Disposer, stage: HTMLElement, hideTip: () => void
     e.preventDefault();
     e.stopPropagation();
     paint();
+    (list.children[at] as HTMLElement | undefined)?.scrollIntoView?.({ block: "nearest" });
   });
   own.add(() => document.removeEventListener("pointerdown", outside, true));
   return {
@@ -202,14 +203,21 @@ export function createPop(own: Disposer, stage: HTMLElement, hideTip: () => void
       // Stage coordinates: the stage is the window's size.
       const s = stage.getBoundingClientRect();
       const r = button.getBoundingClientRect();
-      node.style.setProperty("--x", `${r.left - s.left}px`);
       node.style.setProperty("--w", `${Math.max(r.width, 180)}px`);
+      list.style.removeProperty("--room");
       node.dataset["on"] = "true";
+      const wide = node.offsetWidth || Math.max(r.width, 180);
+      node.style.setProperty("--x", `${Math.max(12, Math.min(r.left - s.left, s.width - 12 - wide))}px`);
+      // Under the button; above it when there is more room there; scrolling when neither holds it.
       const hgt = node.offsetHeight;
       const below = r.bottom - s.top + 6;
-      const up = below + hgt > s.height - 12;
+      const roomBelow = s.height - 12 - below;
+      const roomAbove = r.top - s.top - 6 - 12;
+      const up = hgt > roomBelow && roomAbove > roomBelow;
+      const room = up ? roomAbove : roomBelow;
+      if (hgt > room) list.style.setProperty("--room", `${room - 10}px`);
       node.dataset["up"] = String(up);
-      node.style.setProperty("--y", `${up ? r.top - s.top - 6 - hgt : below}px`);
+      node.style.setProperty("--y", `${up ? r.top - s.top - 6 - Math.min(hgt, room) : below}px`);
       button.setAttribute("aria-expanded", "true");
       document.addEventListener("pointerdown", outside, true);
       list.focus({ preventScroll: true });

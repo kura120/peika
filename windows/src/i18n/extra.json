@@ -705,16 +705,16 @@
    "ru": "Использование тарифа Claude",
    "id": "Pemakaian paket Claude"
   },
-  "Close the island": {
-   "zh-Hans": "关闭岛",
-   "hi": "आइलैंड बंद करें",
-   "es": "Cerrar la isla",
+  "Close the bar": {
+   "zh-Hans": "关闭栏",
+   "hi": "बार बंद करें",
+   "es": "Cerrar la barra",
    "ar": "إغلاق الشريط",
-   "fr": "Fermer l'île",
-   "bn": "আইল্যান্ড বন্ধ করুন",
-   "pt-BR": "Fechar a ilha",
-   "ru": "Закрыть остров",
-   "id": "Tutup pulau"
+   "fr": "Fermer la barre",
+   "bn": "বার বন্ধ করুন",
+   "pt-BR": "Fechar a barra",
+   "ru": "Закрыть панель",
+   "id": "Tutup bilah"
   },
   "Codex plan": {
    "zh-Hans": "Codex 套餐",
@@ -782,16 +782,16 @@
    "ru": "Koro не удалось получить список агентов.",
    "id": "Koro tidak dapat menampilkan daftar agen."
   },
-  "Claude Code is connected. Tool calls, questions and permission requests show up in the island, and you can answer them there.": {
-   "zh-Hans": "Claude Code 已连接。工具调用、问题和权限请求都会显示在岛中，你可以直接在那里回应。",
-   "hi": "Claude Code जुड़ा है। टूल कॉल, प्रश्न और अनुमति अनुरोध आइलैंड में दिखते हैं, और आप वहीं उनका जवाब दे सकते हैं।",
-   "es": "Claude Code está conectado. Las llamadas a herramientas, las preguntas y las solicitudes de permiso aparecen en la isla y puedes responderlas ahí.",
+  "Claude Code is connected. Tool calls, questions and permission requests show up in the bar, and you can answer them there.": {
+   "zh-Hans": "Claude Code 已连接。工具调用、问题和权限请求都会显示在栏中，你可以直接在那里回应。",
+   "hi": "Claude Code जुड़ा है। टूल कॉल, प्रश्न और अनुमति अनुरोध बार में दिखते हैं, और आप वहीं उनका जवाब दे सकते हैं।",
+   "es": "Claude Code está conectado. Las llamadas a herramientas, las preguntas y las solicitudes de permiso aparecen en la barra y puedes responderlas ahí.",
    "ar": "Claude Code متصل. تظهر استدعاءات الأدوات والأسئلة وطلبات الإذن في الشريط، ويمكنك الرد عليها من هناك.",
-   "fr": "Claude Code est connecté. Les appels d'outils, les questions et les demandes de permission s'affichent dans l'île, et tu peux y répondre directement.",
-   "bn": "Claude Code সংযুক্ত। টুল কল, প্রশ্ন আর অনুমতির অনুরোধ আইল্যান্ডে দেখা যায়, এবং আপনি সেখানেই উত্তর দিতে পারেন।",
-   "pt-BR": "O Claude Code está conectado. Chamadas de ferramentas, perguntas e pedidos de permissão aparecem na ilha, e você pode respondê-los ali.",
-   "ru": "Claude Code подключён. Вызовы инструментов, вопросы и запросы разрешений появляются в острове, и отвечать можно прямо там.",
-   "id": "Claude Code terhubung. Panggilan alat, pertanyaan, dan permintaan izin muncul di pulau, dan Anda bisa menjawabnya di sana."
+   "fr": "Claude Code est connecté. Les appels d'outils, les questions et les demandes de permission s'affichent dans la barre, et tu peux y répondre directement.",
+   "bn": "Claude Code সংযুক্ত। টুল কল, প্রশ্ন আর অনুমতির অনুরোধ বারে দেখা যায়, এবং আপনি সেখানেই উত্তর দিতে পারেন।",
+   "pt-BR": "O Claude Code está conectado. Chamadas de ferramentas, perguntas e pedidos de permissão aparecem na barra, e você pode respondê-los ali.",
+   "ru": "Claude Code подключён. Вызовы инструментов, вопросы и запросы разрешений появляются на панели, и отвечать можно прямо там.",
+   "id": "Claude Code terhubung. Panggilan alat, pertanyaan, dan permintaan izin muncul di bilah, dan Anda bisa menjawabnya di sana."
   },
   "Could not remove {path}: {error}": {
    "zh-Hans": "无法删除 {path}：{error}",
@@ -1079,16 +1079,16 @@
    "ru": "Установить ретранслятор…",
    "id": "Pasang relay…"
   },
-  "Connect Claude Code to see its sessions in the island and approve permissions without leaving what you are doing.": {
-   "zh-Hans": "连接 Claude Code，即可在岛中查看其会话，并在不打断手头工作的情况下批准权限。",
-   "hi": "आइलैंड में Claude Code के सत्र देखने और अपना काम छोड़े बिना अनुमतियाँ देने के लिए Claude Code को कनेक्ट करें।",
-   "es": "Conecta Claude Code para ver sus sesiones en la isla y aprobar permisos sin dejar lo que estás haciendo.",
+  "Connect Claude Code to see its sessions in the bar and approve permissions without leaving what you are doing.": {
+   "zh-Hans": "连接 Claude Code，即可在栏中查看其会话，并在不打断手头工作的情况下批准权限。",
+   "hi": "बार में Claude Code के सत्र देखने और अपना काम छोड़े बिना अनुमतियाँ देने के लिए Claude Code को कनेक्ट करें।",
+   "es": "Conecta Claude Code para ver sus sesiones en la barra y aprobar permisos sin dejar lo que estás haciendo.",
    "ar": "اربط Claude Code لترى جلساته في الشريط وتوافق على الأذونات دون أن تترك ما تفعله.",
-   "fr": "Connecte Claude Code pour voir ses sessions dans l'île et valider les permissions sans quitter ce que tu fais.",
-   "bn": "আইল্যান্ডে Claude Code-এর সেশন দেখতে এবং কাজ না থামিয়ে অনুমতি দিতে Claude Code সংযুক্ত করুন।",
-   "pt-BR": "Conecte o Claude Code para ver as sessões dele na ilha e aprovar permissões sem largar o que está fazendo.",
-   "ru": "Подключите Claude Code, чтобы видеть его сессии в острове и давать разрешения, не отрываясь от работы.",
-   "id": "Hubungkan Claude Code untuk melihat sesinya di pulau dan menyetujui izin tanpa meninggalkan pekerjaan Anda."
+   "fr": "Connecte Claude Code pour voir ses sessions dans la barre et valider les permissions sans quitter ce que tu fais.",
+   "bn": "বারে Claude Code-এর সেশন দেখতে এবং কাজ না থামিয়ে অনুমতি দিতে Claude Code সংযুক্ত করুন।",
+   "pt-BR": "Conecte o Claude Code para ver as sessões dele na barra e aprovar permissões sem largar o que está fazendo.",
+   "ru": "Подключите Claude Code, чтобы видеть его сессии на панели и давать разрешения, не отрываясь от работы.",
+   "id": "Hubungkan Claude Code untuk melihat sesinya di bilah dan menyetujui izin tanpa meninggalkan pekerjaan Anda."
   },
   "Install…": {
    "zh-Hans": "安装…",
@@ -1134,16 +1134,16 @@
    "ru": "Неверный API-ключ (401)",
    "id": "Kunci API tidak valid (401)"
   },
-  "Keep the island open": {
-   "zh-Hans": "保持岛打开",
-   "hi": "आइलैंड खुला रखें",
-   "es": "Mantener la isla abierta",
+  "Keep the bar open": {
+   "zh-Hans": "保持栏打开",
+   "hi": "बार खुला रखें",
+   "es": "Mantener la barra abierta",
    "ar": "إبقاء الشريط مفتوحًا",
-   "fr": "Garder l'île ouverte",
-   "bn": "আইল্যান্ড খোলা রাখুন",
-   "pt-BR": "Manter a ilha aberta",
-   "ru": "Оставить остров открытым",
-   "id": "Biarkan pulau tetap terbuka"
+   "fr": "Garder la barre ouverte",
+   "bn": "বার খোলা রাখুন",
+   "pt-BR": "Manter a barra aberta",
+   "ru": "Оставить панель открытой",
+   "id": "Biarkan bilah tetap terbuka"
   },
   "Key from {site}": {
    "zh-Hans": "密钥来自 {site}",
@@ -1431,16 +1431,16 @@
    "ru": "Ничего не покидает ваш ПК: сервер работает на этом компьютере.",
    "id": "Tidak ada yang keluar dari PC Anda: server berjalan di komputer ini."
   },
-  "Only files dropped on the island can be added.": {
-   "zh-Hans": "只能添加拖放到岛上的文件。",
-   "hi": "केवल आइलैंड पर छोड़ी गई फ़ाइलें ही जोड़ी जा सकती हैं।",
-   "es": "Solo se pueden añadir archivos soltados en la isla.",
+  "Only files dropped on the bar can be added.": {
+   "zh-Hans": "只能添加拖放到栏上的文件。",
+   "hi": "केवल बार पर छोड़ी गई फ़ाइलें ही जोड़ी जा सकती हैं।",
+   "es": "Solo se pueden añadir archivos soltados en la barra.",
    "ar": "يمكن إضافة الملفات المُفلتة على الشريط فقط.",
-   "fr": "Seuls les fichiers déposés sur l'île peuvent être ajoutés.",
-   "bn": "শুধু আইল্যান্ডে ড্রপ করা ফাইলই যোগ করা যায়।",
-   "pt-BR": "Só arquivos soltos na ilha podem ser adicionados.",
-   "ru": "Добавлять можно только файлы, перетащенные на остров.",
-   "id": "Hanya file yang diletakkan di pulau yang bisa ditambahkan."
+   "fr": "Seuls les fichiers déposés sur la barre peuvent être ajoutés.",
+   "bn": "শুধু বারে ড্রপ করা ফাইলই যোগ করা যায়।",
+   "pt-BR": "Só arquivos soltos na barra podem ser adicionados.",
+   "ru": "Добавлять можно только файлы, перетащенные на панель.",
+   "id": "Hanya file yang diletakkan di bilah yang bisa ditambahkan."
   },
   "Only Koro's own copies can be removed.": {
    "zh-Hans": "只能删除 Koro 自己的副本。",
@@ -1475,16 +1475,16 @@
    "ru": "Открыть настройки",
    "id": "Buka Pengaturan"
   },
-  "Open or close the island": {
-   "zh-Hans": "打开或关闭岛",
-   "hi": "आइलैंड खोलें या बंद करें",
-   "es": "Abrir o cerrar la isla",
+  "Open or close the bar": {
+   "zh-Hans": "打开或关闭栏",
+   "hi": "बार खोलें या बंद करें",
+   "es": "Abrir o cerrar la barra",
    "ar": "فتح الشريط أو إغلاقه",
-   "fr": "Ouvrir ou fermer l'île",
-   "bn": "আইল্যান্ড খুলুন বা বন্ধ করুন",
-   "pt-BR": "Abrir ou fechar a ilha",
-   "ru": "Открыть или закрыть остров",
-   "id": "Buka atau tutup pulau"
+   "fr": "Ouvrir ou fermer la barre",
+   "bn": "বার খুলুন বা বন্ধ করুন",
+   "pt-BR": "Abrir ou fechar a barra",
+   "ru": "Открыть или закрыть панель",
+   "id": "Buka atau tutup bilah"
   },
   "Open the chat": {
    "zh-Hans": "打开聊天",
@@ -2003,16 +2003,16 @@
    "ru": "Сессии — подтверждения остаются в агенте",
    "id": "Sesi — persetujuan tetap di agen"
   },
-  "Sessions, and Allow / Deny from the island": {
-   "zh-Hans": "会话，以及在岛中允许 / 拒绝",
-   "hi": "सत्र, और आइलैंड से अनुमति दें / अस्वीकार करें",
-   "es": "Sesiones, y Permitir / Denegar desde la isla",
+  "Sessions, and Allow / Deny from the bar": {
+   "zh-Hans": "会话，以及在栏中允许 / 拒绝",
+   "hi": "सत्र, और बार से अनुमति दें / अस्वीकार करें",
+   "es": "Sesiones, y Permitir / Denegar desde la barra",
    "ar": "الجلسات، والسماح / الرفض من الشريط",
-   "fr": "Sessions, et Autoriser / Refuser depuis l'île",
-   "bn": "সেশন, আর আইল্যান্ড থেকে অনুমতি / প্রত্যাখ্যান",
-   "pt-BR": "Sessões, e Permitir / Negar pela ilha",
-   "ru": "Сессии и «Разрешить / Отклонить» из острова",
-   "id": "Sesi, dan Izinkan / Tolak dari pulau"
+   "fr": "Sessions, et Autoriser / Refuser depuis la barre",
+   "bn": "সেশন, আর বার থেকে অনুমতি / প্রত্যাখ্যান",
+   "pt-BR": "Sessões, e Permitir / Negar pela barra",
+   "ru": "Сессии и «Разрешить / Отклонить» из панели",
+   "id": "Sesi, dan Izinkan / Tolak dari bilah"
   },
   "Settings": {
    "zh-Hans": "设置",
@@ -2025,49 +2025,49 @@
    "ru": "Настройки",
    "id": "Pengaturan"
   },
-  "Show Codex plan in the notch": {
-   "zh-Hans": "在刘海中显示 Codex 套餐",
-   "hi": "नॉच में Codex प्लान दिखाएं",
-   "es": "Mostrar el plan de Codex en el notch",
-   "ar": "عرض خطة Codex في الشريط العلوي",
-   "fr": "Afficher le forfait Codex dans l'encoche",
-   "bn": "নচে Codex প্ল্যান দেখান",
-   "pt-BR": "Mostrar o plano Codex no notch",
-   "ru": "Показывать тариф Codex в нотче",
-   "id": "Tampilkan paket Codex di notch"
+  "Show Codex plan on Home": {
+   "zh-Hans": "在主页显示 Codex 套餐",
+   "hi": "होम पर Codex प्लान दिखाएं",
+   "es": "Mostrar el plan de Codex en Inicio",
+   "ar": "عرض خطة Codex في الرئيسية",
+   "fr": "Afficher le forfait Codex sur l'accueil",
+   "bn": "হোমে Codex প্ল্যান দেখান",
+   "pt-BR": "Mostrar o plano Codex no Início",
+   "ru": "Показывать тариф Codex на главной",
+   "id": "Tampilkan paket Codex di Beranda"
   },
-  "Show other coding agents in the island. Koro adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Koro added.": {
-   "zh-Hans": "在岛中显示其他编程代理。Koro 会把自己的条目添加到各代理的配置中：写入之前，你会看到确切的改动和备份位置；卸载只会移除 Koro 添加的内容。",
-   "hi": "दूसरे कोडिंग एजेंटों को आइलैंड में दिखाएँ। Koro हर एजेंट की अपनी कॉन्फ़िग में अपनी प्रविष्टियाँ जोड़ता है: कुछ भी लिखे जाने से पहले आप सटीक बदलाव और बैकअप की जगह देखते हैं, और अनइंस्टॉल करने पर केवल वही हटता है जो Koro ने जोड़ा था।",
-   "es": "Muestra otros agentes de programación en la isla. Koro añade sus entradas a la configuración de cada agente: ves el cambio exacto y dónde va la copia de seguridad antes de que se escriba nada, y al desinstalar solo se quita lo que añadió Koro.",
+  "Show other coding agents in the bar. Koro adds its entries to each agent's own config: you see the exact change and where the backup goes before anything is written, and uninstalling removes only what Koro added.": {
+   "zh-Hans": "在栏中显示其他编程代理。Koro 会把自己的条目添加到各代理的配置中：写入之前，你会看到确切的改动和备份位置；卸载只会移除 Koro 添加的内容。",
+   "hi": "दूसरे कोडिंग एजेंटों को बार में दिखाएँ। Koro हर एजेंट की अपनी कॉन्फ़िग में अपनी प्रविष्टियाँ जोड़ता है: कुछ भी लिखे जाने से पहले आप सटीक बदलाव और बैकअप की जगह देखते हैं, और अनइंस्टॉल करने पर केवल वही हटता है जो Koro ने जोड़ा था।",
+   "es": "Muestra otros agentes de programación en la barra. Koro añade sus entradas a la configuración de cada agente: ves el cambio exacto y dónde va la copia de seguridad antes de que se escriba nada, y al desinstalar solo se quita lo que añadió Koro.",
    "ar": "اعرض وكلاء البرمجة الآخرين في الشريط. يضيف Koro إدخالاته إلى إعدادات كل وكيل: ترى التغيير بالضبط ومكان النسخة الاحتياطية قبل كتابة أي شيء، وإلغاء التثبيت يزيل فقط ما أضافه Koro.",
-   "fr": "Affiche les autres agents de code dans l'île. Koro ajoute ses entrées à la configuration de chaque agent : tu vois la modification exacte et l'emplacement de la sauvegarde avant que quoi que ce soit soit écrit, et la désinstallation ne retire que ce que Koro a ajouté.",
-   "bn": "অন্যান্য কোডিং এজেন্টকে আইল্যান্ডে দেখান। Koro প্রতিটি এজেন্টের নিজস্ব কনফিগে তার এন্ট্রি যোগ করে: কিছু লেখার আগে আপনি সঠিক পরিবর্তন এবং ব্যাকআপ কোথায় যাবে তা দেখতে পান, আর আনইনস্টল করলে শুধু Koro যা যোগ করেছিল তা-ই সরানো হয়।",
-   "pt-BR": "Mostre outros agentes de programação na ilha. O Koro adiciona as próprias entradas à configuração de cada agente: você vê a alteração exata e para onde vai o backup antes de qualquer gravação, e desinstalar remove só o que o Koro adicionou.",
-   "ru": "Показывайте другие агенты для кода в острове. Koro добавляет свои записи в конфигурацию каждого агента: до любой записи вы видите точное изменение и куда пойдёт резервная копия, а удаление убирает только то, что добавил Koro.",
-   "id": "Tampilkan agen coding lain di pulau. Koro menambahkan entrinya ke konfigurasi masing-masing agen: Anda melihat perubahan persisnya dan lokasi cadangan sebelum apa pun ditulis, dan mencopot pemasangan hanya menghapus yang ditambahkan Koro."
+   "fr": "Affiche les autres agents de code dans la barre. Koro ajoute ses entrées à la configuration de chaque agent : tu vois la modification exacte et l'emplacement de la sauvegarde avant que quoi que ce soit soit écrit, et la désinstallation ne retire que ce que Koro a ajouté.",
+   "bn": "অন্যান্য কোডিং এজেন্টকে বারে দেখান। Koro প্রতিটি এজেন্টের নিজস্ব কনফিগে তার এন্ট্রি যোগ করে: কিছু লেখার আগে আপনি সঠিক পরিবর্তন এবং ব্যাকআপ কোথায় যাবে তা দেখতে পান, আর আনইনস্টল করলে শুধু Koro যা যোগ করেছিল তা-ই সরানো হয়।",
+   "pt-BR": "Mostre outros agentes de programação na barra. O Koro adiciona as próprias entradas à configuração de cada agente: você vê a alteração exata e para onde vai o backup antes de qualquer gravação, e desinstalar remove só o que o Koro adicionou.",
+   "ru": "Показывайте другие агенты для кода на панели. Koro добавляет свои записи в конфигурацию каждого агента: до любой записи вы видите точное изменение и куда пойдёт резервная копия, а удаление убирает только то, что добавил Koro.",
+   "id": "Tampilkan agen coding lain di bilah. Koro menambahkan entrinya ke konfigurasi masing-masing agen: Anda melihat perubahan persisnya dan lokasi cadangan sebelum apa pun ditulis, dan mencopot pemasangan hanya menghapus yang ditambahkan Koro."
   },
-  "Shows your Claude plan usage (5-hour and weekly limits) in the island's header. Koro adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.": {
-   "zh-Hans": "在岛的顶栏显示你的 Claude 套餐用量（5 小时和每周限额）。Koro 会在 ~/.claude/settings.json 中添加一个状态栏中继。如果你已有状态栏，它会照常工作。仅限 Pro 和 Max 套餐。",
-   "hi": "आइलैंड के हेडर में आपके Claude प्लान का उपयोग (5 घंटे और साप्ताहिक सीमा) दिखाता है। Koro ~/.claude/settings.json में एक स्टेटस लाइन रिले जोड़ता है। अगर आपके पास पहले से स्टेटस लाइन है, तो वह पहले की तरह चलती रहेगी। केवल Pro और Max प्लान।",
-   "es": "Muestra el uso de tu plan de Claude (límites de 5 horas y semanal) en la cabecera de la isla. Koro añade un relay de línea de estado en ~/.claude/settings.json. Si ya tienes una línea de estado, sigue funcionando como antes. Solo planes Pro y Max.",
-   "ar": "يعرض استخدام خطة Claude (حدّا الخمس ساعات والأسبوع) في رأس الشريط. يضيف Koro مُرحِّلًا لسطر الحالة في ~/.claude/settings.json. إن كان لديك سطر حالة فسيستمر في العمل كما كان. لخطتَي Pro وMax فقط.",
-   "fr": "Affiche l'utilisation de ton forfait Claude (limites sur 5 heures et à la semaine) dans l'en-tête de l'île. Koro ajoute un relais de ligne d'état dans ~/.claude/settings.json. Si tu as déjà une ligne d'état, elle continue de fonctionner comme avant. Forfaits Pro et Max uniquement.",
-   "bn": "আইল্যান্ডের হেডারে আপনার Claude প্ল্যানের ব্যবহার (৫ ঘণ্টা ও সাপ্তাহিক সীমা) দেখায়। Koro ~/.claude/settings.json-এ একটি স্ট্যাটাস লাইন রিলে যোগ করে। আপনার আগে থেকে স্ট্যাটাস লাইন থাকলে সেটি আগের মতোই চলবে। শুধু Pro ও Max প্ল্যান।",
-   "pt-BR": "Mostra o uso do seu plano Claude (limites de 5 horas e semanal) no cabeçalho da ilha. O Koro adiciona um relay de linha de status em ~/.claude/settings.json. Se você já tem uma linha de status, ela continua funcionando como antes. Apenas planos Pro e Max.",
-   "ru": "Показывает использование тарифа Claude (лимиты на 5 часов и на неделю) в заголовке острова. Koro добавляет ретранслятор строки состояния в ~/.claude/settings.json. Если у вас уже есть строка состояния, она работает как прежде. Только тарифы Pro и Max.",
-   "id": "Menampilkan pemakaian paket Claude Anda (batas 5 jam dan mingguan) di header pulau. Koro menambahkan relay baris status di ~/.claude/settings.json. Jika Anda sudah punya baris status, baris itu tetap berjalan seperti biasa. Khusus paket Pro dan Max."
+  "Shows your Claude plan usage (5-hour and weekly limits) on Home. Koro asks Claude Code when you open Home, and adds a status line relay in ~/.claude/settings.json. If you already have a status line, it keeps working as before. Pro and Max plans only.": {
+   "zh-Hans": "在主页显示你的 Claude 套餐用量（5 小时和每周限额）。当你打开主页时，Koro 会询问 Claude Code。Koro 会在 ~/.claude/settings.json 中添加一个状态栏中继。如果你已有状态栏，它会照常工作。仅限 Pro 和 Max 套餐。",
+   "hi": "होम पर आपके Claude प्लान का उपयोग (5 घंटे और साप्ताहिक सीमा) दिखाता है। होम खोलने पर Koro, Claude Code से पूछता है। Koro ~/.claude/settings.json में एक स्टेटस लाइन रिले जोड़ता है। अगर आपके पास पहले से स्टेटस लाइन है, तो वह पहले की तरह चलती रहेगी। केवल Pro और Max प्लान।",
+   "es": "Muestra el uso de tu plan de Claude (límites de 5 horas y semanal) en Inicio. Koro pregunta a Claude Code cuando abres Inicio. Koro añade un relay de línea de estado en ~/.claude/settings.json. Si ya tienes una línea de estado, sigue funcionando como antes. Solo planes Pro y Max.",
+   "ar": "يعرض استخدام خطة Claude (حدّا الخمس ساعات والأسبوع) في الرئيسية. يضيف يسأل Koro أداة Claude Code عند فتح الصفحة الرئيسية. Koro مُرحِّلًا لسطر الحالة في ~/.claude/settings.json. إن كان لديك سطر حالة فسيستمر في العمل كما كان. لخطتَي Pro وMax فقط.",
+   "fr": "Affiche l'utilisation de ton forfait Claude (limites sur 5 heures et à la semaine) sur l'accueil. Koro interroge Claude Code quand tu ouvres l'accueil. Koro ajoute un relais de ligne d'état dans ~/.claude/settings.json. Si tu as déjà une ligne d'état, elle continue de fonctionner comme avant. Forfaits Pro et Max uniquement.",
+   "bn": "হোমে আপনার Claude প্ল্যানের ব্যবহার (৫ ঘণ্টা ও সাপ্তাহিক সীমা) দেখায়। হোম খুললে Koro, Claude Code-কে জিজ্ঞাসা করে। Koro ~/.claude/settings.json-এ একটি স্ট্যাটাস লাইন রিলে যোগ করে। আপনার আগে থেকে স্ট্যাটাস লাইন থাকলে সেটি আগের মতোই চলবে। শুধু Pro ও Max প্ল্যান।",
+   "pt-BR": "Mostra o uso do seu plano Claude (limites de 5 horas e semanal) no Início. O O Koro pergunta ao Claude Code quando você abre o Início. Koro adiciona um relay de linha de status em ~/.claude/settings.json. Se você já tem uma linha de status, ela continua funcionando como antes. Apenas planos Pro e Max.",
+   "ru": "Показывает использование тарифа Claude (лимиты на 5 часов и на неделю) на главной. Koro спрашивает Claude Code, когда вы открываете главную. Koro добавляет ретранслятор строки состояния в ~/.claude/settings.json. Если у вас уже есть строка состояния, она работает как прежде. Только тарифы Pro и Max.",
+   "id": "Menampilkan pemakaian paket Claude Anda (batas 5 jam dan mingguan) di Beranda. Koro bertanya kepada Claude Code saat Anda membuka Beranda. Koro menambahkan relay baris status di ~/.claude/settings.json. Jika Anda sudah punya baris status, baris itu tetap berjalan seperti biasa. Khusus paket Pro dan Max."
   },
-  "Shows your Codex plan usage (weekly limit and free resets left) in the island's header. Koro asks the Codex CLI (codex app-server) when the pill shows; nothing is installed. Codex must be signed in with ChatGPT.": {
-   "zh-Hans": "在岛的顶栏显示你的 Codex 套餐用量（每周限额和剩余的免费重置次数）。标签显示时，Koro 会询问 Codex CLI（codex app-server），不会安装任何东西。Codex 必须已用 ChatGPT 登录。",
-   "hi": "आइलैंड के हेडर में आपके Codex प्लान का उपयोग (साप्ताहिक सीमा और बचे मुफ़्त रीसेट) दिखाता है। टैब दिखने पर Koro Codex CLI (codex app-server) से पूछता है; कुछ भी इंस्टॉल नहीं होता। Codex में ChatGPT से साइन इन होना ज़रूरी है।",
-   "es": "Muestra el uso de tu plan de Codex (límite semanal y reinicios gratuitos restantes) en la cabecera de la isla. Koro consulta a la CLI de Codex (codex app-server) cuando aparece la pestaña; no se instala nada. Codex debe tener la sesión iniciada con ChatGPT.",
-   "ar": "يعرض استخدام خطة Codex (الحد الأسبوعي وإعادات التعيين المجانية المتبقية) في رأس الشريط. يسأل Koro واجهة Codex CLI (codex app-server) عند ظهور التبويب، ولا يُثبَّت أي شيء. يجب تسجيل الدخول إلى Codex بحساب ChatGPT.",
-   "fr": "Affiche l'utilisation de ton forfait Codex (limite hebdomadaire et réinitialisations gratuites restantes) dans l'en-tête de l'île. Koro interroge la CLI Codex (codex app-server) quand l'onglet s'affiche ; rien n'est installé. Codex doit être connecté avec ChatGPT.",
-   "bn": "আইল্যান্ডের হেডারে আপনার Codex প্ল্যানের ব্যবহার (সাপ্তাহিক সীমা ও বাকি ফ্রি রিসেট) দেখায়। ট্যাব দেখা গেলে Koro Codex CLI (codex app-server)-কে জিজ্ঞেস করে; কিছুই ইনস্টল হয় না। Codex-এ ChatGPT দিয়ে সাইন ইন থাকতে হবে।",
-   "pt-BR": "Mostra o uso do seu plano Codex (limite semanal e redefinições grátis restantes) no cabeçalho da ilha. O Koro consulta a CLI do Codex (codex app-server) quando a aba aparece; nada é instalado. O Codex precisa estar conectado com o ChatGPT.",
-   "ru": "Показывает использование тарифа Codex (недельный лимит и оставшиеся бесплатные сбросы) в заголовке острова. Koro спрашивает Codex CLI (codex app-server), когда видна вкладка; ничего не устанавливается. В Codex нужно войти через ChatGPT.",
-   "id": "Menampilkan pemakaian paket Codex Anda (batas mingguan dan sisa reset gratis) di header pulau. Koro menanyakan Codex CLI (codex app-server) saat tab tampil; tidak ada yang dipasang. Codex harus masuk dengan ChatGPT."
+  "Shows your Codex plan usage (weekly limit) on Home. Koro asks the Codex CLI (codex app-server) when you open Home; nothing is installed. Codex must be signed in with ChatGPT.": {
+   "zh-Hans": "在主页显示你的 Codex 套餐用量（每周限额）。打开主页时，Koro 会询问 Codex CLI（codex app-server），不会安装任何东西。Codex 必须已用 ChatGPT 登录。",
+   "hi": "होम पर आपके Codex प्लान का उपयोग (साप्ताहिक सीमा) दिखाता है। होम खोलने पर Koro Codex CLI (codex app-server) से पूछता है; कुछ भी इंस्टॉल नहीं होता। Codex में ChatGPT से साइन इन होना ज़रूरी है।",
+   "es": "Muestra el uso de tu plan de Codex (límite semanal) en Inicio. Koro consulta a la CLI de Codex (codex app-server) cuando abres Inicio; no se instala nada. Codex debe tener la sesión iniciada con ChatGPT.",
+   "ar": "يعرض استخدام خطة Codex (الحد الأسبوعي) في الرئيسية. يسأل Koro واجهة Codex CLI (codex app-server) عند فتح الرئيسية، ولا يُثبَّت أي شيء. يجب تسجيل الدخول إلى Codex بحساب ChatGPT.",
+   "fr": "Affiche l'utilisation de ton forfait Codex (limite hebdomadaire) sur l'accueil. Koro interroge la CLI Codex (codex app-server) quand tu ouvres l'accueil ; rien n'est installé. Codex doit être connecté avec ChatGPT.",
+   "bn": "হোমে আপনার Codex প্ল্যানের ব্যবহার (সাপ্তাহিক সীমা) দেখায়। হোম খুললে Koro Codex CLI (codex app-server)-কে জিজ্ঞেস করে; কিছুই ইনস্টল হয় না। Codex-এ ChatGPT দিয়ে সাইন ইন থাকতে হবে।",
+   "pt-BR": "Mostra o uso do seu plano Codex (limite semanal) no Início. O Koro consulta a CLI do Codex (codex app-server) quando você abre o Início; nada é instalado. O Codex precisa estar conectado com o ChatGPT.",
+   "ru": "Показывает использование тарифа Codex (недельный лимит) на главной. Koro спрашивает Codex CLI (codex app-server), когда вы открываете главную; ничего не устанавливается. В Codex нужно войти через ChatGPT.",
+   "id": "Menampilkan pemakaian paket Codex Anda (batas mingguan) di Beranda. Koro menanyakan Codex CLI (codex app-server) saat Anda membuka Beranda; tidak ada yang dipasang. Codex harus masuk dengan ChatGPT."
   },
   "Start a new Antigravity conversation to finish connecting.": {
    "zh-Hans": "开启新的 Antigravity 对话即可完成连接。",
@@ -2806,16 +2806,16 @@
    "ru": "Ключ отправляется только по https или на сервер на этом компьютере.",
    "id": "Kunci hanya dikirim lewat https, atau ke server di komputer ini."
   },
-  "Only a file dropped on the island can be sent with a question.": {
-   "zh-Hans": "只有拖放到岛上的文件才能随问题一起发送。",
-   "hi": "सवाल के साथ केवल वही फ़ाइल भेजी जा सकती है जो island पर छोड़ी गई हो।",
-   "es": "Solo se puede enviar con una pregunta un archivo soltado en la isla.",
-   "ar": "لا يمكن إرسال ملف مع سؤال إلا إذا أُفلِت على الجزيرة.",
-   "fr": "Seul un fichier déposé sur l'île peut être envoyé avec une question.",
-   "bn": "প্রশ্নের সঙ্গে কেবল আইল্যান্ডে ছাড়া ফাইলই পাঠানো যায়।",
-   "pt-BR": "Só um arquivo solto na ilha pode ser enviado com uma pergunta.",
-   "ru": "С вопросом можно отправить только файл, перетащенный на остров.",
-   "id": "Hanya file yang dijatuhkan ke pulau yang bisa dikirim bersama pertanyaan."
+  "Only a file dropped on the bar can be sent with a question.": {
+   "zh-Hans": "只有拖放到栏上的文件才能随问题一起发送。",
+   "hi": "सवाल के साथ केवल वही फ़ाइल भेजी जा सकती है जो बार पर छोड़ी गई हो।",
+   "es": "Solo se puede enviar con una pregunta un archivo soltado en la barra.",
+   "ar": "لا يمكن إرسال ملف مع سؤال إلا إذا أُفلِت على الشريط.",
+   "fr": "Seul un fichier déposé sur la barre peut être envoyé avec une question.",
+   "bn": "প্রশ্নের সঙ্গে কেবল বারে ছাড়া ফাইলই পাঠানো যায়।",
+   "pt-BR": "Só um arquivo solto na barra pode ser enviado com uma pergunta.",
+   "ru": "С вопросом можно отправить только файл, перетащенный на панель.",
+   "id": "Hanya file yang dijatuhkan ke bilah yang bisa dikirim bersama pertanyaan."
   },
   "Claude Code isn't installed. Install it and sign in with your Claude account, then try again.": {
    "zh-Hans": "尚未安装 Claude Code。请先安装并用你的 Claude 账户登录，然后重试。",
@@ -3290,16 +3290,16 @@
    "ru": "Слишком долго. Скажите ещё раз.",
    "id": "Terlalu lama. Ucapkan lagi."
   },
-  "The numbers come from the Claude Code command-line tool. The Claude desktop app does not report them, so the gauge stays empty if you only use the desktop app.": {
-   "zh-Hans": "数据来自 Claude Code 命令行工具。Claude 桌面应用不会提供这些数据，因此如果你只使用桌面应用，仪表会一直为空。",
-   "hi": "ये आँकड़े Claude Code कमांड-लाइन टूल से आते हैं। Claude डेस्कटॉप ऐप इन्हें नहीं भेजता, इसलिए अगर आप सिर्फ़ डेस्कटॉप ऐप इस्तेमाल करते हैं तो गेज खाली रहेगा।",
-   "es": "Los datos vienen de la herramienta de línea de comandos de Claude Code. La app de escritorio de Claude no los envía, así que el indicador queda vacío si solo usas la app de escritorio.",
-   "ar": "تأتي الأرقام من أداة سطر الأوامر Claude Code. لا يرسلها تطبيق Claude لسطح المكتب، لذلك يبقى المؤشر فارغًا إذا كنت تستخدم تطبيق سطح المكتب فقط.",
-   "fr": "Les chiffres viennent de l'outil en ligne de commande Claude Code. L'app de bureau Claude ne les transmet pas : si tu n'utilises que l'app de bureau, la jauge reste vide.",
-   "bn": "এই সংখ্যাগুলো Claude Code কমান্ড-লাইন টুল থেকে আসে। Claude ডেস্কটপ অ্যাপ এগুলো পাঠায় না, তাই শুধু ডেস্কটপ অ্যাপ ব্যবহার করলে গেজ খালি থাকবে।",
-   "pt-BR": "Os números vêm da ferramenta de linha de comando do Claude Code. O app Claude para desktop não os envia, então o medidor fica vazio se você usa só o app para desktop.",
-   "ru": "Данные приходят из консольного инструмента Claude Code. Настольное приложение Claude их не передаёт, поэтому индикатор останется пустым, если вы пользуетесь только им.",
-   "id": "Angka-angka ini berasal dari alat baris perintah Claude Code. Aplikasi desktop Claude tidak mengirimkannya, jadi pengukur tetap kosong jika Anda hanya memakai aplikasi desktop."
+  "The numbers come from the Claude Code command-line tool, which has to be installed and signed in.": {
+   "zh-Hans": "这些数字来自 Claude Code 命令行工具，需要先安装并登录。",
+   "hi": "ये आँकड़े Claude Code कमांड-लाइन टूल से आते हैं, जिसका इंस्टॉल और साइन इन होना ज़रूरी है।",
+   "es": "Las cifras proceden de la herramienta de línea de comandos Claude Code, que debe estar instalada y con la sesión iniciada.",
+   "ar": "تأتي الأرقام من أداة سطر الأوامر Claude Code، ويجب أن تكون مثبتة ومسجّلاً الدخول إليها.",
+   "fr": "Les chiffres viennent de l'outil en ligne de commande Claude Code, qui doit être installé et connecté.",
+   "bn": "সংখ্যাগুলো Claude Code কমান্ড-লাইন টুল থেকে আসে, যেটি ইনস্টল ও সাইন ইন করা থাকতে হবে।",
+   "pt-BR": "Os números vêm da ferramenta de linha de comando Claude Code, que precisa estar instalada e conectada.",
+   "ru": "Цифры берутся из командной утилиты Claude Code: она должна быть установлена, и вход в неё выполнен.",
+   "id": "Angka berasal dari alat baris perintah Claude Code, yang harus terpasang dan sudah masuk."
   },
   "{0}, {1} or {2}?": {
    "zh-Hans": "{0}、{1} 还是 {2}？",
@@ -4202,6 +4202,50 @@
    "pt-BR": "Versão",
    "ru": "Версия",
    "id": "Versi"
+  },
+  "Turn on plan use in Settings, under Agents.": {
+   "zh-Hans": "在设置的“代理”中开启套餐用量。",
+   "hi": "सेटिंग्स में, एजेंट के अंतर्गत, प्लान उपयोग चालू करें।",
+   "es": "Activa el uso del plan en Ajustes, en Agentes.",
+   "ar": "شغّل استخدام الخطة من الإعدادات، ضمن الوكلاء.",
+   "fr": "Active l'utilisation du forfait dans Réglages, sous Agents.",
+   "bn": "সেটিংসে, এজেন্টের অধীনে, প্ল্যান ব্যবহার চালু করুন।",
+   "pt-BR": "Ative o uso do plano em Configurações, em Agentes.",
+   "ru": "Включите расход тарифа в настройках, в разделе «Агенты».",
+   "id": "Aktifkan pemakaian paket di Pengaturan, pada bagian Agen."
+  },
+  "Koro has not read your Claude plan usage yet.": {
+   "zh-Hans": "Koro 尚未读取你的 Claude 套餐用量。",
+   "hi": "Koro ने अभी आपका Claude प्लान उपयोग नहीं पढ़ा है।",
+   "es": "Koro todavía no ha leído el uso de tu plan de Claude.",
+   "ar": "لم يقرأ Koro بعد استخدام خطتك في Claude.",
+   "fr": "Koro n'a pas encore lu l'utilisation de ton forfait Claude.",
+   "bn": "Koro এখনও আপনার Claude প্ল্যানের ব্যবহার পড়েনি।",
+   "pt-BR": "O Koro ainda não leu o uso do seu plano Claude.",
+   "ru": "Koro ещё не прочитал расход вашего тарифа Claude.",
+   "id": "Koro belum membaca pemakaian paket Claude Anda."
+  },
+  "Koro could not read your plan usage. Check that Claude Code is installed and signed in.": {
+   "zh-Hans": "Koro 无法读取你的套餐用量。请检查 Claude Code 是否已安装并登录。",
+   "hi": "Koro आपका प्लान उपयोग नहीं पढ़ सका। जाँचें कि Claude Code इंस्टॉल है और साइन इन है।",
+   "es": "Koro no pudo leer el uso de tu plan. Comprueba que Claude Code esté instalado y con la sesión iniciada.",
+   "ar": "تعذّر على Koro قراءة استخدام خطتك. تأكد من تثبيت Claude Code وتسجيل الدخول.",
+   "fr": "Koro n'a pas pu lire l'utilisation de ton forfait. Vérifie que Claude Code est installé et connecté.",
+   "bn": "Koro আপনার প্ল্যানের ব্যবহার পড়তে পারেনি। Claude Code ইনস্টল ও সাইন ইন করা আছে কিনা দেখুন।",
+   "pt-BR": "O Koro não conseguiu ler o uso do seu plano. Verifique se o Claude Code está instalado e conectado.",
+   "ru": "Koro не удалось прочитать расход тарифа. Проверьте, что Claude Code установлен и вход выполнен.",
+   "id": "Koro tidak dapat membaca pemakaian paket Anda. Pastikan Claude Code terpasang dan sudah masuk."
+  },
+  "Codex has not said how much of its plan is used.": {
+   "zh-Hans": "Codex 尚未告知已使用多少套餐额度。",
+   "hi": "Codex ने अभी नहीं बताया कि उसके प्लान का कितना उपयोग हुआ है।",
+   "es": "Codex no ha dicho cuánto de su plan se ha usado.",
+   "ar": "لم يذكر Codex بعد مقدار المستخدم من خطته.",
+   "fr": "Codex n'a pas dit quelle part de son forfait est utilisée.",
+   "bn": "Codex এখনও বলেনি তার প্ল্যানের কতটা ব্যবহার হয়েছে।",
+   "pt-BR": "O Codex não informou quanto do plano foi usado.",
+   "ru": "Codex ещё не сообщил, сколько тарифа израсходовано.",
+   "id": "Codex belum memberi tahu berapa paketnya yang terpakai."
   }
  }
 }

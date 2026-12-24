@@ -65,7 +65,7 @@ fn take_dropped(path: &str) -> bool {
 
 pub fn ingest(source: &str) -> Result<DroppedFile, String> {
     if !take_dropped(source) {
-        return Err(crate::i18n::t("Only files dropped on the island can be added."));
+        return Err(crate::i18n::t("Only files dropped on the bar can be added."));
     }
     let src = Path::new(source);
     let meta = std::fs::metadata(src)

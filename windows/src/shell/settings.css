@@ -472,9 +472,11 @@
 /* The dropdowns' list: glass, like the menu. */
 .pk-look .pk-set-pop {
   position: absolute;
-  inset-inline-start: var(--x, 0px);
-  inset-block-start: var(--y, 0px);
-  width: var(--w, 180px);
+  left: var(--x, 0px);
+  top: var(--y, 0px);
+  width: max-content;
+  min-width: var(--w, 180px);
+  max-width: min(360px, calc(100% - 24px));
   z-index: 40;
   box-sizing: border-box;
   isolation: isolate;
@@ -499,6 +501,10 @@
 .pk-look .pk-set-pop-list {
   display: flex;
   flex-direction: column;
+  max-height: var(--room, none);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--look-scroll) transparent;
 }
 .pk-look .pk-set-pop-list:focus-visible {
   outline: none;
@@ -507,11 +513,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 10px 0 8px;
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px 4px 8px;
+  box-sizing: border-box;
   border-radius: 9px;
   cursor: pointer;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font: 500 .8125rem/normal var(--look-font-ui);
   color: rgb(var(--look-dot-rgb) / .86);
 }
@@ -913,6 +921,12 @@
 }
 .pk-look .pk-set-note-row[data-tone="ok"] .pk-set-l {
   color: var(--pk-accent);
+}
+/* The host's cards sit in their own box, so it spaces them as the section does. */
+.pk-look .pk-set-host {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .pk-look .pk-set-host > .pk-set-card .pk-set-hk-note {
   display: flex;

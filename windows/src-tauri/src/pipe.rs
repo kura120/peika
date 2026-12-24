@@ -700,7 +700,9 @@ async fn handle(app: AppHandle, pipe: &mut impl Relay) {
         // What this event makes moot leaves the island's card first, as before.
         crate::kernel::decisions_host::moot(&app, &payload);
         // The status line relay calls in with every Claude Code update: not log-worthy.
-        if event != "StatusLine" {
+        if event == "StatusLine" {
+            crate::plan_usage::observe(&app, &payload);
+        } else {
             log::line(format!("hook {event}"));
         }
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload);

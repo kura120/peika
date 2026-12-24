@@ -33,6 +33,45 @@ export interface RequestsPayload {
   readonly requests: readonly RequestInfo[];
 }
 
+/** One window of a plan: how much is used, 0 to 100, and when it resets (ms since 1970). */
+export interface PlanWindowNumbers {
+  readonly usedPct: number;
+  /** Null when the tool did not say. */
+  readonly resetsAt: number | null;
+}
+
+export interface PlanNumbers {
+  /** When they were read (epoch ms): the newer of Claude's two sources wins. */
+  readonly updatedAt?: number;
+  readonly fiveHour?: PlanWindowNumbers;
+  readonly sevenDay?: PlanWindowNumbers;
+}
+
+/** Plan use (usage.ts). Read outside the host (src/plain-usage.ts), from what the two tools say. */
+export interface UsagePort {
+  /** Claude's last numbers as Koro kept them; null when there are none. */
+  claude(): Promise<PlanNumbers | null>;
+  /** Calls back when they change; returns the stop. */
+  follow(handler: (numbers: PlanNumbers | null) => void): Promise<() => void>;
+  /** Asks Claude Code for its limits: "failed" when it could not say, null when it was not asked (paused). */
+  claudeAsk(): Promise<PlanNumbers | "failed" | null>;
+  /** Asks the Codex CLI for its limits; null when it did not say. */
+  codex(): Promise<PlanNumbers | null>;
+  /** Calls back each time Home opens; returns the stop. */
+  opened(handler: () => void): () => void;
+  /** Why there is no number, in the page's language; without it, English. */
+  words?(): PlanWords;
+}
+
+/** What the card says with no number: the switches are off, or a tool has not said yet. */
+export interface PlanWords {
+  readonly off: string;
+  readonly claude: string;
+  /** Claude Code was asked and could not say. */
+  readonly claudeFailed: string;
+  readonly codex: string;
+}
+
 /** The `plain` part of the settings: what the Plain theme keeps. */
 export interface PlainSettings {
   readonly quiet: boolean;
@@ -275,6 +314,8 @@ export interface HostPort {
   readonly voice?: VoicePort;
   /** Without it nothing can be dropped on the shelf. */
   readonly shelf?: ShelfPort;
+  /** Without it the usage area stays unfed. */
+  readonly usage?: UsagePort;
   /** Without it the music area stays unfed. */
   readonly music?: MusicPort;
   /** The screens this computer has, `{key, label}`; without it Settings offers only the main one and the one under the cursor. */

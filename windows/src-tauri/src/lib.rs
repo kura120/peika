@@ -29,6 +29,7 @@ mod log;
 mod net;
 mod openai_compat;
 mod pipe;
+mod plan_usage;
 mod platform;
 #[cfg(target_os = "linux")]
 mod portal;
@@ -967,6 +968,8 @@ pub fn run() {
             status_line_preview,
             status_line_apply,
             codex_plan_usage,
+            plan_usage::claude_plan_usage,
+            plan_usage::claude_usage_ask,
             kernel::answers_host::approval_decision,
             kernel::answers_host::approval_answer,
             kernel::answers_host::approval_decline,
