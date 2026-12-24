@@ -94,7 +94,7 @@ test("what cannot be saved is refused with a reason, and nothing is written", as
     { type: "set-field", id: "voice.brain", value: "ollama" },
     { type: "set-field", id: "flow.key", value: "CapsLock" },
     { type: "set-field", id: "nothing.here", value: true },
-    { type: "set-secret", id: "key:github-token", value: "ghp_x" },
+    { type: "set-secret", id: "key:stripe-api-key", value: "sk_x" },
     { type: "field-action", id: "plan.relay", confirm: true },
   ]) {
     const result = await host.ask(ask);
@@ -155,4 +155,17 @@ test("Flow's lists are rebuilt through Flow's own rules", () => {
   assert.equal(flowList("dictionary", "nope"), null);
   assert.deepEqual(full(null).flow, DEFAULT_SETTINGS.flow);
   assert.equal(full({ voice: { cloud: true } }).voice.followUp, DEFAULT_SETTINGS.voice.followUp, "a part missing from the file is the default");
+});
+
+test("GitHub is connected under Integrations: a switch and a token that is only ever stored", async () => {
+  const { host, kept } = await open();
+  const group = groupsOf(host).find((g) => g.id === "github");
+  assert.equal(group.section, "integrations");
+  assert.equal(fieldOf(host, "key:github-token").kind, "secret");
+  assert.equal(fieldOf(host, "key:github-token").stored, false);
+  assert.equal(fieldOf(host, "github.on").value, true);
+  assert.deepEqual(await host.ask({ type: "set-field", id: "github.on", value: false }), { ok: true });
+  assert.equal(kept.now.activeIntegrations.includes("integration_github"), false);
+  assert.equal(fieldOf(host, "github.on").value, false);
+  host.dispose();
 });

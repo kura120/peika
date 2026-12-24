@@ -357,6 +357,37 @@ export interface EarsPort {
   words(): EarsWords;
 }
 
+/** What the GitHub integration last read; the pulse as Rust sends it, read by today.ts. */
+export interface GithubFacts {
+  /** A token is kept. It is never read here. */
+  readonly connected: boolean;
+  readonly pulse: unknown;
+}
+
+export interface GithubWords {
+  readonly review: string;
+  readonly failed: string;
+  readonly running: string;
+  readonly open: string;
+  readonly off: string;
+  readonly disconnected: string;
+  readonly unread: string;
+  readonly waiting: string;
+}
+
+export interface GithubPort {
+  read(): Promise<GithubFacts | null>;
+  /** Told at each update; `failed` when GitHub answered with an error. */
+  follow(handler: (failed: boolean) => void): Promise<() => void>;
+  /** Told when Home opens. Returns the function that stops following. */
+  opened(handler: () => void): () => void;
+  /** Fetch again if what is kept is old. */
+  refresh(): void;
+  /** Opens a GitHub address in the browser. */
+  open(url: string): Promise<void>;
+  words(): GithubWords;
+}
+
 export interface HostPort {
   /** The table now; null when the app did not answer. Never throws. */
   sessions(): Promise<SessionsPayload | null>;
@@ -379,6 +410,8 @@ export interface HostPort {
   readonly usage?: UsagePort;
   /** Without it the card says it cannot list what happened. */
   readonly happened?: HappenedPort;
+  /** Without it the today area stays unfed. */
+  readonly github?: GithubPort;
   /** Without it the music area stays unfed. */
   readonly music?: MusicPort;
   /** The screens this computer has, `{key, label}`; without it Settings offers only the main one and the one under the cursor. */

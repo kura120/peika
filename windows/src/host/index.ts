@@ -2,6 +2,6 @@
 
 export { createHost } from "./host";
 export type { HostOptions, PeikaHost } from "./host";
-export type { EarsFacts, EarsPort, FieldsSource, HostPort, RequestsPayload, SessionsPayload, SettingsChange, VoicePort, VoiceReport } from "./port";
+export type { EarsFacts, EarsPort, FieldsSource, GithubFacts, GithubPort, HostPort, RequestsPayload, SessionsPayload, SettingsChange, VoicePort, VoiceReport } from "./port";
 export { realPort } from "./real";
 export type { WindowDrive } from "./drive";

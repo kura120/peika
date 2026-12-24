@@ -680,6 +680,12 @@ fn github_refresh(section: String) {
     integrations::github_refresh_if_stale(&section);
 }
 
+/// Home's Today card: what the GitHub integration last read. The island's only.
+#[tauri::command]
+fn github_today(window: tauri::WebviewWindow) -> Option<serde_json::Value> {
+    (window.label() == island::WINDOW_LABEL).then(integrations::github_today)
+}
+
 /// Lets the island write to the same log as the Rust side.
 #[tauri::command]
 fn log_line(message: String) {
@@ -998,6 +1004,7 @@ pub fn run() {
             secret_clear,
             refresh_integration,
             github_refresh,
+            github_today,
             open_n8n,
             set_paused,
             is_paused,

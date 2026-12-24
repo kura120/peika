@@ -538,6 +538,12 @@ fn wake_github_pulse() {
     }
 }
 
+/// Whether a token is kept (never the token) and the last pulse, if one was read.
+pub fn github_today() -> Value {
+    let pulse = GITHUB.cache.locked().pulse.clone();
+    json!({ "connected": secrets::present("github-token"), "pulse": pulse })
+}
+
 /// The card was opened: fetch now if what it shows is older than the Mac's
 /// limits (1 min for the pulse, 5 min for the activity grid). No-op while a
 /// request is already in flight.

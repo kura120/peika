@@ -11,7 +11,7 @@
 // its button (`field-action` with `confirm`) writes it. Plain Node, no DOM.
 
 /** Where a group goes in Settings. */
-export const FIELD_SECTIONS = ["general", "agents", "chat", "voice", "dictation", "notifications", "hotkeys", "about"] as const;
+export const FIELD_SECTIONS = ["general", "agents", "chat", "voice", "dictation", "notifications", "integrations", "hotkeys", "about"] as const;
 export type FieldSection = (typeof FIELD_SECTIONS)[number];
 
 export interface FieldOption {
