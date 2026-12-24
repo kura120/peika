@@ -281,6 +281,8 @@ fn run<R: Runtime>(app: &AppHandle<R>, id: u64, order: &AtomicU8) -> Result<Opti
 
     let _lease = mic::claim(mic::Owner::Dictation);
     let mut microphone = capture::Capture::open().map_err(|e| format!("{e:?}"))?;
+    // The microphone is open from here: whoever shows that hears of it now, not once the model has loaded.
+    tell(app, Said { id, phase: "level", text: String::new(), level: 0.0 });
     crate::supervisor::trip(crate::supervisor::DICTATION, crate::supervisor::Point::Start);
     let mut heard: Vec<f32> = Vec::new();
     // Heard while the model loads: kept, and fed once it is ready.

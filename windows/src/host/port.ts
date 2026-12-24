@@ -335,6 +335,28 @@ export interface CapturePort {
   discard(path: string): Promise<void>;
 }
 
+/** Who has the microphone now. */
+export interface EarsFacts {
+  /** The voice's: open while it hears the wake phrase or a command; null until Rust says. */
+  readonly mic: "open" | "closed" | null;
+  readonly dictating: boolean;
+}
+
+export interface EarsWords {
+  readonly listening: string;
+  readonly dictating: string;
+  readonly voiceStop: string;
+  readonly dictationStop: string;
+  readonly alreadyOff: string;
+}
+
+export interface EarsPort {
+  now(): EarsFacts;
+  /** Told at each change. Returns the function that stops following. */
+  follow(handler: () => void): () => void;
+  words(): EarsWords;
+}
+
 export interface HostPort {
   /** The table now; null when the app did not answer. Never throws. */
   sessions(): Promise<SessionsPayload | null>;
@@ -349,6 +371,8 @@ export interface HostPort {
   readonly chat?: ChatPort;
   /** Without it the voice is not shown. */
   readonly voice?: VoicePort;
+  /** Without it the lights are not fed. */
+  readonly ears?: EarsPort;
   /** Without it nothing can be dropped on the shelf. */
   readonly shelf?: ShelfPort;
   /** Without it the usage area stays unfed. */

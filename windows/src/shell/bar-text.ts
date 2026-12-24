@@ -515,7 +515,7 @@ export const BAR_TEXT = {
       allOff: "All off",
       summary: "{on} on, {off} off",
       see: { name: "Screen", on: "Can see the screen", off: "Off · sees nothing", turnOff: "Stop looking at the screen", turnOn: "Let me see the screen" },
-      hear: { name: "Voice", on: "Listening for “OK Koro”", off: "Off · not listening", turnOff: "Stop listening for “OK Koro”", turnOn: "Listen for “OK Koro” again" },
+      hear: { name: "Voice", on: "Listening for “OK Koro”", off: "Off · not listening", turnOff: "Stop listening for “OK Koro”", turnOn: "Listen for “OK Koro” again", idle: "On · microphone closed", dictating: "Dictating", dictatingOff: "Dictating · voice is off" },
       act: { name: "Control", on: "Clicks and types for you", off: "Off · can’t click", turnOff: "Stop me from clicking and typing", turnOn: "Let me click and type for you" },
     },
     hidden: "Hidden until {time} · Ctrl K brings me back",
