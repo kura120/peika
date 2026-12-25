@@ -419,6 +419,7 @@ const AMBER_LISTED = {
   "bar-needs.css": [".pk-needs::after", ".pk-needs-review"],
   "bar-rest.css": ['.pk-rest-chip[data-warn="true"] .pk-chip-dot', '.pk-rest-chip[data-warn="true"] > .pk-chip-text'],
   "glass-blocks.css": [".pk-lamp-need"],
+  "home-open.css": [".pk-ho-need", ".pk-ho-need .pk-ho-cap", '.pk-ho-days > [data-need="true"] .pk-ho-both'],
   "moments.css": [
     '.pk-look[data-motion="full"] .pk-bar-dot.pk-moment-request::after, .pk-look[data-motion="full"] .pk-home-dot.pk-moment-request::after',
     '.pk-look[data-motion="full"] .pk-bar-glow.pk-moment-request',

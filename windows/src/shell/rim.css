@@ -40,6 +40,16 @@
   background: var(--pk-light), var(--pk-rim, var(--pk-rim-line));
 }
 
+/* A card of Home that is selected (home-open.ts): the whole rim is white, brightest on
+   the side the pointer or the hand is on (--sx, --sy). Out of its place the light is wider. */
+.pk-look .pk-rim:is(.pk-ho-on, .pk-ho-lift)::before {
+  padding: 1.5px;
+  background: radial-gradient(var(--pk-sel, 420px) circle at var(--sx, 50%) var(--sy, 0px), #FFFFFF, rgb(255 255 255 / .65) 42%, rgb(255 255 255 / .25) 100%);
+}
+.pk-look .pk-ho-lift {
+  --pk-sel: 620px;
+}
+
 @media (forced-colors: active) {
   .pk-look :is(.pk-rim, .pk-rest-glass, .pk-rest-bar, .pk-cap)::before {
     display: none;

@@ -33,6 +33,7 @@ import "../src/shell/rim.css";
 import "../src/shell/card.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/home-open.css";
 import "../src/shell/settings.css";
 import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";
@@ -50,6 +51,7 @@ import { createPlainSettings } from "../src/plain-settings";
 import type { SectionId } from "../src/shell/settings-model";
 import { pickedLocale } from "./lang";
 import { desktop } from "./glass-desktop";
+import { handCamera } from "../src/hand/camera";
 import { calm, div, heldHost, idle, settled, type HeldHost } from "./stand-kit";
 
 const params = new URLSearchParams(location.search);
@@ -102,7 +104,7 @@ function fresh(set: (stand: StandIn) => void = calm, asking = false): void {
   };
   // V, Try again: the voice listens again, as the app's microphone would; the sample is the oven sentence.
   // Review: Koro's own request window opens (the preview page stands for it); it answers nothing.
-  handle = mountBar(frame, host, { locale, startup: new URLSearchParams(location.search).has("startup"), onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onChats: () => handle?.openChats(), onReview: (id) => openWindow(id) });
+  handle = mountBar(frame, host, { locale, camera: handCamera(), startup: new URLSearchParams(location.search).has("startup"), onHome() {}, onTalk: () => stand.controls.playTurn("oven"), onChats: () => handle?.openChats(), onReview: (id) => openWindow(id) });
   syncPanel();
 }
 

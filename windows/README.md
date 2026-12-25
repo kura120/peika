@@ -277,6 +277,28 @@ listen while he speaks, and he stops when the wake phrase is heard. English
 only, like listening: in another language the card says it. The voice's code is
 MIT and its model OpenRAIL-M.
 
+## Home by hand
+
+Home's cards open in place: scroll up on one or double-click it, and scroll
+down, press beside it or press Esc to put it back.
+
+The hand button on Home (or holding **H** while Home is open) turns the camera
+on and lets a hand do the same. Point with the index finger, the others curled,
+to take control; pinch to open a card or press a button; pinch and pull or push
+to bring a card out or put it back. A button that stops something wants the
+pinch held. It cannot approve an agent's request.
+
+- The camera is off until you turn it on, and goes off with the button, when
+  Home closes and when Koro is hidden. The preview in the corner shows what it sees.
+- The picture is read on this computer, by Google's MediaPipe hand model, which
+  is in the app (`assets/hand/`, Apache 2.0). Nothing is kept or sent.
+  `@mediapipe/tasks-vision` is held at 0.10.35: from 1.0 on it sends usage
+  numbers to Google, and Koro has no telemetry.
+- Windows asks nothing the first time: the click on the button is the answer
+  (`src-tauri/src/webview_camera.rs`). If the camera is off for desktop apps in
+  Windows' privacy settings, Koro says so.
+- Not on Linux: the web view there gives a page no camera, so the button is not shown.
+
 ## Flow dictation
 
 Hold a key anywhere, speak, let go: the words are pasted where your cursor is.

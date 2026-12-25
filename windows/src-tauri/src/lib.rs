@@ -52,6 +52,8 @@ mod tray_icon;
 mod voice;
 mod web_search;
 #[cfg(windows)]
+mod webview_camera;
+#[cfg(windows)]
 mod webview_drop;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod window_context;
@@ -886,7 +888,10 @@ fn start_island(s: &Start) -> Result<(), String> {
         });
         platform::make_non_activating(win);
         #[cfg(windows)]
-        webview_drop::install(&s.app);
+        {
+            webview_drop::install(&s.app);
+            webview_camera::install(&s.app);
+        }
         island::apply_geometry(&s.app, &s.settings.screen, false);
         let _ = win.show();
     }

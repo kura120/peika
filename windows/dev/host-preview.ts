@@ -14,6 +14,7 @@ import "../src/shell/rim.css";
 import "../src/shell/card.css";
 import "../src/shell/bar.css";
 import "../src/shell/bar-home.css";
+import "../src/shell/home-open.css";
 import "../src/shell/settings.css";
 import "../src/shell/bar-rest.css";
 import "../src/shell/bar-voice.css";

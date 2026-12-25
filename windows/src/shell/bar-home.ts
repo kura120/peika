@@ -19,6 +19,9 @@ import { buildCapabilities, buildQuestions, buildRunning, buildTalk, iconButton,
 import { buildConversations } from "./home-card-conversations";
 import { buildLinks, buildMusic, buildPlan, buildTimers, buildToday } from "./home-cards-day";
 import { fill, type Locale } from "./locale";
+import { createHomeHand, type OpenCamera } from "./home-hand";
+import { createOpenCards } from "./home-open";
+import type { CardKind } from "./home-open-views";
 import { createLoop, type Loop } from "./loop";
 import type { OrbSet } from "./orb";
 import { createLights, shownCards } from "./card";
@@ -49,6 +52,8 @@ export interface HomeDeps {
   readonly onClose: () => void;
   /** The Chats button. Without it there is no button. */
   readonly onChats?: (() => void) | undefined;
+  /** The camera, for Home by hand. Without it there is no hand button. */
+  readonly camera?: OpenCamera | undefined;
   /** Something that changes the geometry happened (a list opened). */
   readonly changed: () => void;
   /** Tests: a clock for the rim light's loop. */
@@ -69,6 +74,10 @@ export interface HomeView {
   layout(): void;
   /** The greeting's line and the columns, in the theme's coordinates: what the user can press, and what a slip is measured from. */
   content(): Rect[];
+  /** Puts an open card back; false when none is open. */
+  back(): boolean;
+  /** The window is put away: the camera goes off. */
+  pause(): void;
   /** Whether it is on show (not leaving). */
   readonly shown: boolean;
   readonly layoutNow: () => HomeLayout;
@@ -147,6 +156,9 @@ export function buildHome(deps: HomeDeps): HomeView {
   const colR = h("div", "pk-home-col pk-home-col-r", today.el, timers.el, music.el);
   const grid = h("div", "pk-home-grid", colL, colC, colR);
   body.append(header, grid);
+  // The Questions card is inside the slot that folds it.
+  const kinds: readonly (readonly [Card, CardKind])[] = [[running, "running"], [questions, "questions"], [plan, "plan"], [shelf, "shelf"], [talk, "talk"], [caps, "caps"], [conversations, "conversations"], [happened, "happened"], [today, "today"], [timers, "timers"], [music, "music"]];
+  const openable = new Map(kinds.map(([card, kind]) => [card === questions ? (card.el.children[0] as HTMLElement) : card.el, kind]));
 
   // ------------------------------------------------------ the rim light
   const loop: Loop = createLoop({ own, reduced, ...(deps.clock ? { clock: deps.clock } : {}) });
@@ -160,6 +172,11 @@ export function buildHome(deps: HomeDeps): HomeView {
     if (e.pointerType === "mouse") aim(e.clientX, e.clientY);
   });
   own.listen(stage, "pointerleave", release);
+
+  // ------------------------------------------- cards that open, and a hand
+  const opened = createOpenCards({ own, stage, body, loop, cards: openable, card: cardDeps });
+  const hand = deps.camera ? createHomeHand({ own, stage, grid, acts, loop, cards: opened, lights, words: words.home.hand, camera: deps.camera }) : null;
+  if (hand) acts.insertBefore(hand.button, settings);
   // Away from the cards the window lets clicks through, so the page sees no pointer: Koro sends it.
   if (typeof deps.host.streams.cursor === "function") {
     own.add(
@@ -230,6 +247,7 @@ export function buildHome(deps: HomeDeps): HomeView {
     drawGreeting();
     drawQuiet();
     for (const one of cards) one.refresh();
+    opened.refresh();
   };
 
   // --------------------------------------------- surfacing and leaving
@@ -274,6 +292,8 @@ export function buildHome(deps: HomeDeps): HomeView {
       timing = timeFor();
       setDelays(timing);
       on = false;
+      hand?.stop();
+      opened.reset();
       release();
       lights.reset();
       stage.dataset["on"] = "false";
@@ -284,7 +304,12 @@ export function buildHome(deps: HomeDeps): HomeView {
       refresh();
       layout();
     },
-    layout,
+    layout() {
+      layout();
+      opened.refresh();
+    },
+    back: () => opened.back(),
+    pause: () => hand?.stop(),
     content() {
       const origin = deps.theme.getBoundingClientRect();
       return [header, grid].map((el) => {

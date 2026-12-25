@@ -55,6 +55,13 @@ function micLine(snap: Pick<Snapshot, "lights">, words: Words["bar"]["rest"]["ca
   return light.turnOff.ok ? words.dictating : words.dictatingOff;
 }
 
+/** One capability's state in a line: what it does now, or why it cannot. */
+export function capLine(snap: Pick<Snapshot, "lights">, id: LightId, words: Words["bar"]["rest"]["caps"]): string {
+  const state = capState(snap, id);
+  if (state.kind === "unavailable" && state.why !== "") return state.why;
+  return (id === "hear" ? micLine(snap, words.hear) : null) ?? (state.kind === "on" ? words[id].on : words[id].off);
+}
+
 export interface CapList {
   readonly node: HTMLElement;
   /** Redraws every row from the snapshot. */

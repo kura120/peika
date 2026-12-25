@@ -181,6 +181,35 @@ export const BAR_TEXT = {
     dropped: "Put on the shelf.",
     droppedOne: "{name} is on the shelf.",
     position: "Position in {title}",
+    // A card that is open (home-open-views.ts).
+    open: {
+      putBack: "Put back",
+      answer: "Open to answer",
+      newTimer: "New timer",
+      less: "{n} min less",
+      more: "{n} min more",
+      volume: "Volume {n}%",
+    },
+    // Home by hand (home-hand.ts).
+    hand: {
+      use: "Use your hand, or hold H",
+      off: "Turn the camera off",
+      private: "The picture stays on this computer.",
+      starting: "Starting the camera",
+      raise: "Raise a hand",
+      take: "To take control: index finger out, the others in",
+      pinch: "Pinch to open, or pinch and pull",
+      press: "Pinch to press",
+      letGo: "Let go to press",
+      keep: "Keep pinching to stop it",
+      pull: "Pull back to open, push to close",
+      beside: "Pinch beside the card to put it back",
+      mouse: "Use the mouse for this one",
+      light: "More light makes this smoother",
+      blocked: "Koro may not use the camera. Allow it in Windows Settings, under Privacy.",
+      none: "No camera found",
+      failed: "The camera could not start. Another app may be using it.",
+    },
   },
   // One ask, by voice or typed: Listening, Thinking and Done (bar-voice.ts, bar-thinking.ts, bar-done.ts).
   voice: {

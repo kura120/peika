@@ -92,6 +92,8 @@ const ICONS = {
     ["circle", { ...F, cx: 8, cy: 5.1, r: 0.95 }],
   ],
   search: [["path", { ...S, d: "M7.25 12C9.87 12 12 9.87 12 7.25C12 4.63 9.87 2.5 7.25 2.5C4.63 2.5 2.5 4.63 2.5 7.25C2.5 9.87 4.63 12 7.25 12ZM10.75 10.75L13.5 13.5" }]],
+  // Home by hand: a hand with its index up, as it takes control.
+  hand: [["path", { ...S, d: "M6 9V3.1C6 2.44 6.5 1.9 7.1 1.9C7.7 1.9 8.2 2.44 8.2 3.1V7M8.2 7.4C8.2 6.1 10.3 6.1 10.3 7.4V8M10.3 8C10.3 6.8 12.4 6.8 12.4 8V10.5C12.4 12.6 10.9 14.1 8.9 14.1C7.2 14.1 6.3 13.4 5.5 12.2L3.7 9.5C3.1 8.5 4.4 7.6 5.2 8.4L6 9.2" }]],
   x: [["path", { ...S, d: "M4.5 4.5L11.5 11.5M11.5 4.5L4.5 11.5" }]],
   check: [["path", { ...S, d: "M3.5 8.5L6.5 11.25L12.5 4.75" }]],
   // The shelf: a file, a picture, open in its app, and held with the next words.
