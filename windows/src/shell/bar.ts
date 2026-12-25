@@ -43,6 +43,7 @@ import { h, labelNode, newMemory, send, type DroppedRow, type PanelContext, type
 import { buildHome, type HomeView } from "./bar-home";
 import type { SectionId } from "./settings-model";
 import { awayFromHome } from "./bar-home-model";
+import type { OpenCamera } from "./home-hand";
 import { clockIcon, moreIcon, noteIcon } from "./bar-icons";
 import { buildFrame, type Frame } from "./bar-panels";
 import { cue } from "./cues";
@@ -86,6 +87,8 @@ export interface BarOptions {
   onChats?: () => void;
   /** Review in Needs you: Koro's request window opens on that request. It answers nothing. Without it there is no Review button. */
   onReview?: (id: string) => void;
+  /** The camera, for Home by hand (home-hand.ts). Without it Home has no hand button. */
+  camera?: OpenCamera | undefined;
   /** The clock, in ms since 1970, for countdowns and times; the real one without it. */
   now?: () => number;
   /** For a development page: the reading direction when it is not the language's. */
@@ -896,6 +899,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
       onTalk: options.onTalk,
       onClose: () => closeHome(true),
       onChats: options.onChats,
+      camera: options.camera,
       onSettings: (section) => pages.openSettings(section === undefined ? {} : { section }),
       openDetail: (id) => pages.openDetail(id),
       changed: () => publish(),
@@ -1234,8 +1238,11 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     closingNow = true;
     if (step === "voice") voice.esc();
     else if (step === "form") frame?.view.closeForm();
-    else if (step === "home") (pages.active() ? pages.esc() : closeHome(true));
-    else if (step === "panel") closePanel(true);
+    else if (step === "home") {
+      // An open card goes back first; the next Esc closes Home.
+      if (pages.active()) pages.esc();
+      else if (!home?.back()) closeHome(true);
+    } else if (step === "panel") closePanel(true);
     else closeBar(true);
     closingNow = false;
   });
@@ -1317,6 +1324,7 @@ export function mountBar(root: HTMLElement, host: ThemeHost, options: BarOptions
     setAway(on) {
       if (on === away) return;
       away = on;
+      if (on) home?.pause();
       orbs.refresh();
       voice.awayChanged();
     },

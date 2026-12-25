@@ -18,6 +18,7 @@ import "./shell/rim.css";
 import "./shell/card.css";
 import "./shell/bar.css";
 import "./shell/bar-home.css";
+import "./shell/home-open.css";
 import "./shell/settings.css";
 import "./shell/bar-rest.css";
 import "./shell/bar-voice.css";
@@ -40,6 +41,7 @@ import { plainEars } from "./plain-ears";
 import { plainGithub } from "./plain-github";
 import { plainVoice } from "./plain-voice";
 import { plainWindow } from "./plain-window";
+import { handCamera } from "./hand/camera";
 import { loadLanguage, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
 import { mountBar, type BarHandle } from "./shell/bar";
 import { loadWords } from "./shell/words";
@@ -104,7 +106,7 @@ export async function start(boot: BootInfo): Promise<void> {
     drive.dispose();
   };
   try {
-    handle = mountBar(root, host, { locale, startup: true, onHome: () => (usage.homeOpened(), happened.homeOpened(), github.homeOpened()), onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
+    handle = mountBar(root, host, { locale, startup: true, camera: handCamera(), onHome: () => (usage.homeOpened(), happened.homeOpened(), github.homeOpened()), onChats: () => handle?.openChats(), onTalk: () => voice.talk(), holdEsc: async (on) => (await Bridge.voiceAnswerEsc(on)) === true });
     handle.setAway(paused.on);
 
     stops.push(

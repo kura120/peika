@@ -44,6 +44,41 @@ function sharedSounds(): Plugin {
 }
 
 /**
+ * Home's hand control (src/hand/camera.ts): the hand model, kept in the
+ * repo, and the runtime it needs, from the installed package. Served at /hand/*
+ * in dev and copied into dist/hand on build, so nothing is fetched at run time.
+ */
+const HAND_WASM = resolve(__dirname, "node_modules/@mediapipe/tasks-vision/wasm");
+const HAND_FILES: Readonly<Record<string, { from: string; type: string }>> = {
+  "vision_wasm_internal.js": { from: HAND_WASM, type: "text/javascript" },
+  "vision_wasm_internal.wasm": { from: HAND_WASM, type: "application/wasm" },
+  "hand_landmarker.task": { from: resolve(__dirname, "assets/hand"), type: "application/octet-stream" },
+  // Apache 2.0 asks for a copy beside what it covers.
+  LICENSE: { from: resolve(__dirname, "assets/hand"), type: "text/plain" },
+};
+function handFiles(): Plugin {
+  const prefix = "/hand/";
+  return {
+    name: "peika-hand-files",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = req.url?.startsWith(prefix) ? req.url.slice(prefix.length).split("?")[0] : "";
+        if (!Object.hasOwn(HAND_FILES, name)) return next();
+        const { from, type } = HAND_FILES[name];
+        res.setHeader("Content-Type", type);
+        createReadStream(join(from, name)).pipe(res);
+      });
+    },
+    // A build without them would ship a button that does nothing: copyFileSync throws when one is missing.
+    closeBundle() {
+      const out = resolve(__dirname, "dist/hand");
+      mkdirSync(out, { recursive: true });
+      for (const [name, { from }] of Object.entries(HAND_FILES)) copyFileSync(join(from, name), join(out, name));
+    },
+  };
+}
+
+/**
  * `virtual:peika-locale/<kind>/<code>`: one language's strings, cut from the
  * shared tables (scripts/locale-tables.mjs). Imported with `import()`, each
  * becomes its own chunk, so a window reads only the language it shows.
@@ -65,7 +100,7 @@ function localeTables(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [sharedSounds(), localeTables()],
+  plugins: [sharedSounds(), handFiles(), localeTables()],
   clearScreen: false,
   server: {
     port: 1420,

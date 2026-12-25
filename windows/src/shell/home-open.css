@@ -1,0 +1,737 @@
+/* Home's cards open (home-open.ts, home-open-views.ts) and Home by hand
+   (home-hand.ts). A card comes out of its place over the others: --p is how far
+   it is out (0 to 1) and --k how large its inside is drawn. The inside is laid
+   out once, at its full width (--w), and grows with the card; its sections come
+   in one after the other (--i) as the card opens. Text is in rem, boxes in px.
+   The white rim of the card that is selected is in rim.css. */
+
+/* ------------------------------------------------- out of its place */
+
+.pk-look .pk-home-stage[data-open="true"] :is(.pk-home-col, .pk-home-greet, .pk-home-acts > :not([data-hand-part])) {
+  opacity: .3;
+}
+.pk-look .pk-ho-slot {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed rgb(255 255 255 / .22);
+  border-radius: 22px;
+  pointer-events: none;
+}
+.pk-look .pk-hc.pk-ho-lift {
+  position: absolute;
+  z-index: 20;
+  padding: 0;
+  overflow: hidden;
+}
+.pk-look .pk-ho-lift > .pk-card-fill {
+  background: var(--look-fill-hex);
+}
+/* The card as it was, on its way out. */
+.pk-look .pk-hc.pk-ho-was {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  opacity: calc(1 - var(--p) * 5);
+  pointer-events: none;
+}
+
+.pk-look .pk-ho-view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: var(--w, 680px);
+  padding: 20px 24px 24px;
+  display: grid;
+  gap: 20px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+  opacity: calc((var(--p) - .12) * 5);
+  font: 400 .875rem/1.43 var(--look-font-ui);
+  color: var(--pk-ink2);
+  text-align: start;
+}
+.pk-look .pk-ho-view :is(h2, h3, p, ol, kbd) {
+  margin: 0;
+  padding: 0;
+}
+.pk-look .pk-ho-view h2 {
+  font: 600 .8125rem/1.25 var(--look-font-ui);
+}
+.pk-look .pk-ho-view > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: -6px;
+}
+.pk-look .pk-ho-view > section {
+  min-width: 0;
+  opacity: calc((var(--p) - .15 - var(--i) * .18) * 5);
+  translate: 0 calc(max(0, .4 + var(--i) * .18 - var(--p)) * 40px);
+}
+.pk-look[data-motion="reduced"] .pk-ho-view > section {
+  translate: none;
+}
+
+/* ------------------------------------------------------- its words */
+
+.pk-look .pk-ho-hero {
+  display: block;
+  margin-block-end: 6px;
+  font: 600 1.75rem/1.22 var(--look-font-ui);
+  letter-spacing: -.015em;
+  color: var(--pk-ink);
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-ho-hero.big {
+  font-size: 2.125rem;
+}
+.pk-look .pk-ho-mid {
+  display: block;
+  font: 600 1.125rem/1.35 var(--look-font-ui);
+  color: var(--pk-ink);
+}
+.pk-look .pk-ho-row {
+  font: 600 1rem/1.35 var(--look-font-ui);
+  color: var(--pk-ink);
+  overflow-wrap: anywhere;
+}
+.pk-look .pk-ho-cut {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-ho-num,
+.pk-look .pk-ho-small {
+  display: block;
+  font: 600 4.5rem/.95 var(--look-font-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+  color: var(--pk-ink);
+}
+.pk-look .pk-ho-num.huge {
+  font-size: 6.5rem;
+  line-height: .9;
+}
+.pk-look .pk-ho-small {
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+.pk-look .pk-ho-num small {
+  font-size: .5em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--pk-ink2);
+}
+.pk-look .pk-ho-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 8px;
+  font: 500 .75rem/1.35 var(--look-font-ui);
+}
+.pk-look .pk-ho-view em,
+.pk-look .pk-ho-view time {
+  font: 600 .8125rem/1.4 var(--look-font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-ink2);
+}
+.pk-look .pk-ho-failed {
+  color: var(--pk-red);
+}
+.pk-look .pk-ho-failed:empty {
+  display: none;
+}
+.pk-look .pk-ho-quiet {
+  margin-block-start: -6px;
+  font-size: .8125rem;
+}
+.pk-look .pk-ho-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pk-look .pk-ho-need .pk-ho-foot,
+.pk-look .pk-ho-lead .pk-ho-foot {
+  margin-block-start: 14px;
+}
+.pk-look .pk-ho-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------- buttons */
+
+.pk-look .pk-ho-btn {
+  flex: none;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / .09);
+  color: var(--pk-ink);
+  font: 600 .8125rem/1.4 var(--look-font-ui);
+  cursor: pointer;
+}
+.pk-look .pk-ho-btn:hover {
+  background: rgb(255 255 255 / .16);
+}
+.pk-look .pk-ho-btn.main {
+  padding: 9px 18px;
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+}
+.pk-look .pk-ho-btn.main:hover {
+  background: #FFFFFF;
+}
+.pk-look .pk-ho-btn.stop {
+  background: rgb(var(--look-failed-rgb) / .14);
+  color: var(--look-failed-soft);
+}
+.pk-look .pk-ho-btn.stop:hover {
+  background: rgb(var(--look-failed-rgb) / .24);
+}
+.pk-look .pk-ho-btn.round {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.pk-look .pk-ho-btn[aria-disabled="true"] {
+  opacity: .4;
+  cursor: default;
+}
+.pk-look :is(.pk-ho-btn, button.pk-ho-tile):focus-visible {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------- what waits for you */
+
+.pk-look .pk-ho-need {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: rgb(var(--look-need-rgb) / .13);
+}
+.pk-look .pk-ho-need .pk-ho-cap {
+  color: var(--pk-amber);
+}
+
+/* ------------------------------------------------------ lines, tiles */
+
+.pk-look .pk-ho-lanes > div {
+  display: grid;
+  grid-template-columns: 10px minmax(72px, auto) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look :is(.pk-ho-lanes, .pk-ho-days, .pk-ho-meters) > div:first-child,
+.pk-look .pk-ho-ledger li:first-child {
+  border-block-start: 0;
+}
+.pk-look .pk-ho-name {
+  max-width: 180px;
+  font: 600 .9375rem/1.4 var(--look-font-ui);
+  color: var(--pk-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-look .pk-ho-btn.pk-ho-name {
+  margin-inline-start: -10px;
+  padding: 4px 10px;
+  background: transparent;
+  text-align: start;
+}
+.pk-look .pk-ho-btn.pk-ho-name:hover {
+  background: rgb(255 255 255 / .09);
+}
+.pk-look .pk-ho-steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pk-look .pk-ho-steps i {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / .16);
+}
+.pk-look .pk-ho-steps i.on {
+  background: var(--look-accent);
+}
+.pk-look .pk-ho-steps em {
+  margin-inline-start: 6px;
+}
+
+.pk-look .pk-ho-two,
+.pk-look .pk-ho-three {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pk-look .pk-ho-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pk-look .pk-ho-tile {
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: rgb(255 255 255 / .06);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.pk-look button.pk-ho-tile {
+  cursor: pointer;
+}
+.pk-look button.pk-ho-tile > svg {
+  margin-block-end: 14px;
+}
+.pk-look button.pk-ho-tile[data-on="false"] .pk-ho-mid {
+  color: var(--pk-ink2);
+}
+.pk-look button.pk-ho-tile:hover {
+  background: rgb(255 255 255 / .1);
+}
+.pk-look .pk-ho-tile[data-on="true"] {
+  background: rgb(var(--look-accent-rgb) / .18);
+}
+.pk-look button.pk-ho-tile[data-on="true"]:hover {
+  background: rgb(var(--look-accent-rgb) / .26);
+}
+.pk-look button.pk-ho-tile[data-on="true"] > svg {
+  color: var(--look-accent);
+}
+.pk-look button.pk-ho-tile[aria-disabled="true"] {
+  opacity: .5;
+  cursor: default;
+}
+.pk-look .pk-ho-view kbd {
+  justify-self: start;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  margin-block-end: 10px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  background: var(--look-accent);
+  color: var(--look-on-primary);
+  font: 600 .75rem/1 var(--look-font-ui);
+}
+.pk-look .pk-ho-tools {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+/* A ledger: the newest is bright, older lines fall back. */
+.pk-look .pk-ho-ledger {
+  list-style: none;
+}
+.pk-look .pk-ho-ledger li {
+  display: grid;
+  grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-ho-ledger time {
+  color: var(--look-accent);
+  opacity: calc(1 - var(--f) * .14);
+}
+.pk-look .pk-ho-ledger .pk-ho-row {
+  opacity: calc(1 - var(--f) * .1);
+}
+.pk-look .pk-ho-ledger .first :is(time, .pk-ho-row) {
+  font-size: 1.5rem;
+  letter-spacing: -.015em;
+}
+.pk-look .pk-ho-end,
+.pk-look .pk-ho-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ------------------------------------------------------------- Plan */
+
+.pk-look .pk-ho-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) 1fr;
+  gap: 28px;
+  align-items: center;
+}
+.pk-look .pk-ho-plan .pk-ho-mid {
+  margin-block-start: 8px;
+}
+.pk-look .pk-ho-hundred {
+  width: 100%;
+}
+.pk-look .pk-ho-hundred circle {
+  fill: rgb(255 255 255 / .28);
+}
+.pk-look .pk-ho-hundred circle.on {
+  fill: var(--look-accent);
+}
+.pk-look .pk-ho-meters > div {
+  display: grid;
+  grid-template-columns: minmax(0, 180px) 1fr 44px minmax(110px, auto);
+  align-items: center;
+  gap: 16px;
+  padding: 9px 0;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-ho-meters em {
+  text-align: end;
+  color: var(--pk-ink);
+}
+.pk-look .pk-ho-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / .1);
+  overflow: hidden;
+}
+.pk-look .pk-ho-meter::before {
+  content: "";
+  display: block;
+  width: var(--n, 0%);
+  height: 100%;
+  border-radius: 3px;
+  background: var(--look-accent);
+}
+
+/* ------------------------------------------------------------ Today */
+
+.pk-look .pk-ho-next {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.pk-look .pk-ho-next > div {
+  flex: 1;
+  min-width: 0;
+}
+.pk-look .pk-ho-next .pk-ho-hero {
+  font-size: 1.375rem;
+  margin-block-end: 2px;
+}
+.pk-look .pk-ho-line {
+  position: relative;
+  direction: ltr;
+  height: 44px;
+  margin: 0 8px 20px;
+  border-block-end: 1px solid rgb(255 255 255 / .22);
+}
+.pk-look .pk-ho-line :is(i, b, u) {
+  position: absolute;
+  left: var(--at, 0%);
+  bottom: 0;
+  translate: -50%;
+}
+.pk-look .pk-ho-line i {
+  width: 1px;
+  height: 7px;
+  background: rgb(255 255 255 / .22);
+}
+.pk-look .pk-ho-line em {
+  position: absolute;
+  top: 12px;
+  left: -10px;
+  width: 20px;
+  text-align: center;
+}
+.pk-look .pk-ho-line b {
+  bottom: 5px;
+  width: 10px;
+  height: 16px;
+  border-radius: 5px;
+  background: rgb(var(--look-accent-rgb) / .5);
+}
+.pk-look .pk-ho-line b.next {
+  height: 36px;
+  background: var(--look-accent);
+}
+.pk-look .pk-ho-line u {
+  bottom: -4px;
+  width: 2px;
+  height: 52px;
+  border-radius: 1px;
+  background: var(--look-primary);
+}
+.pk-look .pk-ho-days > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 0;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-ho-both {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.pk-look .pk-ho-days > [data-need="true"] .pk-ho-both {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--pk-amber);
+}
+
+/* ----------------------------------------------------------- Timers */
+
+.pk-look .pk-ho-timer {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pk-look .pk-ho-timers .pk-ho-strip {
+  margin-block-start: 18px;
+}
+.pk-look .pk-ho-others {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  margin-block-start: 10px;
+}
+.pk-look .pk-ho-others:empty {
+  display: none;
+}
+.pk-look .pk-ho-others > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-ho-others > div:nth-child(-n + 2) {
+  border-block-start: 0;
+}
+.pk-look .pk-ho-new {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--look-hair);
+}
+.pk-look .pk-ho-form {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pk-look .pk-ho-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pk-look .pk-ho-new input {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--pk-ink);
+}
+.pk-look .pk-ho-new input::placeholder {
+  color: var(--pk-ink2);
+}
+.pk-look .pk-ho-new input:focus-visible {
+  outline: 2px solid var(--look-focus);
+  outline-offset: 1px;
+}
+.pk-look .pk-ho-min {
+  width: 72px;
+  height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: center;
+  font: 600 1.875rem/1.2 var(--look-font-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.pk-look .pk-ho-min[aria-invalid="true"] {
+  color: var(--pk-red);
+}
+.pk-look .pk-ho-field {
+  flex: 1;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / .06);
+  font: 400 .875rem/1.4 var(--look-font-ui);
+}
+.pk-look .pk-ho-new .pk-ho-failed {
+  margin-block-start: 8px;
+}
+.pk-look .pk-ho-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+}
+.pk-look .pk-ho-strip i {
+  width: 4px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--look-wire);
+}
+.pk-look .pk-ho-strip i.on {
+  width: 6px;
+  height: 10px;
+  background: var(--look-accent);
+}
+.pk-look .pk-ho-strip i.at {
+  height: 22px;
+  background: var(--look-primary);
+}
+
+/* ------------------------------------------------------------ Music */
+
+.pk-look .pk-ho-song {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.pk-look .pk-ho-song > div {
+  flex: 1;
+  min-width: 0;
+}
+.pk-look .pk-ho-cover {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgb(255 255 255 / .09);
+}
+.pk-look .pk-ho-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pk-look .pk-ho-strip + .pk-ho-foot {
+  margin-block-start: 10px;
+}
+.pk-look .pk-ho-strip + .pk-ho-foot time {
+  width: 60px;
+}
+.pk-look .pk-ho-strip + .pk-ho-foot time:last-child {
+  text-align: end;
+}
+.pk-look .pk-ho-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------------------------------------------------- Home by hand */
+
+.pk-look .pk-home-ib[data-hand-part][data-on="true"] {
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+}
+.pk-look .pk-hand-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pk-look .pk-hand-panel {
+  position: absolute;
+  z-index: 30;
+  inset-block-end: 16px;
+  inset-inline-end: 16px;
+  box-sizing: border-box;
+  width: 220px;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--look-hair);
+  border-radius: 16px;
+  background: var(--look-fill-hex);
+}
+.pk-look .pk-hand-preview {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.pk-look .pk-hand-panel p {
+  margin: 0;
+  padding-inline: 4px;
+}
+.pk-look .pk-hand-note {
+  min-height: 2.6em;
+  white-space: pre-line;
+  font: 600 .75rem/1.3 var(--look-font-ui);
+  color: var(--pk-ink);
+}
+.pk-look .pk-hand-private {
+  font: 400 .6875rem/1.4 var(--look-font-ui);
+  color: var(--pk-ink2);
+}
+.pk-look .pk-hand-said {
+  position: absolute;
+  z-index: 41;
+  inset-block-end: 24px;
+  left: 50%;
+  translate: -50%;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+  font: 600 .8125rem/1.4 var(--look-font-ui);
+  opacity: 0;
+  pointer-events: none;
+}
+.pk-look .pk-hand-said[data-on="true"] {
+  opacity: 1;
+}
+/* The button your hand is on, and pinched. */
+.pk-look [data-aimed="true"]:not(.main) {
+  background-color: rgb(255 255 255 / .2);
+}
+.pk-look [data-aimed="true"] {
+  scale: 1.05;
+}
+.pk-look [data-aimed="true"][data-down="true"] {
+  scale: .95;
+}
+
+/* ---------------------------------------------------------- motion */
+
+.pk-look[data-motion="full"] .pk-home-col,
+.pk-look[data-motion="full"] .pk-home-acts > * {
+  transition: opacity 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-ho-strip i {
+  transition: height 200ms cubic-bezier(.22, 1, .36, 1), background-color 200ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-ho-btn,
+.pk-look[data-motion="full"] .pk-ho-tile {
+  transition: background-color 120ms cubic-bezier(.22, 1, .36, 1), scale 140ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="full"] .pk-hand-said {
+  transition: opacity 180ms cubic-bezier(.22, 1, .36, 1);
+}
+.pk-look[data-motion="reduced"] .pk-hand-said {
+  transition: opacity 160ms linear;
+}
+
+@media (forced-colors: active) {
+  .pk-look :is(.pk-ho-btn, .pk-ho-tile, .pk-hand-panel, .pk-ho-new input) {
+    border: 1px solid CanvasText;
+  }
+}
